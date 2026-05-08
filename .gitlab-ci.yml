@@ -118,28 +118,3 @@ release:
           url: '${CI_PROJECT_URL}/-/jobs/${CI_JOB_ID}/artifacts/raw/${APP_NAME}-${CI_COMMIT_TAG}-x86_64.AppImage'
         - name: 'Linux Zip'
           url: '${CI_PROJECT_URL}/-/jobs/${CI_JOB_ID}/artifacts/raw/${APP_NAME}-${CI_COMMIT_TAG}-linux.zip'
-
-deploy:static-page:
-  stage: deploy
-  needs:
-    - job: build:android
-      artifacts: true
-    - job: build:linux
-      artifacts: true
-  rules:
-    - if: $CI_COMMIT_TAG =~ /^[0-9]+\.[0-9]+\.[0-9]+$/
-  script:
-    - mkdir -p ${RELEASES_DIR}/downloads/${CI_COMMIT_TAG}
-    - cp -r web-release-page/* ${RELEASES_DIR}/
-    - cp build/app/outputs/flutter-apk/${APP_NAME}-${CI_COMMIT_TAG}.apk ${RELEASES_DIR}/downloads/${CI_COMMIT_TAG}/
-    - cp build/app/outputs/bundle/release/${APP_NAME}-${CI_COMMIT_TAG}.aab ${RELEASES_DIR}/downloads/${CI_COMMIT_TAG}/
-    - cp ${APP_NAME}-${CI_COMMIT_TAG}-x86_64.AppImage ${RELEASES_DIR}/downloads/${CI_COMMIT_TAG}/
-    - cp ${APP_NAME}-${CI_COMMIT_TAG}-linux.zip ${RELEASES_DIR}/downloads/${CI_COMMIT_TAG}/
-    - |
-      if command -v jq >/dev/null 2>&1; then
-        DATE=$(date +%Y-%m-%d)
-        NEW_RELEASE=$(jq -n --arg v "$CI_COMMIT_TAG" --arg d "$DATE" --arg apk "${APP_NAME}-${CI_COMMIT_TAG}.apk" --arg aab "${APP_NAME}-${CI_COMMIT_TAG}.aab" --arg img "${APP_NAME}-${CI_COMMIT_TAG}-x86_64.AppImage" --arg zip "${APP_NAME}-${CI_COMMIT_TAG}-linux.zip" '{version: $v, date: $d, artifacts: {apk: $apk, aab: $aab, appimage: $img, linux_zip: $zip}}')
-        jq ". = [$NEW_RELEASE] + ." ${RELEASES_DIR}/releases.json > ${RELEASES_DIR}/releases.json.tmp && mv ${RELEASES_DIR}/releases.json.tmp ${RELEASES_DIR}/releases.json
-      else
-        echo "jq not found, releases.json not updated."
-      fi
