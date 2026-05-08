@@ -1994,6 +1994,18 @@ abstract class AppLocalizations {
   /// **'Eine neue Version ({latestVersion}) ist erhältlich. Du verwendest Version {currentVersion}.'**
   String updateAvailableContent(Object latestVersion, Object currentVersion);
 
+  /// No description provided for @checkForUpdate.
+  ///
+  /// In de, this message translates to:
+  /// **'Auf Updates prüfen'**
+  String get checkForUpdate;
+
+  /// No description provided for @checkingForUpdates.
+  ///
+  /// In de, this message translates to:
+  /// **'Suche nach Updates...'**
+  String get checkingForUpdates;
+
   /// No description provided for @skip.
   ///
   /// In de, this message translates to:

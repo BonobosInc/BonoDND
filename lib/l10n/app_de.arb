@@ -354,6 +354,8 @@
             "currentVersion": {}
         }
     },
+    "checkForUpdate": "Auf Updates prüfen",
+    "checkingForUpdates": "Suche nach Updates...",
     "skip": "Überspringen",
     "update": "Aktualisieren",
     "downloadingTitle": "Herunterladen...",

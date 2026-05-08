@@ -970,6 +970,12 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get checkForUpdate => 'Check for Updates';
+
+  @override
+  String get checkingForUpdates => 'Checking for updates...';
+
+  @override
   String get skip => 'Skip';
 
   @override

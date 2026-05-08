@@ -974,6 +974,12 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
+  String get checkForUpdate => 'Auf Updates prüfen';
+
+  @override
+  String get checkingForUpdates => 'Suche nach Updates...';
+
+  @override
   String get skip => 'Überspringen';
 
   @override

@@ -18,11 +18,21 @@ const String customReleasesJson = '$customBaseUrl/data/releases.json';
 const bool updateChecksEnabled = bool.fromEnvironment('CHECK_UPDATES', defaultValue: true);
 const MethodChannel _installerChannel = MethodChannel('com.bonobo.dnd/installer');
 
-Future<void> checkForUpdate(BuildContext context) async {
+Future<void> checkForUpdate(BuildContext context, {bool forceCheck = false}) async {
   if (!Platform.isAndroid) return;
 
   if (!updateChecksEnabled) {
     if (kDebugMode) print('Update checks disabled via dart-define.');
+    return;
+  }
+
+  // Throttling logic
+  final prefs = await SharedPreferences.getInstance();
+  final lastChecked = prefs.getInt('last_checked_timestamp') ?? 0;
+  final now = DateTime.now().millisecondsSinceEpoch;
+
+  if (!forceCheck && (now - lastChecked) < (12 * 60 * 60 * 1000)) {
+    if (kDebugMode) print('Skipping automatic update check (last check < 12h).');
     return;
   }
 
@@ -36,6 +46,9 @@ Future<void> checkForUpdate(BuildContext context) async {
   } catch (e) {
     if (kDebugMode) print('Installer check failed: $e');
   }
+
+  // Update timestamp upon initiating the check
+  await prefs.setInt('last_checked_timestamp', now);
 
   bool primaryCheckSuccess = false;
 

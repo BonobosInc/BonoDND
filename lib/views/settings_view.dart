@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:dnd/main.dart';
 import 'package:dnd/l10n/app_localizations.dart';
 import 'package:dnd/configs/colours.dart';
+import 'package:dnd/configs/auto_updater.dart';
 
 class SettingsPage extends StatelessWidget {
   const SettingsPage({super.key});
@@ -82,6 +83,22 @@ class SettingsPage extends StatelessWidget {
                   },
                 ),
               ],
+            ),
+            const SizedBox(height: 20),
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              title: Text(
+                localizations.checkForUpdate,
+                style: const TextStyle(fontSize: 18.0),
+              ),
+              trailing: const Icon(Icons.refresh),
+              onTap: () async {
+                final scaffoldMessenger = ScaffoldMessenger.of(context);
+                scaffoldMessenger.showSnackBar(
+                  SnackBar(content: Text(localizations.checkingForUpdates)),
+                );
+                await checkForUpdate(context, forceCheck: true);
+              },
             ),
           ],
         ),
