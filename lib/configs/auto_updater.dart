@@ -13,37 +13,78 @@ import 'package:dnd/l10n/app_localizations.dart';
 
 const String repoOwner = 'BonobosInc';
 const String repoName = 'dnd';
-const bool githubUpdatesEnabled = bool.fromEnvironment('CHECK_GITHUB_UPDATES', defaultValue: true);
+const String customBaseUrl = 'https://dnd.bonodnd.de';
+const String customReleasesJson = '$customBaseUrl/data/releases.json';
+const bool updateChecksEnabled = bool.fromEnvironment('CHECK_UPDATES', defaultValue: true);
 const MethodChannel _installerChannel = MethodChannel('com.bonobo.dnd/installer');
 
 Future<void> checkForUpdate(BuildContext context) async {
   if (!Platform.isAndroid) return;
 
-  if (!githubUpdatesEnabled) {
-    if (kDebugMode) print('GitHub updates disabled via dart-define.');
+  if (!updateChecksEnabled) {
+    if (kDebugMode) print('Update checks disabled via dart-define.');
     return;
   }
 
-  // If the app was installed from the Play Store, skip GitHub release checks.
+  // If the app was installed from the Play Store, skip update checks.
   try {
     final installer = await _getInstallerPackageName();
     if (installer != null && installer.contains('com.android.vending')) {
-      if (kDebugMode) print('Skipping GitHub update check (Play Store install): $installer');
+      if (kDebugMode) print('Skipping update check (Play Store install): $installer');
       return;
     }
   } catch (e) {
     if (kDebugMode) print('Installer check failed: $e');
   }
 
+  bool primaryCheckSuccess = false;
+
+  // 1. Primary Check: Custom Webpage
+  try {
+    final response = await http.get(Uri.parse(customReleasesJson)).timeout(const Duration(seconds: 10));
+
+    if (response.statusCode == 200) {
+      final data = jsonDecode(utf8.decode(response.bodyBytes));
+      final List releases = data['releases'] ?? [];
+      
+      if (releases.isNotEmpty) {
+        // Assume the last one is the latest
+        final latestRelease = releases.last;
+        final latestVersion = latestRelease['version']?.toString();
+        final artifacts = latestRelease['artifacts'] as Map?;
+        final apkRelativePath = artifacts?['android_apk']?.toString();
+
+        if (latestVersion != null &&
+            isNewerVersion(latestVersion, appVersion) &&
+            apkRelativePath != null) {
+          final apkUrl = '$customBaseUrl/$apkRelativePath';
+          if (context.mounted) {
+            _showUpdateDialog(context, latestVersion, apkUrl);
+          }
+          primaryCheckSuccess = true;
+        } else {
+          // Check successful, but no new version
+          primaryCheckSuccess = true;
+          if (kDebugMode) print('Custom source check: App is up to date.');
+        }
+      }
+    }
+  } catch (e) {
+    if (kDebugMode) print('Custom source update check failed: $e');
+  }
+
+  if (primaryCheckSuccess) return;
+
+  // 2. Fallback: GitHub Releases
   try {
     final response = await http.get(Uri.parse(
-        'https://api.github.com/repos/$repoOwner/$repoName/releases/latest'));
+        'https://api.github.com/repos/$repoOwner/$repoName/releases/latest')).timeout(const Duration(seconds: 10));
 
     if (response.statusCode == 200) {
       final data = jsonDecode(response.body);
-      final latestVersion = data['tag_name']?.replaceFirst('v', '');
+      final latestVersion = data['tag_name']?.toString().replaceFirst('v', '');
       final apkAsset = (data['assets'] as List)
-          .firstWhere((a) => a['name'].endsWith('.apk'), orElse: () => null);
+          .firstWhere((a) => a['name'].toString().endsWith('.apk'), orElse: () => null);
 
       if (latestVersion != null &&
           isNewerVersion(latestVersion, appVersion) &&
@@ -51,40 +92,44 @@ Future<void> checkForUpdate(BuildContext context) async {
         final apkUrl = apkAsset['browser_download_url'];
 
         if (context.mounted) {
-          final loc = AppLocalizations.of(context)!;
-          showDialog(
-            context: context,
-            barrierDismissible: false,
-            builder: (_) => AlertDialog(
-              title: Text(loc.updateAvailableTitle),
-              content: Text(
-                loc.updateAvailableContent(latestVersion, appVersion),
-              ),
-              actions: [
-                TextButton(
-                  onPressed: () {
-                    Navigator.of(context).pop();
-                  },
-                  child: Text(loc.skip),
-                ),
-                TextButton(
-                  onPressed: () {
-                    Navigator.of(context).pop();
-                    _downloadAndInstallApk(context, apkUrl);
-                  },
-                  child: Text(loc.update),
-                ),
-              ],
-            ),
-          );
+          _showUpdateDialog(context, latestVersion, apkUrl);
         }
       }
     }
   } catch (e) {
     if (kDebugMode) {
-      print('Update check failed: $e');
+      print('GitHub update fallback check failed: $e');
     }
   }
+}
+
+void _showUpdateDialog(BuildContext context, String latestVersion, String apkUrl) {
+  final loc = AppLocalizations.of(context)!;
+  showDialog(
+    context: context,
+    barrierDismissible: false,
+    builder: (_) => AlertDialog(
+      title: Text(loc.updateAvailableTitle),
+      content: Text(
+        loc.updateAvailableContent(latestVersion, appVersion),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () {
+            Navigator.of(context).pop();
+          },
+          child: Text(loc.skip),
+        ),
+        TextButton(
+          onPressed: () {
+            Navigator.of(context).pop();
+            _downloadAndInstallApk(context, apkUrl);
+          },
+          child: Text(loc.update),
+        ),
+      ],
+    ),
+  );
 }
 
 Future<String?> _getInstallerPackageName() async {

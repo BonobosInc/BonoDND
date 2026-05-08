@@ -1,0 +1,20 @@
+services:
+  web:
+    image: nginx:alpine
+    container_name: bonodnd-release-page
+    volumes:
+      - ./:/usr/share/nginx/html:ro
+    labels:
+      - "traefik.enable=true"
+      # REPLACE 'your-domain.com' with your actual domain
+      - "traefik.http.routers.dnd-releases.rule=Host(`your-domain.com`)"
+      - "traefik.http.routers.dnd-releases.entrypoints=websecure"
+      - "traefik.http.routers.dnd-releases.tls.certresolver=myresolver" # Replace 'myresolver' with your Traefik resolver
+      - "traefik.http.services.dnd-releases.loadbalancer.server.port=80"
+    restart: unless-stopped
+
+# Ensure this container is on the same network as your Traefik instance
+networks:
+  default:
+    external:
+      name: traefik_network # REPLACE with your Traefik network name (e.g., 'proxy', 'web', 'traefik')

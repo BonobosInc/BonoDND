@@ -1,0 +1,15 @@
+{
+    "releases": [
+        {
+            "version": "1.0.0",
+            "date": "2026-05-08",
+            "notes": "Initial release of BonoDND.",
+            "artifacts": {
+                "android_apk": "BonoDND-1.0.0.apk",
+                "android_aab": "BonoDND-1.0.0.aab",
+                "linux_appimage": "BonoDND-1.0.0-x86_64.AppImage",
+                "linux_zip": "BonoDND-1.0.0-linux.zip"
+            }
+        }
+    ]
+}
