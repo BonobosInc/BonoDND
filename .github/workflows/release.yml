@@ -17,7 +17,7 @@ jobs:
        github.event.workflow_run.head_branch != 'development')
     steps:
       - name: Clone repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Extract version from version.dart
         id: get_version
