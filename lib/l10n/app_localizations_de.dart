@@ -1516,4 +1516,167 @@ class AppLocalizationsDe extends AppLocalizations {
   String hpDisplay(Object hp) {
     return 'TP: $hp';
   }
+
+  @override
+  String get joinFoundryVtt => 'Foundry VTT beitreten';
+
+  @override
+  String get foundryConnect => 'Mit Foundry VTT verbinden';
+
+  @override
+  String get foundryUrl => 'Foundry Server URL';
+
+  @override
+  String get foundryUrlHint => 'z.B. 192.168.1.50:30000';
+
+  @override
+  String get foundryUserId => 'Benutzer-ID';
+
+  @override
+  String get foundryPassword => 'Passwort';
+
+  @override
+  String get foundryConnecting => 'Verbinde...';
+
+  @override
+  String get foundryConnected => 'Mit Foundry VTT verbunden';
+
+  @override
+  String get foundryConnectionFailed => 'Verbindung fehlgeschlagen';
+
+  @override
+  String get foundryAuthFailed => 'Authentifizierung fehlgeschlagen';
+
+  @override
+  String get foundryModuleNotActive =>
+      'BonoDND Bridge Modul nicht aktiv in Foundry';
+
+  @override
+  String get foundryDisconnect => 'Trennen';
+
+  @override
+  String get foundryNoScene => 'Keine aktive Szene';
+
+  @override
+  String foundryRound(Object round) {
+    return 'Runde $round';
+  }
+
+  @override
+  String foundryTurn(Object turn) {
+    return 'Zug $turn';
+  }
+
+  @override
+  String foundryCombatActive(Object round) {
+    return 'Kampf: Runde $round';
+  }
+
+  @override
+  String get foundryTokenDetails => 'Token-Details';
+
+  @override
+  String get foundryDamage => 'Schaden';
+
+  @override
+  String get foundryHeal => 'Heilen';
+
+  @override
+  String get foundryApply => 'Anwenden';
+
+  @override
+  String get foundryConditions => 'Zustände';
+
+  @override
+  String get foundryAmount => 'Betrag';
+
+  @override
+  String get foundryCharacters => 'Charaktere';
+
+  @override
+  String get foundryNoCharacters => 'Keine eigenen Charaktere gefunden';
+
+  @override
+  String get foundryLoadingCharacters => 'Lade Charaktere...';
+
+  @override
+  String get foundrySpellSlots => 'Zauberplätze';
+
+  @override
+  String get foundryCurrency => 'Währung';
+
+  @override
+  String get foundryAbilityScores => 'Attributswerte';
+
+  @override
+  String get foundryProfileDetails => 'Charakterdetails';
+
+  @override
+  String get foundryPersonality => 'Persönlichkeit';
+
+  @override
+  String get foundrySubclass => 'Unterklasse';
+
+  @override
+  String get foundrySize => 'Größe';
+
+  @override
+  String get foundryCreatureType => 'Kreaturentyp';
+
+  @override
+  String get foundryIdeals => 'Ideale';
+
+  @override
+  String get foundryBonds => 'Bindungen';
+
+  @override
+  String get foundryFlaws => 'Makel';
+
+  @override
+  String get foundryBiography => 'Biografie';
+
+  @override
+  String get foundryProficiencies => 'Übung und Resistenzen';
+
+  @override
+  String get foundryLanguages => 'Sprachen';
+
+  @override
+  String get foundryWeaponProficiencies => 'Waffenübungen';
+
+  @override
+  String get foundryArmorProficiencies => 'Rüstungsübungen';
+
+  @override
+  String get foundryToolProficiencies => 'Werkzeugübungen';
+
+  @override
+  String get foundryResistances => 'Schadensresistenzen';
+
+  @override
+  String get foundryImmunities => 'Schadensimmunitäten';
+
+  @override
+  String get foundryVulnerabilities => 'Schadensanfälligkeiten';
+
+  @override
+  String get foundryConditionImmunities => 'Zustandsimmunitäten';
+
+  @override
+  String get foundryWeapons => 'Waffen';
+
+  @override
+  String get foundrySpells => 'Zauber';
+
+  @override
+  String get foundryExhaustion => 'Erschöpfung';
+
+  @override
+  String get foundryInspiration => 'Inspiration';
+
+  @override
+  String get foundryDeathSaves => 'Todesrettungswürfe';
+
+  @override
+  String get foundrySenses => 'Sinne';
 }

@@ -3,12 +3,12 @@ import 'package:dnd/configs/defines.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:dnd/configs/colours.dart';
-import 'package:dnd/classes/profile_manager.dart';
+import 'package:dnd/classes/character_data_source.dart';
 import 'spell_editing_view.dart';
 import 'package:dnd/l10n/app_localizations.dart';
 
 class SpellManagementPage extends StatefulWidget {
-  final ProfileManager profileManager;
+  final CharacterDataSource profileManager;
 
   final WikiParser wikiParser;
 
@@ -23,6 +23,8 @@ class SpellManagementPage extends StatefulWidget {
 }
 
 class SpellManagementPageState extends State<SpellManagementPage> {
+  bool get _editable => !widget.profileManager.isReadOnly;
+
   final TextEditingController _spellAttackController = TextEditingController();
   final TextEditingController _spellDcController = TextEditingController();
   final TextEditingController _spellcastingClassController =
@@ -103,20 +105,21 @@ class SpellManagementPageState extends State<SpellManagementPage> {
       appBar: AppBar(
         title: Text(loc.spell),
         actions: [
-          IconButton(
-            icon: Icon(Icons.settings, color: AppColors.accentPurple),
-            onPressed: () async {
-              await Navigator.push(
-                context,
-                MaterialPageRoute(
-                    builder: (context) => SpellEditingPage(
-                          profileManager: widget.profileManager,
-                          wikiParser: widget.wikiParser,
-                        )),
-              );
-              await _fetchSpells();
-            },
-          ),
+          if (_editable)
+            IconButton(
+              icon: Icon(Icons.settings, color: AppColors.accentPurple),
+              onPressed: () async {
+                await Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                      builder: (context) => SpellEditingPage(
+                            profileManager: widget.profileManager,
+                            wikiParser: widget.wikiParser,
+                          )),
+                );
+                await _fetchSpells();
+              },
+            ),
         ],
       ),
       body: Padding(
@@ -204,6 +207,7 @@ class SpellManagementPageState extends State<SpellManagementPage> {
           height: 60,
           child: TextField(
             controller: controller,
+            enabled: _editable,
             textAlign: TextAlign.center,
             keyboardType:
                 isIntegerField ? TextInputType.number : TextInputType.text,
@@ -238,6 +242,7 @@ class SpellManagementPageState extends State<SpellManagementPage> {
   }
 
   Future<void> _updateField(String field, String value) async {
+    if (!_editable) return;
     if (field == Defines.statSpellAttackBonus ||
         field == Defines.statSpellSaveDC) {
       await widget.profileManager.updateStats(field: field, value: value);
@@ -272,22 +277,22 @@ class SpellManagementPageState extends State<SpellManagementPage> {
                   levelIndex < spellLevels.length;
                   levelIndex++)
                 SizedBox(
-                  width: (constraints.maxWidth / crossAxisCount) - (16.0 * (crossAxisCount - 1) / crossAxisCount),
+                  width: (constraints.maxWidth / crossAxisCount) -
+                      (16.0 * (crossAxisCount - 1) / crossAxisCount),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
                       GestureDetector(
                         onTap: () {
-                          if (levelIndex > 0) {
+                          if (levelIndex > 0 && _editable) {
                             _editSpellSlots(levelIndex);
                           }
                         },
                         child: Row(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            if (levelIndex > 0) ...[
+                            if (levelIndex > 0)
                               _buildDecrementButton(levelIndex),
-                            ],
                             Flexible(
                               child: Text(
                                 levelIndex == 0
@@ -499,13 +504,13 @@ class SpellManagementPageState extends State<SpellManagementPage> {
                     style: TextStyle(fontWeight: FontWeight.bold)),
                 Text(spellData['reach'] ?? loc.unknown),
                 SizedBox(height: 8.0),
-                Text("${loc.duration}: ", style: TextStyle(fontWeight: FontWeight.bold)),
+                Text("${loc.duration}: ",
+                    style: TextStyle(fontWeight: FontWeight.bold)),
                 Text(spellData['duration'] ?? loc.unknown),
                 SizedBox(height: 8.0),
                 Text("${loc.description}: ",
                     style: TextStyle(fontWeight: FontWeight.bold)),
-                Text(
-                    spellData['description'] ?? loc.nodescription),
+                Text(spellData['description'] ?? loc.nodescription),
               ],
             ),
           ),

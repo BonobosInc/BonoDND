@@ -1,11 +1,11 @@
 import 'package:dnd/configs/colours.dart';
 import 'package:flutter/material.dart';
-import 'package:dnd/classes/profile_manager.dart';
+import 'package:dnd/classes/character_data_source.dart';
 import 'package:dnd/configs/defines.dart';
 import 'package:dnd/l10n/app_localizations.dart';
 
 class StatsPage extends StatefulWidget {
-  final ProfileManager profileManager;
+  final CharacterDataSource profileManager;
 
   const StatsPage({super.key, required this.profileManager});
 
@@ -69,6 +69,10 @@ class StatsPageState extends State<StatsPage> {
   int skillExStea = 0;
   int skillExSurv = 0;
 
+  final Map<String, int> _sourceSaveBonuses = {};
+  final Map<String, int> _sourceSkillBonuses = {};
+  final Map<String, int> _sourceSkillPassives = {};
+
   @override
   void initState() {
     super.initState();
@@ -127,6 +131,16 @@ class StatsPageState extends State<StatsPage> {
     // Loading saving throws
     if (saves.isNotEmpty) {
       Map<String, dynamic> characterStats = saves.first;
+      _sourceSaveBonuses.clear();
+      for (final entry in characterStats.entries) {
+        if (entry.value is Map) continue;
+        if (entry.value is int) {
+          if (entry.key.startsWith('saveBonus_')) {
+            _sourceSaveBonuses[entry.key.substring('saveBonus_'.length)] =
+                entry.value as int;
+          }
+        }
+      }
       setState(() {
         saveStrProficiency = characterStats[Defines.saveStr] ?? 0;
         saveDexProficiency = characterStats[Defines.saveDex] ?? 0;
@@ -140,6 +154,14 @@ class StatsPageState extends State<StatsPage> {
     // Loading skills and expertise
     if (skills.isNotEmpty) {
       for (var skill in skills) {
+        if (skill['skill'] is String) {
+          if (skill['total'] is int) {
+            _sourceSkillBonuses[skill['skill']] = skill['total'];
+          }
+          if (skill['passive'] is int) {
+            _sourceSkillPassives[skill['skill']] = skill['passive'];
+          }
+        }
         switch (skill['skill']) {
           case Defines.skillAcrobatics:
             setState(() {
@@ -479,8 +501,10 @@ class StatsPageState extends State<StatsPage> {
   Widget _buildSavingThrowRow(
       String statName, int proficiency, String field, int abilityScore) {
     int abilityModifier = ((abilityScore - 10) / 2).floor();
-    int savingThrowBonus =
-        proficiency == 1 ? abilityModifier + proficiencyBonus : abilityModifier;
+    int savingThrowBonus = _sourceSaveBonuses[field] ??
+        (proficiency == 1
+            ? abilityModifier + proficiencyBonus
+            : abilityModifier);
 
     String bonusText =
         savingThrowBonus >= 0 ? "+$savingThrowBonus" : "$savingThrowBonus";
@@ -614,9 +638,11 @@ class StatsPageState extends State<StatsPage> {
       String field, int abilityScore) {
     int abilityModifier = ((abilityScore - 10) / 2).floor();
 
-    int skillBonus = abilityModifier;
+    int skillBonus = _sourceSkillBonuses[field] ?? abilityModifier;
 
-    if (skillJack == 1 && proficiency != 1 && hasExpertise != 1) {
+    if (_sourceSkillBonuses.containsKey(field)) {
+      // Foundry supplies the final total, including item and feature bonuses.
+    } else if (skillJack == 1 && proficiency != 1 && hasExpertise != 1) {
       skillBonus += 1;
     } else {
       if (proficiency == 1) {
@@ -854,40 +880,40 @@ class StatsPageState extends State<StatsPage> {
     skillData.sort((a, b) => a['name'].compareTo(b['name']));
 
     return Column(
-    children: [
-      _buildSkillsLabelRow(),
-      ...skillData.map((skill) => GestureDetector(
-        onTap: () {
-          showDialog(
-            context: context,
-            builder: (context) => AlertDialog(
-              title: Text(skill['name'] + " (${skill['attribute']})"),
-              content: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(skill['description'] ?? ''),
-                ],
+      children: [
+        _buildSkillsLabelRow(),
+        ...skillData.map((skill) => GestureDetector(
+              onTap: () {
+                showDialog(
+                  context: context,
+                  builder: (context) => AlertDialog(
+                    title: Text(skill['name'] + " (${skill['attribute']})"),
+                    content: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(skill['description'] ?? ''),
+                      ],
+                    ),
+                    actions: [
+                      TextButton(
+                        onPressed: () => Navigator.of(context).pop(),
+                        child: Text(loc.ok),
+                      ),
+                    ],
+                  ),
+                );
+              },
+              child: _buildSkillRow(
+                skill['name'],
+                skill['prof'],
+                skill['ex'],
+                skill['define'],
+                skill['ability'],
               ),
-              actions: [
-                TextButton(
-                  onPressed: () => Navigator.of(context).pop(),
-                  child: Text(loc.ok),
-                ),
-              ],
-            ),
-          );
-        },
-        child: _buildSkillRow(
-          skill['name'],
-          skill['prof'],
-          skill['ex'],
-          skill['define'],
-          skill['ability'],
-        ),
-      )),
-    ],
-  );
-}
+            )),
+      ],
+    );
+  }
 
   Widget _buildStatsLabelRow() {
     final loc = AppLocalizations.of(context)!;

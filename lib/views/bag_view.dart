@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:dnd/classes/profile_manager.dart';
+import 'package:dnd/classes/character_data_source.dart';
 import 'package:dnd/classes/wiki_parser.dart';
 import 'package:dnd/classes/wiki_classes.dart';
 import 'package:dnd/views/wiki/items_view.dart';
@@ -10,7 +10,7 @@ import 'dart:math';
 import 'package:dnd/l10n/app_localizations.dart';
 
 class BagPage extends StatefulWidget {
-  final ProfileManager profileManager;
+  final CharacterDataSource profileManager;
   final WikiParser? wikiParser;
 
   const BagPage({
@@ -24,6 +24,8 @@ class BagPage extends StatefulWidget {
 }
 
 class BagPageState extends State<BagPage> {
+  bool get _editable => !widget.profileManager.isReadOnly;
+
   final TextEditingController platinController = TextEditingController();
   final TextEditingController goldController = TextEditingController();
   final TextEditingController electrumController = TextEditingController();
@@ -123,7 +125,7 @@ class BagPageState extends State<BagPage> {
           attunement: item['attunement'] ?? 0,
         ));
       }
-      items.sort((a, b) => a.uuid!.compareTo(b.uuid as num));
+      items.sort((a, b) => a.uuid.toString().compareTo(b.uuid.toString()));
     });
   }
 
@@ -135,21 +137,23 @@ class BagPageState extends State<BagPage> {
         title: Text(loc.equipments),
         backgroundColor: AppColors.appBarColor,
         actions: [
-          IconButton(
-            icon: Icon(Icons.file_download, color: AppColors.accentYellow),
-            onPressed: _importItemsFromWiki,
-            tooltip: loc.importitem,
-          ),
-          IconButton(
-            icon: Icon(Icons.category, color: AppColors.accentYellow),
-            onPressed: _showManageTypesDialog,
-            tooltip: loc.manageItemTypes,
-          ),
-          IconButton(
-            icon: Icon(Icons.add, color: AppColors.accentYellow),
-            onPressed: _showAddItemDialog,
-            tooltip: loc.additem,
-          ),
+          if (_editable) ...[
+            IconButton(
+              icon: Icon(Icons.file_download, color: AppColors.accentYellow),
+              onPressed: _importItemsFromWiki,
+              tooltip: loc.importitem,
+            ),
+            IconButton(
+              icon: Icon(Icons.category, color: AppColors.accentYellow),
+              onPressed: _showManageTypesDialog,
+              tooltip: loc.manageItemTypes,
+            ),
+            IconButton(
+              icon: Icon(Icons.add, color: AppColors.accentYellow),
+              onPressed: _showAddItemDialog,
+              tooltip: loc.additem,
+            ),
+          ],
         ],
       ),
       body: SingleChildScrollView(
@@ -344,7 +348,7 @@ class BagPageState extends State<BagPage> {
 
   Future<void> _importItemsFromWiki() async {
     final loc = AppLocalizations.of(context)!;
-    
+
     if (widget.wikiParser == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('Wiki not available')),
@@ -376,14 +380,15 @@ class BagPageState extends State<BagPage> {
           attunement: 0,
         );
       }
-      
+
       // Refresh items list
       await _fetchItems();
-      
+
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('${selectedItems.length} ${selectedItems.length == 1 ? loc.item : loc.items} imported'),
+            content: Text(
+                '${selectedItems.length} ${selectedItems.length == 1 ? loc.item : loc.items} imported'),
           ),
         );
       }
@@ -607,7 +612,7 @@ class BagPageState extends State<BagPage> {
     });
   }
 
-  void _deleteItem(int uuid) async {
+  void _deleteItem(dynamic uuid) async {
     await widget.profileManager.removeItem(uuid);
     _fetchItems();
   }
@@ -677,7 +682,7 @@ class BagPageState extends State<BagPage> {
   }
 
   Widget _buildItemsTiles(AppLocalizations loc) {
-    items.sort((a, b) => a.uuid!.compareTo(b.uuid!));
+    items.sort((a, b) => a.uuid.toString().compareTo(b.uuid.toString()));
 
     // Create dynamic grouped items based on available types
     Map<String, List<Item>> groupedItems = {};
@@ -741,19 +746,24 @@ class BagPageState extends State<BagPage> {
                     item.name,
                     style: TextStyle(color: AppColors.textColorLight),
                   ),
-                  onTap: () => _showItemDetails(item),
-                  trailing: SizedBox(
-                    width: 35,
-                    height: 35,
-                    child: IconButton(
-                      icon: Icon(Icons.close, color: AppColors.textColorDark),
-                      iconSize: 20.0,
-                      padding: EdgeInsets.zero,
-                      onPressed: () {
-                        _showDeleteConfirmationDialog(item);
-                      },
-                    ),
-                  ),
+                  onTap: () => _editable
+                      ? _showItemDetails(item)
+                      : _showItemDetailsReadOnly(item),
+                  trailing: _editable
+                      ? SizedBox(
+                          width: 35,
+                          height: 35,
+                          child: IconButton(
+                            icon: Icon(Icons.close,
+                                color: AppColors.textColorDark),
+                            iconSize: 20.0,
+                            padding: EdgeInsets.zero,
+                            onPressed: () {
+                              _showDeleteConfirmationDialog(item);
+                            },
+                          ),
+                        )
+                      : null,
                   tileColor: AppColors.cardColor,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12.0),
@@ -769,6 +779,38 @@ class BagPageState extends State<BagPage> {
 
         return Column(children: categoryWidgets);
       }).toList(),
+    );
+  }
+
+  void _showItemDetailsReadOnly(Item item) {
+    final loc = AppLocalizations.of(context)!;
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(item.name),
+        content: SingleChildScrollView(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if ((item.amount ?? 1) != 1)
+                Text('${loc.amount}: ${item.amount}'),
+              if (item.attunement != null && item.attunement != 0)
+                Text(loc.attunement),
+              const SizedBox(height: 8),
+              Text(item.description.isNotEmpty
+                  ? item.description
+                  : loc.nodescription),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: Text(loc.close),
+          ),
+        ],
+      ),
     );
   }
 
@@ -804,7 +846,7 @@ class BagPageState extends State<BagPage> {
 class Item {
   String name;
   String description;
-  int? uuid;
+  Object? uuid;
   String? type;
   int? amount;
   int? attunement;

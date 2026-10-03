@@ -592,5 +592,73 @@
         "placeholders": {
             "hp": {}
         }
-    }
+    },
+
+    "joinFoundryVtt": "Foundry VTT beitreten",
+    "foundryConnect": "Mit Foundry VTT verbinden",
+    "foundryUrl": "Foundry Server URL",
+    "foundryUrlHint": "z.B. 192.168.1.50:30000",
+    "foundryUserId": "Benutzer-ID",
+    "foundryPassword": "Passwort",
+    "foundryConnecting": "Verbinde...",
+    "foundryConnected": "Mit Foundry VTT verbunden",
+    "foundryConnectionFailed": "Verbindung fehlgeschlagen",
+    "foundryAuthFailed": "Authentifizierung fehlgeschlagen",
+    "foundryModuleNotActive": "BonoDND Bridge Modul nicht aktiv in Foundry",
+    "foundryDisconnect": "Trennen",
+    "foundryNoScene": "Keine aktive Szene",
+    "foundryRound": "Runde {round}",
+    "@foundryRound": {
+        "placeholders": {
+            "round": {}
+        }
+    },
+    "foundryTurn": "Zug {turn}",
+    "@foundryTurn": {
+        "placeholders": {
+            "turn": {}
+        }
+    },
+    "foundryCombatActive": "Kampf: Runde {round}",
+    "@foundryCombatActive": {
+        "placeholders": {
+            "round": {}
+        }
+    },
+    "foundryTokenDetails": "Token-Details",
+    "foundryDamage": "Schaden",
+    "foundryHeal": "Heilen",
+    "foundryApply": "Anwenden",
+    "foundryConditions": "Zustände",
+    "foundryAmount": "Betrag",
+    "foundryCharacters": "Charaktere",
+    "foundryNoCharacters": "Keine eigenen Charaktere gefunden",
+    "foundryLoadingCharacters": "Lade Charaktere...",
+    "foundrySpellSlots": "Zauberplätze",
+    "foundryCurrency": "Währung",
+    "foundryAbilityScores": "Attributswerte",
+    "foundryProfileDetails": "Charakterdetails",
+    "foundryPersonality": "Persönlichkeit",
+    "foundrySubclass": "Unterklasse",
+    "foundrySize": "Größe",
+    "foundryCreatureType": "Kreaturentyp",
+    "foundryIdeals": "Ideale",
+    "foundryBonds": "Bindungen",
+    "foundryFlaws": "Makel",
+    "foundryBiography": "Biografie",
+    "foundryProficiencies": "Übung und Resistenzen",
+    "foundryLanguages": "Sprachen",
+    "foundryWeaponProficiencies": "Waffenübungen",
+    "foundryArmorProficiencies": "Rüstungsübungen",
+    "foundryToolProficiencies": "Werkzeugübungen",
+    "foundryResistances": "Schadensresistenzen",
+    "foundryImmunities": "Schadensimmunitäten",
+    "foundryVulnerabilities": "Schadensanfälligkeiten",
+    "foundryConditionImmunities": "Zustandsimmunitäten",
+    "foundryWeapons": "Waffen",
+    "foundrySpells": "Zauber",
+    "foundryExhaustion": "Erschöpfung",
+    "foundryInspiration": "Inspiration",
+    "foundryDeathSaves": "Todesrettungswürfe",
+    "foundrySenses": "Sinne"
 }

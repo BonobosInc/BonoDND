@@ -1,0 +1,6 @@
+{
+  "bonodnd-bridge.settings.enabled.name": "Enable BonoDND Bridge",
+  "bonodnd-bridge.settings.enabled.hint": "Allow BonoDND companion apps to connect and exchange data.",
+  "bonodnd-bridge.settings.shareNpcData.name": "Share NPC Data",
+  "bonodnd-bridge.settings.shareNpcData.hint": "Include full NPC stat blocks in data sent to connected apps."
+}

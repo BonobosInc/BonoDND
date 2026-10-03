@@ -592,5 +592,73 @@
         "placeholders": {
             "hp": {}
         }
-    }
+    },
+
+    "joinFoundryVtt": "Join Foundry VTT",
+    "foundryConnect": "Connect to Foundry VTT",
+    "foundryUrl": "Foundry Server URL",
+    "foundryUrlHint": "e.g. 192.168.1.50:30000",
+    "foundryUserId": "User ID",
+    "foundryPassword": "Password",
+    "foundryConnecting": "Connecting...",
+    "foundryConnected": "Connected to Foundry VTT",
+    "foundryConnectionFailed": "Connection failed",
+    "foundryAuthFailed": "Authentication failed",
+    "foundryModuleNotActive": "BonoDND Bridge module not active in Foundry",
+    "foundryDisconnect": "Disconnect",
+    "foundryNoScene": "No active scene",
+    "foundryRound": "Round {round}",
+    "@foundryRound": {
+        "placeholders": {
+            "round": {}
+        }
+    },
+    "foundryTurn": "Turn {turn}",
+    "@foundryTurn": {
+        "placeholders": {
+            "turn": {}
+        }
+    },
+    "foundryCombatActive": "Combat: Round {round}",
+    "@foundryCombatActive": {
+        "placeholders": {
+            "round": {}
+        }
+    },
+    "foundryTokenDetails": "Token Details",
+    "foundryDamage": "Damage",
+    "foundryHeal": "Heal",
+    "foundryApply": "Apply",
+    "foundryConditions": "Conditions",
+    "foundryAmount": "Amount",
+    "foundryCharacters": "Characters",
+    "foundryNoCharacters": "No owned characters found",
+    "foundryLoadingCharacters": "Loading characters...",
+    "foundrySpellSlots": "Spell Slots",
+    "foundryCurrency": "Currency",
+    "foundryAbilityScores": "Ability Scores",
+    "foundryProfileDetails": "Profile Details",
+    "foundryPersonality": "Personality",
+    "foundrySubclass": "Subclass",
+    "foundrySize": "Size",
+    "foundryCreatureType": "Creature Type",
+    "foundryIdeals": "Ideals",
+    "foundryBonds": "Bonds",
+    "foundryFlaws": "Flaws",
+    "foundryBiography": "Biography",
+    "foundryProficiencies": "Proficiencies and Defenses",
+    "foundryLanguages": "Languages",
+    "foundryWeaponProficiencies": "Weapon Proficiencies",
+    "foundryArmorProficiencies": "Armor Proficiencies",
+    "foundryToolProficiencies": "Tool Proficiencies",
+    "foundryResistances": "Damage Resistances",
+    "foundryImmunities": "Damage Immunities",
+    "foundryVulnerabilities": "Damage Vulnerabilities",
+    "foundryConditionImmunities": "Condition Immunities",
+    "foundryWeapons": "Weapons",
+    "foundrySpells": "Spells",
+    "foundryExhaustion": "Exhaustion",
+    "foundryInspiration": "Inspiration",
+    "foundryDeathSaves": "Death Saves",
+    "foundrySenses": "Senses"
 }
