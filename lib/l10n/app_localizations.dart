@@ -2959,6 +2959,318 @@ abstract class AppLocalizations {
   /// In de, this message translates to:
   /// **'TP: {hp}'**
   String hpDisplay(Object hp);
+
+  /// No description provided for @joinFoundryVtt.
+  ///
+  /// In de, this message translates to:
+  /// **'Foundry VTT beitreten'**
+  String get joinFoundryVtt;
+
+  /// No description provided for @foundryConnect.
+  ///
+  /// In de, this message translates to:
+  /// **'Mit Foundry VTT verbinden'**
+  String get foundryConnect;
+
+  /// No description provided for @foundryUrl.
+  ///
+  /// In de, this message translates to:
+  /// **'Foundry Server URL'**
+  String get foundryUrl;
+
+  /// No description provided for @foundryUrlHint.
+  ///
+  /// In de, this message translates to:
+  /// **'z.B. 192.168.1.50:30000'**
+  String get foundryUrlHint;
+
+  /// No description provided for @foundryUserId.
+  ///
+  /// In de, this message translates to:
+  /// **'Benutzer-ID'**
+  String get foundryUserId;
+
+  /// No description provided for @foundryPassword.
+  ///
+  /// In de, this message translates to:
+  /// **'Passwort'**
+  String get foundryPassword;
+
+  /// No description provided for @foundryConnecting.
+  ///
+  /// In de, this message translates to:
+  /// **'Verbinde...'**
+  String get foundryConnecting;
+
+  /// No description provided for @foundryConnected.
+  ///
+  /// In de, this message translates to:
+  /// **'Mit Foundry VTT verbunden'**
+  String get foundryConnected;
+
+  /// No description provided for @foundryConnectionFailed.
+  ///
+  /// In de, this message translates to:
+  /// **'Verbindung fehlgeschlagen'**
+  String get foundryConnectionFailed;
+
+  /// No description provided for @foundryAuthFailed.
+  ///
+  /// In de, this message translates to:
+  /// **'Authentifizierung fehlgeschlagen'**
+  String get foundryAuthFailed;
+
+  /// No description provided for @foundryModuleNotActive.
+  ///
+  /// In de, this message translates to:
+  /// **'BonoDND Bridge Modul nicht aktiv in Foundry'**
+  String get foundryModuleNotActive;
+
+  /// No description provided for @foundryDisconnect.
+  ///
+  /// In de, this message translates to:
+  /// **'Trennen'**
+  String get foundryDisconnect;
+
+  /// No description provided for @foundryNoScene.
+  ///
+  /// In de, this message translates to:
+  /// **'Keine aktive Szene'**
+  String get foundryNoScene;
+
+  /// No description provided for @foundryRound.
+  ///
+  /// In de, this message translates to:
+  /// **'Runde {round}'**
+  String foundryRound(Object round);
+
+  /// No description provided for @foundryTurn.
+  ///
+  /// In de, this message translates to:
+  /// **'Zug {turn}'**
+  String foundryTurn(Object turn);
+
+  /// No description provided for @foundryCombatActive.
+  ///
+  /// In de, this message translates to:
+  /// **'Kampf: Runde {round}'**
+  String foundryCombatActive(Object round);
+
+  /// No description provided for @foundryTokenDetails.
+  ///
+  /// In de, this message translates to:
+  /// **'Token-Details'**
+  String get foundryTokenDetails;
+
+  /// No description provided for @foundryDamage.
+  ///
+  /// In de, this message translates to:
+  /// **'Schaden'**
+  String get foundryDamage;
+
+  /// No description provided for @foundryHeal.
+  ///
+  /// In de, this message translates to:
+  /// **'Heilen'**
+  String get foundryHeal;
+
+  /// No description provided for @foundryApply.
+  ///
+  /// In de, this message translates to:
+  /// **'Anwenden'**
+  String get foundryApply;
+
+  /// No description provided for @foundryConditions.
+  ///
+  /// In de, this message translates to:
+  /// **'Zustände'**
+  String get foundryConditions;
+
+  /// No description provided for @foundryAmount.
+  ///
+  /// In de, this message translates to:
+  /// **'Betrag'**
+  String get foundryAmount;
+
+  /// No description provided for @foundryCharacters.
+  ///
+  /// In de, this message translates to:
+  /// **'Charaktere'**
+  String get foundryCharacters;
+
+  /// No description provided for @foundryNoCharacters.
+  ///
+  /// In de, this message translates to:
+  /// **'Keine eigenen Charaktere gefunden'**
+  String get foundryNoCharacters;
+
+  /// No description provided for @foundryLoadingCharacters.
+  ///
+  /// In de, this message translates to:
+  /// **'Lade Charaktere...'**
+  String get foundryLoadingCharacters;
+
+  /// No description provided for @foundrySpellSlots.
+  ///
+  /// In de, this message translates to:
+  /// **'Zauberplätze'**
+  String get foundrySpellSlots;
+
+  /// No description provided for @foundryCurrency.
+  ///
+  /// In de, this message translates to:
+  /// **'Währung'**
+  String get foundryCurrency;
+
+  /// No description provided for @foundryAbilityScores.
+  ///
+  /// In de, this message translates to:
+  /// **'Attributswerte'**
+  String get foundryAbilityScores;
+
+  /// No description provided for @foundryProfileDetails.
+  ///
+  /// In de, this message translates to:
+  /// **'Charakterdetails'**
+  String get foundryProfileDetails;
+
+  /// No description provided for @foundryPersonality.
+  ///
+  /// In de, this message translates to:
+  /// **'Persönlichkeit'**
+  String get foundryPersonality;
+
+  /// No description provided for @foundrySubclass.
+  ///
+  /// In de, this message translates to:
+  /// **'Unterklasse'**
+  String get foundrySubclass;
+
+  /// No description provided for @foundrySize.
+  ///
+  /// In de, this message translates to:
+  /// **'Größe'**
+  String get foundrySize;
+
+  /// No description provided for @foundryCreatureType.
+  ///
+  /// In de, this message translates to:
+  /// **'Kreaturentyp'**
+  String get foundryCreatureType;
+
+  /// No description provided for @foundryIdeals.
+  ///
+  /// In de, this message translates to:
+  /// **'Ideale'**
+  String get foundryIdeals;
+
+  /// No description provided for @foundryBonds.
+  ///
+  /// In de, this message translates to:
+  /// **'Bindungen'**
+  String get foundryBonds;
+
+  /// No description provided for @foundryFlaws.
+  ///
+  /// In de, this message translates to:
+  /// **'Makel'**
+  String get foundryFlaws;
+
+  /// No description provided for @foundryBiography.
+  ///
+  /// In de, this message translates to:
+  /// **'Biografie'**
+  String get foundryBiography;
+
+  /// No description provided for @foundryProficiencies.
+  ///
+  /// In de, this message translates to:
+  /// **'Übung und Resistenzen'**
+  String get foundryProficiencies;
+
+  /// No description provided for @foundryLanguages.
+  ///
+  /// In de, this message translates to:
+  /// **'Sprachen'**
+  String get foundryLanguages;
+
+  /// No description provided for @foundryWeaponProficiencies.
+  ///
+  /// In de, this message translates to:
+  /// **'Waffenübungen'**
+  String get foundryWeaponProficiencies;
+
+  /// No description provided for @foundryArmorProficiencies.
+  ///
+  /// In de, this message translates to:
+  /// **'Rüstungsübungen'**
+  String get foundryArmorProficiencies;
+
+  /// No description provided for @foundryToolProficiencies.
+  ///
+  /// In de, this message translates to:
+  /// **'Werkzeugübungen'**
+  String get foundryToolProficiencies;
+
+  /// No description provided for @foundryResistances.
+  ///
+  /// In de, this message translates to:
+  /// **'Schadensresistenzen'**
+  String get foundryResistances;
+
+  /// No description provided for @foundryImmunities.
+  ///
+  /// In de, this message translates to:
+  /// **'Schadensimmunitäten'**
+  String get foundryImmunities;
+
+  /// No description provided for @foundryVulnerabilities.
+  ///
+  /// In de, this message translates to:
+  /// **'Schadensanfälligkeiten'**
+  String get foundryVulnerabilities;
+
+  /// No description provided for @foundryConditionImmunities.
+  ///
+  /// In de, this message translates to:
+  /// **'Zustandsimmunitäten'**
+  String get foundryConditionImmunities;
+
+  /// No description provided for @foundryWeapons.
+  ///
+  /// In de, this message translates to:
+  /// **'Waffen'**
+  String get foundryWeapons;
+
+  /// No description provided for @foundrySpells.
+  ///
+  /// In de, this message translates to:
+  /// **'Zauber'**
+  String get foundrySpells;
+
+  /// No description provided for @foundryExhaustion.
+  ///
+  /// In de, this message translates to:
+  /// **'Erschöpfung'**
+  String get foundryExhaustion;
+
+  /// No description provided for @foundryInspiration.
+  ///
+  /// In de, this message translates to:
+  /// **'Inspiration'**
+  String get foundryInspiration;
+
+  /// No description provided for @foundryDeathSaves.
+  ///
+  /// In de, this message translates to:
+  /// **'Todesrettungswürfe'**
+  String get foundryDeathSaves;
+
+  /// No description provided for @foundrySenses.
+  ///
+  /// In de, this message translates to:
+  /// **'Sinne'**
+  String get foundrySenses;
 }
 
 class _AppLocalizationsDelegate

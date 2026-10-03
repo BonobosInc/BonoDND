@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'package:dnd/classes/character_data_source.dart';
 import 'package:dnd/classes/database_schema.dart';
 import 'package:dnd/classes/wiki_classes.dart';
 import 'package:dnd/configs/version.dart';
@@ -17,11 +18,17 @@ class Character {
   Character({required this.id, required this.name});
 }
 
-class ProfileManager {
+class ProfileManager implements CharacterDataSource {
   List<Character> profiles = [];
   String? selectedProfile;
   int? selectedID;
   Database? currentDb;
+
+  @override
+  bool get isReadOnly => false;
+
+  @override
+  Set<String> get supportedInfoFields => kAllInfoFields;
 
   Future<void> initialize() async {
     await loadProfiles();
@@ -582,7 +589,8 @@ class ProfileManager {
     await updateProfileInfo(field: Defines.infoName, value: name);
     await updateProfileInfo(field: Defines.infoRace, value: race.name);
     await updateProfileInfo(field: Defines.infoClass, value: classData.name);
-    await updateProfileInfo(field: Defines.infoBackground, value: background.name);
+    await updateProfileInfo(
+        field: Defines.infoBackground, value: background.name);
     await updateProfileInfo(field: Defines.infoSize, value: race.size);
     await updateStats(field: Defines.statLevel, value: level);
     await updateStats(field: Defines.statMaxHP, value: hp);
@@ -591,21 +599,63 @@ class ProfileManager {
     // Set hit dice
     await updateStats(field: Defines.statMaxHitDice, value: level);
     await updateStats(field: Defines.statCurrentHitDice, value: level);
-    await updateStats(field: Defines.statHitDiceFactor, value: 'd${classData.hd}');
+    await updateStats(
+        field: Defines.statHitDiceFactor, value: 'd${classData.hd}');
 
     // Set speed from race
-    await updateStats(field: Defines.statMovement, value: race.speed.toString());
+    await updateStats(
+        field: Defines.statMovement, value: race.speed.toString());
 
     // Collect languages from race and background
     List<String> languages = [];
     if (race.proficiency.isNotEmpty) {
-      final raceProficiencies = race.proficiency.split(',').map((s) => s.trim()).toList();
+      final raceProficiencies =
+          race.proficiency.split(',').map((s) => s.trim()).toList();
       // Filter for languages (Common, Elvish, etc.) - assume anything not a skill is a language
-      languages.addAll(raceProficiencies.where((p) => !p.contains('Handling') && !p.contains('Acrobatics') && !p.contains('Animal') && !p.contains('Arcana') && !p.contains('Athletics') && !p.contains('Deception') && !p.contains('History') && !p.contains('Insight') && !p.contains('Intimidation') && !p.contains('Investigation') && !p.contains('Medicine') && !p.contains('Nature') && !p.contains('Perception') && !p.contains('Performance') && !p.contains('Persuasion') && !p.contains('Religion') && !p.contains('Sleight') && !p.contains('Stealth') && !p.contains('Survival')));
+      languages.addAll(raceProficiencies.where((p) =>
+          !p.contains('Handling') &&
+          !p.contains('Acrobatics') &&
+          !p.contains('Animal') &&
+          !p.contains('Arcana') &&
+          !p.contains('Athletics') &&
+          !p.contains('Deception') &&
+          !p.contains('History') &&
+          !p.contains('Insight') &&
+          !p.contains('Intimidation') &&
+          !p.contains('Investigation') &&
+          !p.contains('Medicine') &&
+          !p.contains('Nature') &&
+          !p.contains('Perception') &&
+          !p.contains('Performance') &&
+          !p.contains('Persuasion') &&
+          !p.contains('Religion') &&
+          !p.contains('Sleight') &&
+          !p.contains('Stealth') &&
+          !p.contains('Survival')));
     }
     if (background.proficiency.isNotEmpty) {
-      final bgProficiencies = background.proficiency.split(',').map((s) => s.trim()).toList();
-      languages.addAll(bgProficiencies.where((p) => !p.contains('Handling') && !p.contains('Acrobatics') && !p.contains('Animal') && !p.contains('Arcana') && !p.contains('Athletics') && !p.contains('Deception') && !p.contains('History') && !p.contains('Insight') && !p.contains('Intimidation') && !p.contains('Investigation') && !p.contains('Medicine') && !p.contains('Nature') && !p.contains('Perception') && !p.contains('Performance') && !p.contains('Persuasion') && !p.contains('Religion') && !p.contains('Sleight') && !p.contains('Stealth') && !p.contains('Survival')));
+      final bgProficiencies =
+          background.proficiency.split(',').map((s) => s.trim()).toList();
+      languages.addAll(bgProficiencies.where((p) =>
+          !p.contains('Handling') &&
+          !p.contains('Acrobatics') &&
+          !p.contains('Animal') &&
+          !p.contains('Arcana') &&
+          !p.contains('Athletics') &&
+          !p.contains('Deception') &&
+          !p.contains('History') &&
+          !p.contains('Insight') &&
+          !p.contains('Intimidation') &&
+          !p.contains('Investigation') &&
+          !p.contains('Medicine') &&
+          !p.contains('Nature') &&
+          !p.contains('Perception') &&
+          !p.contains('Performance') &&
+          !p.contains('Persuasion') &&
+          !p.contains('Religion') &&
+          !p.contains('Sleight') &&
+          !p.contains('Stealth') &&
+          !p.contains('Survival')));
     }
 
     // Build notes with class proficiencies and languages
@@ -617,7 +667,8 @@ class ProfileManager {
       noteParts.add('\nLanguages:\n${languages.join(', ')}');
     }
     if (noteParts.isNotEmpty) {
-      await updateProfileInfo(field: Defines.infoNotes, value: noteParts.join('\n'));
+      await updateProfileInfo(
+          field: Defines.infoNotes, value: noteParts.join('\n'));
     }
 
     // Apply ability scores
@@ -892,7 +943,8 @@ class ProfileManager {
     }
 
     // Set spellcasting info if class has spellcasting
-    print('DEBUG: Class: ${classData.name}, spellAbility: "${classData.spellAbility}"');
+    print(
+        'DEBUG: Class: ${classData.name}, spellAbility: "${classData.spellAbility}"');
     if (classData.spellAbility.isNotEmpty) {
       print('DEBUG: Setting spell info for ${classData.name}');
       await updateProfileInfo(
@@ -914,7 +966,8 @@ class ProfileManager {
       final spellAttack = proficiencyBonus + spellAbilityModifier;
       final spellSaveDC = 8 + proficiencyBonus + spellAbilityModifier;
 
-      await updateStats(field: Defines.statSpellAttackBonus, value: spellAttack);
+      await updateStats(
+          field: Defines.statSpellAttackBonus, value: spellAttack);
       await updateStats(field: Defines.statSpellSaveDC, value: spellSaveDC);
 
       // Set spell slots based on character level
@@ -990,14 +1043,21 @@ class ProfileManager {
         if (currentLevel == level && autolevel.slots != null) {
           final slots = autolevel.slots!.slots;
           final slotFields = [
-            Defines.slotZero, Defines.slotOne, Defines.slotTwo,
-            Defines.slotThree, Defines.slotFour, Defines.slotFive,
-            Defines.slotSix, Defines.slotSeven, Defines.slotEight,
+            Defines.slotZero,
+            Defines.slotOne,
+            Defines.slotTwo,
+            Defines.slotThree,
+            Defines.slotFour,
+            Defines.slotFive,
+            Defines.slotSix,
+            Defines.slotSeven,
+            Defines.slotEight,
             Defines.slotNine,
           ];
           for (int i = 0; i < slots.length && i < slotFields.length; i++) {
             if (slots[i] > 0) {
-              await updateSpellSlots(spellslot: slotFields[i], total: slots[i], spent: 0);
+              await updateSpellSlots(
+                  spellslot: slotFields[i], total: slots[i], spent: 0);
             }
           }
         }
@@ -1514,7 +1574,7 @@ class ProfileManager {
     }
   }
 
-  Future<void> removeweapon(int uuid) async {
+  Future<void> removeweapon(dynamic uuid) async {
     if (currentDb == null) return;
 
     await currentDb!.delete(
@@ -1605,7 +1665,7 @@ class ProfileManager {
     }
   }
 
-  Future<void> removeSpell(int uuid) async {
+  Future<void> removeSpell(dynamic uuid) async {
     if (currentDb == null) return;
 
     await currentDb!.delete(
@@ -1684,7 +1744,7 @@ class ProfileManager {
     }
   }
 
-  Future<void> removeFeat(int uuid) async {
+  Future<void> removeFeat(dynamic uuid) async {
     if (currentDb == null) return;
 
     await currentDb!.delete(
@@ -1773,7 +1833,7 @@ class ProfileManager {
     }
   }
 
-  Future<void> removeItem(int uuid) async {
+  Future<void> removeItem(dynamic uuid) async {
     if (currentDb == null) return;
 
     await currentDb!.delete(
@@ -1806,7 +1866,7 @@ class ProfileManager {
     }
   }
 
-  Future<void> removeItemType(int typeId) async {
+  Future<void> removeItemType(dynamic typeId) async {
     if (currentDb == null) return;
 
     await currentDb!.delete(
@@ -2474,7 +2534,7 @@ class ProfileManager {
     return result;
   }
 
-  Future<Map<String, dynamic>> getSpell(int uuid) async {
+  Future<Map<String, dynamic>> getSpell(dynamic uuid) async {
     if (currentDb == null) {
       return {'description': 'keine Beschreibung', 'reach': '', 'duration': ''};
     }

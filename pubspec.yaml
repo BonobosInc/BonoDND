@@ -52,6 +52,8 @@ dependencies:
   syncfusion_flutter_pdf: ^33.2.3
   share_plus: ^12.0.2
   http: ^1.3.0
+  socket_io_client: ^3.0.2
+  uuid: ^4.5.1
   permission_handler: ^12.0.0+1
   app_installer: ^1.3.1
   flutter_localizations:

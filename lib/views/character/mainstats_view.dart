@@ -1,17 +1,17 @@
 import 'dart:async';
 
+import 'package:dnd/classes/character_data_source.dart';
 import 'package:dnd/classes/wiki_classes.dart';
 import 'package:dnd/classes/wiki_parser.dart';
 import 'package:dnd/configs/colours.dart';
 import 'package:dnd/views/wiki/creatures_view.dart';
 import 'package:flutter/material.dart';
-import 'package:dnd/classes/profile_manager.dart';
 import 'package:dnd/configs/defines.dart';
 import 'package:dnd/l10n/app_localizations.dart';
 import 'package:dnd/classes/session_manager.dart';
 
 class MainStatsPage extends StatefulWidget {
-  final ProfileManager profileManager;
+  final CharacterDataSource profileManager;
   final WikiParser wikiParser;
   final VoidCallback? onStatsChanged;
 

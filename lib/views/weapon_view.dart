@@ -2,12 +2,12 @@ import 'dart:math';
 
 import 'package:dnd/configs/defines.dart';
 import 'package:flutter/material.dart';
-import 'package:dnd/classes/profile_manager.dart';
+import 'package:dnd/classes/character_data_source.dart';
 import 'package:dnd/configs/colours.dart';
 import 'package:dnd/l10n/app_localizations.dart';
 
 class WeaponPage extends StatefulWidget {
-  final ProfileManager profileManager;
+  final CharacterDataSource profileManager;
 
   const WeaponPage({super.key, required this.profileManager});
 
@@ -18,6 +18,8 @@ class WeaponPage extends StatefulWidget {
 class WeaponPageState extends State<WeaponPage> {
   final List<Weapon> weapons = [];
   int attunementCount = 0;
+
+  bool get _editable => !widget.profileManager.isReadOnly;
 
   @override
   void initState() {
@@ -35,8 +37,9 @@ class WeaponPageState extends State<WeaponPage> {
   }
 
   void _updateAttunementCount(int newCount) {
-    widget.profileManager.updateStats(
-        field: Defines.statAttunmentCount, value: newCount).then((_) {
+    widget.profileManager
+        .updateStats(field: Defines.statAttunmentCount, value: newCount)
+        .then((_) {
       _fetchAttunementCount();
     });
   }
@@ -106,7 +109,7 @@ class WeaponPageState extends State<WeaponPage> {
     });
   }
 
-  void _deleteWeapon(int uuid) async {
+  void _deleteWeapon(dynamic uuid) async {
     await widget.profileManager.removeweapon(uuid);
     _fetchWeapons();
   }
@@ -313,10 +316,11 @@ class WeaponPageState extends State<WeaponPage> {
             style: TextStyle(color: AppColors.textColorLight)),
         backgroundColor: AppColors.appBarColor,
         actions: [
-          IconButton(
-            icon: Icon(Icons.add, color: AppColors.accentOrange),
-            onPressed: _showAddWeaponDialog,
-          ),
+          if (_editable)
+            IconButton(
+              icon: Icon(Icons.add, color: AppColors.accentOrange),
+              onPressed: _showAddWeaponDialog,
+            ),
         ],
       ),
       body: ListView.builder(
@@ -339,7 +343,11 @@ class WeaponPageState extends State<WeaponPage> {
         Expanded(
           child: GestureDetector(
             onTap: () {
-              _showWeaponDialog(weapon, false);
+              if (_editable) {
+                _showWeaponDialog(weapon, false);
+              } else {
+                _showWeaponDetailsReadOnly(weapon);
+              }
             },
             child: Card(
               elevation: 8.0,
@@ -476,13 +484,52 @@ class WeaponPageState extends State<WeaponPage> {
             ),
           ),
         ),
-        IconButton(
-          icon: Icon(Icons.close, color: AppColors.textColorDark),
-          onPressed: () {
-            _showDeleteConfirmationDialog(weapon);
-          },
-        ),
+        if (_editable)
+          IconButton(
+            icon: Icon(Icons.close, color: AppColors.textColorDark),
+            onPressed: () {
+              _showDeleteConfirmationDialog(weapon);
+            },
+          ),
       ],
+    );
+  }
+
+  void _showWeaponDetailsReadOnly(Weapon weapon) {
+    final loc = AppLocalizations.of(context)!;
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(weapon.name),
+        content: SingleChildScrollView(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if ((weapon.damage ?? '').isNotEmpty)
+                Text('${loc.damage}: ${weapon.damage}'),
+              if ((weapon.damageType ?? '').isNotEmpty)
+                Text('${loc.damagetype}: ${weapon.damageType}'),
+              if ((weapon.bonus ?? '').isNotEmpty)
+                Text('${loc.bonus}: ${weapon.bonus}'),
+              if ((weapon.reach ?? '').isNotEmpty)
+                Text('${loc.reach}: ${weapon.reach}'),
+              if ((weapon.attribute ?? '').isNotEmpty)
+                Text('${loc.attribute}: ${weapon.attribute}'),
+              const SizedBox(height: 8),
+              Text(weapon.description?.isNotEmpty == true
+                  ? weapon.description!
+                  : loc.nodescription),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: Text(loc.close),
+          ),
+        ],
+      ),
     );
   }
 
@@ -542,7 +589,7 @@ class Weapon {
   String? damageType;
   String? description;
   int? attunement;
-  int? uuid;
+  Object? uuid;
 
   Weapon({
     required this.name,

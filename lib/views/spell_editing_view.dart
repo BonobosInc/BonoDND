@@ -1,4 +1,4 @@
-import 'package:dnd/classes/profile_manager.dart';
+import 'package:dnd/classes/character_data_source.dart';
 import 'package:dnd/classes/wiki_classes.dart';
 import 'package:dnd/classes/wiki_parser.dart';
 import 'package:dnd/views/wiki/spellwiki_view.dart';
@@ -8,7 +8,7 @@ import 'package:dnd/configs/colours.dart';
 import 'package:dnd/l10n/app_localizations.dart';
 
 class SpellEditingPage extends StatefulWidget {
-  final ProfileManager profileManager;
+  final CharacterDataSource profileManager;
   final WikiParser wikiParser;
 
   const SpellEditingPage({
@@ -455,7 +455,7 @@ class SpellEditingPageState extends State<SpellEditingPage> {
     });
   }
 
-  void _deleteSpell(int uuid) async {
+  void _deleteSpell(dynamic uuid) async {
     await widget.profileManager.removeSpell(uuid);
     _fetchSpells();
   }
@@ -472,7 +472,7 @@ class Spell {
   int level;
   String? reach;
   String? duration;
-  int? uuid;
+  Object? uuid;
 
   Spell({
     required this.name,

@@ -3,6 +3,7 @@ import 'package:dnd/classes/profile_manager.dart';
 import 'package:dnd/classes/wiki_parser.dart';
 import 'package:dnd/views/session/client_view.dart';
 import 'package:dnd/views/session/host.dart';
+import 'package:dnd/views/foundry/foundry_connect_view.dart';
 import 'package:flutter/material.dart';
 import 'package:dnd/configs/colours.dart';
 import 'package:dnd/classes/server.dart';
@@ -379,6 +380,26 @@ class _LobbyPageState extends State<LobbyPage> {
             icon: const Icon(Icons.person_search, size: 28),
             label: Text(loc.joinGame, style: TextStyle(fontSize: 18)),
             onPressed: () => setState(() => isPlayer = true),
+          ),
+          const SizedBox(height: 30),
+          ElevatedButton.icon(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.accentOrange,
+              foregroundColor: Colors.white,
+              padding: const EdgeInsets.symmetric(horizontal: 60, vertical: 20),
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(20)),
+            ),
+            icon: const Icon(Icons.cast_connected, size: 28),
+            label: Text(loc.joinFoundryVtt, style: TextStyle(fontSize: 18)),
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => const FoundryConnectView(),
+                ),
+              );
+            },
           ),
         ],
       ),

@@ -1,5 +1,6 @@
 import 'package:dnd/classes/server.dart';
 import 'package:dnd/classes/client.dart';
+import 'package:dnd/classes/foundry/foundry_client.dart';
 
 class SessionManager {
   static final SessionManager _instance = SessionManager._internal();
@@ -12,6 +13,7 @@ class SessionManager {
 
   DnDMulticastServer? _server;
   DnDClient? _client;
+  FoundryClient? _foundryClient;
 
   DnDMulticastServer getOrCreateServer() {
     if (_server == null) {
@@ -27,6 +29,14 @@ class SessionManager {
 
   DnDMulticastServer? get server => _server;
   DnDClient? get client => _client;
+
+  FoundryClient getOrCreateFoundryClient() {
+    _foundryClient ??= FoundryClient();
+    return _foundryClient!;
+  }
+
+  FoundryClient? get foundryClient => _foundryClient;
+  bool get isFoundryConnected => _foundryClient?.isConnected ?? false;
 
   bool get isHosting => _server?.serverStarted ?? false;
   bool get isConnected => _client?.isConnected ?? false;
@@ -45,9 +55,17 @@ class SessionManager {
     }
   }
 
+  Future<void> stopFoundry() async {
+    if (_foundryClient != null) {
+      await _foundryClient!.disconnect();
+      _foundryClient = null;
+    }
+  }
+
   Future<void> stopAll() async {
     await stopServer();
     await stopClient();
+    await stopFoundry();
   }
 
   void clearServer() {
@@ -61,5 +79,6 @@ class SessionManager {
   void clearAll() {
     _server = null;
     _client = null;
+    _foundryClient = null;
   }
 }

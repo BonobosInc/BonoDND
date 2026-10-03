@@ -1,0 +1,6 @@
+{
+  "bonodnd-bridge.settings.enabled.name": "BonoDND-Brucke aktivieren",
+  "bonodnd-bridge.settings.enabled.hint": "Ermoglicht BonoDND-Companion-Apps, sich zu verbinden und Daten auszutauschen.",
+  "bonodnd-bridge.settings.shareNpcData.name": "NPC-Daten teilen",
+  "bonodnd-bridge.settings.shareNpcData.hint": "Vollstandige NPC-Statblocke in die gesendeten Daten einbeziehen."
+}
