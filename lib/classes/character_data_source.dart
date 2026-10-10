@@ -143,6 +143,7 @@ abstract class CharacterDataSource {
 
   bool get isReadOnly;
   Set<String> get supportedInfoFields;
+  bool get listAllSpells;
 
   Future<void> closeDB();
 }

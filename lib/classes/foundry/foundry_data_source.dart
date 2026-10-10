@@ -107,6 +107,9 @@ class FoundryCharacterDataSource implements CharacterDataSource {
   bool get isReadOnly => true;
 
   @override
+  bool get listAllSpells => true;
+
+  @override
   Set<String> get supportedInfoFields => const {
         Defines.infoRace,
         Defines.infoClass,

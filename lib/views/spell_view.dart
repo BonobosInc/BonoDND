@@ -67,8 +67,11 @@ class SpellManagementPageState extends State<SpellManagementPage> {
     List<Map<String, dynamic>> spellsWithLevels =
         await widget.profileManager.getAllSpells();
 
+    final showAll = widget.profileManager.listAllSpells;
+
     for (var spell in spellsWithLevels) {
-      if (spell['status'] == Defines.spellPrep && spell['level'] != null) {
+      if ((showAll || spell['status'] == Defines.spellPrep) &&
+          spell['level'] != null) {
         int level;
 
         if (spell['level'] is String) {
@@ -419,6 +422,7 @@ class SpellManagementPageState extends State<SpellManagementPage> {
   }
 
   List<Widget> _buildSpellNames(int levelIndex) {
+    final loc = AppLocalizations.of(context)!;
     List<Widget> fields = [];
     for (var spell in spellLevels[levelIndex]) {
       fields.add(
@@ -430,49 +434,73 @@ class SpellManagementPageState extends State<SpellManagementPage> {
           },
           child: SizedBox(
             width: 150,
-            child: Container(
-              padding: const EdgeInsets.symmetric(vertical: 4.0),
-              margin: const EdgeInsets.only(bottom: 8.0, right: 8.0),
-              decoration: BoxDecoration(
-                color: AppColors.cardColor,
-                borderRadius: BorderRadius.circular(10.0),
-                border: Border.all(
-                  color: [
-                    AppColors.textColorDark,
-                    AppColors.accentPurple,
-                    AppColors.accentOrange,
-                    AppColors.accentTeal,
-                    AppColors.accentPink,
-                    AppColors.accentCyan,
-                    AppColors.accentYellow,
-                    AppColors.currentHealth,
-                    AppColors.tempHealth,
-                    AppColors.warningColor,
-                  ][levelIndex % 10],
-                  width: 2.0,
-                ),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withAlpha((0.2 * 255).toInt()),
-                    offset: const Offset(2, 2),
-                    blurRadius: 4.0,
-                    spreadRadius: 1.0,
+            child: Stack(
+              clipBehavior: Clip.none,
+              children: [
+                Container(
+                  padding: const EdgeInsets.symmetric(vertical: 4.0),
+                  margin: const EdgeInsets.only(bottom: 8.0, right: 8.0),
+                  decoration: BoxDecoration(
+                    color: AppColors.cardColor,
+                    borderRadius: BorderRadius.circular(10.0),
+                    border: Border.all(
+                      color: [
+                        AppColors.textColorDark,
+                        AppColors.accentPurple,
+                        AppColors.accentOrange,
+                        AppColors.accentTeal,
+                        AppColors.accentPink,
+                        AppColors.accentCyan,
+                        AppColors.accentYellow,
+                        AppColors.currentHealth,
+                        AppColors.tempHealth,
+                        AppColors.warningColor,
+                      ][levelIndex % 10],
+                      width: 2.0,
+                    ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withAlpha((0.2 * 255).toInt()),
+                        offset: const Offset(2, 2),
+                        blurRadius: 4.0,
+                        spreadRadius: 1.0,
+                      ),
+                    ],
                   ),
-                ],
-              ),
-              child: Center(
-                child: Text(
-                  spell.name.isNotEmpty ? spell.name : '',
-                  style: TextStyle(
-                    color: AppColors.textColorDark,
-                    fontSize: 14.0,
-                    fontWeight: FontWeight.bold,
+                  child: Center(
+                    child: Text(
+                      spell.name.isNotEmpty ? spell.name : '',
+                      style: TextStyle(
+                        color: AppColors.textColorDark,
+                        fontSize: 14.0,
+                        fontWeight: FontWeight.bold,
+                      ),
+                      textAlign: TextAlign.center,
+                      maxLines: 4,
+                      overflow: TextOverflow.visible,
+                    ),
                   ),
-                  textAlign: TextAlign.center,
-                  maxLines: 4,
-                  overflow: TextOverflow.visible,
                 ),
-              ),
+                if (widget.profileManager.listAllSpells)
+                  Positioned(
+                    top: 1,
+                    right: 1,
+                    child: Tooltip(
+                      message: spell.status == Defines.spellPrep
+                          ? loc.preparedSpell
+                          : loc.knownSpell,
+                      child: Icon(
+                        spell.status == Defines.spellPrep
+                            ? Icons.check_circle
+                            : Icons.circle_outlined,
+                        size: 14,
+                        color: spell.status == Defines.spellPrep
+                            ? AppColors.currentHealth
+                            : AppColors.textColorDark,
+                      ),
+                    ),
+                  ),
+              ],
             ),
           ),
         ),

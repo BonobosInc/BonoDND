@@ -30,6 +30,9 @@ class ProfileManager implements CharacterDataSource {
   @override
   Set<String> get supportedInfoFields => kAllInfoFields;
 
+  @override
+  bool get listAllSpells => false;
+
   Future<void> initialize() async {
     await loadProfiles();
     await initializeAppDatabase();
