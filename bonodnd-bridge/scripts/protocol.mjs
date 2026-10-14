@@ -13,5 +13,8 @@ export const PROTOCOL = {
   ACTOR_FIELD_UPDATE_REQUEST: "bonodnd.actor.field.update.request",
   ACTOR_FIELD_UPDATE_RESPONSE: "bonodnd.actor.field.update.response",
 
+  ACTOR_REST_REQUEST: "bonodnd.actor.rest.request",
+  ACTOR_REST_RESPONSE: "bonodnd.actor.rest.response",
+
   ERROR: "bonodnd.error",
 };

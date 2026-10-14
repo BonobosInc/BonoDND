@@ -8,6 +8,7 @@ import 'package:dnd/classes/wiki_parser.dart';
 import 'package:dnd/configs/colours.dart';
 import 'package:dnd/configs/defines.dart';
 import 'package:dnd/l10n/app_localizations.dart';
+import 'package:material_design_icons_flutter/material_design_icons_flutter.dart';
 import 'package:dnd/views/bag_view.dart';
 import 'package:dnd/views/character/mainstats_view.dart';
 import 'package:dnd/views/character/stats_view.dart';
@@ -165,8 +166,8 @@ class _FoundryCharacterViewState extends State<FoundryCharacterView> {
               labelColor: AppColors.textColorLight,
               unselectedLabelColor: AppColors.textColorDark,
               tabs: [
-                Tab(text: loc.hp),
-                Tab(text: loc.foundryAbilityScores),
+                Tab(icon: Icon(MdiIcons.swordCross)),
+                Tab(icon: Icon(Icons.list)),
               ],
             )
           : null,
@@ -289,40 +290,19 @@ class _FoundryCharacterViewState extends State<FoundryCharacterView> {
         await _showConfirmationDialog(loc.longrest, loc.longrestconfirm);
     if (!shouldProceed) return;
 
+    await widget.client.rest(_dataSource.actor.id);
+
     final stats = await _dataSource.getStats();
-    if (stats.isEmpty) return;
-    final data = stats.first;
-    final maxHp = (data[Defines.statMaxHP] as num?)?.toInt() ?? 0;
-    final currentHd = (data[Defines.statCurrentHitDice] as num?)?.toInt() ?? 0;
-    final maxHd = (data[Defines.statMaxHitDice] as num?)?.toInt() ?? 0;
-    var hdToAdd = (maxHd / 2).floor();
-    if (hdToAdd == 0) hdToAdd = 1;
-    final newHd = (currentHd + hdToAdd).clamp(0, maxHd);
-
-    await _dataSource.updateStats(field: Defines.statCurrentHP, value: maxHp);
-    await _dataSource.updateStats(field: Defines.statTempHP, value: 0);
-    await _dataSource.updateStats(
-        field: Defines.statCurrentHitDice, value: newHd);
-
-    final slots = await _dataSource.getSpellSlots();
-    for (final slot in slots) {
-      await _dataSource.updateSpellSlots(
-        spellslot: slot['spellslot'],
-        spent: slot['total'],
-      );
-    }
-
-    final trackers = await _dataSource.getTracker();
-    for (final tracker in trackers) {
-      if (tracker['type'] == 'long' || tracker['type'] == 'short') {
-        await _dataSource.updateTracker(
-          uuid: tracker['ID'],
-          value: tracker['max'],
-        );
+    if (stats.isNotEmpty) {
+      final data = stats.first;
+      _mainStatsPageKey.currentState?.refreshContent();
+      if (mounted) {
+        setState(() {
+          level = (data[Defines.statLevel] as num?)?.toInt() ?? level;
+          xp = (data[Defines.statXP] as num?)?.toInt() ?? xp;
+        });
       }
     }
-
-    _mainStatsPageKey.currentState?.refreshContent();
   }
 
   Future<bool> _showConfirmationDialog(String title, String message) async {

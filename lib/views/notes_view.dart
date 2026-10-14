@@ -36,7 +36,7 @@ class NotesPage extends StatefulWidget {
 }
 
 class NotesPageState extends State<NotesPage> {
-  bool get _editable => !widget.profileManager.isReadOnly;
+  bool get _canEditExtras => !widget.profileManager.isReadOnly;
 
   final TextEditingController raceController = TextEditingController();
   final TextEditingController classController = TextEditingController();
@@ -164,12 +164,11 @@ class NotesPageState extends State<NotesPage> {
   }
 
   void _onFieldChanged(String field, String value) {
-    if (!_editable) return;
     widget.profileManager.updateProfileInfo(field: field, value: value);
   }
 
   void _onFieldChangedProfs(String field, String value) {
-    if (!_editable) return;
+    if (!_canEditExtras) return;
     widget.profileManager.updateProficiencies(field: field, value: value);
   }
 
@@ -208,7 +207,7 @@ class NotesPageState extends State<NotesPage> {
           title: Text(loc.notes),
           backgroundColor: AppColors.appBarColor,
           actions: [
-            if (_editable)
+            if (_canEditExtras)
               PopupMenuButton<String>(
                 icon: Icon(Icons.add, color: AppColors.accentCyan),
                 onSelected: (String value) {
@@ -642,10 +641,10 @@ class NotesPageState extends State<NotesPage> {
                       feat.name,
                       style: TextStyle(color: AppColors.textColorLight),
                     ),
-                    onTap: () => _editable
+                    onTap: () => _canEditExtras
                         ? _showFeatDetails(feat)
                         : _showFeatDetailsReadOnly(feat),
-                    trailing: _editable
+                    trailing: _canEditExtras
                         ? SizedBox(
                             width: 35,
                             height: 35,
@@ -727,7 +726,6 @@ class NotesPageState extends State<NotesPage> {
       String label, TextEditingController controller, String field) {
     return TextField(
       controller: controller,
-      enabled: _editable,
       decoration: InputDecoration(
         labelText: label,
         border: const OutlineInputBorder(),
@@ -740,7 +738,6 @@ class NotesPageState extends State<NotesPage> {
       String field, int maxLines) {
     return TextField(
       controller: controller,
-      enabled: _editable,
       decoration: InputDecoration(
         labelText: label,
         border: const OutlineInputBorder(),
@@ -754,7 +751,7 @@ class NotesPageState extends State<NotesPage> {
       TextEditingController controller, String field, int maxLines) {
     return TextField(
       controller: controller,
-      enabled: _editable,
+      enabled: _canEditExtras,
       decoration: InputDecoration(
         labelText: label,
         border: const OutlineInputBorder(),

@@ -15,5 +15,8 @@ class FoundryProtocol {
   static const actorFieldUpdateRequest = 'bonodnd.actor.field.update.request';
   static const actorFieldUpdateResponse = 'bonodnd.actor.field.update.response';
 
+  static const actorRestRequest = 'bonodnd.actor.rest.request';
+  static const actorRestResponse = 'bonodnd.actor.rest.response';
+
   static const error = 'bonodnd.error';
 }

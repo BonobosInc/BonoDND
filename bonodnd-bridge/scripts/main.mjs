@@ -62,6 +62,9 @@ async function handleIncoming(data, senderId) {
       case PROTOCOL.ACTOR_FIELD_UPDATE_REQUEST:
         await handleActorFieldUpdateRequest(data, requestingUser);
         break;
+      case PROTOCOL.ACTOR_REST_REQUEST:
+        await handleActorRestRequest(data, requestingUser);
+        break;
       default:
         sendError(data.requestId, "INVALID_REQUEST", `Unknown request type: ${data.type}`);
     }
@@ -162,6 +165,25 @@ async function handleActorFieldUpdateRequest(data, requestingUser) {
   await actor.update(data.updates);
   emit({
     type: PROTOCOL.ACTOR_FIELD_UPDATE_RESPONSE,
+    requestId: data.requestId,
+    success: true,
+  });
+}
+
+async function handleActorRestRequest(data, requestingUser) {
+  const actor = game.actors.get(data.actorId);
+  if (!actor) {
+    return sendError(data.requestId, "ACTOR_NOT_FOUND", "Actor not found");
+  }
+  if (!requestingUser || !actor.testUserPermission(requestingUser, "OWNER")) {
+    return sendError(data.requestId, "PERMISSION_DENIED", "You do not own this actor");
+  }
+  if (typeof actor.longRest !== "function") {
+    return sendError(data.requestId, "UNSUPPORTED", "Actor does not support rest");
+  }
+  await actor.longRest({ dialog: false, chat: false });
+  emit({
+    type: PROTOCOL.ACTOR_REST_RESPONSE,
     requestId: data.requestId,
     success: true,
   });

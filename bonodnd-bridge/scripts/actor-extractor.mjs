@@ -44,21 +44,40 @@ export class ActorExtractor {
       };
     }
 
+    const raw = actor.system.toObject();
+    const attrs = this._extractAttributes(actor);
+
     return {
       id: actor.id,
       name: actor.name,
       type: actor.type,
       img: buildFullUrl(actor.img),
       system: {
+        ...raw,
         abilities: this._extractAbilities(actor),
-        attributes: this._extractAttributes(actor),
-        details: this._extractDetails(actor),
+        attributes: {
+          ...raw.attributes,
+          ac: attrs.ac,
+          init: attrs.init,
+          hp: { ...raw.attributes?.hp, ...attrs.hp },
+          hd: attrs.hd,
+          death: attrs.death,
+          senses: attrs.senses,
+          movement: attrs.movement,
+          prof: attrs.prof,
+          spellcasting: raw.attributes?.spellcasting ?? attrs.spellcasting,
+          spelldc: attrs.spelldc,
+          spellattack: attrs.spellattack,
+        },
+        details: { ...raw.details, ...this._extractDetails(actor) },
         skills: this._extractSkills(actor),
         traits: this._extractTraits(actor),
         currency: actor.system.currency ?? {},
         spells: this._extractSpellSlots(actor),
       },
-      items: actor.items.map((i) => this._extractItem(i)),
+      items: actor.items.map((i) => this._serializeItem(i)),
+      effects: actor.effects.map((e) => e.toObject()),
+      flags: foundry.utils.deepClone(actor.flags ?? {}),
     };
   }
 
@@ -218,47 +237,20 @@ export class ActorExtractor {
     return spells;
   }
 
-  static _extractItem(item) {
-    return {
-      id: item.id,
-      name: item.name,
-      type: item.type,
-      img: buildFullUrl(item.img),
-      system: {
-        description: { value: item.system.description?.value ?? "" },
-        quantity: item.system.quantity ?? 1,
-        weight: item.system.weight ?? 0,
-        equipped: item.system.equipped ?? false,
-        attunement: item.system.attunement ?? 0,
-        ...(item.type === "weapon"
-          ? {
-              damage: item.system.damage,
-              damages: item.labels?.damages ?? [],
-              range: item.system.range,
-              actionType: item.system.actionType,
-              properties: item.system.properties,
-              proficient: item.system.proficient,
-              attackBonus: item.labels?.toHit ?? item.system.attackBonus,
-            }
-          : {}),
-        ...(item.type === "spell"
-          ? {
-              level: item.system.level,
-              school: item.system.school,
-              components: item.system.components,
-              range: item.system.range,
-              duration: item.system.duration,
-              activation: item.system.activation,
-              preparation: item.system.preparation,
-            }
-          : {}),
-        ...(item.type === "equipment"
-          ? {
-              armor: item.system.armor,
-              type: item.system.type,
-            }
-          : {}),
-      },
+  static _serializeItem(item) {
+    const obj = item.toObject();
+    obj.id = item.id;
+    obj.img = buildFullUrl(item.img);
+    obj.system = obj.system ?? {};
+    if (item.type === "weapon") {
+      obj.system.damages = item.labels?.damages ?? [];
+      obj.system.attackBonus = item.labels?.toHit ?? item.system.attackBonus ?? "";
+    }
+    obj.effects = item.effects.map((e) => e.toObject());
+    obj.labels = {
+      damages: item.labels?.damages ?? [],
+      toHit: item.labels?.toHit ?? null,
     };
+    return obj;
   }
 }

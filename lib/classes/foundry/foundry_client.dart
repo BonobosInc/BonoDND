@@ -357,6 +357,14 @@ class FoundryClient {
     }
   }
 
+  Future<void> rest(String actorId) async {
+    try {
+      await sendRequest(FoundryProtocol.actorRestRequest, {'actorId': actorId});
+    } catch (e) {
+      if (kDebugMode) print('❌ Actor rest failed: $e');
+    }
+  }
+
   Future<Uint8List?> loadImage(String fullUrl) async {
     if (_imageCache.containsKey(fullUrl)) return _imageCache[fullUrl];
 

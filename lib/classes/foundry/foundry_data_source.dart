@@ -97,6 +97,15 @@ class FoundryCharacterDataSource implements CharacterDataSource {
         Defines.infoFlaws: actor.flaws,
         Defines.infoBackstory: _plain(actor.biography),
         Defines.infoSize: actor.size,
+        Defines.infoAge: actor.age,
+        Defines.infoSex: actor.gender,
+        Defines.infoHeight: actor.height,
+        Defines.infoWeight: actor.weight,
+        Defines.infoEyeColour: actor.eyes,
+        Defines.infoHairColour: actor.hair,
+        Defines.infoSkinColour: actor.skin,
+        Defines.infoGod: actor.faith,
+        Defines.infoAppearance: _plain(actor.appearance),
         Defines.infoSpellcastingClass: actor.characterClass,
         Defines.infoSpellcastingAbility: actor.spellcasting ?? '',
       }
@@ -112,7 +121,6 @@ class FoundryCharacterDataSource implements CharacterDataSource {
   @override
   Set<String> get supportedInfoFields => const {
         Defines.infoRace,
-        Defines.infoClass,
         Defines.infoBackground,
         Defines.infoAlignment,
         Defines.infoPersonalityTraits,
@@ -120,7 +128,15 @@ class FoundryCharacterDataSource implements CharacterDataSource {
         Defines.infoBonds,
         Defines.infoFlaws,
         Defines.infoBackstory,
-        Defines.infoSize,
+        Defines.infoAge,
+        Defines.infoSex,
+        Defines.infoHeight,
+        Defines.infoWeight,
+        Defines.infoEyeColour,
+        Defines.infoHairColour,
+        Defines.infoSkinColour,
+        Defines.infoGod,
+        Defines.infoAppearance,
       };
 
   @override
@@ -513,9 +529,74 @@ class FoundryCharacterDataSource implements CharacterDataSource {
     await client.updateActorField(actor.id, {'system.currency.$key': amount});
   }
 
+  static const _infoToFoundryPath = {
+    Defines.infoRace: 'system.details.race',
+    Defines.infoBackground: 'system.details.background',
+    Defines.infoAlignment: 'system.details.alignment',
+    Defines.infoPersonalityTraits: 'system.details.trait',
+    Defines.infoIdeals: 'system.details.ideal',
+    Defines.infoBonds: 'system.details.bond',
+    Defines.infoFlaws: 'system.details.flaw',
+    Defines.infoBackstory: 'system.details.biography.value',
+    Defines.infoAge: 'system.details.age',
+    Defines.infoSex: 'system.details.gender',
+    Defines.infoHeight: 'system.details.height',
+    Defines.infoWeight: 'system.details.weight',
+    Defines.infoEyeColour: 'system.details.eyes',
+    Defines.infoHairColour: 'system.details.hair',
+    Defines.infoSkinColour: 'system.details.skin',
+    Defines.infoGod: 'system.details.faith',
+    Defines.infoAppearance: 'system.details.appearance',
+  };
+
   @override
   Future<void> updateProfileInfo(
-      {required String field, required dynamic value}) async {}
+      {required String field, required dynamic value}) async {
+    final path = _infoToFoundryPath[field];
+    if (path == null) return;
+    final text = value?.toString() ?? '';
+    _applyLocalInfoUpdate(field, text);
+    await client.updateActorField(actor.id, {path: text});
+  }
+
+  void _applyLocalInfoUpdate(String field, String value) {
+    switch (field) {
+      case Defines.infoRace:
+        actor.race = value;
+      case Defines.infoBackground:
+        actor.background = value;
+      case Defines.infoAlignment:
+        actor.alignment = value;
+      case Defines.infoPersonalityTraits:
+        actor.personality = value;
+      case Defines.infoIdeals:
+        actor.ideals = value;
+      case Defines.infoBonds:
+        actor.bonds = value;
+      case Defines.infoFlaws:
+        actor.flaws = value;
+      case Defines.infoBackstory:
+        actor.biography = value;
+      case Defines.infoAge:
+        actor.age = value;
+      case Defines.infoSex:
+        actor.gender = value;
+      case Defines.infoHeight:
+        actor.height = value;
+      case Defines.infoWeight:
+        actor.weight = value;
+      case Defines.infoEyeColour:
+        actor.eyes = value;
+      case Defines.infoHairColour:
+        actor.hair = value;
+      case Defines.infoSkinColour:
+        actor.skin = value;
+      case Defines.infoGod:
+        actor.faith = value;
+      case Defines.infoAppearance:
+        actor.appearance = value;
+    }
+  }
 
   @override
   Future<void> updateProficiencies(

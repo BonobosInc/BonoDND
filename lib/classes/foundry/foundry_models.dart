@@ -72,6 +72,15 @@ class FoundryActor {
   String biography;
   String size;
   String creatureType;
+  String age;
+  String gender;
+  String height;
+  String weight;
+  String eyes;
+  String hair;
+  String skin;
+  String faith;
+  String appearance;
   Map<String, dynamic> xp;
   Map<String, FoundrySkill> skills;
   Map<String, dynamic> traits;
@@ -111,6 +120,15 @@ class FoundryActor {
     this.biography = '',
     this.size = '',
     this.creatureType = '',
+    this.age = '',
+    this.gender = '',
+    this.height = '',
+    this.weight = '',
+    this.eyes = '',
+    this.hair = '',
+    this.skin = '',
+    this.faith = '',
+    this.appearance = '',
     this.xp = const {},
     this.skills = const {},
     this.traits = const {},
@@ -205,6 +223,15 @@ class FoundryActor {
       creatureType: details['type'] is Map
           ? details['type']['value']?.toString() ?? ''
           : details['type']?.toString() ?? '',
+      age: details['age']?.toString() ?? '',
+      gender: details['gender']?.toString() ?? '',
+      height: details['height']?.toString() ?? '',
+      weight: details['weight']?.toString() ?? '',
+      eyes: details['eyes']?.toString() ?? '',
+      hair: details['hair']?.toString() ?? '',
+      skin: details['skin']?.toString() ?? '',
+      faith: details['faith']?.toString() ?? '',
+      appearance: details['appearance']?.toString() ?? '',
       xp: details['xp'] is Map ? Map<String, dynamic>.from(details['xp']) : {},
       skills: skillsMap,
       traits: system['traits'] is Map
