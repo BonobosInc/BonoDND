@@ -1,0 +1,3 @@
+[submodule "bonodnd-bridge"]
+	path = bonodnd-bridge
+	url = https://gitlab.com/bonoboinc/bonodnd-bridge.git
