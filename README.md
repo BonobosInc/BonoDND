@@ -28,7 +28,7 @@ A comprehensive D&D (Dungeons & Dragons) companion application built with Flutte
 
 ### Prerequisites
 
-- Flutter SDK ^3.38.3
+- Flutter SDK ^3.41.7
 - For desktop platforms: Platform-specific build tools
 - For Android: Android Studio and SDK
 - For iOS/macOS: Xcode
