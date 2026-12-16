@@ -13,10 +13,10 @@ Color hpZoneColor(double ratio, DndPalette p) {
 
 /// Themed HP bar with threshold-colored fill and an optional temp HP sliver.
 ///
-/// The fill width updates immediately, while the zone color eases over 300 ms
-/// when HP crosses a threshold so hold-to-repeat HP stepping stays in sync with
-/// the numeric value. Temp HP is rendered as a thin opaque strip along the
-/// inside bottom edge of the bar without covering the HP fill above it.
+/// The fill width animates (default 300 ms), while the zone color eases over
+/// 300 ms when HP crosses a threshold. Temp HP is rendered as a thin opaque
+/// strip along the inside bottom edge of the bar without covering the HP fill
+/// above it and its width updates immediately.
 class DndHpBar extends StatelessWidget {
   static const Key fillKey = ValueKey('dnd-hp-bar-fill');
   static const Key fillPositionedKey = ValueKey('dnd-hp-bar-fill-positioned');
@@ -28,6 +28,7 @@ class DndHpBar extends StatelessWidget {
   final double borderRadius;
   final int tempHp;
   final double tempSliverHeight;
+  final Duration widthDuration;
 
   const DndHpBar({
     super.key,
@@ -37,6 +38,7 @@ class DndHpBar extends StatelessWidget {
     required this.borderRadius,
     this.tempHp = 0,
     this.tempSliverHeight = 4,
+    this.widthDuration = const Duration(milliseconds: 300),
   });
 
   @override
@@ -60,12 +62,14 @@ class DndHpBar extends StatelessWidget {
               fit: StackFit.expand,
               children: [
                 ColoredBox(color: p.surfaceAlt),
-                Positioned(
+                AnimatedPositioned(
                   key: fillPositionedKey,
                   left: 0,
                   top: 0,
                   bottom: 0,
                   width: barWidth * ratio,
+                  duration: reduceMotion ? Duration.zero : widthDuration,
+                  curve: Curves.easeOutCubic,
                   child: AnimatedContainer(
                     key: fillKey,
                     duration: reduceMotion

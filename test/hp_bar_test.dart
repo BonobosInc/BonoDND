@@ -33,6 +33,7 @@ void main() {
       bool reduceMotion = false,
       double barHeight = 14,
       double borderRadius = 7,
+      Duration widthDuration = const Duration(milliseconds: 300),
     }) {
       return MaterialApp(
         theme: ThemeData(brightness: Brightness.dark),
@@ -48,12 +49,21 @@ void main() {
                   height: barHeight,
                   borderRadius: borderRadius,
                   tempHp: tempHp,
+                  widthDuration: widthDuration,
                 ),
               ),
             ),
           ),
         ),
       );
+    }
+
+    double renderedFillWidth(WidgetTester tester) {
+      final decorated = find.descendant(
+        of: find.byKey(DndHpBar.fillKey),
+        matching: find.byType(DecoratedBox),
+      );
+      return tester.getSize(decorated).width;
     }
 
     testWidgets('keeps bar height and draws temp HP as bottom sliver', (
@@ -80,10 +90,13 @@ void main() {
       expect(tempBox.color, DndPalette.dark.tempHealth);
       expect(tempBox.color.a, 1.0);
 
-      final fill = tester.widget<Positioned>(
+      final fill = tester.widget<AnimatedPositioned>(
         find.byKey(DndHpBar.fillPositionedKey),
       );
       expect(fill.width, 60);
+      expect(fill.duration, const Duration(milliseconds: 300));
+      expect(fill.curve, Curves.easeOutCubic);
+      expect(renderedFillWidth(tester), 60);
 
       final container = tester.widget<AnimatedContainer>(
         find.byKey(DndHpBar.fillKey),
@@ -97,7 +110,9 @@ void main() {
       );
     });
 
-    testWidgets('animates only color on threshold crossing', (tester) async {
+    testWidgets('animates fill width and color on threshold crossing', (
+      tester,
+    ) async {
       final current = ValueNotifier<int>(80);
       addTearDown(current.dispose);
 
@@ -123,6 +138,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
+      expect(renderedFillWidth(tester), 160);
 
       final before = tester.widget<AnimatedContainer>(
         find.byKey(DndHpBar.fillKey),
@@ -133,12 +149,19 @@ void main() {
       current.value = 20;
       await tester.pump();
 
-      // Width changes immediately while the color transition is in progress.
+      // Target updates immediately; the rendered width starts from the old value.
       expect(
-        tester.widget<Positioned>(find.byKey(DndHpBar.fillPositionedKey)).width,
+        tester
+            .widget<AnimatedPositioned>(find.byKey(DndHpBar.fillPositionedKey))
+            .width,
         40,
       );
-      await tester.pump(const Duration(milliseconds: 90));
+      expect(renderedFillWidth(tester), moreOrLessEquals(160, epsilon: 0.5));
+
+      await tester.pump(const Duration(milliseconds: 150));
+      final midWidth = renderedFillWidth(tester);
+      expect(midWidth, lessThan(160));
+      expect(midWidth, greaterThan(40));
       final midGradient =
           (tester
                           .widget<DecoratedBox>(
@@ -154,8 +177,8 @@ void main() {
       expect(midGradient.colors.first, isNot(DndPalette.dark.health));
       expect(midGradient.colors.first, isNot(DndPalette.dark.damage));
 
-      await tester.pump(const Duration(milliseconds: 90));
       await tester.pumpAndSettle();
+      expect(renderedFillWidth(tester), 40);
       final endGradient =
           (tester
                           .widget<DecoratedBox>(
@@ -171,6 +194,90 @@ void main() {
       expect(endGradient.colors.first, DndPalette.dark.damage);
     });
 
+    testWidgets('uses configured fast width duration for hold-repeat', (
+      tester,
+    ) async {
+      final current = ValueNotifier<int>(80);
+      addTearDown(current.dispose);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: ThemeData(brightness: Brightness.dark),
+          home: Scaffold(
+            body: Center(
+              child: SizedBox(
+                width: 200,
+                child: ValueListenableBuilder<int>(
+                  valueListenable: current,
+                  builder: (_, value, _) => DndHpBar(
+                    current: value,
+                    max: 100,
+                    height: 14,
+                    borderRadius: 7,
+                    widthDuration: const Duration(milliseconds: 100),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(
+        tester
+            .widget<AnimatedPositioned>(find.byKey(DndHpBar.fillPositionedKey))
+            .duration,
+        const Duration(milliseconds: 100),
+      );
+
+      current.value = 20;
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+      final midWidth = renderedFillWidth(tester);
+      expect(midWidth, lessThan(160));
+      expect(midWidth, greaterThan(40));
+
+      await tester.pumpAndSettle();
+      expect(renderedFillWidth(tester), 40);
+    });
+
+    testWidgets('zero width duration snaps fill width without animating', (
+      tester,
+    ) async {
+      final current = ValueNotifier<int>(0);
+      addTearDown(current.dispose);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: ThemeData(brightness: Brightness.dark),
+          home: Scaffold(
+            body: Center(
+              child: SizedBox(
+                width: 200,
+                child: ValueListenableBuilder<int>(
+                  valueListenable: current,
+                  builder: (_, value, _) => DndHpBar(
+                    current: value,
+                    max: 100,
+                    height: 14,
+                    borderRadius: 7,
+                    widthDuration: Duration.zero,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(renderedFillWidth(tester), 0);
+
+      current.value = 60;
+      await tester.pump();
+      expect(renderedFillWidth(tester), 120);
+    });
+
     testWidgets('respects reduced motion and clamps invalid max HP', (
       tester,
     ) async {
@@ -183,10 +290,11 @@ void main() {
         find.byKey(DndHpBar.fillKey),
       );
       expect(container.duration, Duration.zero);
-      expect(
-        tester.widget<Positioned>(find.byKey(DndHpBar.fillPositionedKey)).width,
-        0,
+      final fill = tester.widget<AnimatedPositioned>(
+        find.byKey(DndHpBar.fillPositionedKey),
       );
+      expect(fill.duration, Duration.zero);
+      expect(fill.width, 0);
       expect(tester.widget<Positioned>(find.byKey(DndHpBar.tempKey)).width, 0);
     });
 

@@ -45,6 +45,16 @@ class MainStatsPageState extends State<MainStatsPage> {
   String movement = '0m';
 
   Timer? _timer;
+  bool _isRepeatingHp = false;
+  bool _characterHpWidthAnimated = false;
+  bool _creatureHpWidthAnimated = false;
+
+  Duration _hpBarWidthDuration(bool animated) {
+    if (!animated) return Duration.zero;
+    return _isRepeatingHp
+        ? const Duration(milliseconds: 100)
+        : const Duration(milliseconds: 300);
+  }
 
   List<Tracker> trackers = [];
 
@@ -107,6 +117,9 @@ class MainStatsPageState extends State<MainStatsPage> {
         currentHitDice = characterData[Defines.statCurrentHitDice];
         maxHitDice = characterData[Defines.statMaxHitDice];
         healFactor = characterData[Defines.statHitDiceFactor];
+      });
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _characterHpWidthAnimated = true;
       });
     }
     await widget.profileManager.updateStats(
@@ -176,6 +189,7 @@ class MainStatsPageState extends State<MainStatsPage> {
   }
 
   void _startIncrementing() {
+    _isRepeatingHp = true;
     _incrementHP();
     _timer = Timer.periodic(const Duration(milliseconds: 100), (timer) {
       _incrementHP();
@@ -183,6 +197,7 @@ class MainStatsPageState extends State<MainStatsPage> {
   }
 
   void _startDecrementing() {
+    _isRepeatingHp = true;
     _decrementHP();
     _timer = Timer.periodic(const Duration(milliseconds: 100), (timer) {
       _decrementHP();
@@ -190,6 +205,7 @@ class MainStatsPageState extends State<MainStatsPage> {
   }
 
   void _stopTimer() {
+    _isRepeatingHp = false;
     _timer?.cancel();
     _timer = null;
   }
@@ -223,6 +239,7 @@ class MainStatsPageState extends State<MainStatsPage> {
   }
 
   void _startIncrementingC(int index) {
+    _isRepeatingHp = true;
     _incrementCreatureHP(index);
     _timer = Timer.periodic(const Duration(milliseconds: 100), (timer) {
       _incrementCreatureHP(index);
@@ -230,6 +247,7 @@ class MainStatsPageState extends State<MainStatsPage> {
   }
 
   void _startDecrementingC(int index) {
+    _isRepeatingHp = true;
     _decrementCreatureHP(index);
     _timer = Timer.periodic(const Duration(milliseconds: 100), (timer) {
       _decrementCreatureHP(index);
@@ -1022,6 +1040,9 @@ class MainStatsPageState extends State<MainStatsPage> {
 
       creatures.sort((a, b) => a.name.compareTo(b.name));
     });
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _creatureHpWidthAnimated = true;
+    });
   }
 
   Future<void> _showEditHitDiceDialog() async {
@@ -1328,6 +1349,7 @@ class MainStatsPageState extends State<MainStatsPage> {
               height: 14,
               borderRadius: 7,
               tempHp: tempHP,
+              widthDuration: _hpBarWidthDuration(_characterHpWidthAnimated),
             ),
           ),
         ],
@@ -1587,6 +1609,8 @@ class MainStatsPageState extends State<MainStatsPage> {
                                 max: creatures[i].maxHP,
                                 height: 8,
                                 borderRadius: 6,
+                                widthDuration:
+                                    _hpBarWidthDuration(_creatureHpWidthAnimated),
                               ),
                             ),
                           ],
