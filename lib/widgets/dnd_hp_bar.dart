@@ -13,7 +13,7 @@ Color hpZoneColor(double ratio, DndPalette p) {
 
 /// Themed HP bar with threshold-colored fill and an optional temp HP sliver.
 ///
-/// The fill width updates immediately, while the zone color eases over 180 ms
+/// The fill width updates immediately, while the zone color eases over 300 ms
 /// when HP crosses a threshold so hold-to-repeat HP stepping stays in sync with
 /// the numeric value. Temp HP is rendered as a thin opaque strip along the
 /// inside bottom edge of the bar without covering the HP fill above it.
@@ -70,7 +70,7 @@ class DndHpBar extends StatelessWidget {
                     key: fillKey,
                     duration: reduceMotion
                         ? Duration.zero
-                        : const Duration(milliseconds: 180),
+                        : const Duration(milliseconds: 300),
                     curve: Curves.easeOutCubic,
                     decoration: BoxDecoration(
                       gradient: LinearGradient(

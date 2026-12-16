@@ -918,6 +918,51 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
+    testWidgets('shows separate long and short rest app bar buttons', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(360, 740);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+
+      final manager = _FakeSpellManager([
+        Character(id: 1, name: 'Aragorn'),
+      ]);
+      await tester.pumpWidget(_testApp(characterView(manager)));
+      await tester.pumpAndSettle();
+
+      await tester.tap(navLabel('Character'));
+      await tester.pumpAndSettle();
+
+      expect(find.byTooltip('Rest'), findsNothing);
+      expect(find.byTooltip('Long Rest'), findsOneWidget);
+      expect(find.byTooltip('Short Rest'), findsOneWidget);
+      expect(
+        tester.getCenter(find.byTooltip('Long Rest')).dx,
+        lessThan(tester.getCenter(find.byTooltip('Short Rest')).dx),
+      );
+
+      await tester.tap(find.byTooltip('Long Rest'));
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Are you sure you want to take a long rest?'),
+        findsOneWidget,
+      );
+      await tester.tap(find.text('No'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byTooltip('Short Rest'));
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Are you sure you want to take a short rest?'),
+        findsOneWidget,
+      );
+      await tester.tap(find.text('No'));
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+    });
+
     testWidgets('home button returns from character shell to home', (
       tester,
     ) async {

@@ -835,37 +835,19 @@ class CharacterViewState extends State<CharacterView> {
     );
   }
 
-  Widget _buildRestMenu(AppLocalizations loc, DndPalette p) {
-    return PopupMenuButton<int>(
-      tooltip: loc.rest,
-      icon: DndIcon(DndIcons.rest, size: 22, color: p.gold),
-      onSelected: (value) async {
-        if (value == 1) {
-          await _longRest();
-        } else if (value == 2) {
-          await _shortRest();
-        }
-      },
-      itemBuilder: (context) => [
-        PopupMenuItem<int>(
-          value: 1,
-          child: Row(
-            children: [
-              DndIcon(DndIcons.camp, size: 17, color: p.textSecondary),
-              const SizedBox(width: 10),
-              Text(loc.longrest),
-            ],
-          ),
+  Widget _buildRestActions(AppLocalizations loc, DndPalette p) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        IconButton(
+          tooltip: loc.longrest,
+          icon: DndIcon(DndIcons.camp, size: 22, color: p.gold),
+          onPressed: _longRest,
         ),
-        PopupMenuItem<int>(
-          value: 2,
-          child: Row(
-            children: [
-              DndIcon(DndIcons.rest, size: 17, color: p.textSecondary),
-              const SizedBox(width: 10),
-              Text(loc.shortrest),
-            ],
-          ),
+        IconButton(
+          tooltip: loc.shortrest,
+          icon: DndIcon(DndIcons.rest, size: 22, color: p.gold),
+          onPressed: _shortRest,
         ),
       ],
     );
@@ -1033,7 +1015,7 @@ class CharacterViewState extends State<CharacterView> {
               ],
             ),
             actions: [
-              _buildRestMenu(loc, p),
+              _buildRestActions(loc, p),
             ],
             bottom: PreferredSize(
               preferredSize: const Size.fromHeight(46),

@@ -127,7 +127,7 @@ void main() {
       final before = tester.widget<AnimatedContainer>(
         find.byKey(DndHpBar.fillKey),
       );
-      expect(before.duration, const Duration(milliseconds: 180));
+      expect(before.duration, const Duration(milliseconds: 300));
       expect(before.curve, Curves.easeOutCubic);
 
       current.value = 20;
