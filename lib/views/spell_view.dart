@@ -2,10 +2,13 @@ import 'package:dnd/classes/wiki_parser.dart';
 import 'package:dnd/configs/defines.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:dnd/configs/colours.dart';
 import 'package:dnd/classes/character_data_source.dart';
 import 'spell_editing_view.dart';
 import 'package:dnd/l10n/app_localizations.dart';
+import 'package:dnd/theme/dnd_palette.dart';
+import 'package:dnd/widgets/dnd_components.dart';
+import 'package:dnd/widgets/dnd_icon.dart';
+import 'package:dnd/widgets/dnd_feedback.dart';
 
 class SpellManagementPage extends StatefulWidget {
   final CharacterDataSource profileManager;
@@ -31,8 +34,22 @@ class SpellManagementPageState extends State<SpellManagementPage> {
       TextEditingController();
   final TextEditingController _spellcastingAbilityController =
       TextEditingController();
+  final TextEditingController _spellSearchController = TextEditingController();
+  final DndSaveController _saveController = DndSaveController();
+  String _spellQuery = '';
 
   List<List<Spell>> spellLevels = List.generate(10, (index) => []);
+
+  @override
+  void dispose() {
+    _spellAttackController.dispose();
+    _spellDcController.dispose();
+    _spellcastingClassController.dispose();
+    _spellcastingAbilityController.dispose();
+    _spellSearchController.dispose();
+    _saveController.dispose();
+    super.dispose();
+  }
 
   @override
   void initState() {
@@ -104,13 +121,16 @@ class SpellManagementPageState extends State<SpellManagementPage> {
   @override
   Widget build(BuildContext context) {
     final loc = AppLocalizations.of(context)!;
+    final p = DndPalette.of(context);
     return Scaffold(
-      appBar: AppBar(
-        title: Text(loc.spell),
+      appBar: DndAppBar(
+        title: loc.spellbook,
+        iconAsset: DndIcons.spellbook,
         actions: [
           if (_editable)
             IconButton(
-              icon: Icon(Icons.settings, color: AppColors.accentPurple),
+              icon: DndIcon(DndIcons.settings, size: 21, color: p.gold),
+              tooltip: loc.editspells,
               onPressed: () async {
                 await Navigator.push(
                   context,
@@ -125,13 +145,65 @@ class SpellManagementPageState extends State<SpellManagementPage> {
             ),
         ],
       ),
-      body: Padding(
-        padding: const EdgeInsets.all(16.0),
-        child: Column(
-          children: [
-            _buildSpellcastingFields(),
-            Expanded(child: _buildSpellLevelFields()),
-          ],
+      body: DndBackdrop(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(16, 20, 16, 36),
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 1080),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  DndSectionHeader(
+                    title: loc.spellcasting,
+                    iconAsset: DndIcons.spell,
+                  ),
+                  const SizedBox(height: 12),
+                  _buildSpellcastingFields(),
+                  const SizedBox(height: 26),
+                  DndSectionHeader(
+                    title: loc.spells,
+                    iconAsset: DndIcons.spellbook,
+                  ),
+                  const SizedBox(height: 12),
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 420),
+                    child: TextField(
+                      controller: _spellSearchController,
+                      onChanged: (value) => setState(() => _spellQuery = value),
+                      decoration: InputDecoration(
+                        hintText: loc.searchSpells,
+                        prefixIcon: Padding(
+                          padding: const EdgeInsets.all(13),
+                          child: DndIcon(
+                            DndIcons.search,
+                            size: 18,
+                            color: p.textMuted,
+                          ),
+                        ),
+                        suffixIcon: _spellQuery.isEmpty
+                            ? null
+                            : IconButton(
+                                tooltip: loc.clearSearch,
+                                icon: Icon(
+                                  Icons.close_rounded,
+                                  size: 18,
+                                  color: p.textSecondary,
+                                ),
+                                onPressed: () {
+                                  _spellSearchController.clear();
+                                  setState(() => _spellQuery = '');
+                                },
+                              ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  _buildSpellLevelFields(),
+                ],
+              ),
+            ),
+          ),
         ),
       ),
     );
@@ -139,48 +211,76 @@ class SpellManagementPageState extends State<SpellManagementPage> {
 
   Widget _buildSpellcastingFields() {
     final loc = AppLocalizations.of(context)!;
-    return SizedBox(
-      width: 300,
-      height: 200,
-      child: GridView.count(
-        crossAxisCount: 2,
-        childAspectRatio: 1.5,
-        physics: const NeverScrollableScrollPhysics(),
-        shrinkWrap: true,
+    return DndCard(
+      padding: const EdgeInsets.all(14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _buildTextField(
-            controller: _spellAttackController,
-            label: loc.spellattack,
-            hint: '',
-            onChanged: (value) =>
-                _updateField(Defines.statSpellAttackBonus, value),
-            isIntegerField: true,
-          ),
-          _buildTextField(
-            controller: _spellDcController,
-            label: loc.spelldc,
-            hint: '',
-            onChanged: (value) => _updateField(Defines.statSpellSaveDC, value),
-            isIntegerField: true,
-          ),
-          _buildTextField(
-            controller: _spellcastingClassController,
-            label: loc.spellclass,
-            hint: '',
-            onChanged: (value) =>
-                _updateField(Defines.infoSpellcastingClass, value),
-          ),
-          _buildTextField(
-            controller: _spellcastingAbilityController,
-            label: loc.spellcastingability,
-            hint: '',
-            onChanged: (value) =>
-                _updateField(Defines.infoSpellcastingAbility, value),
+          if (_editable)
+            Align(
+              alignment: Alignment.centerRight,
+              child: Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: DndAutoSaveIndicator(controller: _saveController),
+              ),
+            ),
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final columns = constraints.maxWidth >= 640 ? 4 : 2;
+          const spacing = 12.0;
+          final tileWidth =
+              (constraints.maxWidth - spacing * (columns - 1)) / columns;
+          final fields = <Widget>[
+            _buildTextField(
+              controller: _spellAttackController,
+              label: loc.spellattack,
+              hint: '',
+              onChanged: (value) =>
+                  _updateField(Defines.statSpellAttackBonus, value),
+              isIntegerField: true,
+              iconAsset: DndIcons.d20,
+            ),
+            _buildTextField(
+              controller: _spellDcController,
+              label: loc.spelldc,
+              hint: '',
+              onChanged: (value) =>
+                  _updateField(Defines.statSpellSaveDC, value),
+              isIntegerField: true,
+              iconAsset: DndIcons.target,
+            ),
+            _buildTextField(
+              controller: _spellcastingClassController,
+              label: loc.spellclass,
+              hint: '',
+              onChanged: (value) =>
+                  _updateField(Defines.infoSpellcastingClass, value),
+              iconAsset: DndIcons.classIcon('wizard'),
+            ),
+            _buildTextField(
+              controller: _spellcastingAbilityController,
+              label: loc.spellcastingability,
+              hint: '',
+              onChanged: (value) =>
+                  _updateField(Defines.infoSpellcastingAbility, value),
+              iconAsset: DndIcons.abilityIcon('intelligence'),
+            ),
+          ];
+              return Wrap(
+                spacing: spacing,
+                runSpacing: 12,
+                children: [
+                  for (final field in fields)
+                    SizedBox(width: tileWidth, child: field),
+                ],
+              );
+            },
           ),
         ],
       ),
     );
   }
+
 
   Widget _buildTextField({
     required TextEditingController controller,
@@ -188,57 +288,68 @@ class SpellManagementPageState extends State<SpellManagementPage> {
     required String hint,
     required Function(String) onChanged,
     bool isIntegerField = false,
+    String? iconAsset,
   }) {
+    final p = DndPalette.of(context);
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.center,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
       children: [
-        SizedBox(
-          width: 150,
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Text(
-              label,
-              style: TextStyle(
-                color: AppColors.textColorLight,
-                fontSize: 16,
+        Row(
+          children: [
+            if (iconAsset != null) ...[
+              DndIcon(iconAsset, size: 14, color: p.gold),
+              const SizedBox(width: 6),
+            ],
+            Expanded(
+              child: Text(
+                label.toUpperCase(),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontFamily: 'Inter',
+                  fontSize: 10.5,
+                  fontWeight: FontWeight.w600,
+                  letterSpacing: 0.5,
+                  color: p.textSecondary,
+                ),
               ),
             ),
-          ),
+          ],
         ),
-        SizedBox(
-          width: 100,
-          height: 60,
-          child: TextField(
-            controller: controller,
-            enabled: _editable,
-            textAlign: TextAlign.center,
-            keyboardType:
-                isIntegerField ? TextInputType.number : TextInputType.text,
-            inputFormatters: isIntegerField
-                ? <TextInputFormatter>[FilteringTextInputFormatter.digitsOnly]
-                : [],
-            decoration: InputDecoration(
-              filled: true,
-              fillColor: AppColors.cardColor,
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(8.0),
-                borderSide: BorderSide(color: AppColors.borderColor),
-              ),
-              hintText: hint,
-              hintStyle: TextStyle(color: AppColors.textColorDark),
-            ),
-            onChanged: (value) {
-              if (isIntegerField) {
-                if (value.isEmpty || int.tryParse(value) != null) {
-                  onChanged(value);
-                } else {
-                  controller.clear();
-                }
-              } else {
-                onChanged(value);
-              }
-            },
+        const SizedBox(height: 6),
+        TextField(
+          controller: controller,
+          enabled: _editable,
+          textAlign: TextAlign.left,
+          keyboardType:
+              isIntegerField ? TextInputType.number : TextInputType.text,
+          inputFormatters: isIntegerField
+              ? <TextInputFormatter>[FilteringTextInputFormatter.digitsOnly]
+              : [],
+          style: TextStyle(
+            fontFamily: isIntegerField ? 'Cinzel' : 'Inter',
+            fontSize: isIntegerField ? 17 : 14,
+            fontWeight: isIntegerField ? FontWeight.w600 : FontWeight.w400,
+            color: p.textPrimary,
           ),
+          decoration: InputDecoration(
+            isDense: true,
+            hintText: hint,
+            contentPadding:
+                const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+          ),
+          onChanged: (value) {
+            if (isIntegerField) {
+              if (value.isEmpty || int.tryParse(value) != null) {
+                onChanged(value);
+              } else {
+                controller.clear();
+              }
+            } else {
+              onChanged(value);
+            }
+          },
         ),
       ],
     );
@@ -246,89 +357,131 @@ class SpellManagementPageState extends State<SpellManagementPage> {
 
   Future<void> _updateField(String field, String value) async {
     if (!_editable) return;
-    if (field == Defines.statSpellAttackBonus ||
-        field == Defines.statSpellSaveDC) {
-      await widget.profileManager.updateStats(field: field, value: value);
-    } else {
-      await widget.profileManager.updateProfileInfo(field: field, value: value);
-    }
+    await _saveController.save(() async {
+      if (field == Defines.statSpellAttackBonus ||
+          field == Defines.statSpellSaveDC) {
+        await widget.profileManager.updateStats(field: field, value: value);
+      } else {
+        await widget.profileManager
+            .updateProfileInfo(field: field, value: value);
+      }
+    });
   }
 
   Widget _buildSpellLevelFields() {
     final loc = AppLocalizations.of(context)!;
-    final screenWidth = MediaQuery.of(context).size.width;
+    final p = DndPalette.of(context);
+    final query = _spellQuery.trim().toLowerCase();
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        int crossAxisCount;
+        if (constraints.maxWidth > 1040) {
+          crossAxisCount = 3;
+        } else if (constraints.maxWidth > 640) {
+          crossAxisCount = 2;
+        } else {
+          crossAxisCount = 1;
+        }
+        const spacing = 14.0;
+        final tileWidth =
+            (constraints.maxWidth - spacing * (crossAxisCount - 1)) /
+                crossAxisCount;
 
-    // Determine columns based on screen width
-    int crossAxisCount;
-    if (screenWidth > 1200) {
-      crossAxisCount = 3; // Large tablets/desktop - 3 columns
-    } else if (screenWidth > 600) {
-      crossAxisCount = 2; // Tablets/foldables - 2 columns
-    } else {
-      crossAxisCount = 1; // Phones - 1 column
-    }
+        final cards = <Widget>[];
+        for (int levelIndex = 0; levelIndex < spellLevels.length; levelIndex++) {
+          final visibleSpells = spellLevels[levelIndex]
+              .where((spell) =>
+                  query.isEmpty || spell.name.toLowerCase().contains(query))
+              .toList();
+          if (query.isNotEmpty && visibleSpells.isEmpty) continue;
 
-    return SingleChildScrollView(
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          return Wrap(
-            spacing: 16.0,
-            runSpacing: 16.0,
-            alignment: WrapAlignment.center,
-            children: [
-              for (int levelIndex = 0;
-                  levelIndex < spellLevels.length;
-                  levelIndex++)
-                SizedBox(
-                  width: (constraints.maxWidth / crossAxisCount) -
-                      (16.0 * (crossAxisCount - 1) / crossAxisCount),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.center,
-                    children: [
-                      GestureDetector(
-                        onTap: () {
-                          if (levelIndex > 0 && _editable) {
-                            _editSpellSlots(levelIndex);
-                          }
-                        },
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            if (levelIndex > 0)
-                              _buildDecrementButton(levelIndex),
-                            Flexible(
-                              child: Text(
-                                levelIndex == 0
-                                    ? loc.cantrip
-                                    : '${loc.level} $levelIndex ',
-                                style: TextStyle(
-                                  color: AppColors.textColorLight,
-                                  fontSize: 18,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                                overflow: TextOverflow.ellipsis,
+          cards.add(
+            SizedBox(
+              width: tileWidth,
+              child: DndCard(
+                padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTap: () {
+                        if (levelIndex > 0 && _editable) {
+                          _editSpellSlots(levelIndex);
+                        }
+                      },
+                      child: Row(
+                        children: [
+                          if (levelIndex > 0)
+                            _buildDecrementButton(levelIndex),
+                          Expanded(
+                            child: Text(
+                              levelIndex == 0
+                                  ? loc.cantrip
+                                  : '${loc.level} $levelIndex',
+                              style: TextStyle(
+                                fontFamily: 'Cinzel',
+                                fontSize: 16,
+                                fontWeight: FontWeight.w600,
+                                color: p.textPrimary,
                               ),
+                              overflow: TextOverflow.ellipsis,
                             ),
-                            if (levelIndex > 0) ...[
-                              _buildSpellSlotControls(levelIndex),
-                            ],
-                          ],
-                        ),
+                          ),
+                          if (levelIndex > 0)
+                            _buildSpellSlotControls(levelIndex),
+                        ],
                       ),
-                      const SizedBox(height: 14),
-                      ..._buildSpellNames(levelIndex),
-                      const SizedBox(height: 8),
-                    ],
-                  ),
+                    ),
+                    const SizedBox(height: 10),
+                    if (visibleSpells.isEmpty)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 4, left: 2),
+                        child: Text(
+                          '\u2014',
+                          style: TextStyle(
+                            fontFamily: 'Inter',
+                            fontSize: 14,
+                            color: p.textMuted,
+                          ),
+                        ),
+                      )
+                    else
+                      ..._buildSpellNames(levelIndex, query: query),
+                  ],
                 ),
-            ],
+              ),
+            ),
           );
-        },
-      ),
+        }
+
+        if (cards.isEmpty) {
+          return DndCard(
+            padding: const EdgeInsets.all(20),
+            child: Center(
+              child: Text(
+                loc.noresultfound,
+                style: TextStyle(
+                  fontFamily: 'Inter',
+                  fontSize: 13.5,
+                  color: p.textSecondary,
+                ),
+              ),
+            ),
+          );
+        }
+
+        return Wrap(
+          spacing: spacing,
+          runSpacing: spacing,
+          children: cards,
+        );
+      },
     );
   }
 
   Widget _buildDecrementButton(int levelIndex) {
+    final p = DndPalette.of(context);
     return FutureBuilder<List<Map<String, dynamic>>>(
       future: widget.profileManager.getSpellSlots(),
       builder: (context, snapshot) {
@@ -346,7 +499,20 @@ class SpellManagementPageState extends State<SpellManagementPage> {
         }
 
         return IconButton(
-          icon: Icon(Icons.remove, color: AppColors.warningColor),
+          tooltip: AppLocalizations.of(context)!.restoreSpellSlot,
+          constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
+          padding: const EdgeInsets.all(8),
+          visualDensity: VisualDensity.compact,
+          style: IconButton.styleFrom(
+            backgroundColor: Color.alphaBlend(
+              p.damage.withValues(alpha: p.isDark ? 0.14 : 0.10),
+              p.surface,
+            ),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(DndRadius.xs),
+            ),
+          ),
+          icon: Icon(Icons.remove_rounded, size: 18, color: p.damage),
           onPressed: () {
             if (currentSlots > 0) {
               setState(() {
@@ -361,6 +527,7 @@ class SpellManagementPageState extends State<SpellManagementPage> {
   }
 
   Widget _buildSpellSlotControls(int levelIndex) {
+    final p = DndPalette.of(context);
     return FutureBuilder<List<Map<String, dynamic>>>(
       future: widget.profileManager.getSpellSlots(),
       builder: (context, snapshot) {
@@ -378,17 +545,34 @@ class SpellManagementPageState extends State<SpellManagementPage> {
           }
         }
 
+        final loc = AppLocalizations.of(context)!;
         return Row(
+          mainAxisSize: MainAxisSize.min,
           children: [
             Text(
-              '($currentSlots/$totalSlots)',
+              '${loc.slotsUsed} $currentSlots/$totalSlots',
               style: TextStyle(
-                color: AppColors.textColorLight,
-                fontSize: 16,
+                fontFamily: 'Inter',
+                fontSize: 11.5,
+                fontWeight: FontWeight.w500,
+                color: p.textSecondary,
               ),
             ),
             IconButton(
-              icon: Icon(Icons.add, color: AppColors.currentHealth),
+              tooltip: loc.useSpellSlot,
+              constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
+              padding: const EdgeInsets.all(8),
+              visualDensity: VisualDensity.compact,
+              style: IconButton.styleFrom(
+                backgroundColor: Color.alphaBlend(
+                  p.health.withValues(alpha: p.isDark ? 0.14 : 0.10),
+                  p.surface,
+                ),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(DndRadius.xs),
+                ),
+              ),
+              icon: Icon(Icons.add_rounded, size: 18, color: p.health),
               onPressed: () {
                 if (currentSlots < totalSlots) {
                   setState(() {
@@ -404,146 +588,169 @@ class SpellManagementPageState extends State<SpellManagementPage> {
     );
   }
 
-  void _updateCurrentSlots(
+  Future<void> _updateCurrentSlots(
       int levelIndex, int currentSlots, int totalSlots) async {
+    final loc = AppLocalizations.of(context)!;
     String spellSlotKey = _getSpellSlotKey(levelIndex);
 
-    await widget.profileManager.updateSpellSlots(
-      spellslot: spellSlotKey,
-      total: totalSlots,
-      spent: currentSlots,
-    );
-
-    if (mounted) {
-      setState(() {
-        _fetchAndUpdateSlots();
-      });
+    try {
+      await widget.profileManager.updateSpellSlots(
+        spellslot: spellSlotKey,
+        total: totalSlots,
+        spent: currentSlots,
+      );
+      if (mounted) {
+        setState(() {
+          _fetchAndUpdateSlots();
+        });
+      }
+    } catch (_) {
+      if (mounted) showDndErrorSnackBar(context, loc.operationFailed);
     }
   }
 
-  List<Widget> _buildSpellNames(int levelIndex) {
+  List<Widget> _buildSpellNames(int levelIndex, {String query = ''}) {
     final loc = AppLocalizations.of(context)!;
-    List<Widget> fields = [];
-    for (var spell in spellLevels[levelIndex]) {
-      fields.add(
-        GestureDetector(
-          onTap: () async {
-            Map<String, dynamic> spelldata =
-                await widget.profileManager.getSpell(spell.uuid!);
-            _showSpellDescription(spell.name, spelldata);
-          },
-          child: SizedBox(
-            width: 150,
-            child: Stack(
-              clipBehavior: Clip.none,
-              children: [
-                Container(
-                  padding: const EdgeInsets.symmetric(vertical: 4.0),
-                  margin: const EdgeInsets.only(bottom: 8.0, right: 8.0),
-                  decoration: BoxDecoration(
-                    color: AppColors.cardColor,
-                    borderRadius: BorderRadius.circular(10.0),
-                    border: Border.all(
-                      color: [
-                        AppColors.textColorDark,
-                        AppColors.accentPurple,
-                        AppColors.accentOrange,
-                        AppColors.accentTeal,
-                        AppColors.accentPink,
-                        AppColors.accentCyan,
-                        AppColors.accentYellow,
-                        AppColors.currentHealth,
-                        AppColors.tempHealth,
-                        AppColors.warningColor,
-                      ][levelIndex % 10],
-                      width: 2.0,
-                    ),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withAlpha((0.2 * 255).toInt()),
-                        offset: const Offset(2, 2),
-                        blurRadius: 4.0,
-                        spreadRadius: 1.0,
-                      ),
-                    ],
-                  ),
-                  child: Center(
-                    child: Text(
-                      spell.name.isNotEmpty ? spell.name : '',
-                      style: TextStyle(
-                        color: AppColors.textColorDark,
-                        fontSize: 14.0,
-                        fontWeight: FontWeight.bold,
-                      ),
-                      textAlign: TextAlign.center,
-                      maxLines: 4,
-                      overflow: TextOverflow.visible,
-                    ),
-                  ),
-                ),
-                if (widget.profileManager.listAllSpells)
-                  Positioned(
-                    top: 1,
-                    right: 1,
-                    child: Tooltip(
-                      message: spell.status == Defines.spellPrep
-                          ? loc.preparedSpell
-                          : loc.knownSpell,
-                      child: Icon(
-                        spell.status == Defines.spellPrep
-                            ? Icons.check_circle
-                            : Icons.circle_outlined,
-                        size: 14,
-                        color: spell.status == Defines.spellPrep
-                            ? AppColors.currentHealth
-                            : AppColors.textColorDark,
-                      ),
-                    ),
-                  ),
-              ],
-            ),
-          ),
-        ),
-      );
-    }
+    final p = DndPalette.of(context);
+    final accents = [
+      p.textSecondary,
+      p.accentPurple,
+      p.accentOrange,
+      p.accentTeal,
+      p.accentPink,
+      p.accentCyan,
+      p.accentYellow,
+      p.health,
+      p.tempHealth,
+      p.error,
+    ];
+    final accent = accents[levelIndex % accents.length];
 
     return [
       Wrap(
-        alignment: WrapAlignment.center,
+        alignment: WrapAlignment.start,
         spacing: 8.0,
         runSpacing: 8.0,
-        children: fields,
+        children: [
+          for (final spell in spellLevels[levelIndex].where((spell) =>
+              query.isEmpty || spell.name.toLowerCase().contains(query)))
+            GestureDetector(
+              onTap: () async {
+                Map<String, dynamic> spelldata =
+                    await widget.profileManager.getSpell(spell.uuid!);
+                if (!mounted) return;
+                _showSpellDescription(spell.name, spelldata);
+              },
+              child: Container(
+                constraints: const BoxConstraints(maxWidth: 190),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+                decoration: BoxDecoration(
+                  color: Color.alphaBlend(
+                    accent.withValues(alpha: p.isDark ? 0.08 : 0.06),
+                    p.surfaceAlt,
+                  ),
+                  borderRadius: BorderRadius.circular(DndRadius.sm),
+                  border: Border.all(color: accent.withValues(alpha: 0.45)),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (widget.profileManager.listAllSpells) ...[
+                      Tooltip(
+                        message: spell.status == Defines.spellPrep
+                            ? loc.preparedSpell
+                            : loc.knownSpell,
+                        child: DndIcon(
+                          spell.status == Defines.spellPrep
+                              ? DndIcons.proficiencyProficient
+                              : DndIcons.proficiencyUnskilled,
+                          size: 14,
+                          color: spell.status == Defines.spellPrep
+                              ? p.gold
+                              : p.textMuted,
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                    ],
+                    Flexible(
+                      child: Text(
+                        spell.name,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontFamily: 'Inter',
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w500,
+                          height: 1.25,
+                          color: p.textPrimary,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+        ],
       ),
     ];
   }
 
   void _showSpellDescription(String spellName, Map<String, dynamic> spellData) {
     final loc = AppLocalizations.of(context)!;
+    final p = DndPalette.of(context);
     showDialog(
       context: context,
       builder: (BuildContext context) {
-        return AlertDialog(
-          title: Text(spellName),
-          content: SingleChildScrollView(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text("${loc.reach}: ",
-                    style: TextStyle(fontWeight: FontWeight.bold)),
-                Text(spellData['reach'] ?? loc.unknown),
-                SizedBox(height: 8.0),
-                Text("${loc.duration}: ",
-                    style: TextStyle(fontWeight: FontWeight.bold)),
-                Text(spellData['duration'] ?? loc.unknown),
-                SizedBox(height: 8.0),
-                Text("${loc.description}: ",
-                    style: TextStyle(fontWeight: FontWeight.bold)),
-                Text(spellData['description'] ?? loc.nodescription),
-              ],
-            ),
+        return DndDialog(
+          title: spellName,
+          iconAsset: DndIcons.spell,
+          content: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  DndBadge(
+                    label: '${loc.reach}: ${spellData['reach'] ?? loc.unknown}',
+                    iconAsset: DndIcons.reach,
+                    color: p.accentOrange,
+                  ),
+                  DndBadge(
+                    label:
+                        '${loc.duration}: ${spellData['duration'] ?? loc.unknown}',
+                    iconAsset: DndIcons.time,
+                    color: p.accentCyan,
+                  ),
+                ],
+              ),
+              const SizedBox(height: 14),
+              Text(
+                loc.description.toUpperCase(),
+                style: TextStyle(
+                  fontFamily: 'Inter',
+                  fontSize: 10.5,
+                  fontWeight: FontWeight.w600,
+                  letterSpacing: 0.6,
+                  color: p.textMuted,
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                spellData['description'] ?? loc.nodescription,
+                style: TextStyle(
+                  fontFamily: 'Inter',
+                  fontSize: 14,
+                  height: 1.5,
+                  color: p.textSecondary,
+                ),
+              ),
+            ],
           ),
           actions: [
-            TextButton(
+            FilledButton(
               onPressed: () => Navigator.of(context).pop(),
               child: Text(loc.close),
             ),
@@ -579,66 +786,98 @@ class SpellManagementPageState extends State<SpellManagementPage> {
 
         return StatefulBuilder(
           builder: (context, setState) {
-            return AlertDialog(
-              title: Text(
-                '${loc.spellslotsforlevel} ${levelIndex == 0 ? loc.cantrip : levelIndex}',
-              ),
+            final p = DndPalette.of(context);
+
+            Widget counterRow({
+              required String label,
+              required int value,
+              required VoidCallback onDecrement,
+              required VoidCallback onIncrement,
+            }) {
+              Widget step(IconData icon, Color color, VoidCallback onTap) {
+                return IconButton(
+                  style: IconButton.styleFrom(
+                    backgroundColor: p.surfaceAlt,
+                    side: BorderSide(color: p.border),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(DndRadius.sm),
+                    ),
+                  ),
+                  icon: Icon(icon, color: color),
+                  onPressed: onTap,
+                );
+              }
+
+              return Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    label,
+                    style: TextStyle(
+                      fontFamily: 'Inter',
+                      fontSize: 14,
+                      fontWeight: FontWeight.w500,
+                      color: p.textPrimary,
+                    ),
+                  ),
+                  Row(
+                    children: [
+                      step(Icons.remove_rounded, p.damage, onDecrement),
+                      SizedBox(
+                        width: 48,
+                        child: Text(
+                          '$value',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontFamily: 'Cinzel',
+                            fontSize: 20,
+                            fontWeight: FontWeight.w700,
+                            color: p.textPrimary,
+                          ),
+                        ),
+                      ),
+                      step(Icons.add_rounded, p.health, onIncrement),
+                    ],
+                  ),
+                ],
+              );
+            }
+
+            return DndDialog(
+              title:
+                  '${loc.spellslotsforlevel} ${levelIndex == 0 ? loc.cantrip : levelIndex}',
+              iconAsset: DndIcons.spell,
               content: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text('${loc.total}:'),
-                      Row(
-                        children: [
-                          IconButton(
-                            icon: const Icon(Icons.remove),
-                            onPressed: () {
-                              setState(() {
-                                if (newTotal > 0) newTotal--;
-                              });
-                            },
-                          ),
-                          Text('$newTotal'),
-                          IconButton(
-                            icon: const Icon(Icons.add),
-                            onPressed: () {
-                              setState(() {
-                                newTotal++;
-                              });
-                            },
-                          ),
-                        ],
-                      ),
-                    ],
+                  counterRow(
+                    label: loc.total,
+                    value: newTotal,
+                    onDecrement: () {
+                      setState(() {
+                        if (newTotal > 0) newTotal--;
+                      });
+                    },
+                    onIncrement: () {
+                      setState(() {
+                        newTotal++;
+                      });
+                    },
                   ),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text('${loc.current}:'),
-                      Row(
-                        children: [
-                          IconButton(
-                            icon: const Icon(Icons.remove),
-                            onPressed: () {
-                              setState(() {
-                                if (newCurrent > 0) newCurrent--;
-                              });
-                            },
-                          ),
-                          Text('$newCurrent'),
-                          IconButton(
-                            icon: const Icon(Icons.add),
-                            onPressed: () {
-                              setState(() {
-                                if (newCurrent < newTotal) newCurrent++;
-                              });
-                            },
-                          ),
-                        ],
-                      ),
-                    ],
+                  const SizedBox(height: 10),
+                  counterRow(
+                    label: loc.current,
+                    value: newCurrent,
+                    onDecrement: () {
+                      setState(() {
+                        if (newCurrent > 0) newCurrent--;
+                      });
+                    },
+                    onIncrement: () {
+                      setState(() {
+                        if (newCurrent < newTotal) newCurrent++;
+                      });
+                    },
                   ),
                 ],
               ),
@@ -647,7 +886,7 @@ class SpellManagementPageState extends State<SpellManagementPage> {
                   onPressed: () => Navigator.of(context).pop(),
                   child: Text(loc.abort),
                 ),
-                TextButton(
+                FilledButton(
                   onPressed: () async {
                     await widget.profileManager.updateSpellSlots(
                       spellslot: spellSlotKey,

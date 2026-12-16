@@ -1,8 +1,10 @@
-import 'package:dnd/configs/colours.dart';
 import 'package:flutter/material.dart';
 import 'package:dnd/classes/character_data_source.dart';
 import 'package:dnd/configs/defines.dart';
 import 'package:dnd/l10n/app_localizations.dart';
+import 'package:dnd/theme/dnd_palette.dart';
+import 'package:dnd/widgets/dnd_components.dart';
+import 'package:dnd/widgets/dnd_icon.dart';
 
 class StatsPage extends StatefulWidget {
   final CharacterDataSource profileManager;
@@ -280,110 +282,117 @@ class StatsPageState extends State<StatsPage> {
     }
   }
 
-  Widget _buildHeader(String title) {
+  String _abilityIconForField(String field) {
+    switch (field) {
+      case Defines.statSTR:
+        return DndIcons.strength;
+      case Defines.statDEX:
+        return DndIcons.dexterity;
+      case Defines.statCON:
+        return DndIcons.constitution;
+      case Defines.statINT:
+        return DndIcons.intelligence;
+      case Defines.statWIS:
+        return DndIcons.wisdom;
+      case Defines.statCHA:
+        return DndIcons.charisma;
+    }
+    return DndIcons.d20;
+  }
+
+  Widget _buildHeader(String title, String iconAsset) {
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16.0),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            title,
-            style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
-          ),
-          const Divider(color: Colors.grey, thickness: 1.5),
-          const SizedBox(height: 8),
-        ],
-      ),
+      padding: const EdgeInsets.only(bottom: 12),
+      child: DndSectionHeader(title: title, iconAsset: iconAsset),
     );
   }
 
-  Widget _buildStatRow(String statName, int abilityScore, String field) {
-    int abilityModifier = ((abilityScore - 10) / 2).floor();
+  Widget _divider(DndPalette p, {double indent = 14}) =>
+      Divider(height: 1, indent: indent, endIndent: 14, color: p.divider);
 
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 0.0, horizontal: 12.0),
-      child: Row(
+  Widget _buildStatRow(
+    String statName,
+    int abilityScore,
+    String field,
+    String iconAsset,
+    Color color,
+  ) {
+    final p = DndPalette.of(context);
+    int abilityModifier = ((abilityScore - 10) / 2).floor();
+    String modifierText =
+        abilityModifier >= 0 ? '+$abilityModifier' : '$abilityModifier';
+
+    final card = DndCard(
+      padding: const EdgeInsets.all(12),
+      accentColor: color,
+      onTap: () => _showEditDialog(statName, abilityScore, field),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
         children: [
-          Expanded(
-            flex: 1,
-            child: GestureDetector(
-              onTap: () => _showEditDialog(statName, abilityScore, field),
-              child: Column(
-                children: [
-                  SizedBox(
-                    height: 45,
-                    child: Card(
-                      color: AppColors.cardColor,
-                      elevation: 3,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(6),
-                      ),
-                      child: Center(
-                        child: Text(
-                          abilityScore.toString(),
-                          style: const TextStyle(fontSize: 16),
-                          textAlign: TextAlign.center,
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
+          Row(
+            children: [
+              DndIconBadge(
+                asset: iconAsset,
+                size: 28,
+                iconSize: 15,
+                color: color,
               ),
-            ),
-          ),
-          const SizedBox(width: 3),
-          Expanded(
-            flex: 2,
-            child: Column(
-              children: [
-                SizedBox(
-                  height: 45,
-                  child: Card(
-                    color: AppColors.cardColor,
-                    elevation: 3,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(6),
-                    ),
-                    child: Center(
-                      child: Text(
-                        statName,
-                        style: const TextStyle(fontSize: 16),
-                        textAlign: TextAlign.center,
-                      ),
-                    ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  statName.toUpperCase(),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontFamily: 'Inter',
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w600,
+                    letterSpacing: 0.5,
+                    color: p.textSecondary,
                   ),
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
-          const SizedBox(width: 5),
-          Expanded(
-            flex: 1,
-            child: Column(
-              children: [
-                SizedBox(
-                  height: 45,
-                  child: Card(
-                    color: AppColors.cardColor,
-                    elevation: 3,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(6),
-                    ),
-                    child: Center(
-                      child: Text(
-                        (abilityModifier >= 0
-                            ? "+$abilityModifier"
-                            : "$abilityModifier"),
-                        style: const TextStyle(fontSize: 16),
-                        textAlign: TextAlign.center,
-                      ),
-                    ),
+          const SizedBox(height: 10),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Text(
+                '$abilityScore',
+                style: TextStyle(
+                  fontFamily: 'Cinzel',
+                  fontSize: 26,
+                  fontWeight: FontWeight.w700,
+                  height: 1.0,
+                  color: p.textPrimary,
+                ),
+              ),
+              const SizedBox(width: 8),
+              Padding(
+                padding: const EdgeInsets.only(bottom: 2),
+                child: Text(
+                  modifierText,
+                  style: TextStyle(
+                    fontFamily: 'Inter',
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w600,
+                    color: abilityModifier >= 0 ? p.success : p.error,
                   ),
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         ],
+      ),
+    );
+    return Tooltip(
+      message: AppLocalizations.of(context)!.tapToEdit,
+      child: Semantics(
+        button: true,
+        label: '${AppLocalizations.of(context)!.edit} $statName',
+        child: card,
       ),
     );
   }
@@ -396,39 +405,59 @@ class StatsPageState extends State<StatsPage> {
     await showDialog(
       context: context,
       builder: (context) {
+        final dp = DndPalette.of(context);
         return StatefulBuilder(
           builder: (context, setState) {
-            return AlertDialog(
-              title: Text('${loc.edit} $statName'),
-              content: Column(
-                mainAxisSize: MainAxisSize.min,
+            return DndDialog(
+              title: '${loc.edit} $statName',
+              iconAsset: _abilityIconForField(field),
+              content: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text('${loc.value}:'),
-                      Row(
-                        children: [
-                          IconButton(
-                            icon: const Icon(Icons.remove),
-                            onPressed: () {
-                              setState(() {
-                                if (newScore > 0) newScore--;
-                              });
-                            },
-                          ),
-                          Text('$newScore'),
-                          IconButton(
-                            icon: const Icon(Icons.add),
-                            onPressed: () {
-                              setState(() {
-                                newScore++;
-                              });
-                            },
-                          ),
-                        ],
+                  IconButton(
+                    style: IconButton.styleFrom(
+                      backgroundColor: dp.surfaceAlt,
+                      side: BorderSide(color: dp.border),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(DndRadius.sm),
                       ),
-                    ],
+                    ),
+                    icon: Icon(Icons.remove_rounded, color: dp.damage),
+                    onPressed: () {
+                      if (newScore > 0) {
+                        setState(() {
+                          newScore--;
+                        });
+                      }
+                    },
+                  ),
+                  SizedBox(
+                    width: 84,
+                    child: Text(
+                      '$newScore',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontFamily: 'Cinzel',
+                        fontSize: 30,
+                        fontWeight: FontWeight.w700,
+                        color: dp.textPrimary,
+                      ),
+                    ),
+                  ),
+                  IconButton(
+                    style: IconButton.styleFrom(
+                      backgroundColor: dp.surfaceAlt,
+                      side: BorderSide(color: dp.border),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(DndRadius.sm),
+                      ),
+                    ),
+                    icon: Icon(Icons.add_rounded, color: dp.success),
+                    onPressed: () {
+                      setState(() {
+                        newScore++;
+                      });
+                    },
                   ),
                 ],
               ),
@@ -437,10 +466,9 @@ class StatsPageState extends State<StatsPage> {
                   onPressed: () => Navigator.of(context).pop(),
                   child: Text(loc.abort),
                 ),
-                TextButton(
+                FilledButton(
                   onPressed: () async {
                     updateStats(field, newScore);
-
                     if (context.mounted) Navigator.of(context).pop();
                   },
                   child: Text(loc.save),
@@ -458,48 +486,59 @@ class StatsPageState extends State<StatsPage> {
     final loc = AppLocalizations.of(context)!;
     await showDialog(
       context: context,
-      builder: (context) => AlertDialog(
-        title: Text('${loc.savingThrowfor} $statName'),
-        content: StatefulBuilder(
+      builder: (context) {
+        final dp = DndPalette.of(context);
+        return StatefulBuilder(
           builder: (context, setState) {
-            return Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                CheckboxListTile(
-                  title: Text(loc.proficiencyBonus),
-                  value: proficiency == 1,
-                  onChanged: (bool? value) {
-                    setState(() {
-                      proficiency = value == true ? 1 : 0;
-                    });
+            return DndDialog(
+              title: '${loc.savingThrowfor} $statName',
+              iconAsset: DndIcons.savingThrow,
+              content: CheckboxListTile(
+                contentPadding: EdgeInsets.zero,
+                controlAffinity: ListTileControlAffinity.leading,
+                title: Text(
+                  loc.proficiencyBonus,
+                  style: TextStyle(
+                    fontFamily: 'Inter',
+                    fontSize: 14,
+                    color: dp.textPrimary,
+                  ),
+                ),
+                value: proficiency == 1,
+                onChanged: (bool? value) {
+                  setState(() {
+                    proficiency = value == true ? 1 : 0;
+                  });
+                },
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.of(context).pop(),
+                  child: Text(loc.abort),
+                ),
+                FilledButton(
+                  onPressed: () async {
+                    updateSaves(field, proficiency);
+                    if (mounted) {
+                      setState(() {
+                        _loadCharacterData();
+                      });
+                    }
+                    if (context.mounted) Navigator.of(context).pop();
                   },
+                  child: Text(loc.save),
                 ),
               ],
             );
           },
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: Text(loc.abort),
-          ),
-          TextButton(
-            onPressed: () async {
-              updateSaves(field, proficiency);
-              setState(() {
-                _loadCharacterData();
-              });
-              Navigator.of(context).pop();
-            },
-            child: Text(loc.save),
-          ),
-        ],
-      ),
+        );
+      },
     );
   }
 
   Widget _buildSavingThrowRow(
       String statName, int proficiency, String field, int abilityScore) {
+    final p = DndPalette.of(context);
     int abilityModifier = ((abilityScore - 10) / 2).floor();
     int savingThrowBonus = _sourceSaveBonuses[field] ??
         (proficiency == 1
@@ -508,56 +547,63 @@ class StatsPageState extends State<StatsPage> {
 
     String bonusText =
         savingThrowBonus >= 0 ? "+$savingThrowBonus" : "$savingThrowBonus";
+    final isProficient = proficiency == 1;
 
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 0.0, horizontal: 12.0),
-      child: Row(
-        children: [
-          Expanded(
-            flex: 1,
-            child: GestureDetector(
-              onTap: () => _showSavingThrowDialog(statName, proficiency, field),
-              child: SizedBox(
-                height: 45,
-                child: Card(
-                  color: AppColors.cardColor,
-                  elevation: 3,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(6),
-                  ),
-                  child: Center(
-                    child: Text(
-                      bonusText,
-                      style: const TextStyle(fontSize: 16),
-                      textAlign: TextAlign.center,
-                    ),
-                  ),
+    final loc = AppLocalizations.of(context)!;
+    return Tooltip(
+      message: loc.tapToEdit,
+      child: Semantics(
+        button: true,
+        label: '${loc.edit} $statName',
+        child: InkWell(
+      onTap: () => _showSavingThrowDialog(statName, proficiency, field),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        child: Row(
+          children: [
+            DndIconBadge(
+              asset: DndIcons.savingThrow,
+              size: 34,
+              iconSize: 18,
+              color: isProficient ? p.gold : p.textMuted,
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                statName,
+                style: TextStyle(
+                  fontFamily: 'Inter',
+                  fontSize: 14,
+                  fontWeight: FontWeight.w500,
+                  color: p.textPrimary,
                 ),
               ),
             ),
-          ),
-          const SizedBox(width: 3),
-          Expanded(
-            flex: 3,
-            child: SizedBox(
-              height: 45,
-              child: Card(
-                color: AppColors.cardColor,
-                elevation: 3,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(6),
-                ),
-                child: Center(
-                  child: Text(
-                    statName,
-                    style: const TextStyle(fontSize: 16),
-                    textAlign: TextAlign.center,
+            if (isProficient)
+              Padding(
+                padding: const EdgeInsets.only(right: 10),
+                child: Container(
+                  width: 7,
+                  height: 7,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: p.gold,
                   ),
                 ),
               ),
+            Text(
+              bonusText,
+              style: TextStyle(
+                fontFamily: 'Cinzel',
+                fontSize: 17,
+                fontWeight: FontWeight.w600,
+                color: isProficient ? p.gold : p.textPrimary,
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
+      ),
+        ),
       ),
     );
   }
@@ -567,75 +613,110 @@ class StatsPageState extends State<StatsPage> {
     final loc = AppLocalizations.of(context)!;
     await showDialog(
       context: context,
-      builder: (context) => AlertDialog(
-        title: Text('${loc.editskillfor} $skillName'),
-        content: StatefulBuilder(
+      builder: (context) {
+        final dp = DndPalette.of(context);
+        return StatefulBuilder(
           builder: (context, setState) {
-            return Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                CheckboxListTile(
-                  title: Text(loc.proficiency),
-                  value: proficiency == 1,
-                  onChanged: (bool? value) {
-                    setState(() {
-                      proficiency = value == true ? 1 : 0;
-                      if (proficiency == 0) {
-                        hasExpertise = 0;
-                      }
-                    });
-                  },
-                ),
-                CheckboxListTile(
-                  title: Text(loc.expertise),
-                  value: hasExpertise == 1,
-                  onChanged: (bool? value) {
-                    if (proficiency == 1) {
+            return DndDialog(
+              title: '${loc.editskillfor} $skillName',
+              iconAsset: DndIcons.skillIcon(skillName),
+              content: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  CheckboxListTile(
+                    contentPadding: EdgeInsets.zero,
+                    controlAffinity: ListTileControlAffinity.leading,
+                    title: Text(
+                      loc.proficiency,
+                      style: TextStyle(
+                        fontFamily: 'Inter',
+                        fontSize: 14,
+                        color: dp.textPrimary,
+                      ),
+                    ),
+                    value: proficiency == 1,
+                    onChanged: (bool? value) {
                       setState(() {
-                        hasExpertise = value == true ? 1 : 0;
+                        proficiency = value == true ? 1 : 0;
+                        if (proficiency == 0) {
+                          hasExpertise = 0;
+                        }
+                      });
+                    },
+                  ),
+                  CheckboxListTile(
+                    contentPadding: EdgeInsets.zero,
+                    controlAffinity: ListTileControlAffinity.leading,
+                    title: Text(
+                      loc.expertise,
+                      style: TextStyle(
+                        fontFamily: 'Inter',
+                        fontSize: 14,
+                        color: proficiency == 1
+                            ? dp.textPrimary
+                            : dp.textMuted,
+                      ),
+                    ),
+                    value: hasExpertise == 1,
+                    onChanged: proficiency == 1
+                        ? (bool? value) {
+                            setState(() {
+                              hasExpertise = value == true ? 1 : 0;
+                            });
+                          }
+                        : null,
+                  ),
+                  CheckboxListTile(
+                    contentPadding: EdgeInsets.zero,
+                    controlAffinity: ListTileControlAffinity.leading,
+                    title: Text(
+                      loc.jack,
+                      style: TextStyle(
+                        fontFamily: 'Inter',
+                        fontSize: 14,
+                        color: dp.textPrimary,
+                      ),
+                    ),
+                    value: skillJack == 1,
+                    onChanged: (bool? value) {
+                      setState(() {
+                        skillJack = value == true ? 1 : 0;
+                      });
+                    },
+                  ),
+                ],
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.of(context).pop(),
+                  child: Text(loc.abort),
+                ),
+                FilledButton(
+                  onPressed: () async {
+                    updateSkills(field, proficiency, hasExpertise);
+                    updateSkills(
+                        Defines.skillJackofAllTrades, skillJack, null);
+                    if (mounted) {
+                      setState(() {
+                        _loadCharacterData();
                       });
                     }
+                    if (context.mounted) Navigator.of(context).pop();
                   },
-                  enabled: proficiency == 1,
-                  activeColor: proficiency == 1 ? null : Colors.grey,
-                  checkColor: proficiency == 1 ? null : Colors.grey[700],
-                ),
-                CheckboxListTile(
-                  title: Text(loc.jack),
-                  value: skillJack == 1,
-                  onChanged: (bool? value) {
-                    setState(() {
-                      skillJack = value == true ? 1 : 0;
-                    });
-                  },
+                  child: Text(loc.save),
                 ),
               ],
             );
           },
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: Text(loc.abort),
-          ),
-          TextButton(
-            onPressed: () async {
-              updateSkills(field, proficiency, hasExpertise);
-              updateSkills(Defines.skillJackofAllTrades, skillJack, null);
-              setState(() {
-                _loadCharacterData();
-              });
-              Navigator.of(context).pop();
-            },
-            child: Text(loc.save),
-          ),
-        ],
-      ),
+        );
+      },
     );
   }
 
   Widget _buildSkillRow(String skillName, int proficiency, int hasExpertise,
       String field, int abilityScore) {
+    final p = DndPalette.of(context);
+    final loc = AppLocalizations.of(context)!;
     int abilityModifier = ((abilityScore - 10) / 2).floor();
 
     int skillBonus = _sourceSkillBonuses[field] ?? abilityModifier;
@@ -654,53 +735,80 @@ class StatsPageState extends State<StatsPage> {
     }
 
     String bonusText = skillBonus >= 0 ? "+$skillBonus" : "$skillBonus";
+    final isProficient = proficiency == 1;
+    final isExpertise = hasExpertise == 1;
 
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 0.0, horizontal: 12.0),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
       child: Row(
         children: [
+          DndIconBadge(
+            asset: DndIcons.skillIcon(skillName),
+            size: 34,
+            iconSize: 18,
+            color: isProficient ? p.gold : p.textMuted,
+          ),
+          const SizedBox(width: 12),
           Expanded(
-            flex: 1,
-            child: GestureDetector(
-              onTap: () =>
-                  _showSkillDialog(skillName, proficiency, hasExpertise, field),
-              child: SizedBox(
-                height: 45,
-                child: Card(
-                  color: AppColors.cardColor,
-                  elevation: 3,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(6),
-                  ),
-                  child: Center(
-                    child: Text(
-                      bonusText,
-                      style: const TextStyle(fontSize: 16),
-                      textAlign: TextAlign.center,
-                    ),
-                  ),
-                ),
+            child: Text(
+              skillName,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontFamily: 'Inter',
+                fontSize: 14,
+                fontWeight: FontWeight.w500,
+                color: p.textPrimary,
               ),
             ),
           ),
-          const SizedBox(width: 3),
-          Expanded(
-            flex: 3,
-            child: SizedBox(
-              height: 45,
-              child: Card(
-                color: AppColors.cardColor,
-                elevation: 3,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(6),
+          if (isProficient)
+            Padding(
+              padding: const EdgeInsets.only(left: 6),
+              child: Tooltip(
+                message: isExpertise ? loc.expertise : loc.proficiency,
+                child: DndIcon(
+                  isExpertise
+                      ? DndIcons.proficiencyExpertise
+                      : DndIcons.proficiencyProficient,
+                  size: 16,
+                  color: p.gold,
                 ),
-                child: Center(
-                  child: Text(
-                    skillName,
-                    style: const TextStyle(fontSize: 16),
-                    textAlign: TextAlign.center,
-                  ),
+              ),
+            ),
+          const SizedBox(width: 10),
+          Semantics(
+            button: true,
+            label: '${loc.edit} $skillName',
+            child: Tooltip(
+              message: loc.edit,
+              child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () =>
+                _showSkillDialog(skillName, proficiency, hasExpertise, field),
+            child: Container(
+              constraints: const BoxConstraints(minWidth: 50),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+              decoration: BoxDecoration(
+                color: p.surfaceAlt,
+                borderRadius: BorderRadius.circular(DndRadius.sm),
+                border: Border.all(
+                  color: isProficient
+                      ? p.gold.withValues(alpha: 0.45)
+                      : p.border,
                 ),
+              ),
+              child: Text(
+                bonusText,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontFamily: 'Inter',
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w600,
+                  color: isProficient ? p.gold : p.textPrimary,
+                ),
+              ),
+            ),
               ),
             ),
           ),
@@ -711,6 +819,7 @@ class StatsPageState extends State<StatsPage> {
 
   Widget _buildSkillsSection() {
     final loc = AppLocalizations.of(context)!;
+    final p = DndPalette.of(context);
 
     final List<Map<String, dynamic>> skillData = [
       {
@@ -879,24 +988,32 @@ class StatsPageState extends State<StatsPage> {
 
     skillData.sort((a, b) => a['name'].compareTo(b['name']));
 
-    return Column(
-      children: [
-        _buildSkillsLabelRow(),
-        ...skillData.map((skill) => GestureDetector(
+    return DndCard(
+      padding: EdgeInsets.zero,
+      child: Column(
+        children: [
+          for (int index = 0; index < skillData.length; index++) ...[
+            GestureDetector(
+              behavior: HitTestBehavior.opaque,
               onTap: () {
+                final skill = skillData[index];
                 showDialog(
                   context: context,
-                  builder: (context) => AlertDialog(
-                    title: Text(skill['name'] + " (${skill['attribute']})"),
-                    content: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(skill['description'] ?? ''),
-                      ],
+                  builder: (dialogContext) => DndDialog(
+                    title: '${skill['name']} (${skill['attribute']})',
+                    iconAsset: DndIcons.skillIcon(skill['name']),
+                    content: Text(
+                      skill['description'] ?? '',
+                      style: TextStyle(
+                        fontFamily: 'Inter',
+                        fontSize: 14,
+                        height: 1.5,
+                        color: DndPalette.of(dialogContext).textSecondary,
+                      ),
                     ),
                     actions: [
-                      TextButton(
-                        onPressed: () => Navigator.of(context).pop(),
+                      FilledButton(
+                        onPressed: () => Navigator.of(dialogContext).pop(),
                         child: Text(loc.ok),
                       ),
                     ],
@@ -904,119 +1021,16 @@ class StatsPageState extends State<StatsPage> {
                 );
               },
               child: _buildSkillRow(
-                skill['name'],
-                skill['prof'],
-                skill['ex'],
-                skill['define'],
-                skill['ability'],
-              ),
-            )),
-      ],
-    );
-  }
-
-  Widget _buildStatsLabelRow() {
-    final loc = AppLocalizations.of(context)!;
-    return Padding(
-      padding: EdgeInsets.symmetric(vertical: 0.0, horizontal: 12.0),
-      child: Row(
-        children: [
-          Expanded(
-            flex: 1,
-            child: Center(
-              child: Text(
-                loc.value,
-                style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold),
-                textAlign: TextAlign.center,
+                skillData[index]['name'],
+                skillData[index]['prof'],
+                skillData[index]['ex'],
+                skillData[index]['define'],
+                skillData[index]['ability'],
               ),
             ),
-          ),
-          SizedBox(width: 5),
-          Expanded(
-            flex: 2,
-            child: Center(
-              child: Text(
-                loc.ability,
-                style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold),
-                textAlign: TextAlign.center,
-              ),
-            ),
-          ),
-          SizedBox(width: 5),
-          Expanded(
-            flex: 1,
-            child: Center(
-              child: Text(
-                loc.modifier,
-                style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold),
-                textAlign: TextAlign.center,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildSavingThrowLabelRow() {
-    final loc = AppLocalizations.of(context)!;
-    return Padding(
-      padding: EdgeInsets.symmetric(vertical: 0.0, horizontal: 12.0),
-      child: Row(
-        children: [
-          Expanded(
-            flex: 1,
-            child: Center(
-              child: Text(
-                loc.bonus,
-                style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold),
-                textAlign: TextAlign.center,
-              ),
-            ),
-          ),
-          SizedBox(width: 5),
-          Expanded(
-            flex: 3,
-            child: Center(
-              child: Text(
-                loc.ability,
-                style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold),
-                textAlign: TextAlign.center,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildSkillsLabelRow() {
-    final loc = AppLocalizations.of(context)!;
-    return Padding(
-      padding: EdgeInsets.symmetric(vertical: 0.0, horizontal: 12.0),
-      child: Row(
-        children: [
-          Expanded(
-            flex: 1,
-            child: Center(
-              child: Text(
-                loc.bonus,
-                style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold),
-                textAlign: TextAlign.center,
-              ),
-            ),
-          ),
-          SizedBox(width: 5),
-          Expanded(
-            flex: 3,
-            child: Center(
-              child: Text(
-                loc.skill,
-                style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold),
-                textAlign: TextAlign.center,
-              ),
-            ),
-          ),
+            if (index != skillData.length - 1)
+              Divider(height: 1, indent: 60, color: p.divider),
+          ],
         ],
       ),
     );
@@ -1025,40 +1039,134 @@ class StatsPageState extends State<StatsPage> {
   @override
   Widget build(BuildContext context) {
     final loc = AppLocalizations.of(context)!;
+    final p = DndPalette.of(context);
+
+    final abilities = [
+      {
+        'name': loc.strength,
+        'score': strength,
+        'field': Defines.statSTR,
+        'icon': DndIcons.strength,
+        'color': p.accentOrange,
+      },
+      {
+        'name': loc.dexterity,
+        'score': dexterity,
+        'field': Defines.statDEX,
+        'icon': DndIcons.dexterity,
+        'color': p.accentTeal,
+      },
+      {
+        'name': loc.constitution,
+        'score': constitution,
+        'field': Defines.statCON,
+        'icon': DndIcons.constitution,
+        'color': p.accentPink,
+      },
+      {
+        'name': loc.intelligence,
+        'score': intelligence,
+        'field': Defines.statINT,
+        'icon': DndIcons.intelligence,
+        'color': p.accentCyan,
+      },
+      {
+        'name': loc.wisdom,
+        'score': wisdom,
+        'field': Defines.statWIS,
+        'icon': DndIcons.wisdom,
+        'color': p.accentPurple,
+      },
+      {
+        'name': loc.charisma,
+        'score': charisma,
+        'field': Defines.statCHA,
+        'icon': DndIcons.charisma,
+        'color': p.accentYellow,
+      },
+    ];
+
     return SafeArea(
-        child: SingleChildScrollView(
-      padding: const EdgeInsets.all(16.0),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          _buildHeader("Stats"),
-          _buildStatsLabelRow(),
-          _buildStatRow(loc.strength, strength, Defines.statSTR),
-          _buildStatRow(loc.dexterity, dexterity, Defines.statDEX),
-          _buildStatRow(loc.constitution, constitution, Defines.statCON),
-          _buildStatRow(loc.intelligence, intelligence, Defines.statINT),
-          _buildStatRow(loc.wisdom, wisdom, Defines.statWIS),
-          _buildStatRow(loc.charisma, charisma, Defines.statCHA),
-          const SizedBox(height: 24),
-          _buildHeader(loc.savingThrows),
-          _buildSavingThrowLabelRow(),
-          _buildSavingThrowRow(
-              loc.strength, saveStrProficiency, Defines.saveStr, strength),
-          _buildSavingThrowRow(
-              loc.dexterity, saveDexProficiency, Defines.saveDex, dexterity),
-          _buildSavingThrowRow(loc.constitution, saveConProficiency,
-              Defines.saveCon, constitution),
-          _buildSavingThrowRow(loc.intelligence, saveIntProficiency,
-              Defines.saveInt, intelligence),
-          _buildSavingThrowRow(
-              loc.wisdom, saveWisProficiency, Defines.saveWis, wisdom),
-          _buildSavingThrowRow(
-              loc.charisma, saveChaProficiency, Defines.saveCha, charisma),
-          const SizedBox(height: 24),
-          _buildHeader(loc.skills),
-          _buildSkillsSection(),
-        ],
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final isCompact = constraints.maxWidth < 520;
+          return SingleChildScrollView(
+            padding: EdgeInsets.fromLTRB(
+              isCompact ? 16 : 20,
+              16,
+              isCompact ? 16 : 20,
+              32,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _buildHeader(loc.statistic, DndIcons.character),
+                LayoutBuilder(
+                  builder: (context, gridConstraints) {
+                    final columns = gridConstraints.maxWidth >= 560 ? 3 : 2;
+                    const spacing = 10.0;
+                    final tileWidth =
+                        (gridConstraints.maxWidth - spacing * (columns - 1)) /
+                            columns;
+                    return Wrap(
+                      spacing: spacing,
+                      runSpacing: spacing,
+                      children: [
+                        for (final ability in abilities)
+                          SizedBox(
+                            width: tileWidth,
+                            child: _buildStatRow(
+                              ability['name'] as String,
+                              ability['score'] as int,
+                              ability['field'] as String,
+                              ability['icon'] as String,
+                              ability['color'] as Color,
+                            ),
+                          ),
+                      ],
+                    );
+                  },
+                ),
+                const SizedBox(height: 24),
+                _buildHeader(loc.savingThrows, DndIcons.savingThrow),
+                DndCard(
+                  padding: EdgeInsets.zero,
+                  child: Column(
+                    children: [
+                      _buildSavingThrowRow(loc.strength, saveStrProficiency,
+                          Defines.saveStr, strength),
+                      _divider(p),
+                      _buildSavingThrowRow(loc.dexterity, saveDexProficiency,
+                          Defines.saveDex, dexterity),
+                      _divider(p),
+                      _buildSavingThrowRow(
+                          loc.constitution,
+                          saveConProficiency,
+                          Defines.saveCon,
+                          constitution),
+                      _divider(p),
+                      _buildSavingThrowRow(
+                          loc.intelligence,
+                          saveIntProficiency,
+                          Defines.saveInt,
+                          intelligence),
+                      _divider(p),
+                      _buildSavingThrowRow(loc.wisdom, saveWisProficiency,
+                          Defines.saveWis, wisdom),
+                      _divider(p),
+                      _buildSavingThrowRow(loc.charisma, saveChaProficiency,
+                          Defines.saveCha, charisma),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 24),
+                _buildHeader(loc.skills, DndIcons.skillCheck),
+                _buildSkillsSection(),
+              ],
+            ),
+          );
+        },
       ),
-    ));
+    );
   }
 }

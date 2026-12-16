@@ -14,16 +14,23 @@ import 'package:dnd/views/settings_view.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:dnd/classes/profile_manager.dart';
-import 'package:dnd/configs/colours.dart';
 import 'character_view.dart';
 import 'package:dnd/l10n/app_localizations.dart';
+import 'package:dnd/theme/dnd_palette.dart';
+import 'package:dnd/widgets/dnd_components.dart';
+import 'package:dnd/widgets/dnd_icon.dart';
+import 'package:dnd/widgets/dnd_feedback.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'wiki_view.dart';
 
 class ProfileHomeScreen extends StatefulWidget {
   final WikiParser wikiParser;
+  final ProfileManager? profileManager;
 
   const ProfileHomeScreen({
     super.key,
     required this.wikiParser,
+    this.profileManager,
   });
 
   @override
@@ -31,19 +38,213 @@ class ProfileHomeScreen extends StatefulWidget {
 }
 
 class ProfileHomeScreenState extends State<ProfileHomeScreen> {
-  ProfileManager profileManager = ProfileManager();
+  late ProfileManager profileManager;
   bool _isImporting = false;
+  bool _isInitializing = true;
+  String _searchQuery = '';
+  int? _lastPlayedId;
+  static const String _lastProfilePrefKey = 'last_profile_id';
+  final TextEditingController _searchController = TextEditingController();
   final SessionManager _sessionManager = SessionManager();
 
   @override
   void initState() {
     super.initState();
+    profileManager = widget.profileManager ?? ProfileManager();
     _initializeProfiles();
+    _loadLastPlayed();
+  }
+
+  Future<void> _loadLastPlayed() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final id = prefs.getInt(_lastProfilePrefKey);
+      if (!mounted) return;
+      if (id != _lastPlayedId) {
+        setState(() => _lastPlayedId = id);
+      }
+    } catch (_) {
+      // Preference failures are non-fatal; the home screen still works.
+    }
+  }
+
+  Future<void> _rememberLastPlayed(Character profile) async {
+    if (_lastPlayedId != profile.id) {
+      if (mounted) setState(() => _lastPlayedId = profile.id);
+    }
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setInt(_lastProfilePrefKey, profile.id);
+    } catch (_) {
+      // Non-fatal: the current-session ordering still works.
+    }
+  }
+
+  Future<void> _forgetLastPlayedIfNeeded(Character profile) async {
+    if (_lastPlayedId != profile.id) return;
+    if (mounted) setState(() => _lastPlayedId = null);
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.remove(_lastProfilePrefKey);
+    } catch (_) {}
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  void _showNiceIfNeeded(String name) {
+    if (!mounted || !name.contains('69')) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Nice!')),
+    );
   }
 
   Future<void> _initializeProfiles() async {
     await profileManager.initialize();
-    setState(() {});
+    if (!mounted) return;
+    setState(() {
+      _isInitializing = false;
+    });
+  }
+
+  Future<void> _openCharacter(Character profile) async {
+    try {
+      await profileManager.selectProfile(profile);
+    } catch (_) {
+      if (mounted) {
+        showDndErrorSnackBar(
+          context,
+          AppLocalizations.of(context)!.operationFailed,
+        );
+      }
+      return;
+    }
+    await _rememberLastPlayed(profile);
+    if (!mounted) return;
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => CharacterView(
+          profileManager: profileManager,
+          wikiParser: widget.wikiParser,
+          profile: profile,
+          server: _sessionManager.server,
+          client: _sessionManager.client,
+        ),
+      ),
+    );
+  }
+
+  void _showSavedFeedback(String name) {
+    if (!mounted) return;
+    if (name.contains('69')) {
+      _showNiceIfNeeded(name);
+      return;
+    }
+    showDndSnackBar(context, AppLocalizations.of(context)!.saved);
+  }
+
+  void _showCreatedFeedback(String name) {
+    if (!mounted) return;
+    if (name.contains('69')) {
+      _showNiceIfNeeded(name);
+      return;
+    }
+    showDndSnackBar(context, AppLocalizations.of(context)!.characterCreated);
+  }
+
+  Future<void> _deleteProfile(Character profile) async {
+    final loc = AppLocalizations.of(context)!;
+    final confirmDelete = await showDndConfirmDialog(
+      context,
+      title: loc.deletechar,
+      message: loc.deletecharconfirm(profile.name),
+      confirmLabel: loc.yes,
+      cancelLabel: loc.no,
+      iconAsset: DndIcons.close,
+      destructive: true,
+    );
+    if (!confirmDelete || !mounted) return;
+    try {
+      await profileManager.deleteProfile(profile);
+      await _forgetLastPlayedIfNeeded(profile);
+      if (!mounted) return;
+      setState(() {});
+      showDndSnackBar(context, loc.characterDeleted);
+    } catch (_) {
+      if (mounted) showDndErrorSnackBar(context, loc.operationFailed);
+    }
+  }
+
+  void _openSettings() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (context) => const SettingsPage()),
+    );
+  }
+
+  void _openWiki() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => WikiPage(wikiParser: widget.wikiParser),
+      ),
+    );
+  }
+
+  Future<void> _openSession() async {
+    if (_sessionManager.isHosting) {
+      if (mounted) {
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (context) => HostPage(
+                server: _sessionManager.server!,
+                sessionName: _sessionManager.server!.name,
+                wikiParser: widget.wikiParser),
+          ),
+        );
+      }
+      return;
+    } else if (_sessionManager.isConnected) {
+      if (mounted) {
+        // Find and select the character profile based on player name
+        final playerName = _sessionManager.client!.playerName;
+        final matchingProfile = profileManager.profiles.firstWhere(
+          (profile) => profile.name == playerName,
+          orElse: () => profileManager.profiles.first,
+        );
+
+        await profileManager.selectProfile(matchingProfile);
+        if (!mounted) return;
+
+        Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (context) => ClientPage(
+                  client: _sessionManager.client!,
+                  playerName: _sessionManager.client!.playerName ?? 'Unknown Player',
+                  isFromLobby: false,
+                  profileManager: profileManager),
+            ));
+      }
+      return;
+    } else {
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (context) => LobbyPage(
+              server: _sessionManager.getOrCreateServer(),
+              client: _sessionManager.getOrCreateClient(),
+              profiles: profileManager.profiles,
+              profileManager: profileManager,
+              wikiParser: widget.wikiParser),
+        ),
+      );
+    }
   }
 
   Future<void> _addNewProfile() async {
@@ -72,18 +273,33 @@ class ProfileHomeScreenState extends State<ProfileHomeScreen> {
 
     return showDialog<String>(
       context: context,
-      builder: (BuildContext context) {
-        return AlertDialog(
-          title: Text(loc.newchar),
-          content: Text(loc.chooseCreationMethod),
-          actions: <Widget>[
+      builder: (BuildContext dialogContext) {
+        return DndDialog(
+          title: loc.newchar,
+          subtitle: loc.chooseCreationMethod,
+          iconAsset: DndIcons.character,
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              DndActionTile(
+                title: loc.characterCreator,
+                subtitle: loc.creationCreatorHint,
+                iconAsset: DndIcons.spellbook,
+                onTap: () => Navigator.of(dialogContext).pop('creator'),
+              ),
+              const SizedBox(height: 10),
+              DndActionTile(
+                title: loc.blankCharacter,
+                subtitle: loc.creationBlankHint,
+                iconAsset: DndIcons.scroll,
+                onTap: () => Navigator.of(dialogContext).pop('blank'),
+              ),
+            ],
+          ),
+          actions: [
             TextButton(
-              onPressed: () => Navigator.of(context).pop('blank'),
-              child: Text(loc.blankCharacter),
-            ),
-            TextButton(
-              onPressed: () => Navigator.of(context).pop('creator'),
-              child: Text(loc.characterCreator),
+              onPressed: () => Navigator.of(dialogContext).pop(),
+              child: Text(loc.abort),
             ),
           ],
         );
@@ -108,67 +324,107 @@ class ProfileHomeScreenState extends State<ProfileHomeScreen> {
 
   Future<void> _showBlankCharacterDialog() async {
     final loc = AppLocalizations.of(context)!;
-    TextEditingController controller = TextEditingController();
+    String profileName = '';
 
-    await showDialog(
+    await showDialog<void>(
       context: context,
       builder: (BuildContext context) {
         bool isCreatingProfile = false;
+        String? nameError;
 
         return StatefulBuilder(
-          builder: (BuildContext context, StateSetter setState) {
-            return AlertDialog(
-              title: Text(loc.newchar),
-              content: TextField(
-                controller: controller,
-                decoration: InputDecoration(hintText: loc.entercharactername),
-              ),
-              actions: <Widget>[
-                TextButton(
-                  onPressed: () => Navigator.of(context).pop(),
-                  child: Text(loc.abort),
+          builder: (BuildContext dialogContext, StateSetter setDialogState) {
+            Future<void> submit() async {
+              final name = profileName.trim();
+              if (name.isEmpty) {
+                setDialogState(() => nameError = loc.nameRequired);
+                return;
+              }
+              if (nameError != null) {
+                setDialogState(() => nameError = null);
+              }
+
+              bool exists = profileManager.profiles
+                  .map((p) => p.name.toLowerCase())
+                  .contains(name.toLowerCase());
+
+              if (exists) {
+                ScaffoldMessenger.of(dialogContext).showSnackBar(
+                  SnackBar(content: Text(loc.characterExists(name))),
+                );
+                return;
+              }
+
+              setDialogState(() => isCreatingProfile = true);
+              try {
+                await profileManager.createProfile(name);
+              } catch (_) {
+                if (!mounted) return;
+                setDialogState(() {
+                  isCreatingProfile = false;
+                  nameError = loc.operationFailed;
+                });
+                return;
+              }
+              if (!mounted) return;
+              setDialogState(() => isCreatingProfile = false);
+
+              await _initializeProfiles();
+              if (!mounted) return;
+              if (dialogContext.mounted) {
+                Navigator.of(dialogContext).pop();
+                _showCreatedFeedback(name);
+              }
+            }
+
+            return DndDialog(
+              title: loc.newchar,
+              subtitle: loc.creationBlankHint,
+              iconAsset: DndIcons.scroll,
+              content: TextFormField(
+                autofocus: true,
+                textInputAction: TextInputAction.done,
+                onChanged: (value) {
+                  profileName = value;
+                  if (nameError != null) {
+                    setDialogState(() => nameError = null);
+                  }
+                },
+                onFieldSubmitted: (_) {
+                  if (!isCreatingProfile) submit();
+                },
+                decoration: InputDecoration(
+                  hintText: loc.entercharactername,
+                  errorText: nameError,
+                  prefixIcon: Padding(
+                    padding: const EdgeInsets.all(14),
+                    child: DndIcon(
+                      DndIcons.person,
+                      size: 18,
+                      color: DndPalette.of(dialogContext).textMuted,
+                    ),
+                  ),
                 ),
+              ),
+              actions: [
                 TextButton(
                   onPressed: isCreatingProfile
                       ? null
-                      : () async {
-                          String profileName = controller.text.trim();
-                          if (profileName.isEmpty) return;
-
-                          String lower = profileName.toLowerCase();
-                          bool exists = profileManager.profiles
-                              .map((p) => p.name.toLowerCase())
-                              .contains(lower);
-
-                          if (exists) {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(
-                                content: Text(
-                                  loc.characterExists(profileName),
-                                  style: TextStyle(
-                                      color: AppColors.textColorLight),
-                                ),
-                                backgroundColor: AppColors.warningColor,
-                              ),
-                            );
-                            return;
-                          }
-
-                          setState(() => isCreatingProfile = true);
-                          await profileManager.createProfile(profileName);
-                          setState(() => isCreatingProfile = false);
-
-                          await _initializeProfiles();
-                          if (context.mounted) {
-                            Navigator.of(context).pop();
-                            if (profileName.contains("69")) {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(content: Text('Nice!')),
-                              );
-                            }
-                          }
-                        },
-                  child: Text(loc.create),
+                      : () => Navigator.of(dialogContext).pop(),
+                  child: Text(loc.abort),
+                ),
+                FilledButton(
+                  onPressed: isCreatingProfile ? null : submit,
+                  child: isCreatingProfile
+                      ? SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: DndPalette.of(dialogContext).onGold,
+                          ),
+                        )
+                      : Text(loc.create),
                 ),
               ],
             );
@@ -180,34 +436,33 @@ class ProfileHomeScreenState extends State<ProfileHomeScreen> {
 
   Future<void> _clearDatabase() async {
     final loc = AppLocalizations.of(context)!;
-    bool confirmDelete = await showDialog(
-      context: context,
-      builder: (BuildContext context) {
-        return AlertDialog(
-          title: Text(loc.cleardatabase),
-          content: Text(loc.cleardatabaseconfirm),
-          actions: <Widget>[
-            TextButton(
-              child: Text(loc.no),
-              onPressed: () {
-                Navigator.of(context).pop(false);
-              },
-            ),
-            TextButton(
-              child: Text(loc.yes),
-              onPressed: () {
-                Navigator.of(context).pop(true);
-              },
-            ),
-          ],
-        );
-      },
+    final confirmDelete = await showDndConfirmDialog(
+      context,
+      title: loc.cleardatabase,
+      message: loc.cleardatabaseconfirm,
+      confirmLabel: loc.yes,
+      cancelLabel: loc.no,
+      iconAsset: DndIcons.hazard,
+      destructive: true,
     );
 
-    if (confirmDelete == true) {
-      await profileManager.clearDatabase();
-      profileManager.profiles.clear();
-      await _initializeProfiles();
+    if (confirmDelete) {
+      try {
+        await profileManager.clearDatabase();
+        profileManager.profiles.clear();
+        if (_lastPlayedId != null) {
+          try {
+            final prefs = await SharedPreferences.getInstance();
+            await prefs.remove(_lastProfilePrefKey);
+          } catch (_) {}
+        }
+        if (!mounted) return;
+        setState(() => _lastPlayedId = null);
+        await _initializeProfiles();
+        if (mounted) showDndSnackBar(context, loc.deleted);
+      } catch (_) {
+        if (mounted) showDndErrorSnackBar(context, loc.operationFailed);
+      }
     }
   }
 
@@ -222,59 +477,95 @@ class ProfileHomeScreenState extends State<ProfileHomeScreen> {
 
   Future<void> _renameProfile(Character oldProfile) async {
     final loc = AppLocalizations.of(context)!;
-    TextEditingController controller = TextEditingController();
-    await showDialog(
-      context: context,
-      builder: (BuildContext context) {
-        return AlertDialog(
-          title: Text(loc.changeName),
-          content: TextField(
-            controller: controller,
-            decoration: InputDecoration(hintText: loc.enternewname),
-          ),
-          actions: <Widget>[
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(),
-              child: Text(loc.abort),
-            ),
-            TextButton(
-              onPressed: () async {
-                String newName = controller.text;
+    String newName = '';
 
-                if (newName.isNotEmpty) {
-                  try {
-                    await profileManager.renameProfile(
-                        oldProfile.name, newName);
-                    setState(() {
-                      _initializeProfiles();
-                    });
-                    if (context.mounted) {
-                      Navigator.of(context).pop();
-                      if (newName.contains("69")) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(content: Text('Nice!')),
-                        );
-                      }
-                    }
-                  } catch (e) {
-                    if (context.mounted) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          content: Text(
-                            AppLocalizations.of(context)!
-                                .characterExists(newName),
-                            style: TextStyle(color: AppColors.textColorLight),
-                          ),
-                          backgroundColor: AppColors.warningColor,
-                        ),
-                      );
-                    }
-                  }
+    await showDialog<void>(
+      context: context,
+      builder: (BuildContext dialogContext) {
+        String? nameError;
+        bool isSaving = false;
+        return StatefulBuilder(
+          builder: (dialogContext, setDialogState) {
+            Future<void> submit() async {
+              final trimmed = newName.trim();
+              if (trimmed.isEmpty) {
+                setDialogState(() => nameError = loc.nameRequired);
+                return;
+              }
+              setDialogState(() {
+                nameError = null;
+                isSaving = true;
+              });
+              try {
+                await profileManager.renameProfile(oldProfile.name, trimmed);
+                if (!mounted) return;
+                await _initializeProfiles();
+                if (!mounted) return;
+                if (dialogContext.mounted) {
+                  Navigator.of(dialogContext).pop();
+                  _showSavedFeedback(trimmed);
                 }
-              },
-              child: Text(loc.rename),
-            ),
-          ],
+              } catch (e) {
+                if (!dialogContext.mounted) return;
+                setDialogState(() {
+                  isSaving = false;
+                  nameError = loc.characterExists(trimmed);
+                });
+              }
+            }
+
+            return DndDialog(
+              title: loc.changeName,
+              subtitle: oldProfile.name,
+              iconAsset: DndIcons.build,
+              content: TextFormField(
+                autofocus: true,
+                textInputAction: TextInputAction.done,
+                onChanged: (value) {
+                  newName = value;
+                  if (nameError != null) {
+                    setDialogState(() => nameError = null);
+                  }
+                },
+                onFieldSubmitted: (_) {
+                  if (!isSaving) submit();
+                },
+                decoration: InputDecoration(
+                  hintText: loc.enternewname,
+                  errorText: nameError,
+                  prefixIcon: Padding(
+                    padding: const EdgeInsets.all(14),
+                    child: DndIcon(
+                      DndIcons.person,
+                      size: 18,
+                      color: DndPalette.of(dialogContext).textMuted,
+                    ),
+                  ),
+                ),
+              ),
+              actions: [
+                TextButton(
+                  onPressed: isSaving
+                      ? null
+                      : () => Navigator.of(dialogContext).pop(),
+                  child: Text(loc.abort),
+                ),
+                FilledButton(
+                  onPressed: isSaving ? null : submit,
+                  child: isSaving
+                      ? SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: DndPalette.of(dialogContext).onGold,
+                          ),
+                        )
+                      : Text(loc.rename),
+                ),
+              ],
+            );
+          },
         );
       },
     );
@@ -317,8 +608,9 @@ class ProfileHomeScreenState extends State<ProfileHomeScreen> {
 
         final shareFile = XFile(file.path);
 
-        await Share.shareXFiles([shareFile],
-            text: '${loc.exportedto}: ${profile.name}.xml');
+        await SharePlus.instance.share(ShareParams(
+            files: [shareFile],
+            text: '${loc.exportedto}: ${profile.name}.xml'));
 
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
@@ -339,59 +631,73 @@ class ProfileHomeScreenState extends State<ProfileHomeScreen> {
 
   Future<void> showExportDialog(BuildContext context, Character profile) async {
     final loc = AppLocalizations.of(context)!;
-    return showDialog<void>(
+    await showDialog<void>(
       context: context,
       barrierDismissible: true,
-      builder: (BuildContext context) {
+      builder: (BuildContext dialogContext) {
         bool isLoading = false;
 
         return StatefulBuilder(
-          builder: (BuildContext context, StateSetter setState) {
-            return AlertDialog(
-              title: Text(loc.exportformat),
+          builder: (BuildContext context, StateSetter setDialogState) {
+            return DndDialog(
+              title: loc.exportformat,
+              subtitle: profile.name,
+              iconAsset: DndIcons.trade,
               content: isLoading
-                  ? SizedBox(
-                      width: 24.0,
-                      height: 24.0,
+                  ? const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 24),
                       child: Center(
-                        child: CircularProgressIndicator(strokeWidth: 2.0),
+                        child: SizedBox(
+                          width: 28,
+                          height: 28,
+                          child: CircularProgressIndicator(strokeWidth: 2.4),
+                        ),
                       ),
                     )
-                  : null,
-              actions: <Widget>[
-                TextButton(
-                  onPressed: () async {
-                    Navigator.of(context).pop();
-                    await _exportFeatsToXml(profile);
-                  },
-                  child: Text('XML'),
-                ),
-                TextButton(
-                  onPressed: isLoading
-                      ? null
-                      : () async {
-                          setState(() {
-                            isLoading = true;
-                          });
-                          bool success =
-                              await profileManager.exportToPDF(profile);
-                          setState(() {
-                            isLoading = false;
-                          });
-                          if (context.mounted) {
+                  : Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        DndActionTile(
+                          title: 'PDF',
+                          subtitle: loc.export,
+                          iconAsset: DndIcons.book,
+                          onTap: () async {
+                            setDialogState(() => isLoading = true);
+                            bool success =
+                                await profileManager.exportToPDF(profile);
+                            if (!context.mounted) return;
+                            setDialogState(() => isLoading = false);
                             if (success) {
                               Navigator.of(context).pop();
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(content: Text(loc.exportgood)),
-                              );
+                              if (mounted) {
+                                ScaffoldMessenger.of(this.context).showSnackBar(
+                                  SnackBar(content: Text(loc.exportgood)),
+                                );
+                              }
                             } else {
                               ScaffoldMessenger.of(context).showSnackBar(
                                 SnackBar(content: Text(loc.exportbad)),
                               );
                             }
-                          }
-                        },
-                  child: Text('PDF'),
+                          },
+                        ),
+                        const SizedBox(height: 10),
+                        DndActionTile(
+                          title: 'XML',
+                          subtitle: loc.exportformat,
+                          iconAsset: DndIcons.scroll,
+                          onTap: () {
+                            Navigator.of(context).pop();
+                            _exportFeatsToXml(profile);
+                          },
+                        ),
+                      ],
+                    ),
+              actions: [
+                TextButton(
+                  onPressed:
+                      isLoading ? null : () => Navigator.of(context).pop(),
+                  child: Text(loc.abort),
                 ),
               ],
             );
@@ -452,236 +758,504 @@ class ProfileHomeScreenState extends State<ProfileHomeScreen> {
     }
   }
 
-  @override
-  Widget build(BuildContext context) {
-    final loc = AppLocalizations.of(context)!;
-    return Scaffold(
-      floatingActionButton: FloatingActionButton(
-        onPressed: () async {
-          await _addNewProfile();
-        },
-        child: const Icon(Icons.group_add),
+  PopupMenuItem<String> _menuItem(
+    BuildContext context,
+    String label,
+    String iconAsset,
+    String value, {
+    Color? color,
+  }) {
+    final p = DndPalette.of(context);
+    return PopupMenuItem<String>(
+      value: value,
+      child: Row(
+        children: [
+          DndIcon(iconAsset, size: 18, color: color ?? p.textSecondary),
+          const SizedBox(width: 10),
+          Flexible(
+            child: Text(
+              label,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontFamily: 'Inter',
+                fontSize: 14,
+                fontWeight: FontWeight.w500,
+                color: color ?? p.textPrimary,
+              ),
+            ),
+          ),
+        ],
       ),
-      floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
-      appBar: AppBar(
-        actions: [
-          PopupMenuButton<String>(
-            icon: const Icon(Icons.more_vert),
-            onSelected: (value) async {
-              if (value == 'clear') {
-                await _clearDatabase();
-              } else if (value == 'import') {
-                await _importProfileFromXmlFile();
-              } else if (value == 'settings') {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (context) => const SettingsPage(),
-                  ),
-                );
-              } else if (value == 'info') {
-                showAppStatusDialog(context);
-              } else if (value == 'session') {
-                if (_sessionManager.isHosting) {
-                  if (context.mounted) {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (context) => HostPage(
-                            server: _sessionManager.server!,
-                            sessionName: _sessionManager.server!.name,
-                            wikiParser: widget.wikiParser),
+    );
+  }
+
+  Widget _buildHero(
+    BuildContext context,
+    AppLocalizations loc,
+    DndPalette p,
+    bool isWide,
+  ) {
+    final heading = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          loc.homeHeroTitle,
+          style: Theme.of(context).textTheme.displaySmall?.copyWith(
+                fontSize: isWide ? 30 : 24,
+                color: p.textPrimary,
+              ),
+        ),
+        const SizedBox(height: 6),
+        Text(
+          loc.homeHeroSubtitle,
+          style: TextStyle(
+            fontFamily: 'Inter',
+            fontSize: 13.5,
+            height: 1.45,
+            color: p.textSecondary,
+          ),
+        ),
+        const SizedBox(height: 12),
+        SizedBox(
+          width: 170,
+          child: DndOrnament(color: p.gold.withValues(alpha: 0.85)),
+        ),
+      ],
+    );
+
+    final crest = Container(
+      width: isWide ? 68 : 56,
+      height: isWide ? 68 : 56,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        gradient: RadialGradient(
+          colors: [
+            p.gold.withValues(alpha: p.isDark ? 0.26 : 0.22),
+            p.surface.withValues(alpha: 0.8),
+          ],
+        ),
+        border: Border.all(color: p.gold.withValues(alpha: 0.55), width: 1.2),
+        boxShadow: [
+          BoxShadow(
+            color: p.gold.withValues(alpha: p.isDark ? 0.16 : 0.12),
+            blurRadius: 22,
+            spreadRadius: 2,
+          ),
+        ],
+      ),
+      alignment: Alignment.center,
+      child: DndIcon(
+        DndIcons.character,
+        size: isWide ? 36 : 30,
+        color: p.gold,
+      ),
+    );
+
+    final actions = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        DndPrimaryButton(
+          label: loc.newchar,
+          iconAsset: DndIcons.character,
+          onPressed: _addNewProfile,
+        ),
+        const SizedBox(height: 10),
+        DndSecondaryButton(
+          label: loc.importchar,
+          iconAsset: DndIcons.scroll,
+          onPressed: _importProfileFromXmlFile,
+          expand: true,
+        ),
+      ],
+    );
+
+    return DndCard(
+      accentColor: p.gold,
+      padding: EdgeInsets.all(isWide ? 26 : 18),
+      child: isWide
+          ? Row(
+              children: [
+                crest,
+                const SizedBox(width: 20),
+                Expanded(child: heading),
+                const SizedBox(width: 24),
+                SizedBox(width: 268, child: actions),
+              ],
+            )
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    crest,
+                    const SizedBox(width: 14),
+                    Expanded(child: heading),
+                  ],
+                ),
+                const SizedBox(height: 18),
+                SizedBox(width: double.infinity, child: actions),
+              ],
+            ),
+    );
+  }
+
+  Widget _buildQuickActions(BuildContext context, AppLocalizations loc, bool isWide) {
+    final p = DndPalette.of(context);
+    final tiles = [
+      DndActionTile(
+        title: loc.wiki,
+        subtitle: loc.quickWikiSubtitle,
+        iconAsset: DndIcons.book,
+        accentColor: p.accentTeal,
+        onTap: _openWiki,
+      ),
+      DndActionTile(
+        title: loc.session,
+        subtitle: loc.quickSessionSubtitle,
+        iconAsset: DndIcons.party,
+        accentColor: p.accentPurple,
+        onTap: _openSession,
+      ),
+      DndActionTile(
+        title: loc.settings,
+        subtitle: loc.quickSettingsSubtitle,
+        iconAsset: DndIcons.settings,
+        accentColor: p.accentCyan,
+        onTap: _openSettings,
+      ),
+    ];
+
+    if (isWide) {
+      return Row(
+        children: [
+          for (var i = 0; i < tiles.length; i++) ...[
+            Expanded(child: tiles[i]),
+            if (i != tiles.length - 1) const SizedBox(width: 14),
+          ],
+        ],
+      );
+    }
+    return Column(
+      children: [
+        for (var i = 0; i < tiles.length; i++) ...[
+          tiles[i],
+          if (i != tiles.length - 1) const SizedBox(height: 10),
+        ],
+      ],
+    );
+  }
+
+  Widget _buildProfileCard(
+    BuildContext context,
+    AppLocalizations loc,
+    DndPalette p,
+    Character profile,
+  ) {
+    final isLastPlayed = profile.id == _lastPlayedId;
+    return DndCard(
+      padding: const EdgeInsets.fromLTRB(14, 12, 6, 12),
+      accentColor: isLastPlayed ? p.gold : null,
+      onTap: () => _openCharacter(profile),
+      child: Row(
+        children: [
+          DndIconBadge(
+            asset: DndIcons.character,
+            size: 50,
+            iconSize: 27,
+          ),
+          const SizedBox(width: 13),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisAlignment: MainAxisAlignment.center,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  profile.name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                        fontSize: 17.5,
+                        color: p.textPrimary,
                       ),
-                    );
-                  }
-                  return;
-                } else if (_sessionManager.isConnected) {
-                  if (context.mounted) {
-                    // Find and select the character profile based on player name
-                    final playerName = _sessionManager.client!.playerName;
-                    final matchingProfile = profileManager.profiles.firstWhere(
-                      (profile) => profile.name == playerName,
-                      orElse: () => profileManager.profiles.first,
-                    );
-
-                    await profileManager.selectProfile(matchingProfile);
-
-                    Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (context) => ClientPage(
-                              client: _sessionManager.client!,
-                              playerName: _sessionManager.client!.playerName ??
-                                  'Unknown Player',
-                              isFromLobby: false,
-                              profileManager: profileManager),
-                        ));
-                  }
-                  return;
-                } else {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) => LobbyPage(
-                          server: _sessionManager.getOrCreateServer(),
-                          client: _sessionManager.getOrCreateClient(),
-                          profiles: profileManager.profiles,
-                          profileManager: profileManager,
-                          wikiParser: widget.wikiParser),
+                ),
+                const SizedBox(height: 3),
+                Row(
+                  children: [
+                    DndIcon(
+                      isLastPlayed ? DndIcons.star : DndIcons.person,
+                      size: 12,
+                      color: isLastPlayed ? p.gold : p.textMuted,
                     ),
-                  );
-                }
+                    const SizedBox(width: 5),
+                    Flexible(
+                      child: Text(
+                        isLastPlayed ? loc.lastPlayed : loc.openCharacter,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontFamily: 'Inter',
+                          fontSize: 12,
+                          fontWeight:
+                              isLastPlayed ? FontWeight.w600 : FontWeight.w400,
+                          color: isLastPlayed ? p.gold : p.textSecondary,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          PopupMenuButton<String>(
+            tooltip: loc.moreActions,
+            padding: EdgeInsets.zero,
+            icon: Icon(Icons.more_vert_rounded, color: p.textSecondary, size: 20),
+            onSelected: (value) async {
+              if (value == 'delete') {
+                await _deleteProfile(profile);
+              } else if (value == 'dump') {
+                await showExportDialog(context, profile);
+              } else if (value == 'rename') {
+                await _renameProfile(profile);
               }
             },
             itemBuilder: (BuildContext context) {
               return [
-                PopupMenuItem<String>(
-                  value: 'import',
-                  child: Text(loc.importchar),
-                ),
-                PopupMenuItem<String>(
-                  value: 'clear',
-                  child: Text(loc.cleardatabase),
-                ),
-                PopupMenuItem<String>(
-                  value: 'settings',
-                  child: Text(loc.settings),
-                ),
-                const PopupMenuItem<String>(
-                  value: 'info',
-                  child: Text('BonoDND'),
-                ),
-                const PopupMenuItem<String>(
-                  value: 'session',
-                  child: Text('Session'),
-                ),
+                _menuItem(context, loc.rename, DndIcons.build, 'rename'),
+                _menuItem(context, loc.export, DndIcons.trade, 'dump'),
+                const PopupMenuDivider(),
+                _menuItem(context, loc.deletechar, DndIcons.close, 'delete', color: p.error),
               ];
             },
           ),
         ],
       ),
-      body: Column(
-        children: [
-          Expanded(
-            child: _isImporting
-                ? const Center(child: CircularProgressIndicator())
-                : profileManager.hasProfiles()
-                    ? ListView.builder(
-                        physics: const ClampingScrollPhysics(),
-                        itemCount: profileManager.getProfiles().length,
-                        itemBuilder: (context, index) {
-                          final Character profile =
-                              profileManager.getProfiles()[index];
-                          return Padding(
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 8.0, vertical: 6.0),
-                            child: Material(
-                              elevation: 4,
-                              borderRadius: BorderRadius.circular(12),
-                              shadowColor:
-                                  Colors.black.withAlpha((0.5 * 255).toInt()),
-                              child: Container(
-                                padding: const EdgeInsets.all(8.0),
-                                decoration: BoxDecoration(
-                                  color: AppColors.cardColor,
-                                  borderRadius: BorderRadius.circular(12.0),
-                                ),
-                                child: ListTile(
-                                  title: Text(
-                                    profile.name,
-                                    style: TextStyle(
-                                        color: AppColors.textColorLight),
-                                  ),
-                                  onTap: () async {
-                                    await profileManager.selectProfile(profile);
-                                    if (context.mounted) {
-                                      Navigator.push(
-                                        context,
-                                        MaterialPageRoute(
-                                          builder: (context) => CharacterView(
-                                            profileManager: profileManager,
-                                            wikiParser: widget.wikiParser,
-                                            profile: profile,
-                                            server: _sessionManager.server,
-                                            client: _sessionManager.client,
-                                          ),
-                                        ),
-                                      );
-                                    }
-                                  },
-                                  trailing: PopupMenuButton<String>(
-                                    onSelected: (value) async {
-                                      if (value == 'delete') {
-                                        bool? confirmDelete = await showDialog(
-                                          context: context,
-                                          builder: (BuildContext context) {
-                                            return AlertDialog(
-                                              title: Text(loc.deletechar),
-                                              content: Text(
-                                                  loc.deletecharconfirm(
-                                                      profile.name)),
-                                              actions: <Widget>[
-                                                TextButton(
-                                                  child: Text(loc.no),
-                                                  onPressed: () {
-                                                    Navigator.of(context)
-                                                        .pop(false);
-                                                  },
-                                                ),
-                                                TextButton(
-                                                  child: Text(loc.yes),
-                                                  onPressed: () {
-                                                    Navigator.of(context)
-                                                        .pop(true);
-                                                  },
-                                                ),
-                                              ],
-                                            );
-                                          },
-                                        );
-                                        if (confirmDelete == true) {
-                                          await profileManager
-                                              .deleteProfile(profile);
-                                          setState(() {});
-                                        }
-                                      } else if (value == 'dump') {
-                                        showExportDialog(context, profile);
-                                      } else if (value == 'rename') {
-                                        await _renameProfile(profile);
-                                      }
-                                    },
-                                    itemBuilder: (BuildContext context) {
-                                      return [
-                                        PopupMenuItem<String>(
-                                          value: 'dump',
-                                          child: Text(loc.export),
-                                        ),
-                                        PopupMenuItem<String>(
-                                          value: 'delete',
-                                          child: Text(loc.deletechar),
-                                        ),
-                                        PopupMenuItem<String>(
-                                          value: 'rename',
-                                          child: Text(loc.changeName),
-                                        ),
-                                      ];
-                                    },
-                                  ),
-                                ),
-                              ),
-                            ),
-                          );
-                        },
-                      )
-                    : Center(
-                        child: Text(
-                          loc.nocharfound,
-                          style: TextStyle(
-                              fontSize: 20, color: AppColors.textColorLight),
-                        ),
-                      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final loc = AppLocalizations.of(context)!;
+    final p = DndPalette.of(context);
+    final profiles = profileManager.getProfiles();
+    final query = _searchQuery.trim().toLowerCase();
+    final visibleProfiles = (query.isEmpty
+            ? profiles
+            : profiles
+                .where((profile) => profile.name.toLowerCase().contains(query))
+                .toList())
+        .toList();
+    if (_lastPlayedId != null) {
+      final lastIndex =
+          visibleProfiles.indexWhere((profile) => profile.id == _lastPlayedId);
+      if (lastIndex > 0) {
+        final lastPlayed = visibleProfiles.removeAt(lastIndex);
+        visibleProfiles.insert(0, lastPlayed);
+      }
+    }
+
+    return Scaffold(
+      appBar: DndAppBar(
+        title: 'BonoDND',
+        subtitle: loc.appTagline,
+        iconAsset: DndIcons.logoDnd,
+        actions: [
+          PopupMenuButton<String>(
+            tooltip: loc.moreActions,
+            icon: Icon(Icons.more_vert_rounded, color: p.gold),
+            onSelected: (value) async {
+              switch (value) {
+                case 'clear':
+                  await _clearDatabase();
+                  break;
+                case 'import':
+                  await _importProfileFromXmlFile();
+                  break;
+                case 'settings':
+                  _openSettings();
+                  break;
+                case 'info':
+                  showAppStatusDialog(context);
+                  break;
+                case 'session':
+                  await _openSession();
+                  break;
+              }
+            },
+            itemBuilder: (BuildContext context) {
+              return [
+                _menuItem(context, loc.importchar, DndIcons.scroll, 'import'),
+                _menuItem(context, loc.cleardatabase, DndIcons.hazard, 'clear', color: p.error),
+                const PopupMenuDivider(),
+                _menuItem(context, loc.settings, DndIcons.settings, 'settings'),
+                _menuItem(context, loc.session, DndIcons.party, 'session'),
+                _menuItem(context, 'BonoDND', DndIcons.inspiration, 'info'),
+              ];
+            },
           ),
         ],
+      ),
+      body: DndBackdrop(
+        child: _isImporting || _isInitializing
+            ? const DndLoadingState()
+            : LayoutBuilder(
+                builder: (context, constraints) {
+                  final width = constraints.maxWidth;
+                  final isCompact = width < DndBreakpoints.compact;
+                  final isWide = width >= 900;
+                  final horizontalPadding =
+                      isCompact ? 16.0 : (width < 1200 ? 24.0 : 32.0);
+
+                  return SingleChildScrollView(
+                    padding: EdgeInsets.fromLTRB(
+                      horizontalPadding,
+                      isCompact ? 16 : 24,
+                      horizontalPadding,
+                      36,
+                    ),
+                    child: Center(
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 1160),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            _buildHero(context, loc, p, isWide),
+                            const SizedBox(height: 26),
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: DndSectionHeader(
+                                    title: loc.characters,
+                                    iconAsset: DndIcons.party,
+                                  ),
+                                ),
+                                if (profiles.isNotEmpty)
+                                  DndBadge(
+                                    label: '${profiles.length}',
+                                    iconAsset: DndIcons.person,
+                                  ),
+                              ],
+                            ),
+                            const SizedBox(height: 14),
+                            if (profiles.isEmpty)
+                              Padding(
+                                padding: EdgeInsets.symmetric(
+                                  vertical: isCompact ? 10 : 30,
+                                ),
+                                child: DndEmptyState(
+                                  iconAsset: DndIcons.adventureBook,
+                                  title: loc.nocharfound,
+                                  message: loc.noCharactersMessage,
+                                  actionLabel: loc.createnewchar,
+                                  onAction: _addNewProfile,
+                                  secondaryActionLabel: loc.importchar,
+                                  onSecondaryAction: _importProfileFromXmlFile,
+                                ),
+                              )
+                            else ...[
+                              if (profiles.length > 3) ...[
+                                ConstrainedBox(
+                                  constraints:
+                                      const BoxConstraints(maxWidth: 380),
+                                  child: TextField(
+                                    controller: _searchController,
+                                    onChanged: (value) =>
+                                        setState(() => _searchQuery = value),
+                                    decoration: InputDecoration(
+                                      hintText: loc.searchCharacters,
+                                      prefixIcon: Padding(
+                                        padding: const EdgeInsets.all(13),
+                                        child: DndIcon(
+                                          DndIcons.search,
+                                          size: 19,
+                                          color: p.textMuted,
+                                        ),
+                                      ),
+                                      suffixIcon: _searchQuery.isEmpty
+                                          ? null
+                                          : IconButton(
+                                              tooltip: loc.abort,
+                                              icon: Icon(
+                                                Icons.close_rounded,
+                                                size: 18,
+                                              ),
+                                              onPressed: () {
+                                                _searchController.clear();
+                                                setState(
+                                                  () => _searchQuery = '',
+                                                );
+                                              },
+                                            ),
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(height: 16),
+                              ],
+                              if (visibleProfiles.isEmpty)
+                                DndCard(
+                                  padding: const EdgeInsets.all(DndSpacing.xxl),
+                                  child: Center(
+                                    child: Text(
+                                      loc.nocharfound,
+                                      style: TextStyle(
+                                        fontFamily: 'Inter',
+                                        fontSize: 13.5,
+                                        color: p.textSecondary,
+                                      ),
+                                    ),
+                                  ),
+                                )
+                              else
+                                LayoutBuilder(
+                                  builder: (context, gridConstraints) {
+                                    final gridWidth =
+                                        gridConstraints.maxWidth;
+                                    final columns = gridWidth >= 980
+                                        ? 3
+                                        : (gridWidth >= 620 ? 2 : 1);
+                                    const spacing = 14.0;
+                                    final cardWidth = (gridWidth -
+                                            spacing * (columns - 1)) /
+                                        columns;
+                                    return Wrap(
+                                      spacing: spacing,
+                                      runSpacing: spacing,
+                                      children: visibleProfiles
+                                          .map(
+                                            (profile) => SizedBox(
+                                              width: cardWidth,
+                                              child: _buildProfileCard(
+                                                context,
+                                                loc,
+                                                p,
+                                                profile,
+                                              ),
+                                            ),
+                                          )
+                                          .toList(),
+                                    );
+                                  },
+                                ),
+                            ],
+                            const SizedBox(height: 30),
+                            DndSectionHeader(
+                              title: loc.quickActions,
+                              iconAsset: DndIcons.explore,
+                            ),
+                            const SizedBox(height: 12),
+                            _buildQuickActions(context, loc, isWide),
+                            const SizedBox(height: 30),
+                          ],
+                        ),
+                      ),
+                    ),
+                  );
+                },
+              ),
       ),
     );
   }

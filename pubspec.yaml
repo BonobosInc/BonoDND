@@ -59,6 +59,7 @@ dependencies:
   flutter_localizations:
     sdk: flutter
   intl: any
+  flutter_svg: ^2.3.4
 
 dev_dependencies:
   flutter_test:
@@ -97,6 +98,53 @@ flutter:
     - assets/images/default.png
     - assets/images/bonobo.png
     - assets/files/template.pdf
+    - assets/icons/LICENSE
+    - assets/icons/README.md
+    - assets/icons/ability/
+    - assets/icons/attribute/
+    - assets/icons/campaign/
+    - assets/icons/class/
+    - assets/icons/combat/
+    - assets/icons/condition/
+    - assets/icons/d20test/
+    - assets/icons/damage/
+    - assets/icons/dice/
+    - assets/icons/entity/
+    - assets/icons/game/
+    - assets/icons/hp/
+    - assets/icons/location/
+    - assets/icons/logo/
+    - assets/icons/monster/
+    - assets/icons/movement/
+    - assets/icons/proficiency/
+    - assets/icons/skill/
+    - assets/icons/slot/
+    - assets/icons/spell/
+    - assets/icons/target/
+    - assets/icons/util/
+    - assets/icons/weapon/
+    - assets/fonts/OFL-Cinzel.txt
+    - assets/fonts/OFL-Inter.txt
+
+  fonts:
+    - family: Cinzel
+      fonts:
+        - asset: assets/fonts/Cinzel-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/Cinzel-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/Cinzel-Bold.ttf
+          weight: 700
+    - family: Inter
+      fonts:
+        - asset: assets/fonts/Inter-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/Inter-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/Inter-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/Inter-Bold.ttf
+          weight: 700
   # An image asset can refer to one or more resolution-specific "variants", see
   # https://flutter.dev/to/resolution-aware-images
 

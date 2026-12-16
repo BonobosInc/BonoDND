@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:dnd/widgets/dnd_components.dart';
+import 'package:dnd/widgets/dnd_icon.dart';
 import 'package:dnd/classes/wiki_classes.dart';
 import 'package:dnd/l10n/app_localizations.dart';
 import 'package:dnd/configs/colours.dart';
@@ -167,6 +169,8 @@ class AddCreaturePageState extends State<AddCreaturePage> {
     );
 
     await widget.onSave(creature);
+
+    if (!mounted) return;
     Navigator.pop(context);
   }
 
@@ -174,8 +178,9 @@ class AddCreaturePageState extends State<AddCreaturePage> {
   Widget build(BuildContext context) {
     final loc = AppLocalizations.of(context)!;
     return Scaffold(
-      appBar: AppBar(
-        title: Text(loc.addMonster),
+      appBar: DndAppBar(
+        title: loc.addMonster,
+        iconAsset: DndIcons.monster,
         actions: [
           IconButton(
             icon: Icon(Icons.save),

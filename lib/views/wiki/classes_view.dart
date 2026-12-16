@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:dnd/theme/dnd_palette.dart';
+import 'package:dnd/widgets/dnd_components.dart';
+import 'package:dnd/widgets/dnd_icon.dart';
 import 'package:dnd/classes/wiki_classes.dart';
 import 'package:dnd/l10n/app_localizations.dart';
 
@@ -45,12 +48,14 @@ class ClassDetailPageState extends State<ClassDetailPage> {
     bool hasNonZeroSlots = _hasNonZeroSlots();
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text(widget.classData.name),
+      appBar: DndAppBar(
+        title: widget.classData.name,
+        iconAsset: DndIcons.classIcon(widget.classData.name),
         actions: widget.importFeat
             ? [
                 IconButton(
                   icon: const Icon(Icons.check),
+                  tooltip: AppLocalizations.of(context)!.done,
                   onPressed: () {
                     Navigator.of(context).pop();
                     Navigator.of(context).pop(selectedFeatures.toList());
@@ -61,6 +66,7 @@ class ClassDetailPageState extends State<ClassDetailPage> {
                 ? [
                     IconButton(
                       icon: const Icon(Icons.check),
+                      tooltip: AppLocalizations.of(context)!.done,
                       onPressed: () {
                         Navigator.of(context).pop();
                         Navigator.of(context).pop(widget.classData);
@@ -70,6 +76,7 @@ class ClassDetailPageState extends State<ClassDetailPage> {
                 : [
                     IconButton(
                       icon: const Icon(Icons.edit),
+                      tooltip: AppLocalizations.of(context)!.edit,
                       onPressed: () {
                         if (widget.onEdit != null) {
                           Navigator.of(context).pop();
@@ -79,27 +86,20 @@ class ClassDetailPageState extends State<ClassDetailPage> {
                     ),
                     IconButton(
                       icon: const Icon(Icons.delete),
+                      tooltip: AppLocalizations.of(context)!.delete,
                       onPressed: () async {
                         final loc = AppLocalizations.of(context)!;
-                        final confirmed = await showDialog<bool>(
-                          context: context,
-                          builder: (context) => AlertDialog(
-                            title: Text(loc.confirmdelete),
-                            content:
-                                Text('${loc.delete} "${widget.classData.name}"?'),
-                            actions: [
-                              TextButton(
-                                onPressed: () => Navigator.pop(context, false),
-                                child: Text(loc.abort),
-                              ),
-                              ElevatedButton(
-                                onPressed: () => Navigator.pop(context, true),
-                                child: Text(loc.delete),
-                              ),
-                            ],
-                          ),
+                        final confirmed = await showDndConfirmDialog(
+                          context,
+                          title: loc.confirmdelete,
+                          message: '${loc.delete} "${widget.classData.name}"?',
+                          confirmLabel: loc.delete,
+                          cancelLabel: loc.abort,
+                          iconAsset: DndIcons.close,
+                          destructive: true,
                         );
                         if (confirmed == true && widget.onDelete != null) {
+                          if (!context.mounted) return;
                           Navigator.of(context).pop();
                           widget.onDelete!(widget.classData.name);
                         }
@@ -108,7 +108,7 @@ class ClassDetailPageState extends State<ClassDetailPage> {
                   ],
       ),
       body: ListView(
-        padding: const EdgeInsets.all(8.0),
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 36),
         children: [
           _buildClassInfo(),
           if (hasNonZeroSlots) _buildSpellSlotsTable(),
@@ -150,109 +150,215 @@ class ClassDetailPageState extends State<ClassDetailPage> {
     );
   }
 
+  Widget _infoRow(String label, String value) {
+    final p = DndPalette.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(
+            width: 110,
+            child: Text(
+              label.toUpperCase(),
+              style: TextStyle(
+                fontFamily: 'Inter',
+                fontSize: 10.5,
+                fontWeight: FontWeight.w600,
+                letterSpacing: 0.5,
+                height: 1.5,
+                color: p.textSecondary,
+              ),
+            ),
+          ),
+          Expanded(
+            child: Text(
+              value,
+              style: TextStyle(
+                fontFamily: 'Inter',
+                fontSize: 13.5,
+                height: 1.35,
+                color: p.textPrimary,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildClassInfo() {
     final loc = AppLocalizations.of(context)!;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          widget.classData.name,
-          style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
+    final p = DndPalette.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: DndCard(
+        accentColor: p.gold,
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                DndIconBadge(
+                  asset: DndIcons.classIcon(widget.classData.name),
+                  size: 46,
+                  iconSize: 25,
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    widget.classData.name,
+                    style: Theme.of(context).textTheme.headlineSmall,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 14),
+            _infoRow(loc.hitdice, widget.classData.hd.toString()),
+            _infoRow(loc.abilities, widget.classData.proficiency),
+            _infoRow(loc.numskills, widget.classData.numSkills.toString()),
+          ],
         ),
-        const SizedBox(height: 10),
-        Text('${loc.hitdice}: ${widget.classData.hd}'),
-        Text('${loc.abilities}: ${widget.classData.proficiency}'),
-        Text('${loc.numskills}: ${widget.classData.numSkills}'),
-        const SizedBox(height: 10),
-      ],
+      ),
     );
   }
 
   Widget _buildSpellSlotsTable() {
     final loc = AppLocalizations.of(context)!;
-    return ExpansionTile(
-      shape: const Border(),
-      key: _firstExpansionTileKey,
-      title: Text(loc.spellslots),
-      children: [
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          child: Table(
-            defaultColumnWidth: const IntrinsicColumnWidth(),
-            border: TableBorder.all(color: Colors.grey),
-            children: [
-              TableRow(
-                children: [
-                  const TableCell(
-                    child: Padding(
-                      padding: EdgeInsets.all(4.0),
-                      child: Text('Lvl',
-                          style: TextStyle(fontWeight: FontWeight.bold)),
-                    ),
-                  ),
-                  ...List.generate(10, (index) {
-                    return TableCell(
-                      child: Padding(
-                        padding: const EdgeInsets.all(4.0),
-                        child: Text(
-                          '${index.toString()}  ',
-                          style: const TextStyle(fontWeight: FontWeight.bold),
-                          textAlign: TextAlign.center,
-                        ),
-                      ),
-                    );
-                  }),
-                ],
+    final p = DndPalette.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: DndCard(
+        padding: EdgeInsets.zero,
+        child: Theme(
+          data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+          child: ExpansionTile(
+            key: _firstExpansionTileKey,
+            tilePadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
+            leading: DndIconBadge(
+              asset: DndIcons.spellbook,
+              size: 36,
+              iconSize: 19,
+              color: p.accentPurple,
+            ),
+            title: Text(
+              loc.spellslots,
+              style: TextStyle(
+                fontFamily: 'Cinzel',
+                fontSize: 16,
+                fontWeight: FontWeight.w600,
+                color: p.textPrimary,
               ),
-              ...List.generate(20, (level) {
-                String levelString = (level + 1).toString();
-                Autolevel? autolevel = widget.classData.autolevels.firstWhere(
-                  (auto) => auto.level == levelString,
-                  orElse: () => Autolevel(
-                    level: levelString,
-                    features: [],
-                    slots: Slots(slots: List.filled(10, 0)),
-                  ),
-                );
-
-                List<String> slots = autolevel.slots?.slots
-                        .map((slot) => slot.toString())
-                        .toList() ??
-                    List.filled(10, '-');
-
-                while (slots.length < 10) {
-                  slots.add('-');
-                }
-
-                return TableRow(
-                  children: [
-                    TableCell(
-                      child: Padding(
-                        padding: const EdgeInsets.all(4.0),
-                        child: Text(
-                          'Lvl ${level + 1}',
-                          style: const TextStyle(fontWeight: FontWeight.bold),
-                        ),
-                      ),
-                    ),
-                    ...List.generate(10, (slotIndex) {
-                      return TableCell(
-                        child: Padding(
-                          padding: const EdgeInsets.all(4.0),
-                          child: Text(
-                            slots[slotIndex],
-                            textAlign: TextAlign.center,
+            ),
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+                child: SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Table(
+                    defaultColumnWidth: const IntrinsicColumnWidth(),
+                    border: TableBorder.all(color: p.border),
+                    children: [
+                      TableRow(
+                        children: [
+                          TableCell(
+                            child: Padding(
+                              padding: const EdgeInsets.all(6.0),
+                              child: Text(
+                                'Lvl',
+                                style: TextStyle(
+                                  fontFamily: 'Inter',
+                                  fontWeight: FontWeight.w600,
+                                  fontSize: 12,
+                                  color: p.textSecondary,
+                                ),
+                              ),
+                            ),
                           ),
-                        ),
-                      );
-                    }),
-                  ],
-                );
-              }),
+                          ...List.generate(10, (index) {
+                            return TableCell(
+                              child: Padding(
+                                padding: const EdgeInsets.all(6.0),
+                                child: Text(
+                                  '${index.toString()}  ',
+                                  style: TextStyle(
+                                    fontFamily: 'Inter',
+                                    fontWeight: FontWeight.w600,
+                                    fontSize: 12,
+                                    color: p.gold,
+                                  ),
+                                  textAlign: TextAlign.center,
+                                ),
+                              ),
+                            );
+                          }),
+                        ],
+                      ),
+                      ...List.generate(20, (level) {
+                        String levelString = (level + 1).toString();
+                        Autolevel? autolevel =
+                            widget.classData.autolevels.firstWhere(
+                          (auto) => auto.level == levelString,
+                          orElse: () => Autolevel(
+                            level: levelString,
+                            features: [],
+                            slots: Slots(slots: List.filled(10, 0)),
+                          ),
+                        );
+
+                        List<String> slots = autolevel.slots?.slots
+                                .map((slot) => slot.toString())
+                                .toList() ??
+                            List.filled(10, '-');
+
+                        while (slots.length < 10) {
+                          slots.add('-');
+                        }
+
+                        return TableRow(
+                          children: [
+                            TableCell(
+                              child: Padding(
+                                padding: const EdgeInsets.all(6.0),
+                                child: Text(
+                                  'Lvl ${level + 1}',
+                                  style: TextStyle(
+                                    fontFamily: 'Inter',
+                                    fontWeight: FontWeight.w600,
+                                    fontSize: 12,
+                                    color: p.textPrimary,
+                                  ),
+                                ),
+                              ),
+                            ),
+                            ...List.generate(10, (slotIndex) {
+                              return TableCell(
+                                child: Padding(
+                                  padding: const EdgeInsets.all(6.0),
+                                  child: Text(
+                                    slots[slotIndex],
+                                    textAlign: TextAlign.center,
+                                    style: TextStyle(
+                                      fontFamily: 'Inter',
+                                      fontSize: 12,
+                                      color: p.textSecondary,
+                                    ),
+                                  ),
+                                ),
+                              );
+                            }),
+                          ],
+                        );
+                      }),
+                    ],
+                  ),
+                ),
+              ),
             ],
           ),
         ),
-      ],
+      ),
     );
   }
 
@@ -291,57 +397,65 @@ class ClassDetailPageState extends State<ClassDetailPage> {
     void Function(FeatureData feature, bool isSelected) onFeatureSelected,
   ) {
     final loc = AppLocalizations.of(context)!;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        ExpansionTile(
-          shape: const Border(),
-          title: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 8.0),
-            child: Text(
-              '${loc.level} $level',
-              style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+    final p = DndPalette.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: DndCard(
+        padding: EdgeInsets.zero,
+        child: Theme(
+          data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+          child: ExpansionTile(
+            tilePadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
+            leading: DndIconBadge(
+              asset: DndIcons.star,
+              size: 34,
+              iconSize: 18,
+              color: p.accentYellow,
             ),
-          ),
-          children: features.asMap().entries.map((entry) {
-            int index = entry.key;
-            FeatureData feature = entry.value;
-
-            return Column(
-              children: [
-                if (index == 0) const Divider(),
+            title: Text(
+              '${loc.level} $level',
+              style: TextStyle(
+                fontFamily: 'Cinzel',
+                fontSize: 16,
+                fontWeight: FontWeight.w600,
+                color: p.textPrimary,
+              ),
+            ),
+            children: [
+              for (int index = 0; index < features.length; index++) ...[
                 ListTile(
-                  title: Text(
-                    feature.name,
-                    style: const TextStyle(fontWeight: FontWeight.bold),
-                  ),
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 16),
                   leading: importFeat
                       ? Checkbox(
-                          value: selectedFeatures.contains(feature),
+                          value: selectedFeatures.contains(features[index]),
                           onChanged: (isSelected) {
-                            onFeatureSelected(feature, isSelected ?? false);
+                            onFeatureSelected(
+                                features[index], isSelected ?? false);
                           },
                         )
-                      : null,
+                      : DndIcon(DndIcons.star, size: 18, color: p.gold),
+                  title: Text(features[index].name),
+                  trailing:
+                      Icon(Icons.chevron_right_rounded, color: p.textMuted),
                   onTap: () {
                     Navigator.push(
                       context,
                       MaterialPageRoute(
                         builder: (context) => FeatureDetailPage(
-                          featureData: feature,
+                          featureData: features[index],
                           importFeat: importFeat,
                         ),
                       ),
                     );
                   },
                 ),
-                if (index < features.length - 1) const Divider(),
+                if (index < features.length - 1)
+                  Divider(height: 1, indent: 52, color: p.divider),
               ],
-            );
-          }).toList(),
+            ],
+          ),
         ),
-        const Divider(),
-      ],
+      ),
     );
   }
 
@@ -372,26 +486,50 @@ class FeatureDetailPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final loc = AppLocalizations.of(context)!;
     return Scaffold(
-      appBar: AppBar(
-        title: Text(featureData.name),
+      appBar: DndAppBar(
+        title: featureData.name,
+        iconAsset: DndIcons.star,
       ),
       body: SingleChildScrollView(
-        padding: const EdgeInsets.all(8.0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              featureData.name,
-              style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 36),
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 860),
+            child: DndCard(
+              padding: const EdgeInsets.all(18),
+              accentColor: DndPalette.of(context).gold,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    featureData.name,
+                    style: Theme.of(context).textTheme.headlineSmall,
+                  ),
+                  const SizedBox(height: 10),
+                  Text(
+                    loc.description.toUpperCase(),
+                    style: TextStyle(
+                      fontFamily: 'Inter',
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w600,
+                      letterSpacing: 0.6,
+                      color: DndPalette.of(context).textMuted,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    featureData.description,
+                    style: TextStyle(
+                      fontFamily: 'Inter',
+                      fontSize: 14,
+                      height: 1.5,
+                      color: DndPalette.of(context).textSecondary,
+                    ),
+                  ),
+                ],
+              ),
             ),
-            const SizedBox(height: 10),
-            Text(
-              '${loc.description}:',
-              style: const TextStyle(fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 5),
-            Text(featureData.description),
-          ],
+          ),
         ),
       ),
       floatingActionButton: importFeat

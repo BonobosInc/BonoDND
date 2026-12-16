@@ -5,10 +5,11 @@ import 'package:dnd/classes/foundry/foundry_client.dart';
 import 'package:dnd/classes/foundry/foundry_data_source.dart';
 import 'package:dnd/classes/foundry/foundry_models.dart';
 import 'package:dnd/classes/wiki_parser.dart';
-import 'package:dnd/configs/colours.dart';
 import 'package:dnd/configs/defines.dart';
 import 'package:dnd/l10n/app_localizations.dart';
-import 'package:material_design_icons_flutter/material_design_icons_flutter.dart';
+import 'package:dnd/theme/dnd_palette.dart';
+import 'package:dnd/widgets/dnd_components.dart';
+import 'package:dnd/widgets/dnd_icon.dart';
 import 'package:dnd/views/bag_view.dart';
 import 'package:dnd/views/character/mainstats_view.dart';
 import 'package:dnd/views/character/stats_view.dart';
@@ -95,21 +96,23 @@ class _FoundryCharacterViewState extends State<FoundryCharacterView> {
   }
 
   Widget _buildWideLayout(AppLocalizations loc) {
+    final p = DndPalette.of(context);
     return Scaffold(
-      backgroundColor: AppColors.primaryColor,
       appBar: _buildAppBar(loc),
       endDrawer: _buildDrawer(loc),
       body: Row(
         children: [
           Expanded(
+            flex: 11,
             child: MainStatsPage(
               key: _mainStatsPageKey,
               profileManager: _dataSource,
               wikiParser: widget.wikiParser,
             ),
           ),
-          const VerticalDivider(width: 1),
+          Container(width: 1, color: p.divider),
           Expanded(
+            flex: 10,
             child: StatsPage(profileManager: _dataSource),
           ),
         ],
@@ -121,7 +124,6 @@ class _FoundryCharacterViewState extends State<FoundryCharacterView> {
     return DefaultTabController(
       length: 2,
       child: Scaffold(
-        backgroundColor: AppColors.primaryColor,
         appBar: _buildAppBar(loc, showTabs: true),
         endDrawer: _buildDrawer(loc),
         body: TabBarView(
@@ -138,36 +140,45 @@ class _FoundryCharacterViewState extends State<FoundryCharacterView> {
     );
   }
 
-  AppBar _buildAppBar(AppLocalizations loc, {bool showTabs = false}) {
-    return AppBar(
-      backgroundColor: AppColors.appBarColor,
+  PreferredSizeWidget _buildAppBar(AppLocalizations loc, {bool showTabs = false}) {
+    final p = DndPalette.of(context);
+    return DndAppBar(
+      title: _dataSource.actor.name,
+      subtitle: _dataSource.actor.characterClass.isNotEmpty
+          ? _dataSource.actor.characterClass
+          : null,
+      iconAsset: DndIcons.character,
       leading: IconButton(
-        icon: const Icon(Icons.arrow_back),
-        color: AppColors.textColorLight,
+        icon: Icon(Icons.arrow_back_rounded, color: p.gold),
         onPressed: () => Navigator.of(context).pop(),
       ),
-      title: Column(
-        children: [
-          Text(
-            _dataSource.actor.name,
-            style: TextStyle(color: AppColors.textColorLight, fontSize: 18),
-          ),
-          if (_dataSource.actor.characterClass.isNotEmpty)
-            Text(
-              _dataSource.actor.characterClass,
-              style: TextStyle(color: AppColors.textColorDark, fontSize: 12),
-            ),
-        ],
-      ),
-      centerTitle: true,
+      toolbarHeight: 64,
       bottom: showTabs
           ? TabBar(
-              indicatorColor: AppColors.accentTeal,
-              labelColor: AppColors.textColorLight,
-              unselectedLabelColor: AppColors.textColorDark,
+              indicatorSize: TabBarIndicatorSize.tab,
               tabs: [
-                Tab(icon: Icon(MdiIcons.swordCross)),
-                Tab(icon: Icon(Icons.list)),
+                Tab(
+                  height: 42,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      DndIcon(DndIcons.gameCombat, size: 17),
+                      const SizedBox(width: 6),
+                      Text(loc.tabCombat),
+                    ],
+                  ),
+                ),
+                Tab(
+                  height: 42,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      DndIcon(DndIcons.character, size: 17),
+                      const SizedBox(width: 6),
+                      Text(loc.tabStats),
+                    ],
+                  ),
+                ),
               ],
             )
           : null,
@@ -176,110 +187,141 @@ class _FoundryCharacterViewState extends State<FoundryCharacterView> {
 
   Widget _buildDrawer(AppLocalizations loc) {
     return Drawer(
-      backgroundColor: AppColors.primaryColor,
-      child: SafeArea(
-        child: ListView(
-          padding: EdgeInsets.zero,
-          children: [
-            _buildDrawerHeader(loc),
-            _drawerTile(
-              icon: Icons.backpack,
-              iconColor: AppColors.accentYellow,
-              label: loc.equipments,
-              onTap: () => _push((_) => BagPage(
-                    profileManager: _dataSource,
-                    wikiParser: widget.wikiParser,
-                  )),
+      child: Column(
+        children: [
+          _buildDrawerHeader(loc),
+          Expanded(
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(10, 12, 10, 8),
+              children: [
+                _drawerTile(
+                  iconAsset: DndIcons.backpack,
+                  iconColor: DndPalette.of(context).accentYellow,
+                  label: loc.equipments,
+                  onTap: () => _push((_) => BagPage(
+                        profileManager: _dataSource,
+                        wikiParser: widget.wikiParser,
+                      )),
+                ),
+                _drawerTile(
+                  iconAsset: DndIcons.weaponIcon('sword'),
+                  iconColor: DndPalette.of(context).accentOrange,
+                  label: loc.weapons,
+                  onTap: () =>
+                      _push((_) => WeaponPage(profileManager: _dataSource)),
+                ),
+                _drawerTile(
+                  iconAsset: DndIcons.spell,
+                  iconColor: DndPalette.of(context).accentPurple,
+                  label: loc.spells,
+                  onTap: () => _push((_) => SpellManagementPage(
+                        profileManager: _dataSource,
+                        wikiParser: widget.wikiParser,
+                      )),
+                ),
+                _drawerTile(
+                  iconAsset: DndIcons.note,
+                  iconColor: DndPalette.of(context).accentCyan,
+                  label: loc.notes,
+                  onTap: () => _push((_) => NotesPage(
+                        profileManager: _dataSource,
+                        wikiParser: widget.wikiParser,
+                      )),
+                ),
+              ],
             ),
-            _drawerTile(
-              icon: Icons.gavel,
-              iconColor: AppColors.accentOrange,
-              label: loc.weapons,
-              onTap: () =>
-                  _push((_) => WeaponPage(profileManager: _dataSource)),
-            ),
-            _drawerTile(
-              icon: Icons.auto_fix_high,
-              iconColor: AppColors.accentPurple,
-              label: loc.spells,
-              onTap: () => _push((_) => SpellManagementPage(
-                    profileManager: _dataSource,
-                    wikiParser: widget.wikiParser,
-                  )),
-            ),
-            _drawerTile(
-              icon: Icons.description,
-              iconColor: AppColors.accentCyan,
-              label: loc.notes,
-              onTap: () => _push((_) => NotesPage(
-                    profileManager: _dataSource,
-                    wikiParser: widget.wikiParser,
-                  )),
-            ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
 
   Widget _buildDrawerHeader(AppLocalizations loc) {
-    return SizedBox(
-      height: 170,
-      child: DrawerHeader(
-        decoration: BoxDecoration(color: AppColors.appBarColor),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  '${loc.level}: $level',
-                  style: TextStyle(
-                    color: AppColors.textColorLight,
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                PopupMenuButton<int>(
-                  tooltip: "",
-                  icon: const Icon(Icons.settings),
-                  color: AppColors.primaryColor,
-                  iconSize: 28.0,
-                  onSelected: (value) async {
-                    if (value == 1) {
-                      await _longRest();
-                    } else if (value == 2) {
-                      if (mounted) {
-                        _push((_) => const SettingsPage());
-                      }
-                    }
-                  },
-                  itemBuilder: (BuildContext context) {
-                    return [
-                      PopupMenuItem<int>(
-                        value: 1,
-                        child: Text(loc.longrest),
-                      ),
-                      PopupMenuItem<int>(
-                        value: 2,
-                        child: Text(loc.settings),
-                      ),
-                    ];
-                  },
-                ),
-              ],
+    final p = DndPalette.of(context);
+    return Container(
+      width: double.infinity,
+      padding: EdgeInsets.fromLTRB(
+        16,
+        MediaQuery.of(context).padding.top + 18,
+        10,
+        16,
+      ),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            Color.alphaBlend(
+              p.gold.withValues(alpha: p.isDark ? 0.12 : 0.10),
+              p.surface,
             ),
-            Text(
-              '${loc.xp}: $xp',
-              style: TextStyle(
-                color: AppColors.textColorLight,
-                fontSize: 18,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
+            p.surface,
           ],
         ),
+        border: Border(
+          bottom: BorderSide(color: p.gold.withValues(alpha: 0.25)),
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              DndIconBadge(
+                asset: DndIcons.character,
+                size: 44,
+                iconSize: 24,
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  _dataSource.actor.name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                        fontSize: 17,
+                        color: p.textPrimary,
+                      ),
+                ),
+              ),
+              PopupMenuButton<int>(
+                icon: DndIcon(DndIcons.settings, size: 20, color: p.textSecondary),
+                onSelected: (value) async {
+                  if (value == 1) {
+                    await _longRest();
+                  } else if (value == 2) {
+                    if (mounted) {
+                      _push((_) => const SettingsPage());
+                    }
+                  }
+                },
+                itemBuilder: (BuildContext context) {
+                  return [
+                    PopupMenuItem<int>(value: 1, child: Text(loc.longrest)),
+                    PopupMenuItem<int>(value: 2, child: Text(loc.settings)),
+                  ];
+                },
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              DndBadge(
+                label: '${loc.level}: $level',
+                iconAsset: DndIcons.star,
+                color: p.gold,
+              ),
+              DndBadge(
+                label: '${loc.xp}: $xp',
+                iconAsset: DndIcons.inspiration,
+                color: p.accentPurple,
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }
@@ -330,15 +372,38 @@ class _FoundryCharacterViewState extends State<FoundryCharacterView> {
   }
 
   Widget _drawerTile({
-    required IconData icon,
+    required String iconAsset,
     required Color iconColor,
     required String label,
     required VoidCallback onTap,
   }) {
-    return ListTile(
-      leading: Icon(icon, color: iconColor),
-      title: Text(label, style: TextStyle(color: AppColors.textColorLight)),
-      onTap: onTap,
+    final p = DndPalette.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 4),
+      child: ListTile(
+        contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 0),
+        visualDensity: VisualDensity.compact,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(DndRadius.md),
+        ),
+        leading: DndIconBadge(
+          asset: iconAsset,
+          size: 36,
+          iconSize: 19,
+          color: iconColor,
+        ),
+        title: Text(
+          label,
+          style: TextStyle(
+            fontFamily: 'Inter',
+            fontSize: 14,
+            fontWeight: FontWeight.w500,
+            color: p.textPrimary,
+          ),
+        ),
+        trailing: Icon(Icons.chevron_right_rounded, size: 20, color: p.textMuted),
+        onTap: onTap,
+      ),
     );
   }
 

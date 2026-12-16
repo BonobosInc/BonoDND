@@ -1,5 +1,7 @@
 import 'package:dnd/configs/colours.dart';
 import 'package:flutter/material.dart';
+import 'package:dnd/widgets/dnd_components.dart';
+import 'package:dnd/widgets/dnd_icon.dart';
 import 'package:dnd/classes/wiki_classes.dart';
 import 'package:dnd/l10n/app_localizations.dart';
 
@@ -172,6 +174,8 @@ class AddRacePageState extends State<AddRacePage> {
     );
 
     await widget.onSave(raceData);
+
+    if (!mounted) return;
     Navigator.pop(context);
   }
 
@@ -179,8 +183,9 @@ class AddRacePageState extends State<AddRacePage> {
   Widget build(BuildContext context) {
     final loc = AppLocalizations.of(context)!;
     return Scaffold(
-      appBar: AppBar(
-        title: Text(loc.addRace),
+      appBar: DndAppBar(
+        title: loc.addRace,
+        iconAsset: DndIcons.person,
         actions: [
           IconButton(
             icon: Icon(Icons.save),
@@ -375,7 +380,7 @@ class AddRacePageState extends State<AddRacePage> {
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
                                   color: AppColors.textColorLight
-                                      .withOpacity(0.7)),
+                                      .withValues(alpha: 0.7)),
                             ),
                             onTap: () => _editTrait(trait: trait),
                             trailing: IconButton(

@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:dnd/widgets/dnd_components.dart';
+import 'package:dnd/widgets/dnd_icon.dart';
 import 'package:dnd/classes/wiki_classes.dart';
 import 'package:dnd/l10n/app_localizations.dart';
 
@@ -195,9 +197,9 @@ class AllItemsPageState extends State<AllItemsPage> {
                 decoration: InputDecoration(
                   hintText: '${loc.search}...',
                   border: InputBorder.none,
-                  hintStyle: const TextStyle(color: Colors.white54),
+                  hintStyle: TextStyle(color: Theme.of(context).hintColor),
                 ),
-                style: const TextStyle(color: Colors.white),
+                style: TextStyle(color: Theme.of(context).colorScheme.onSurface),
                 onChanged: (value) {
                   setState(() {
                     _searchText = value;
@@ -387,8 +389,9 @@ class ItemDetailPage extends StatelessWidget {
     }
     
     return Scaffold(
-      appBar: AppBar(
-        title: Text(item.name),
+      appBar: DndAppBar(
+        title: item.name,
+        iconAsset: DndIcons.loot,
         actions: [
           if (onEdit != null)
             IconButton(
@@ -405,22 +408,14 @@ class ItemDetailPage extends StatelessWidget {
               icon: const Icon(Icons.delete),
               tooltip: loc.delete,
               onPressed: () async {
-                final confirm = await showDialog<bool>(
-                  context: context,
-                  builder: (context) => AlertDialog(
-                    title: Text(loc.delete),
-                    content: Text('${loc.delete} ${item.name}?'),
-                    actions: [
-                      TextButton(
-                        onPressed: () => Navigator.pop(context, false),
-                        child: Text(loc.cancel),
-                      ),
-                      TextButton(
-                        onPressed: () => Navigator.pop(context, true),
-                        child: Text(loc.delete),
-                      ),
-                    ],
-                  ),
+                final confirm = await showDndConfirmDialog(
+                  context,
+                  title: loc.delete,
+                  message: '${loc.delete} ${item.name}?',
+                  confirmLabel: loc.delete,
+                  cancelLabel: loc.cancel,
+                  iconAsset: DndIcons.close,
+                  destructive: true,
                 );
                 if (confirm == true && context.mounted) {
                   onDelete!(item.name);

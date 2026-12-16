@@ -3,6 +3,10 @@ import 'package:dnd/classes/wiki_classes.dart';
 import 'package:dnd/classes/wiki_parser.dart';
 import 'package:dnd/configs/colours.dart';
 import 'package:dnd/l10n/app_localizations.dart';
+import 'package:dnd/theme/dnd_palette.dart';
+import 'package:dnd/widgets/dnd_components.dart';
+import 'package:dnd/widgets/dnd_icon.dart';
+import 'package:dnd/widgets/dnd_feedback.dart';
 import 'package:dnd/views/character_creator/creator_views.dart';
 import 'package:flutter/material.dart';
 
@@ -53,6 +57,8 @@ class _CharacterCreatorPageState extends State<CharacterCreatorPage> {
   Map<String, dynamic>? _abilityScoreState;
   Map<String, dynamic>? _skillSelectionState;
   Map<String, dynamic>? _hpSelectionState;
+  bool _isSaving = false;
+  String? _nameError;
 
   @override
   void dispose() {
@@ -84,14 +90,31 @@ class _CharacterCreatorPageState extends State<CharacterCreatorPage> {
     return _selectedClass!.autolevels.any((al) => al.slots != null && al.slots!.slots.isNotEmpty);
   }
 
+  int _completedSteps() {
+    int done = 0;
+    if (raceSelected) done++;
+    if (classSelected) done++;
+    if (backgroundSelected) done++;
+    if (skillsSelected) done++;
+    if (abilityScoresSet) done++;
+    if (itemsSelected) done++;
+    if (hpSet) done++;
+    if (_hasSpells() && spellsSelected) done++;
+    return done;
+  }
+
+  int _totalSteps() => 7 + (_hasSpells() ? 1 : 0);
+
   Future<void> _onCreateCharacter() async {
+    if (_isSaving) return;
     final loc = AppLocalizations.of(context)!;
     final String name = _nameController.text.trim();
     if (name.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(loc.enternewname)),
-      );
+      setState(() => _nameError = loc.nameRequired);
       return;
+    }
+    if (_nameError != null) {
+      setState(() => _nameError = null);
     }
 
     // Check required steps including spell selection for spellcasting classes
@@ -110,23 +133,28 @@ class _CharacterCreatorPageState extends State<CharacterCreatorPage> {
       return;
     }
 
-    await widget.profileManager.characterCreator(
-        _nameController.text,
-        _selectedRace!,
-        _selectedClass!,
-        _selectedBackground!,
-        _selectedFeat,
-        _selectedFinalScores!,
-        _selectedLevel,
-        _selectedHP!,
-        _selectedProficiencies,
-        _selectedExpertise,
-        _selectedSavingThrows,
-        _selectedSpells,
-        _selectedItems);
-
-    if (context.mounted) {
+    setState(() => _isSaving = true);
+    try {
+      await widget.profileManager.characterCreator(
+          name,
+          _selectedRace!,
+          _selectedClass!,
+          _selectedBackground!,
+          _selectedFeat,
+          _selectedFinalScores!,
+          _selectedLevel,
+          _selectedHP!,
+          _selectedProficiencies,
+          _selectedExpertise,
+          _selectedSavingThrows,
+          _selectedSpells,
+          _selectedItems);
+      if (!mounted) return;
       Navigator.of(context).pop(true);
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _isSaving = false);
+      showDndErrorSnackBar(context, loc.operationFailed);
     }
   }
 
@@ -138,6 +166,19 @@ class _CharacterCreatorPageState extends State<CharacterCreatorPage> {
     });
   }
 
+  String _stepIcon(AppLocalizations loc, String title) {
+    if (title == loc.chooserace) return DndIcons.person;
+    if (title == loc.chooseclass) return DndIcons.classIcon(_selectedClass?.name);
+    if (title == loc.choosebackground) return DndIcons.book;
+    if (title == loc.choosefeat) return DndIcons.star;
+    if (title == loc.chooseskills) return DndIcons.skillCheck;
+    if (title == loc.setabilityscores) return DndIcons.d20;
+    if (title == loc.choosespells) return DndIcons.spell;
+    if (title == loc.setHitPoints) return DndIcons.hpFull;
+    if (title == loc.chooseitems) return DndIcons.backpack;
+    return DndIcons.character;
+  }
+
   Widget _buildStepTile({
     required String title,
     String? subtitle,
@@ -145,52 +186,78 @@ class _CharacterCreatorPageState extends State<CharacterCreatorPage> {
     required bool completed,
     required bool enabled,
   }) {
-    return Card(
-      color: enabled ? AppColors.cardColor : AppColors.appBarColor,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-      elevation: 4.0,
-      margin: const EdgeInsets.symmetric(vertical: 8.0, horizontal: 0),
-      child: ListTile(
-        enabled: enabled,
-        contentPadding:
-            const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-        title: Text(
-          title,
-          style: TextStyle(
-            fontSize: 16,
-            fontWeight: FontWeight.bold,
-            color: enabled ? AppColors.textColorLight : AppColors.textColorDark,
+    final loc = AppLocalizations.of(context)!;
+    final p = DndPalette.of(context);
+    final iconAsset = _stepIcon(loc, title);
+
+    final card = DndCard(
+      onTap: enabled ? onTap : null,
+      accentColor: completed ? p.accentTeal : (enabled ? p.gold : null),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      child: Row(
+        children: [
+          DndIconBadge(
+            asset: iconAsset,
+            size: 42,
+            iconSize: 22,
+            color: !enabled
+                ? p.textMuted
+                : (completed ? p.accentTeal : p.gold),
           ),
-        ),
-        subtitle: subtitle != null && subtitle.isNotEmpty
-            ? Text(
-                subtitle,
-                style: TextStyle(
-                  color: enabled
-                      ? AppColors.textColorLight.withOpacity(0.7)
-                      : AppColors.textColorDark.withOpacity(0.7),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  title,
+                  style: TextStyle(
+                    fontFamily: 'Inter',
+                    fontSize: 15,
+                    fontWeight: FontWeight.w600,
+                    color: enabled ? p.textPrimary : p.textMuted,
+                  ),
                 ),
-              )
-            : null,
-        trailing: completed
-            ? Icon(
-                Icons.check_circle,
-                color: AppColors.accentTeal,
-                size: 24,
-              )
-            : Icon(
-                Icons.arrow_forward_ios,
-                color: enabled
-                    ? AppColors.textColorLight
-                    : AppColors.textColorDark.withOpacity(0.5),
-                size: 16,
-              ),
-        onTap: enabled ? onTap : null,
-        tileColor: enabled ? AppColors.cardColor : AppColors.appBarColor,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12.0),
-        ),
+                if (subtitle != null && subtitle.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 2),
+                    child: Text(
+                      subtitle,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontFamily: 'Inter',
+                        fontSize: 12.5,
+                        color: p.textSecondary,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          if (completed)
+            DndIcon(
+              DndIcons.proficiencyProficient,
+              size: 22,
+              color: p.accentTeal,
+            )
+          else
+            Icon(
+              Icons.chevron_right_rounded,
+              size: 22,
+              color: enabled
+                  ? p.textSecondary
+                  : p.textMuted.withValues(alpha: 0.5),
+            ),
+        ],
       ),
+    );
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Opacity(opacity: enabled ? 1 : 0.55, child: card),
     );
   }
 
@@ -208,14 +275,19 @@ class _CharacterCreatorPageState extends State<CharacterCreatorPage> {
         }
       },
       child: Scaffold(
-        appBar: AppBar(
-          title: Text(loc.characterCreator),
+        appBar: DndAppBar(
+          title: loc.characterCreator,
+          iconAsset: DndIcons.character,
           actions: [
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 8.0),
-              child: DropdownButton<int>(
+            Tooltip(
+              message: loc.level,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 8.0),
+                child: DropdownButton<int>(
+                // ignore: deprecated_member_use
                 value: _selectedLevel,
-                dropdownColor: AppColors.appBarColor,
+                borderRadius: BorderRadius.circular(12),
+                dropdownColor: AppColors.dialogBackground,
                 underline: Container(),
                 icon: Icon(Icons.arrow_drop_down,
                     color: AppColors.textColorLight),
@@ -251,35 +323,90 @@ class _CharacterCreatorPageState extends State<CharacterCreatorPage> {
                       .toList();
                 },
               ),
+              ),
             ),
             IconButton(
-              icon: const Icon(Icons.save),
-              onPressed: _onCreateCharacter,
+              icon: _isSaving
+                  ? SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: AppColors.palette.gold,
+                      ),
+                    )
+                  : const Icon(Icons.save),
+              tooltip: loc.create,
+              onPressed: _isSaving ? null : _onCreateCharacter,
             ),
           ],
         ),
-        body: SingleChildScrollView(
-          padding: const EdgeInsets.all(16.0),
-          child: Column(
+        body: DndBackdrop(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(16, 20, 16, 36),
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 900),
+                child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Card(
-                color: AppColors.cardColor,
-                elevation: 4,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Padding(
-                  padding: const EdgeInsets.all(16.0),
-                  child: TextField(
-                    controller: _nameController,
-                    decoration: InputDecoration(
-                      labelText: loc.name,
-                      border: const OutlineInputBorder(),
-                      filled: true,
-                      fillColor: AppColors.primaryColor,
+              DndCard(
+                accentColor: AppColors.palette.gold,
+                padding: const EdgeInsets.all(16.0),
+                child: TextField(
+                  controller: _nameController,
+                  textInputAction: TextInputAction.next,
+                  onChanged: (_) {
+                    if (_nameError != null) {
+                      setState(() => _nameError = null);
+                    }
+                  },
+                  style: const TextStyle(
+                    fontFamily: 'Cinzel',
+                    fontSize: 18,
+                    fontWeight: FontWeight.w600,
+                  ),
+                  decoration: InputDecoration(
+                    labelText: loc.name,
+                    hintText: loc.entercharactername,
+                    errorText: _nameError,
+                    prefixIcon: Padding(
+                      padding: const EdgeInsets.all(14),
+                      child: DndIcon(
+                        DndIcons.person,
+                        size: 19,
+                        color: AppColors.palette.gold,
+                      ),
                     ),
                   ),
+                ),
+              ),
+              const SizedBox(height: 12),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 4),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '${_completedSteps()} / ${_totalSteps()} ${loc.stepsComplete}',
+                      style: TextStyle(
+                        fontFamily: 'Inter',
+                        fontSize: 12,
+                        fontWeight: FontWeight.w500,
+                        color: AppColors.palette.textSecondary,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(4),
+                      child: LinearProgressIndicator(
+                        value: _totalSteps() > 0
+                            ? _completedSteps() / _totalSteps()
+                            : 0,
+                        minHeight: 6,
+                      ),
+                    ),
+                  ],
                 ),
               ),
               const SizedBox(height: 16),
@@ -458,9 +585,9 @@ class _CharacterCreatorPageState extends State<CharacterCreatorPage> {
 
               // Items Tile - enabled if ability scores set (or spells if applicable)
               _buildStepTile(
-                title: 'Choose Items',
+                title: loc.chooseitems,
                 subtitle: _selectedItems.isNotEmpty
-                    ? '${_selectedItems.length} items'
+                    ? '${_selectedItems.length} ${loc.items}'
                     : null,
                 completed: itemsSelected,
                 enabled: (_hasSpells() ? spellsSelected : abilityScoresSet),
@@ -509,31 +636,25 @@ class _CharacterCreatorPageState extends State<CharacterCreatorPage> {
                 ),
               ),
             ],
-          ),
-        ),
-      ),
-    );
+                ),  // Column
+              ),  // ConstrainedBox
+            ),  // Center
+          ),  // SingleChildScrollView
+        ),  // DndBackdrop
+      ),  // Scaffold
+    );  // PopScope
   }
 
   Future<bool> _showExitConfirmationDialog(BuildContext context) async {
     final loc = AppLocalizations.of(context)!;
-    return await showDialog<bool>(
-          context: context,
-          builder: (context) => AlertDialog(
-            title: Text(loc.exitCharacterCreator),
-            content: Text(loc.exitConfirmationMessage),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.of(context).pop(false),
-                child: Text(loc.no),
-              ),
-              TextButton(
-                onPressed: () => Navigator.of(context).pop(true),
-                child: Text(loc.yes),
-              ),
-            ],
-          ),
-        ) ??
-        false;
+    return showDndConfirmDialog(
+      context,
+      title: loc.exitCharacterCreator,
+      message: loc.exitConfirmationMessage,
+      confirmLabel: loc.yes,
+      cancelLabel: loc.no,
+      iconAsset: DndIcons.close,
+      destructive: true,
+    );
   }
 }

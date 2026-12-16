@@ -1,5 +1,7 @@
 import 'package:dnd/configs/colours.dart';
 import 'package:flutter/material.dart';
+import 'package:dnd/widgets/dnd_components.dart';
+import 'package:dnd/widgets/dnd_icon.dart';
 import 'package:dnd/classes/wiki_classes.dart';
 import 'package:dnd/l10n/app_localizations.dart';
 
@@ -150,9 +152,9 @@ class AllCreaturesPageState extends State<AllCreaturesPage> {
                 decoration: InputDecoration(
                   hintText: '${loc.search}...',
                   border: InputBorder.none,
-                  hintStyle: TextStyle(color: Colors.white54),
+                  hintStyle: TextStyle(color: Theme.of(context).hintColor),
                 ),
-                style: const TextStyle(color: Colors.white),
+                style: TextStyle(color: Theme.of(context).colorScheme.onSurface),
                 onChanged: (value) {
                   setState(() {
                     _searchText = value;
@@ -203,7 +205,7 @@ class AllCreaturesPageState extends State<AllCreaturesPage> {
                 child: Row(
                   children: [
                     if (_activeFilter == loc.sortbycr)
-                      const Icon(Icons.check, size: 18, color: Colors.blue),
+                      Icon(Icons.check, size: 18, color: AppColors.palette.gold),
                     Text(loc.sortbycr),
                   ],
                 ),
@@ -213,7 +215,7 @@ class AllCreaturesPageState extends State<AllCreaturesPage> {
                 child: Row(
                   children: [
                     if (_activeFilter == loc.sortbyname)
-                      const Icon(Icons.check, size: 18, color: Colors.blue),
+                      Icon(Icons.check, size: 18, color: AppColors.palette.gold),
                     Text(loc.sortbyname),
                   ],
                 ),
@@ -224,7 +226,7 @@ class AllCreaturesPageState extends State<AllCreaturesPage> {
                   child: Row(
                     children: [
                       if (_activeFilter == cr)
-                        const Icon(Icons.check, size: 18, color: Colors.blue),
+                        Icon(Icons.check, size: 18, color: AppColors.palette.gold),
                       Text('CR: $cr'),
                     ],
                   ),
@@ -374,11 +376,13 @@ class CreateCreaturePageState extends State<CreateCreaturePage> {
   Widget build(BuildContext context) {
     final loc = AppLocalizations.of(context)!;
     return Scaffold(
-      appBar: AppBar(
-        title: Text(loc.editcompanion),
+      appBar: DndAppBar(
+        title: loc.editcompanion,
+        iconAsset: DndIcons.monster,
         actions: [
           IconButton(
             icon: const Icon(Icons.check),
+            tooltip: AppLocalizations.of(context)!.done,
             onPressed: () {
               final newCreature = Creature(
                 name: _nameController.text,
@@ -1230,12 +1234,14 @@ class CreatureDetailPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final loc = AppLocalizations.of(context)!;
     return Scaffold(
-      appBar: AppBar(
-        title: Text(creature.name),
+      appBar: DndAppBar(
+        title: creature.name,
+        iconAsset: DndIcons.monster,
         actions: [
           if (!statsMenu && !importCreature) ...[
             IconButton(
               icon: const Icon(Icons.edit),
+              tooltip: AppLocalizations.of(context)!.edit,
               onPressed: () {
                 if (onEdit != null) {
                   Navigator.of(context).pop();
@@ -1245,25 +1251,19 @@ class CreatureDetailPage extends StatelessWidget {
             ),
             IconButton(
               icon: const Icon(Icons.delete),
+              tooltip: AppLocalizations.of(context)!.delete,
               onPressed: () async {
-                final confirmed = await showDialog<bool>(
-                  context: context,
-                  builder: (context) => AlertDialog(
-                    title: Text(loc.confirmdelete),
-                    content: Text('${loc.delete} "${creature.name}"?'),
-                    actions: [
-                      TextButton(
-                        onPressed: () => Navigator.pop(context, false),
-                        child: Text(loc.abort),
-                      ),
-                      ElevatedButton(
-                        onPressed: () => Navigator.pop(context, true),
-                        child: Text(loc.delete),
-                      ),
-                    ],
-                  ),
-                );
+                final confirmed = await showDndConfirmDialog(
+                        context,
+                        title: loc.confirmdelete,
+                        message: '${loc.delete} "${creature.name}"?',
+                        confirmLabel: loc.delete,
+                        cancelLabel: loc.abort,
+                        iconAsset: DndIcons.close,
+                        destructive: true,
+                      );
                 if (confirmed == true && onDelete != null) {
+                  if (!context.mounted) return;
                   Navigator.of(context).pop();
                   onDelete!(creature.name);
                 }
@@ -1273,6 +1273,7 @@ class CreatureDetailPage extends StatelessWidget {
           if (statsMenu)
             IconButton(
               icon: const Icon(Icons.edit),
+              tooltip: AppLocalizations.of(context)!.edit,
               onPressed: () async {
                 final updatedCreature = await Navigator.push(
                   context,
@@ -1292,6 +1293,7 @@ class CreatureDetailPage extends StatelessWidget {
           if (importCreature)
             IconButton(
               icon: const Icon(Icons.add),
+              tooltip: AppLocalizations.of(context)!.add,
               onPressed: () async {
                 final newCreature =
                     await _showAddCreatureDialog(context, creature);

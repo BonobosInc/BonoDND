@@ -5,6 +5,9 @@ import 'package:dnd/classes/wiki_parser.dart';
 import 'package:dnd/classes/wiki_classes.dart';
 import 'package:dnd/views/wiki/creatures_view.dart';
 import 'package:dnd/l10n/app_localizations.dart';
+import 'package:dnd/theme/dnd_palette.dart';
+import 'package:dnd/widgets/dnd_components.dart';
+import 'package:dnd/widgets/dnd_icon.dart';
 import 'dart:async';
 
 class HostPage extends StatefulWidget {
@@ -114,266 +117,242 @@ class _HostPageState extends State<HostPage> {
   @override
   Widget build(BuildContext context) {
     final loc = AppLocalizations.of(context)!;
+    final p = DndPalette.of(context);
     return Scaffold(
-      backgroundColor: AppColors.primaryColor,
-      appBar: AppBar(
-        backgroundColor: AppColors.appBarColor,
-        title: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              loc.hostingSessionTitle(widget.sessionName),
-              style: TextStyle(color: AppColors.textColorLight),
-            ),
-            Text(
-              '${widget.server.localIp ?? loc.unknown}:${widget.server.port}',
-              style: TextStyle(
-                color: AppColors.textColorLight.withValues(alpha: 0.7),
-                fontSize: 12,
-              ),
-            ),
-          ],
-        ),
-        centerTitle: true,
+      appBar: DndAppBar(
+        title: loc.hostingSessionTitle(widget.sessionName),
+        subtitle:
+            '${widget.server.localIp ?? loc.unknown}:${widget.server.port}',
+        iconAsset: DndIcons.dungeonMaster,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
-          color: AppColors.textColorLight,
+          icon: Icon(Icons.arrow_back_rounded, color: p.gold),
           onPressed: _stopHosting,
         ),
       ),
-      body: Padding(
-        padding: const EdgeInsets.all(16.0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(loc.playersAndInitiative,
-                style: TextStyle(
-                    color: AppColors.textColorLight,
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold)),
-            const SizedBox(height: 10),
-            StreamBuilder<List<Map<String, dynamic>>>(
-              stream: widget.server.playerStream,
-              builder: (context, snapshot) {
-                final totalCombatants = snapshot.data?.length ?? 0;
-                return Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
+      body: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 900),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 18, 16, 16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
                   children: [
-                    ElevatedButton.icon(
-                      onPressed: totalCombatants > 0
-                          ? () {
-                              widget.server.nextTurn();
-                              setState(() {
-                                _currentTurnIndex =
-                                    (_currentTurnIndex + 1) % totalCombatants;
-                              });
-                            }
-                          : null,
-                      icon: const Icon(Icons.arrow_forward),
-                      label: Text(loc.nextTurn),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColors.currentHealth,
+                    Expanded(
+                      child: DndSectionHeader(
+                        title: loc.playersAndInitiative,
+                        iconAsset: DndIcons.initiative,
                       ),
                     ),
+                    const SizedBox(width: 8),
+                    StreamBuilder<List<Map<String, dynamic>>>(
+                      stream: widget.server.playerStream,
+                      builder: (context, snapshot) {
+                        final totalCombatants = snapshot.data?.length ?? 0;
+                        return Tooltip(
+                          message: totalCombatants > 0
+                              ? loc.nextTurn
+                              : loc.noPlayersConnected,
+                          child: FilledButton.icon(
+                            onPressed: totalCombatants > 0
+                                ? () {
+                                    widget.server.nextTurn();
+                                    setState(() {
+                                      _currentTurnIndex =
+                                          (_currentTurnIndex + 1) %
+                                              totalCombatants;
+                                    });
+                                  }
+                                : null,
+                            icon: const Icon(Icons.skip_next_rounded, size: 18),
+                            label: Text(loc.nextTurn),
+                          ),
+                        );
+                      },
+                    ),
                   ],
-                );
-              },
-            ),
-            const SizedBox(height: 10),
-            Expanded(
-              child: StreamBuilder<List<Map<String, dynamic>>>(
-                stream: widget.server.playerStream,
-                builder: (context, snapshot) {
-                  var players = snapshot.data ?? [];
-                  if (players.isEmpty) {
-                    return Center(
-                      child: Text(
-                        loc.noPlayersConnected,
-                        style: TextStyle(color: AppColors.textColorDark),
-                      ),
-                    );
-                  }
-                  // Players are already sorted by the server
-                  return ListView.builder(
-                    itemCount: players.length,
-                    itemBuilder: (context, index) {
-                      final p = players[index];
-                      final currentInitiative = p['initiative'] ?? 0;
-                      final isCurrentTurn = index == _currentTurnIndex;
-                      return Card(
-                        color: isCurrentTurn
-                            ? AppColors.currentHealth.withValues(alpha: 0.2)
-                            : AppColors.cardColor,
-                        margin: const EdgeInsets.symmetric(vertical: 8),
-                        shape: isCurrentTurn
-                            ? RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(12),
-                                side: BorderSide(
-                                  color: AppColors.currentHealth,
-                                  width: 3,
-                                ),
-                              )
-                            : null,
-                        child: Padding(
-                          padding: const EdgeInsets.all(12.0),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
-                                mainAxisAlignment:
-                                    MainAxisAlignment.spaceBetween,
+                ),
+                const SizedBox(height: 14),
+                Expanded(
+                  child: StreamBuilder<List<Map<String, dynamic>>>(
+                    stream: widget.server.playerStream,
+                    builder: (context, snapshot) {
+                      var players = snapshot.data ?? [];
+                      if (players.isEmpty) {
+                        return DndEmptyState(
+                          iconAsset: DndIcons.party,
+                          title: loc.playersAndInitiative,
+                          message: loc.noPlayersConnected,
+                        );
+                      }
+                      return ListView.builder(
+                        itemCount: players.length,
+                        itemBuilder: (context, index) {
+                          final player = players[index];
+                          final currentInitiative =
+                              player['initiative'] ?? 0;
+                          final isCurrentTurn = index == _currentTurnIndex;
+                          final isMonster = player['isMonster'] == true;
+                          final hpText = isMonster
+                              ? 'HP: ${player['hp']}/${player['maxHp']} | AC: ${player['ac']}'
+                              : 'HP: ${player['HP'] ?? '?'}${player['maxHP'] != null ? '/${player['maxHP']}' : ''}${(player['tempHP'] ?? 0) > 0 ? ' (+${player['tempHP']})' : ''} | AC: ${player['AC'] ?? '?'}';
+                          return Padding(
+                            padding: const EdgeInsets.only(bottom: 10),
+                            child: DndCard(
+                              padding: const EdgeInsets.all(12),
+                              accentColor: isCurrentTurn
+                                  ? p.gold
+                                  : (isMonster ? p.damage : p.accentTeal),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Row(
                                     children: [
-                                      if (p['isMonster'] == true)
-                                        Icon(
-                                          Icons.pets,
-                                          color: AppColors.warningColor,
-                                          size: 18,
-                                        )
-                                      else
-                                        Icon(
-                                          Icons.person,
-                                          color: AppColors.currentHealth,
-                                          size: 18,
-                                        ),
-                                      const SizedBox(width: 6),
-                                      GestureDetector(
-                                        onTap: p['isMonster'] == true
-                                            ? () => _showMonsterDetails(p)
-                                            : null,
-                                        child: Text(
-                                          p['name'] ?? 'Unknown',
-                                          style: TextStyle(
-                                            color: AppColors.textColorLight,
-                                            fontSize: 16,
-                                            fontWeight: FontWeight.bold,
-                                            decoration: p['isMonster'] == true
-                                                ? TextDecoration.underline
-                                                : null,
-                                          ),
-                                        ),
+                                      DndIconBadge(
+                                        asset: isMonster
+                                            ? DndIcons.monster
+                                            : DndIcons.person,
+                                        size: 38,
+                                        iconSize: 20,
+                                        color: isMonster
+                                            ? p.damage
+                                            : p.health,
                                       ),
-                                    ],
-                                  ),
-                                  Row(
-                                    children: [
-                                      if (p['isMonster'] == true)
-                                        IconButton(
-                                          icon: const Icon(Icons.delete),
-                                          color: AppColors.warningColor,
-                                          iconSize: 20,
-                                          padding: EdgeInsets.zero,
-                                          constraints: const BoxConstraints(),
-                                          onPressed: () {
-                                            widget.server
-                                                .removeMonster(p['name']);
-                                          },
-                                        ),
-                                      if (p['isMonster'] == true)
-                                        const SizedBox(width: 8),
-                                      Text(
-                                        loc.initiativeLabel,
-                                        style: TextStyle(
-                                          color: AppColors.textColorDark,
-                                          fontSize: 14,
-                                        ),
-                                      ),
-                                      GestureDetector(
-                                        onTap: () {
-                                          _showInitiativeDialog(
-                                              p['name'], currentInitiative);
-                                        },
-                                        child: Container(
-                                          padding: const EdgeInsets.symmetric(
-                                              horizontal: 12, vertical: 6),
-                                          decoration: BoxDecoration(
-                                            color: AppColors.appBarColor,
-                                            borderRadius:
-                                                BorderRadius.circular(8),
-                                          ),
-                                          child: Row(
-                                            children: [
-                                              Text(
-                                                currentInitiative.toString(),
+                                      const SizedBox(width: 10),
+                                      Expanded(
+                                        child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            InkWell(
+                                              onTap: isMonster
+                                                  ? () => _showMonsterDetails(
+                                                      player)
+                                                  : null,
+                                              child: Text(
+                                                player['name'] ?? 'Unknown',
                                                 style: TextStyle(
-                                                  color:
-                                                      AppColors.textColorLight,
-                                                  fontSize: 18,
-                                                  fontWeight: FontWeight.bold,
+                                                  fontFamily: 'Inter',
+                                                  fontSize: 14.5,
+                                                  fontWeight: FontWeight.w600,
+                                                  color: p.textPrimary,
+                                                  decoration: isMonster
+                                                      ? TextDecoration.underline
+                                                      : null,
+                                                  decorationColor: p.textMuted,
                                                 ),
                                               ),
-                                              const SizedBox(width: 6),
-                                              Icon(
-                                                Icons.edit,
-                                                color: AppColors.textColorDark,
-                                                size: 16,
+                                            ),
+                                            if (isCurrentTurn)
+                                              Padding(
+                                                padding: const EdgeInsets.only(
+                                                    top: 4),
+                                                child: DndBadge(
+                                                  label: loc.currentTurn,
+                                                  iconAsset: DndIcons.star,
+                                                  color: p.gold,
+                                                ),
                                               ),
-                                            ],
-                                          ),
+                                          ],
+                                        ),
+                                      ),
+                                      if (isMonster)
+                                        IconButton(
+                                          icon: Icon(Icons.close_rounded,
+                                              color: p.textSecondary,
+                                              size: 18),
+                                          tooltip: loc.delete,
+                                          onPressed: () {
+                                            widget.server
+                                                .removeMonster(player['name']);
+                                          },
+                                        ),
+                                      GestureDetector(
+                                        onTap: () {
+                                          _showInitiativeDialog(player['name'],
+                                              currentInitiative);
+                                        },
+                                        child: DndBadge(
+                                          label:
+                                              '${loc.initiativeLabel}: $currentInitiative',
+                                          iconAsset: DndIcons.initiative,
+                                          color: isCurrentTurn
+                                              ? p.gold
+                                              : p.textSecondary,
                                         ),
                                       ),
                                     ],
                                   ),
+                                  const SizedBox(height: 8),
+                                  Text(
+                                    hpText,
+                                    style: TextStyle(
+                                      fontFamily: 'Inter',
+                                      fontSize: 12.5,
+                                      color: p.textSecondary,
+                                    ),
+                                  ),
+                                  if (isMonster) ...[
+                                    const SizedBox(height: 8),
+                                    Row(
+                                      children: [
+                                        _buildHPButton(
+                                          icon: Icons.remove_rounded,
+                                          onPressed: () => _adjustMonsterHP(
+                                              player['name'],
+                                              player['hp'],
+                                              player['maxHp'],
+                                              -1),
+                                          onLongPressStart: (_) =>
+                                              _startContinuousHPAdjustment(
+                                                  player['name'],
+                                                  player['hp'],
+                                                  player['maxHp'],
+                                                  -1),
+                                          onLongPressEnd: (_) =>
+                                              _stopContinuousHPAdjustment(),
+                                        ),
+                                        const SizedBox(width: 8),
+                                        _buildHPButton(
+                                          icon: Icons.add_rounded,
+                                          onPressed: () => _adjustMonsterHP(
+                                              player['name'],
+                                              player['hp'],
+                                              player['maxHp'],
+                                              1),
+                                          onLongPressStart: (_) =>
+                                              _startContinuousHPAdjustment(
+                                                  player['name'],
+                                                  player['hp'],
+                                                  player['maxHp'],
+                                                  1),
+                                          onLongPressEnd: (_) =>
+                                              _stopContinuousHPAdjustment(),
+                                        ),
+                                      ],
+                                    ),
+                                  ],
                                 ],
                               ),
-                              const SizedBox(height: 4),
-                              Builder(builder: (context) {
-                                if (p['isMonster'] != true) {
-                                  print(
-                                      '🏥 Host displaying player ${p['name']}: HP=${p['HP']}, maxHP=${p['maxHP']}, tempHP=${p['tempHP']}, AC=${p['AC']}');
-                                }
-                                return Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      p['isMonster'] == true
-                                          ? 'HP: ${p['hp']}/${p['maxHp']} | AC: ${p['ac']}'
-                                          : 'HP: ${p['HP'] ?? '?'}${p['maxHP'] != null ? '/${p['maxHP']}' : ''}${(p['tempHP'] ?? 0) > 0 ? ' (+${p['tempHP']})' : ''} | AC: ${p['AC'] ?? '?'}',
-                                      style: TextStyle(
-                                          color: AppColors.textColorDark,
-                                          fontSize: 12),
-                                    ),
-                                    if (p['isMonster'] == true) ...[
-                                      const SizedBox(height: 8),
-                                      Row(
-                                        children: [
-                                          _buildHPButton(
-                                            icon: Icons.remove,
-                                            onPressed: () => _adjustMonsterHP(p['name'], p['hp'], p['maxHp'], -1),
-                                            onLongPressStart: (_) => _startContinuousHPAdjustment(p['name'], p['hp'], p['maxHp'], -1),
-                                            onLongPressEnd: (_) => _stopContinuousHPAdjustment(),
-                                          ),
-                                          const SizedBox(width: 8),
-                                          _buildHPButton(
-                                            icon: Icons.add,
-                                            onPressed: () => _adjustMonsterHP(p['name'], p['hp'], p['maxHp'], 1),
-                                            onLongPressStart: (_) => _startContinuousHPAdjustment(p['name'], p['hp'], p['maxHp'], 1),
-                                            onLongPressEnd: (_) => _stopContinuousHPAdjustment(),
-                                          ),
-                                        ],
-                                      ),
-                                    ],
-                                  ],
-                                );
-                              }),
-                            ],
-                          ),
-                        ),
+                            ),
+                          );
+                        },
                       );
                     },
-                  );
-                },
-              ),
+                  ),
+                ),
+              ],
             ),
-          ],
+          ),
         ),
       ),
       floatingActionButton: widget.wikiParser != null
           ? FloatingActionButton(
               onPressed: _addMonster,
               tooltip: loc.addMonsterNpc,
-              child: const Icon(Icons.add),
+              child: const Icon(Icons.add_rounded),
             )
           : null,
     );
@@ -693,20 +672,22 @@ class _HostPageState extends State<HostPage> {
     required void Function(LongPressStartDetails) onLongPressStart,
     required void Function(LongPressEndDetails) onLongPressEnd,
   }) {
+    final p = DndPalette.of(context);
     return GestureDetector(
       onTap: onPressed,
       onLongPressStart: onLongPressStart,
       onLongPressEnd: onLongPressEnd,
       child: Container(
-        width: 32,
-        height: 32,
+        width: 34,
+        height: 34,
         decoration: BoxDecoration(
-          color: AppColors.appBarColor,
-          borderRadius: BorderRadius.circular(6),
+          color: p.surfaceAlt,
+          borderRadius: BorderRadius.circular(DndRadius.sm),
+          border: Border.all(color: p.border),
         ),
         child: Icon(
           icon,
-          color: AppColors.textColorLight,
+          color: icon == Icons.add_rounded ? p.health : p.damage,
           size: 18,
         ),
       ),

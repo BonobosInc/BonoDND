@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:dnd/widgets/dnd_components.dart';
+import 'package:dnd/widgets/dnd_icon.dart';
 import 'package:dnd/classes/wiki_classes.dart';
 import 'package:dnd/l10n/app_localizations.dart';
 import 'package:dnd/configs/colours.dart';
@@ -81,6 +83,8 @@ class AddFeatPageState extends State<AddFeatPage> {
     );
 
     await widget.onSave(featData);
+
+    if (!mounted) return;
     Navigator.pop(context);
   }
 
@@ -88,8 +92,9 @@ class AddFeatPageState extends State<AddFeatPage> {
   Widget build(BuildContext context) {
     final loc = AppLocalizations.of(context)!;
     return Scaffold(
-      appBar: AppBar(
-        title: Text(loc.addTalent),
+      appBar: DndAppBar(
+        title: loc.addTalent,
+        iconAsset: DndIcons.book,
         actions: [
           IconButton(
             icon: Icon(Icons.save),
@@ -167,6 +172,7 @@ class AddFeatPageState extends State<AddFeatPage> {
                         Expanded(
                           flex: 2,
                           child: DropdownButtonFormField<String>(
+                            // ignore: deprecated_member_use
                             value: _selectedAbility,
                             decoration: InputDecoration(
                               labelText: 'Ability',
@@ -190,6 +196,7 @@ class AddFeatPageState extends State<AddFeatPage> {
                         const SizedBox(width: 12),
                         Expanded(
                           child: DropdownButtonFormField<int>(
+                            // ignore: deprecated_member_use
                             value: _modifierValue,
                             decoration: InputDecoration(
                               labelText: 'Value',

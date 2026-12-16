@@ -6,6 +6,8 @@ import 'package:flutter/material.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'views/profile_home_screen.dart';
 import 'configs/colours.dart';
+import 'theme/dnd_theme.dart';
+import 'widgets/dnd_components.dart';
 import 'package:flutter/services.dart';
 import 'package:window_size/window_size.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -86,41 +88,11 @@ class DNDApp extends StatelessWidget {
               navigatorKey: navigatorKey,
               title: 'DND App',
               locale: locale,
-              theme: ThemeData(
-                brightness: isDark ? Brightness.dark : Brightness.light,
-                primaryColor: AppColors.primaryColor,
-                scaffoldBackgroundColor: AppColors.primaryColor,
-                appBarTheme: AppBarTheme(
-                  backgroundColor: AppColors.appBarColor,
-                ),
-                splashColor: Colors.transparent,
-                cardColor: AppColors.cardColor,
-                dividerColor: AppColors.dividerColor,
-                textTheme: TextTheme(
-                  bodyLarge: TextStyle(color: AppColors.textColorLight),
-                  bodyMedium: TextStyle(color: AppColors.textColorDark),
-                  displayLarge:
-                    TextStyle(color: AppColors.textColorLight, fontSize: 20),
-                  titleLarge:
-                    TextStyle(color: AppColors.dialogTitleText, fontSize: 18, fontWeight: FontWeight.w600),
-                ),
-                dialogTheme: DialogThemeData(
-                  backgroundColor: AppColors.dialogBackground,
-                  titleTextStyle: TextStyle(
-                      color: AppColors.dialogTitleText,
-                      fontSize: 18,
-                      fontWeight: FontWeight.w600),
-                  contentTextStyle:
-                      TextStyle(color: AppColors.dialogContentText),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12.0),
-                  ),
-                ),
-                textButtonTheme: TextButtonThemeData(
-                  style: TextButton.styleFrom(
-                    foregroundColor: AppColors.dialogButtonText,
-                  ),
-                ),
+              theme: DndTheme.light(),
+              darkTheme: DndTheme.dark(),
+              themeMode: isDark ? ThemeMode.dark : ThemeMode.light,
+              builder: (context, child) => DndBackdrop(
+                child: child ?? const SizedBox.shrink(),
               ),
               home: ProfileHomeScreen(wikiParser: wikiParser),
               debugShowCheckedModeBanner: false,

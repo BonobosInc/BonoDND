@@ -5,10 +5,12 @@ import 'package:flutter/material.dart';
 import 'package:dnd/classes/foundry/foundry_client.dart';
 import 'package:dnd/classes/foundry/foundry_models.dart';
 import 'package:dnd/classes/wiki_parser.dart';
-import 'package:dnd/configs/colours.dart';
 import 'package:dnd/classes/session_manager.dart';
 import 'package:dnd/l10n/app_localizations.dart';
 import 'package:dnd/views/foundry/foundry_character_view.dart';
+import 'package:dnd/theme/dnd_palette.dart';
+import 'package:dnd/widgets/dnd_components.dart';
+import 'package:dnd/widgets/dnd_icon.dart';
 
 class FoundryCharacterListView extends StatefulWidget {
   final FoundryClient client;
@@ -83,167 +85,166 @@ class _FoundryCharacterListViewState extends State<FoundryCharacterListView> {
   @override
   Widget build(BuildContext context) {
     final loc = AppLocalizations.of(context)!;
+    final p = DndPalette.of(context);
     return Scaffold(
-      backgroundColor: AppColors.primaryColor,
-      appBar: AppBar(
-        backgroundColor: AppColors.appBarColor,
-        title: Text(
-          loc.foundryCharacters,
-          style: TextStyle(color: AppColors.textColorLight),
-        ),
-        centerTitle: true,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
-          color: AppColors.textColorLight,
-          onPressed: () => Navigator.of(context).pop(),
-        ),
+      appBar: DndAppBar(
+        title: loc.foundryCharacters,
+        iconAsset: DndIcons.logoFoundry,
         actions: [
           IconButton(
-            icon: const Icon(Icons.logout),
-            color: AppColors.warningColor,
+            icon: Icon(Icons.logout_rounded, color: p.gold),
             onPressed: _disconnect,
             tooltip: loc.foundryDisconnect,
           ),
         ],
       ),
       body: _loading
-          ? Center(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const CircularProgressIndicator(),
-                  const SizedBox(height: 16),
-                  Text(
-                    loc.foundryLoadingCharacters,
-                    style: TextStyle(color: AppColors.textColorDark),
-                  ),
-                ],
-              ),
-            )
+          ? DndLoadingState(message: loc.foundryLoadingCharacters)
           : _actors.isEmpty
               ? Center(
-                  child: Text(
-                    loc.foundryNoCharacters,
-                    style: TextStyle(color: AppColors.textColorDark),
+                  child: DndEmptyState(
+                    iconAsset: DndIcons.character,
+                    title: loc.foundryCharacters,
+                    message: loc.foundryNoCharacters,
                   ),
                 )
               : ListView.builder(
-                  padding: const EdgeInsets.all(16),
+                  padding: const EdgeInsets.fromLTRB(16, 20, 16, 36),
                   itemCount: _actors.length,
-                  itemBuilder: (context, index) =>
-                      _buildActorCard(_actors[index]),
+                  itemBuilder: (context, index) => Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 900),
+                      child: _buildActorCard(_actors[index]),
+                    ),
+                  ),
                 ),
     );
   }
 
   Widget _buildActorCard(FoundryActorSummary actor) {
+    final p = DndPalette.of(context);
     final portrait = _portraitCache[actor.id];
     final hpFraction =
         actor.hpMax > 0 ? (actor.hpValue / actor.hpMax).clamp(0.0, 1.0) : 0.0;
 
-    return Card(
-      color: AppColors.cardColor,
-      margin: const EdgeInsets.only(bottom: 12),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(12),
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: DndCard(
+        padding: const EdgeInsets.all(12),
+        accentColor: p.accentTeal,
         onTap: () => _openCharacter(actor),
-        child: Padding(
-          padding: const EdgeInsets.all(12),
-          child: Row(
-            children: [
-              ClipRRect(
-                borderRadius: BorderRadius.circular(8),
-                child: SizedBox(
-                  width: 56,
-                  height: 56,
-                  child: portrait != null
-                      ? Image.memory(portrait, fit: BoxFit.cover)
-                      : Container(
-                          color: AppColors.primaryColor,
-                          child: Center(
-                            child: Text(
-                              actor.name.isNotEmpty
-                                  ? actor.name[0].toUpperCase()
-                                  : '?',
-                              style: TextStyle(
-                                color: AppColors.textColorLight,
-                                fontSize: 24,
-                                fontWeight: FontWeight.bold,
+        child: Row(
+          children: [
+            ClipRRect(
+              borderRadius: BorderRadius.circular(DndRadius.sm),
+              child: SizedBox(
+                width: 56,
+                height: 56,
+                child: portrait != null
+                    ? Image.memory(portrait, fit: BoxFit.cover)
+                    : Container(
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            colors: [
+                              p.gold.withValues(alpha: 0.25),
+                              p.surfaceAlt,
+                            ],
+                          ),
+                        ),
+                        alignment: Alignment.center,
+                        child: Text(
+                          actor.name.isNotEmpty
+                              ? actor.name[0].toUpperCase()
+                              : '?',
+                          style: TextStyle(
+                            fontFamily: 'Cinzel',
+                            color: p.gold,
+                            fontSize: 24,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    actor.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontFamily: 'Cinzel',
+                      fontSize: 17,
+                      fontWeight: FontWeight.w600,
+                      color: p.textPrimary,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    '${actor.race} ${actor.characterClass}'.trim(),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontFamily: 'Inter',
+                      fontSize: 12.5,
+                      color: p.textSecondary,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(4),
+                    child: SizedBox(
+                      height: 7,
+                      child: Stack(
+                        children: [
+                          Container(color: p.surfaceAlt),
+                          FractionallySizedBox(
+                            widthFactor: hpFraction.toDouble(),
+                            child: DecoratedBox(
+                              decoration: BoxDecoration(
+                                gradient: LinearGradient(
+                                  colors: [
+                                    p.health,
+                                    Color.lerp(p.health, p.gold, 0.22)!,
+                                  ],
+                                ),
                               ),
                             ),
                           ),
-                        ),
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      actor.name,
-                      style: TextStyle(
-                        color: AppColors.textColorLight,
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      '${actor.race} ${actor.characterClass}'.trim(),
-                      style: TextStyle(
-                        color: AppColors.textColorDark,
-                        fontSize: 13,
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(3),
-                      child: LinearProgressIndicator(
-                        value: hpFraction,
-                        backgroundColor: AppColors.missingHealth,
-                        valueColor: AlwaysStoppedAnimation<Color>(
-                            AppColors.currentHealth),
-                        minHeight: 6,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 12),
-              Column(
-                children: [
-                  Text(
-                    '${actor.hpValue}/${actor.hpMax}',
-                    style: TextStyle(
-                      color: AppColors.currentHealth,
-                      fontWeight: FontWeight.bold,
-                      fontSize: 14,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                    decoration: BoxDecoration(
-                      color: AppColors.tempHealth.withValues(alpha: 0.2),
-                      borderRadius: BorderRadius.circular(4),
-                      border: Border.all(color: AppColors.tempHealth, width: 1),
-                    ),
-                    child: Text(
-                      'AC ${actor.ac}',
-                      style: TextStyle(
-                        color: AppColors.textColorLight,
-                        fontSize: 12,
-                        fontWeight: FontWeight.bold,
+                        ],
                       ),
                     ),
                   ),
                 ],
               ),
-            ],
-          ),
+            ),
+            const SizedBox(width: 12),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  '${actor.hpValue}/${actor.hpMax}',
+                  style: TextStyle(
+                    fontFamily: 'Cinzel',
+                    color: p.health,
+                    fontWeight: FontWeight.w700,
+                    fontSize: 15,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                DndBadge(
+                  label: 'AC ${actor.ac}',
+                  iconAsset: DndIcons.armorClass,
+                  color: p.accentCyan,
+                ),
+              ],
+            ),
+          ],
         ),
       ),
     );

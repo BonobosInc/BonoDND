@@ -2645,7 +2645,7 @@ abstract class AppLocalizations {
   /// No description provided for @editHp.
   ///
   /// In de, this message translates to:
-  /// **'HP bearbeiten'**
+  /// **'Trefferpunkte bearbeiten'**
   String get editHp;
 
   /// No description provided for @editAc.
@@ -3271,6 +3271,432 @@ abstract class AppLocalizations {
   /// In de, this message translates to:
   /// **'Sinne'**
   String get foundrySenses;
+
+  /// No description provided for @appTagline.
+  ///
+  /// In de, this message translates to:
+  /// **'D&D Begleiter-Kompendium'**
+  String get appTagline;
+
+  /// No description provided for @homeHeroTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Halle der Helden'**
+  String get homeHeroTitle;
+
+  /// No description provided for @homeHeroSubtitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Verwalte deine Charaktere, dein Wissen und deine Spielrunden.'**
+  String get homeHeroSubtitle;
+
+  /// No description provided for @quickActions.
+  ///
+  /// In de, this message translates to:
+  /// **'Schnellzugriff'**
+  String get quickActions;
+
+  /// No description provided for @characters.
+  ///
+  /// In de, this message translates to:
+  /// **'Charaktere'**
+  String get characters;
+
+  /// No description provided for @searchCharacters.
+  ///
+  /// In de, this message translates to:
+  /// **'Charaktere durchsuchen...'**
+  String get searchCharacters;
+
+  /// No description provided for @openCharacter.
+  ///
+  /// In de, this message translates to:
+  /// **'Charakterbogen öffnen'**
+  String get openCharacter;
+
+  /// No description provided for @moreActions.
+  ///
+  /// In de, this message translates to:
+  /// **'Weitere Aktionen'**
+  String get moreActions;
+
+  /// No description provided for @noCharactersMessage.
+  ///
+  /// In de, this message translates to:
+  /// **'Erschaffe deinen ersten Helden oder importiere einen bestehenden Charakterbogen, um dein Abenteuer zu beginnen.'**
+  String get noCharactersMessage;
+
+  /// No description provided for @quickWikiSubtitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Zauber, Gegenstände, Klassen & mehr'**
+  String get quickWikiSubtitle;
+
+  /// No description provided for @quickSessionSubtitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Runde leiten oder beitreten'**
+  String get quickSessionSubtitle;
+
+  /// No description provided for @quickSettingsSubtitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Darstellung, Sprache & Updates'**
+  String get quickSettingsSubtitle;
+
+  /// No description provided for @creationCreatorHint.
+  ///
+  /// In de, this message translates to:
+  /// **'Schrittweise geführte Erstellung'**
+  String get creationCreatorHint;
+
+  /// No description provided for @creationBlankHint.
+  ///
+  /// In de, this message translates to:
+  /// **'Mit einem leeren Charakterbogen beginnen'**
+  String get creationBlankHint;
+
+  /// No description provided for @appearance.
+  ///
+  /// In de, this message translates to:
+  /// **'Darstellung'**
+  String get appearance;
+
+  /// No description provided for @appearanceSubtitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Wähle, wie BonoDND aussieht'**
+  String get appearanceSubtitle;
+
+  /// No description provided for @themeSubtitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Dunkle Fantasie oder helles Pergament-Design'**
+  String get themeSubtitle;
+
+  /// No description provided for @languageSubtitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Sprache der Oberfläche'**
+  String get languageSubtitle;
+
+  /// No description provided for @updates.
+  ///
+  /// In de, this message translates to:
+  /// **'Updates'**
+  String get updates;
+
+  /// No description provided for @updatesSubtitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Nach einer neueren Version von BonoDND suchen'**
+  String get updatesSubtitle;
+
+  /// No description provided for @aboutSection.
+  ///
+  /// In de, this message translates to:
+  /// **'Über die App'**
+  String get aboutSection;
+
+  /// No description provided for @creditsLicenses.
+  ///
+  /// In de, this message translates to:
+  /// **'Mitwirkende & Lizenzen'**
+  String get creditsLicenses;
+
+  /// No description provided for @iconAttribution.
+  ///
+  /// In de, this message translates to:
+  /// **'Icons: Intrinsical\'s D&D 5e Icon Set von David Kor Kian Wei, lizenziert unter CC BY-SA 4.0.'**
+  String get iconAttribution;
+
+  /// No description provided for @fontsAttribution.
+  ///
+  /// In de, this message translates to:
+  /// **'Schriftarten: Cinzel und Inter, lizenziert unter der SIL Open Font License 1.1.'**
+  String get fontsAttribution;
+
+  /// No description provided for @appDescription.
+  ///
+  /// In de, this message translates to:
+  /// **'Ein Dungeons-&-Dragons-Begleiter für Charaktere, Kompendiumwissen und Spielrunden.'**
+  String get appDescription;
+
+  /// No description provided for @exportFormatHint.
+  ///
+  /// In de, this message translates to:
+  /// **'Wähle ein Exportformat'**
+  String get exportFormatHint;
+
+  /// No description provided for @tabCombat.
+  ///
+  /// In de, this message translates to:
+  /// **'Kampf'**
+  String get tabCombat;
+
+  /// No description provided for @tabStats.
+  ///
+  /// In de, this message translates to:
+  /// **'Werte'**
+  String get tabStats;
+
+  /// No description provided for @currency.
+  ///
+  /// In de, this message translates to:
+  /// **'Währung'**
+  String get currency;
+
+  /// No description provided for @noItemsYet.
+  ///
+  /// In de, this message translates to:
+  /// **'Dein Gepäck ist leer. Füge einen Gegenstand hinzu, um zu beginnen.'**
+  String get noItemsYet;
+
+  /// No description provided for @noWeaponsYet.
+  ///
+  /// In de, this message translates to:
+  /// **'Noch keine Waffen. Füge deinem Arsenal eine Waffe hinzu.'**
+  String get noWeaponsYet;
+
+  /// No description provided for @noSpellsYet.
+  ///
+  /// In de, this message translates to:
+  /// **'Noch keine Zauber. Füge deinem Zauberbuch einen Zauber hinzu.'**
+  String get noSpellsYet;
+
+  /// No description provided for @noNotesYet.
+  ///
+  /// In de, this message translates to:
+  /// **'Noch keine Notizen. Füge eine Notiz hinzu und dokumentiere dein Abenteuer.'**
+  String get noNotesYet;
+
+  /// No description provided for @searchSpells.
+  ///
+  /// In de, this message translates to:
+  /// **'Zauber durchsuchen...'**
+  String get searchSpells;
+
+  /// No description provided for @searchNotes.
+  ///
+  /// In de, this message translates to:
+  /// **'Notizen durchsuchen...'**
+  String get searchNotes;
+
+  /// No description provided for @searchWeapons.
+  ///
+  /// In de, this message translates to:
+  /// **'Waffen durchsuchen...'**
+  String get searchWeapons;
+
+  /// No description provided for @spellbook.
+  ///
+  /// In de, this message translates to:
+  /// **'Zauberbuch'**
+  String get spellbook;
+
+  /// No description provided for @weaponsArsenal.
+  ///
+  /// In de, this message translates to:
+  /// **'Waffen'**
+  String get weaponsArsenal;
+
+  /// No description provided for @journal.
+  ///
+  /// In de, this message translates to:
+  /// **'Journal'**
+  String get journal;
+
+  /// No description provided for @itemsList.
+  ///
+  /// In de, this message translates to:
+  /// **'Gegenstände'**
+  String get itemsList;
+
+  /// No description provided for @spellcasting.
+  ///
+  /// In de, this message translates to:
+  /// **'Zauberwirken'**
+  String get spellcasting;
+
+  /// No description provided for @lastPlayed.
+  ///
+  /// In de, this message translates to:
+  /// **'Zuletzt gespielt'**
+  String get lastPlayed;
+
+  /// No description provided for @characterDeleted.
+  ///
+  /// In de, this message translates to:
+  /// **'Charakter gelöscht'**
+  String get characterDeleted;
+
+  /// No description provided for @characterCreated.
+  ///
+  /// In de, this message translates to:
+  /// **'Charakter erstellt'**
+  String get characterCreated;
+
+  /// No description provided for @saving.
+  ///
+  /// In de, this message translates to:
+  /// **'Speichern...'**
+  String get saving;
+
+  /// No description provided for @saved.
+  ///
+  /// In de, this message translates to:
+  /// **'Gespeichert'**
+  String get saved;
+
+  /// No description provided for @saveFailed.
+  ///
+  /// In de, this message translates to:
+  /// **'Speichern fehlgeschlagen'**
+  String get saveFailed;
+
+  /// No description provided for @operationFailed.
+  ///
+  /// In de, this message translates to:
+  /// **'Etwas ist schiefgelaufen. Bitte erneut versuchen.'**
+  String get operationFailed;
+
+  /// No description provided for @deleted.
+  ///
+  /// In de, this message translates to:
+  /// **'Gelöscht'**
+  String get deleted;
+
+  /// No description provided for @clearSearch.
+  ///
+  /// In de, this message translates to:
+  /// **'Suche löschen'**
+  String get clearSearch;
+
+  /// No description provided for @searchItems.
+  ///
+  /// In de, this message translates to:
+  /// **'Gegenstände durchsuchen...'**
+  String get searchItems;
+
+  /// No description provided for @searchWiki.
+  ///
+  /// In de, this message translates to:
+  /// **'Wiki durchsuchen...'**
+  String get searchWiki;
+
+  /// No description provided for @slotsUsed.
+  ///
+  /// In de, this message translates to:
+  /// **'Verbraucht'**
+  String get slotsUsed;
+
+  /// No description provided for @useSpellSlot.
+  ///
+  /// In de, this message translates to:
+  /// **'Slot als verbraucht markieren'**
+  String get useSpellSlot;
+
+  /// No description provided for @restoreSpellSlot.
+  ///
+  /// In de, this message translates to:
+  /// **'Slot wiederherstellen'**
+  String get restoreSpellSlot;
+
+  /// No description provided for @currentTurn.
+  ///
+  /// In de, this message translates to:
+  /// **'Aktueller Zug'**
+  String get currentTurn;
+
+  /// No description provided for @rest.
+  ///
+  /// In de, this message translates to:
+  /// **'Rast'**
+  String get rest;
+
+  /// No description provided for @tapToEdit.
+  ///
+  /// In de, this message translates to:
+  /// **'Zum Bearbeiten tippen'**
+  String get tapToEdit;
+
+  /// No description provided for @noConditionsYet.
+  ///
+  /// In de, this message translates to:
+  /// **'Keine aktiven Zustände'**
+  String get noConditionsYet;
+
+  /// No description provided for @noTrackersYet.
+  ///
+  /// In de, this message translates to:
+  /// **'Noch keine Tracker'**
+  String get noTrackersYet;
+
+  /// No description provided for @noCompanionsYet.
+  ///
+  /// In de, this message translates to:
+  /// **'Noch keine Begleiter oder Beschwörungen'**
+  String get noCompanionsYet;
+
+  /// No description provided for @chooseitems.
+  ///
+  /// In de, this message translates to:
+  /// **'Gegenstände wählen'**
+  String get chooseitems;
+
+  /// No description provided for @nameRequired.
+  ///
+  /// In de, this message translates to:
+  /// **'Bitte einen Charakternamen eingeben'**
+  String get nameRequired;
+
+  /// No description provided for @itemNameRequired.
+  ///
+  /// In de, this message translates to:
+  /// **'Bitte einen Gegenstandsnamen eingeben'**
+  String get itemNameRequired;
+
+  /// No description provided for @weaponNameRequired.
+  ///
+  /// In de, this message translates to:
+  /// **'Bitte einen Waffennamen eingeben'**
+  String get weaponNameRequired;
+
+  /// No description provided for @spellNameRequired.
+  ///
+  /// In de, this message translates to:
+  /// **'Bitte einen Zauberspruch-Namen eingeben'**
+  String get spellNameRequired;
+
+  /// No description provided for @featNameRequired.
+  ///
+  /// In de, this message translates to:
+  /// **'Bitte einen Talentnamen eingeben'**
+  String get featNameRequired;
+
+  /// No description provided for @stepsComplete.
+  ///
+  /// In de, this message translates to:
+  /// **'Schritte abgeschlossen'**
+  String get stepsComplete;
+
+  /// No description provided for @wikiNotAvailable.
+  ///
+  /// In de, this message translates to:
+  /// **'Wiki nicht verfügbar'**
+  String get wikiNotAvailable;
+
+  /// No description provided for @imported.
+  ///
+  /// In de, this message translates to:
+  /// **'importiert'**
+  String get imported;
+
+  /// No description provided for @noSearchResultsHint.
+  ///
+  /// In de, this message translates to:
+  /// **'Versuche einen anderen Suchbegriff.'**
+  String get noSearchResultsHint;
 }
 
 class _AppLocalizationsDelegate

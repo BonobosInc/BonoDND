@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:dnd/widgets/dnd_components.dart';
+import 'package:dnd/widgets/dnd_icon.dart';
 import 'package:dnd/classes/wiki_classes.dart';
 import 'package:dnd/l10n/app_localizations.dart';
 
@@ -28,12 +30,14 @@ class RaceDetailPageState extends State<RaceDetailPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: Text(widget.raceData.name),
+      appBar: DndAppBar(
+        title: widget.raceData.name,
+        iconAsset: DndIcons.person,
         actions: widget.importFeat
             ? [
                 IconButton(
                   icon: const Icon(Icons.check),
+                  tooltip: AppLocalizations.of(context)!.done,
                   onPressed: () {
                     Navigator.of(context).pop();
                     Navigator.of(context).pop(selectedTraits.toList());
@@ -44,6 +48,7 @@ class RaceDetailPageState extends State<RaceDetailPage> {
                 ? [
                     IconButton(
                       icon: const Icon(Icons.check),
+                      tooltip: AppLocalizations.of(context)!.done,
                       onPressed: () {
                         Navigator.of(context).pop();
                         Navigator.of(context).pop(widget.raceData);
@@ -53,6 +58,7 @@ class RaceDetailPageState extends State<RaceDetailPage> {
                 : [
                     IconButton(
                       icon: const Icon(Icons.edit),
+                      tooltip: AppLocalizations.of(context)!.edit,
                       onPressed: () {
                         if (widget.onEdit != null) {
                           Navigator.of(context).pop();
@@ -62,26 +68,20 @@ class RaceDetailPageState extends State<RaceDetailPage> {
                     ),
                     IconButton(
                       icon: const Icon(Icons.delete),
+                      tooltip: AppLocalizations.of(context)!.delete,
                       onPressed: () async {
                         final loc = AppLocalizations.of(context)!;
-                        final confirmed = await showDialog<bool>(
-                          context: context,
-                          builder: (context) => AlertDialog(
-                            title: Text(loc.confirmdelete),
-                            content: Text('${loc.delete} "${widget.raceData.name}"?'),
-                            actions: [
-                              TextButton(
-                                onPressed: () => Navigator.pop(context, false),
-                                child: Text(loc.abort),
-                              ),
-                              ElevatedButton(
-                                onPressed: () => Navigator.pop(context, true),
-                                child: Text(loc.delete),
-                              ),
-                            ],
-                          ),
-                        );
+                        final confirmed = await showDndConfirmDialog(
+                        context,
+                        title: loc.confirmdelete,
+                        message: '${loc.delete} "${widget.raceData.name}"?',
+                        confirmLabel: loc.delete,
+                        cancelLabel: loc.abort,
+                        iconAsset: DndIcons.close,
+                        destructive: true,
+                      );
                         if (confirmed == true && widget.onDelete != null) {
+                          if (!context.mounted) return;
                           Navigator.of(context).pop();
                           widget.onDelete!(widget.raceData.name);
                         }
@@ -106,7 +106,7 @@ class RaceDetailPageState extends State<RaceDetailPage> {
       children: [
         Text(
           widget.raceData.name,
-          style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
+          style: Theme.of(context).textTheme.headlineMedium,
         ),
         const SizedBox(height: 10),
         Text('${loc.size}: ${widget.raceData.size}'),
@@ -179,8 +179,9 @@ class TraitDetailPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final loc = AppLocalizations.of(context)!;
     return Scaffold(
-      appBar: AppBar(
-        title: Text(traitData.name),
+      appBar: DndAppBar(
+        title: traitData.name,
+        iconAsset: DndIcons.star,
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(8.0),
@@ -189,7 +190,7 @@ class TraitDetailPage extends StatelessWidget {
           children: [
             Text(
               traitData.name,
-              style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
+              style: Theme.of(context).textTheme.headlineMedium,
             ),
             const SizedBox(height: 10),
             Text('${loc.description}:',

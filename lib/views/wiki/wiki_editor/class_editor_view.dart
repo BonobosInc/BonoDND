@@ -1,5 +1,7 @@
 import 'package:dnd/configs/colours.dart';
 import 'package:flutter/material.dart';
+import 'package:dnd/widgets/dnd_components.dart';
+import 'package:dnd/widgets/dnd_icon.dart';
 import 'package:dnd/classes/wiki_classes.dart';
 import 'package:dnd/l10n/app_localizations.dart';
 
@@ -137,6 +139,8 @@ class AddClassPageState extends State<AddClassPage> {
     );
 
     await widget.onSave(classData);
+
+    if (!mounted) return;
     Navigator.pop(context);
   }
 
@@ -166,7 +170,7 @@ class AddClassPageState extends State<AddClassPage> {
                 ? Text(
                     '${hasFeatures ? '${features.length} feature${features.length > 1 ? 's' : ''}' : ''}${hasFeatures && hasSlots ? ', ' : ''}${hasSlots ? 'Has spell slots' : ''}',
                     style: TextStyle(
-                      color: AppColors.textColorLight.withOpacity(0.7),
+                      color: AppColors.textColorLight.withValues(alpha: 0.7),
                     ),
                   )
                 : null,
@@ -189,8 +193,9 @@ class AddClassPageState extends State<AddClassPage> {
   Widget build(BuildContext context) {
     final loc = AppLocalizations.of(context)!;
     return Scaffold(
-      appBar: AppBar(
-        title: Text(loc.addClass),
+      appBar: DndAppBar(
+        title: loc.addClass,
+        iconAsset: DndIcons.spellbook,
         actions: [
           IconButton(
             icon: Icon(Icons.save),
@@ -405,8 +410,9 @@ class EditLevelPageState extends State<EditLevelPage> {
   Widget build(BuildContext context) {
     final loc = AppLocalizations.of(context)!;
     return Scaffold(
-      appBar: AppBar(
-        title: Text('${loc.level} ${widget.level}'),
+      appBar: DndAppBar(
+        title: '${loc.level} ${widget.level}',
+        iconAsset: DndIcons.book,
         actions: [
           IconButton(
             onPressed: _saveLevel,
@@ -522,7 +528,7 @@ class EditLevelPageState extends State<EditLevelPage> {
                               feature.description,
                               style: TextStyle(
                                   color: AppColors.textColorLight
-                                      .withOpacity(0.7)),
+                                      .withValues(alpha: 0.7)),
                             ),
                             onTap: () => _editFeature(feature: feature),
                             trailing: SizedBox(

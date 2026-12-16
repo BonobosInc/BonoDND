@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:dnd/widgets/dnd_components.dart';
+import 'package:dnd/widgets/dnd_icon.dart';
 import 'package:dnd/classes/wiki_classes.dart';
 import 'package:dnd/l10n/app_localizations.dart';
 
@@ -28,12 +30,14 @@ class BackgroundDetailPageState extends State<BackgroundDetailPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: Text(widget.backgroundData.name),
+      appBar: DndAppBar(
+        title: widget.backgroundData.name,
+        iconAsset: DndIcons.book,
         actions: widget.importFeat
             ? [
                 IconButton(
                   icon: const Icon(Icons.check),
+                  tooltip: AppLocalizations.of(context)!.done,
                   onPressed: () {
                     Navigator.of(context).pop();
                     Navigator.of(context).pop(selectedFeatures.toList());
@@ -44,6 +48,7 @@ class BackgroundDetailPageState extends State<BackgroundDetailPage> {
                 ? [
                     IconButton(
                       icon: const Icon(Icons.check),
+                      tooltip: AppLocalizations.of(context)!.done,
                       onPressed: () {
                         Navigator.of(context).pop();
                         Navigator.of(context).pop(widget.backgroundData);
@@ -53,6 +58,7 @@ class BackgroundDetailPageState extends State<BackgroundDetailPage> {
                 : [
                     IconButton(
                       icon: const Icon(Icons.edit),
+                      tooltip: AppLocalizations.of(context)!.edit,
                       onPressed: () {
                         if (widget.onEdit != null) {
                           Navigator.of(context).pop();
@@ -62,26 +68,20 @@ class BackgroundDetailPageState extends State<BackgroundDetailPage> {
                     ),
                     IconButton(
                       icon: const Icon(Icons.delete),
+                      tooltip: AppLocalizations.of(context)!.delete,
                       onPressed: () async {
                         final loc = AppLocalizations.of(context)!;
-                        final confirmed = await showDialog<bool>(
-                          context: context,
-                          builder: (context) => AlertDialog(
-                            title: Text(loc.confirmdelete),
-                            content: Text('${loc.delete} "${widget.backgroundData.name}"?'),
-                            actions: [
-                              TextButton(
-                                onPressed: () => Navigator.pop(context, false),
-                                child: Text(loc.abort),
-                              ),
-                              ElevatedButton(
-                                onPressed: () => Navigator.pop(context, true),
-                                child: Text(loc.delete),
-                              ),
-                            ],
-                          ),
-                        );
+                        final confirmed = await showDndConfirmDialog(
+                        context,
+                        title: loc.confirmdelete,
+                        message: '${loc.delete} "${widget.backgroundData.name}"?',
+                        confirmLabel: loc.delete,
+                        cancelLabel: loc.abort,
+                        iconAsset: DndIcons.close,
+                        destructive: true,
+                      );
                         if (confirmed == true && widget.onDelete != null) {
+                          if (!context.mounted) return;
                           Navigator.of(context).pop();
                           widget.onDelete!(widget.backgroundData.name);
                         }
@@ -106,7 +106,7 @@ class BackgroundDetailPageState extends State<BackgroundDetailPage> {
       children: [
         Text(
           widget.backgroundData.name,
-          style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
+          style: Theme.of(context).textTheme.headlineMedium,
         ),
         const SizedBox(height: 10),
         Text('${loc.abilities}: ${widget.backgroundData.proficiency}'),
@@ -176,8 +176,9 @@ class FeatureDetailPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final loc = AppLocalizations.of(context)!;
     return Scaffold(
-      appBar: AppBar(
-        title: Text(featureData.name),
+      appBar: DndAppBar(
+        title: featureData.name,
+        iconAsset: DndIcons.star,
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(8.0),
@@ -186,7 +187,7 @@ class FeatureDetailPage extends StatelessWidget {
           children: [
             Text(
               featureData.name,
-              style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
+              style: Theme.of(context).textTheme.headlineMedium,
             ),
             const SizedBox(height: 10),
             Text(
