@@ -10,6 +10,7 @@ import 'package:dnd/l10n/app_localizations.dart';
 import 'package:dnd/classes/session_manager.dart';
 import 'package:dnd/theme/dnd_palette.dart';
 import 'package:dnd/widgets/dnd_components.dart';
+import 'package:dnd/widgets/dnd_hp_bar.dart';
 import 'package:dnd/widgets/dnd_icon.dart';
 
 class MainStatsPage extends StatefulWidget {
@@ -1321,55 +1322,12 @@ class MainStatsPageState extends State<MainStatsPage> {
           GestureDetector(
             behavior: HitTestBehavior.opaque,
             onTap: _showEditHpDialog,
-            child: LayoutBuilder(
-              builder: (context, c) {
-                final barWidth = c.maxWidth;
-                final ratio = maxHP > 0
-                    ? (currentHP / maxHP).clamp(0.0, 1.0).toDouble()
-                    : 0.0;
-                final tempoRatio = maxHP > 0
-                    ? (tempHP / maxHP).clamp(0.0, 1.0).toDouble()
-                    : 0.0;
-                return ClipRRect(
-                  borderRadius: BorderRadius.circular(7),
-                  child: SizedBox(
-                    height: 14,
-                    child: Stack(
-                      children: [
-                        Container(color: p.surfaceAlt),
-                        Positioned(
-                          left: 0,
-                          top: 0,
-                          bottom: 0,
-                          width: barWidth * ratio,
-                          child: DecoratedBox(
-                            decoration: BoxDecoration(
-                              gradient: LinearGradient(
-                                colors: [
-                                  p.health,
-                                  Color.lerp(p.health, p.gold, 0.22)!,
-                                ],
-                              ),
-                            ),
-                          ),
-                        ),
-                        if (tempHP > 0)
-                          Positioned(
-                            left: 0,
-                            top: 0,
-                            bottom: 0,
-                            width: barWidth * tempoRatio,
-                            child: DecoratedBox(
-                              decoration: BoxDecoration(
-                                color: p.tempHealth.withValues(alpha: 0.78),
-                              ),
-                            ),
-                          ),
-                      ],
-                    ),
-                  ),
-                );
-              },
+            child: DndHpBar(
+              current: currentHP,
+              max: maxHP,
+              height: 14,
+              borderRadius: 7,
+              tempHp: tempHP,
             ),
           ),
         ],
@@ -1624,44 +1582,11 @@ class MainStatsPageState extends State<MainStatsPage> {
                             GestureDetector(
                               behavior: HitTestBehavior.opaque,
                               onTap: () => _showEditCreatureHPDialog(i),
-                              child: LayoutBuilder(
-                                builder: (context, c) {
-                                  final barWidth = c.maxWidth;
-                                  final ratio = creatures[i].maxHP > 0
-                                      ? (creatures[i].currentHP /
-                                              creatures[i].maxHP)
-                                          .clamp(0.0, 1.0)
-                                          .toDouble()
-                                      : 0.0;
-                                  return ClipRRect(
-                                    borderRadius: BorderRadius.circular(6),
-                                    child: SizedBox(
-                                      height: 8,
-                                      child: Stack(
-                                        children: [
-                                          Container(color: p.surfaceAlt),
-                                          Positioned(
-                                            left: 0,
-                                            top: 0,
-                                            bottom: 0,
-                                            width: barWidth * ratio,
-                                            child: DecoratedBox(
-                                              decoration: BoxDecoration(
-                                                gradient: LinearGradient(
-                                                  colors: [
-                                                    p.health,
-                                                    Color.lerp(
-                                                        p.health, p.gold, 0.22)!,
-                                                  ],
-                                                ),
-                                              ),
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                  );
-                                },
+                              child: DndHpBar(
+                                current: creatures[i].currentHP,
+                                max: creatures[i].maxHP,
+                                height: 8,
+                                borderRadius: 6,
                               ),
                             ),
                           ],
