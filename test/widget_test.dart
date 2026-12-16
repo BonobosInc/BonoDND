@@ -938,7 +938,7 @@ void main() {
       await tester.tap(navLabel('More'));
       await tester.pumpAndSettle();
       expect(find.text('Character Profile'), findsOneWidget);
-      expect(find.text('Wiki'), findsOneWidget);
+      expect(find.text('Compendium'), findsOneWidget);
       expect(find.text('Session'), findsOneWidget);
       expect(find.text('Settings'), findsOneWidget);
 

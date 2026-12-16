@@ -22,6 +22,8 @@ class WikiParser {
   Future<List<Creature>> get creatures async => _dbManager.getAllCreatures();
   Future<List<ItemData>> get items async => _dbManager.getAllItems();
 
+  Future<Map<String, int>> getEntityCounts() => _dbManager.getEntityCounts();
+
   WikiParser();
 
   Future<bool> isEmpty() async {

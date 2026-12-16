@@ -901,7 +901,7 @@ class ProfileHomeScreenState extends State<ProfileHomeScreen> {
     final p = DndPalette.of(context);
     final tiles = [
       DndActionTile(
-        title: loc.wiki,
+        title: loc.compendium,
         subtitle: loc.quickWikiSubtitle,
         iconAsset: DndIcons.book,
         accentColor: p.accentTeal,

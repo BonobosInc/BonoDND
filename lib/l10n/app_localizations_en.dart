@@ -319,6 +319,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get monster => 'Monster';
 
   @override
+  String get monsters => 'Monsters';
+
+  @override
   String get folk => 'Folk';
 
   @override
@@ -1853,6 +1856,63 @@ class AppLocalizationsEn extends AppLocalizations {
   String get searchWiki => 'Search wiki...';
 
   @override
+  String get compendium => 'Compendium';
+
+  @override
+  String get compendiumSubtitle => 'Explore spells, monsters, items and more';
+
+  @override
+  String get searchCompendium => 'Search the compendium...';
+
+  @override
+  String get browseCategories => 'Browse Categories';
+
+  @override
+  String get continueReading => 'Continue Reading';
+
+  @override
+  String get favorites => 'Favorites';
+
+  @override
+  String get addFavorite => 'Add to favorites';
+
+  @override
+  String get removeFavorite => 'Remove from favorites';
+
+  @override
+  String entryCount(String count) {
+    return '$count entries';
+  }
+
+  @override
+  String showingResults(String shown, String total) {
+    return '$shown of $total';
+  }
+
+  @override
+  String get titleMatches => 'Name matches';
+
+  @override
+  String get descriptionMatches => 'In descriptions';
+
+  @override
+  String get clearFilters => 'Clear filters';
+
+  @override
+  String get compendiumEmptyTitle => 'Compendium is empty';
+
+  @override
+  String get compendiumEmptyMessage =>
+      'Import a wiki XML file to start exploring.';
+
+  @override
+  String get startTypingSearch =>
+      'Start typing to search names and descriptions.';
+
+  @override
+  String get favoritesHint => 'Star entries to keep them close at hand.';
+
+  @override
   String get slotsUsed => 'Used';
 
   @override
@@ -2062,9 +2122,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get noFeatsYet => 'No feats yet.';
-
-  @override
-  String get clearFilters => 'Clear filters';
 
   @override
   String get notesLoadError => 'Could not load notes.';

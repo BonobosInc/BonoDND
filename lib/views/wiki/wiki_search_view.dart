@@ -1,0 +1,358 @@
+import 'dart:async';
+
+import 'package:material_ui/material_ui.dart';
+import 'package:dnd/classes/wiki_catalog.dart';
+import 'package:dnd/classes/wiki_user_state.dart';
+import 'package:dnd/l10n/app_localizations.dart';
+import 'package:dnd/theme/dnd_palette.dart';
+import 'package:dnd/views/wiki/wiki_navigation.dart';
+import 'package:dnd/views/wiki/wiki_shared.dart';
+import 'package:dnd/widgets/dnd_components.dart';
+import 'package:dnd/widgets/dnd_icon.dart';
+
+enum _SearchItemKind { header, hit }
+
+class _SearchListItem {
+  final _SearchItemKind kind;
+  final String? title;
+  final int? count;
+  final WikiSearchHit? hit;
+
+  const _SearchListItem.header(this.title, this.count)
+    : kind = _SearchItemKind.header,
+      hit = null;
+
+  const _SearchListItem.hit(this.hit)
+    : kind = _SearchItemKind.hit,
+      title = null,
+      count = null;
+}
+
+class WikiSearchPage extends StatefulWidget {
+  final WikiCatalog catalog;
+  final WikiUserState userState;
+  final WikiEntryCallbacks callbacks;
+
+  const WikiSearchPage({
+    super.key,
+    required this.catalog,
+    required this.userState,
+    required this.callbacks,
+  });
+
+  @override
+  State<WikiSearchPage> createState() => _WikiSearchPageState();
+}
+
+class _WikiSearchPageState extends State<WikiSearchPage> {
+  final TextEditingController _searchController = TextEditingController();
+  final FocusNode _searchFocusNode = FocusNode();
+
+  Timer? _debounce;
+  int _searchGeneration = 0;
+  String _query = '';
+  WikiCategory? _categoryFilter;
+  List<WikiSearchHit> _hits = [];
+  bool _loading = false;
+  bool _error = false;
+
+  bool get _importMode => widget.callbacks.importFeat;
+
+  List<WikiCategory> get _availableCategories {
+    if (_importMode) {
+      return const [
+        WikiCategory.classes,
+        WikiCategory.races,
+        WikiCategory.backgrounds,
+        WikiCategory.feats,
+        WikiCategory.creatures,
+      ];
+    }
+    return WikiCategory.values;
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    widget.catalog.addListener(_onCatalogChanged);
+    widget.userState.addListener(_onUserChanged);
+    _searchController.addListener(() {
+      if (_searchController.text == _query) return;
+      _onQueryChanged(_searchController.text);
+    });
+  }
+
+  @override
+  void dispose() {
+    _debounce?.cancel();
+    widget.catalog.removeListener(_onCatalogChanged);
+    widget.userState.removeListener(_onUserChanged);
+    _searchController.dispose();
+    _searchFocusNode.dispose();
+    super.dispose();
+  }
+
+  void _onCatalogChanged() {
+    if (_query.trim().isNotEmpty) _runSearch();
+  }
+
+  void _onUserChanged() {
+    if (mounted) setState(() {});
+  }
+
+  void _onQueryChanged(String value) {
+    setState(() {
+      _query = value;
+      if (value.trim().isEmpty) {
+        _hits = [];
+        _loading = false;
+        _error = false;
+      }
+    });
+    _debounce?.cancel();
+    if (value.trim().isEmpty) return;
+    _debounce = Timer(const Duration(milliseconds: 160), _runSearch);
+  }
+
+  Future<void> _runSearch() async {
+    final query = _query.trim();
+    if (query.isEmpty) return;
+    final generation = ++_searchGeneration;
+    setState(() {
+      _loading = true;
+      _error = false;
+    });
+    try {
+      final categories = _categoryFilter == null
+          ? _availableCategories.toSet()
+          : {_categoryFilter!};
+      final hits = await widget.catalog.search(query, categories: categories);
+      if (!mounted || generation != _searchGeneration) return;
+      setState(() {
+        _hits = hits;
+        _loading = false;
+      });
+    } catch (_) {
+      if (!mounted || generation != _searchGeneration) return;
+      setState(() {
+        _loading = false;
+        _error = true;
+      });
+    }
+  }
+
+  String _descriptionSnippet(WikiSearchHit hit, String query) {
+    final normalized = query.trim().toLowerCase();
+    final raw = hit.snippet.replaceAll(RegExp(r'\s+'), ' ').trim();
+    final idx = raw.toLowerCase().indexOf(normalized);
+    if (idx < 0) {
+      return raw.length > 140 ? '${raw.substring(0, 140)}…' : raw;
+    }
+    var start = (idx - 45).clamp(0, raw.length);
+    var end = (idx + normalized.length + 85).clamp(0, raw.length);
+    if (start > 0) {
+      final space = raw.lastIndexOf(' ', start);
+      if (space >= 0) start = space + 1;
+    }
+    if (end < raw.length) {
+      final space = raw.indexOf(' ', end);
+      if (space >= 0) end = space;
+    }
+    final excerpt = raw.substring(start, end).trim();
+    return '${start > 0 ? '…' : ''}$excerpt${end < raw.length ? '…' : ''}';
+  }
+
+  List<_SearchListItem> _buildSearchItems(AppLocalizations loc) {
+    final items = <_SearchListItem>[];
+    final titleHits = _hits.where((hit) => hit.titleMatch).toList();
+    final descriptionHits = _hits.where((hit) => !hit.titleMatch).toList();
+
+    if (titleHits.isNotEmpty) {
+      items.add(_SearchListItem.header(loc.titleMatches, titleHits.length));
+      for (final hit in titleHits) {
+        items.add(_SearchListItem.hit(hit));
+      }
+    }
+
+    if (descriptionHits.isNotEmpty) {
+      for (final category in _availableCategories) {
+        final group = descriptionHits
+            .where((hit) => hit.category == category)
+            .toList();
+        if (group.isEmpty) continue;
+        items.add(_SearchListItem.header(category.label(loc), group.length));
+        for (final hit in group) {
+          items.add(_SearchListItem.hit(hit));
+        }
+      }
+    }
+
+    return items;
+  }
+
+  Future<void> _openHit(WikiSearchHit hit) async {
+    final result = await openWikiEntry(
+      context,
+      category: hit.category,
+      entry: hit.entry,
+      callbacks: widget.callbacks,
+      userState: widget.userState,
+    );
+    if (!mounted) return;
+    if (result != null) {
+      Navigator.of(context).pop(result);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final loc = AppLocalizations.of(context)!;
+    final p = DndPalette.of(context);
+    final items = _buildSearchItems(loc);
+    final trimmedQuery = _query.trim();
+
+    return Scaffold(
+      appBar: DndAppBar(title: loc.search, iconAsset: DndIcons.search),
+      body: DndBackdrop(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 1000),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
+                  child: WikiSearchField(
+                    controller: _searchController,
+                    focusNode: _searchFocusNode,
+                    hint: loc.searchCompendium,
+                    autofocus: true,
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.only(top: 10),
+                  child: SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: Row(
+                      children: [
+                        WikiFilterChip(
+                          label: loc.allCategories,
+                          selected: _categoryFilter == null,
+                          showChevron: false,
+                          onTap: () {
+                            setState(() => _categoryFilter = null);
+                            _runSearch();
+                          },
+                        ),
+                        for (final category in _availableCategories) ...[
+                          const SizedBox(width: 8),
+                          WikiFilterChip(
+                            label: category.label(loc),
+                            selected: _categoryFilter == category,
+                            showChevron: false,
+                            onTap: () {
+                              setState(() => _categoryFilter = category);
+                              _runSearch();
+                            },
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                ),
+                Expanded(
+                  child: trimmedQuery.isEmpty
+                      ? SingleChildScrollView(
+                          child: DndEmptyState(
+                            iconAsset: DndIcons.search,
+                            title: loc.searchCompendium,
+                            message: loc.startTypingSearch,
+                          ),
+                        )
+                      : _loading
+                      ? const DndLoadingState()
+                      : _error
+                      ? DndErrorState(
+                          message: loc.operationFailed,
+                          onRetry: _runSearch,
+                        )
+                      : items.isEmpty
+                      ? SingleChildScrollView(
+                          child: DndEmptyState(
+                            iconAsset: DndIcons.search,
+                            title: loc.noresultfound,
+                            message: loc.noSearchResultsHint,
+                            actionLabel: loc.clearSearch,
+                            onAction: () {
+                              _searchController.clear();
+                            },
+                          ),
+                        )
+                      : ListView.builder(
+                          padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
+                          itemCount: items.length,
+                          itemBuilder: (context, index) {
+                            final item = items[index];
+                            if (item.kind == _SearchItemKind.header) {
+                              return Padding(
+                                padding: EdgeInsets.only(
+                                  top: index == 0 ? 6 : 16,
+                                  bottom: 8,
+                                ),
+                                child: Row(
+                                  children: [
+                                    Expanded(
+                                      child: Text(
+                                        item.title ?? '',
+                                        style: TextStyle(
+                                          fontFamily: 'Cinzel',
+                                          fontSize: 16,
+                                          fontWeight: FontWeight.w600,
+                                          color: p.textPrimary,
+                                        ),
+                                      ),
+                                    ),
+                                    Text(
+                                      '${item.count ?? 0}',
+                                      style: TextStyle(
+                                        fontFamily: 'Inter',
+                                        fontSize: 12,
+                                        color: p.textMuted,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              );
+                            }
+                            final hit = item.hit!;
+                            final title = hit.name;
+                            return Padding(
+                              padding: const EdgeInsets.only(bottom: 8),
+                              child: WikiEntryRow(
+                                category: hit.category,
+                                entry: hit.entry,
+                                subtitle: hit.titleMatch
+                                    ? wikiEntrySubtitle(hit.entry, loc)
+                                    : _descriptionSnippet(hit, trimmedQuery),
+                                highlight: hit.titleMatch ? null : trimmedQuery,
+                                isFavorite: widget.userState.isFavorite(
+                                  hit.category,
+                                  title,
+                                ),
+                                onToggleFavorite: () => widget.userState
+                                    .toggleFavorite(hit.category, title),
+                                onTap: () => _openHit(hit),
+                              ),
+                            );
+                          },
+                        ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

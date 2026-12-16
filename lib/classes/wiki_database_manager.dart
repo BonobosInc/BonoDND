@@ -672,6 +672,25 @@ class WikiDatabaseManager {
     return totalCount == 0;
   }
 
+  Future<Map<String, int>> getEntityCounts() async {
+    final db = await database;
+    final result = await db.rawQuery('''
+      SELECT
+        (SELECT COUNT(*) FROM wiki_classes) AS classes,
+        (SELECT COUNT(*) FROM wiki_races) AS races,
+        (SELECT COUNT(*) FROM wiki_backgrounds) AS backgrounds,
+        (SELECT COUNT(*) FROM wiki_feats) AS feats,
+        (SELECT COUNT(*) FROM wiki_spells) AS spells,
+        (SELECT COUNT(*) FROM wiki_creatures) AS creatures,
+        (SELECT COUNT(*) FROM wiki_items) AS items
+    ''');
+    final row = result.first;
+    return {
+      for (final entry in row.entries)
+        entry.key: (entry.value as num?)?.toInt() ?? 0,
+    };
+  }
+
   Future<List<ClassData>> getAllClasses() async {
     final db = await database;
     final classMaps = await db.query('wiki_classes', orderBy: 'name ASC');

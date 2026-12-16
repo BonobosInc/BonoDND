@@ -701,6 +701,12 @@ abstract class AppLocalizations {
   /// **'Monster'**
   String get monster;
 
+  /// No description provided for @monsters.
+  ///
+  /// In de, this message translates to:
+  /// **'Monster'**
+  String get monsters;
+
   /// No description provided for @folk.
   ///
   /// In de, this message translates to:
@@ -3605,6 +3611,108 @@ abstract class AppLocalizations {
   /// **'Wiki durchsuchen...'**
   String get searchWiki;
 
+  /// No description provided for @compendium.
+  ///
+  /// In de, this message translates to:
+  /// **'Kompendium'**
+  String get compendium;
+
+  /// No description provided for @compendiumSubtitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Zauber, Monster, Gegenstände und mehr entdecken'**
+  String get compendiumSubtitle;
+
+  /// No description provided for @searchCompendium.
+  ///
+  /// In de, this message translates to:
+  /// **'Kompendium durchsuchen...'**
+  String get searchCompendium;
+
+  /// No description provided for @browseCategories.
+  ///
+  /// In de, this message translates to:
+  /// **'Kategorien'**
+  String get browseCategories;
+
+  /// No description provided for @continueReading.
+  ///
+  /// In de, this message translates to:
+  /// **'Weiterlesen'**
+  String get continueReading;
+
+  /// No description provided for @favorites.
+  ///
+  /// In de, this message translates to:
+  /// **'Favoriten'**
+  String get favorites;
+
+  /// No description provided for @addFavorite.
+  ///
+  /// In de, this message translates to:
+  /// **'Zu Favoriten hinzufügen'**
+  String get addFavorite;
+
+  /// No description provided for @removeFavorite.
+  ///
+  /// In de, this message translates to:
+  /// **'Aus Favoriten entfernen'**
+  String get removeFavorite;
+
+  /// No description provided for @entryCount.
+  ///
+  /// In de, this message translates to:
+  /// **'{count} Einträge'**
+  String entryCount(String count);
+
+  /// No description provided for @showingResults.
+  ///
+  /// In de, this message translates to:
+  /// **'{shown} von {total}'**
+  String showingResults(String shown, String total);
+
+  /// No description provided for @titleMatches.
+  ///
+  /// In de, this message translates to:
+  /// **'Namensübereinstimmungen'**
+  String get titleMatches;
+
+  /// No description provided for @descriptionMatches.
+  ///
+  /// In de, this message translates to:
+  /// **'In Beschreibungen'**
+  String get descriptionMatches;
+
+  /// No description provided for @clearFilters.
+  ///
+  /// In de, this message translates to:
+  /// **'Filter zurücksetzen'**
+  String get clearFilters;
+
+  /// No description provided for @compendiumEmptyTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Kompendium ist leer'**
+  String get compendiumEmptyTitle;
+
+  /// No description provided for @compendiumEmptyMessage.
+  ///
+  /// In de, this message translates to:
+  /// **'Importiere eine Wiki-XML-Datei, um loszulegen.'**
+  String get compendiumEmptyMessage;
+
+  /// No description provided for @startTypingSearch.
+  ///
+  /// In de, this message translates to:
+  /// **'Tippe, um Namen und Beschreibungen zu durchsuchen.'**
+  String get startTypingSearch;
+
+  /// No description provided for @favoritesHint.
+  ///
+  /// In de, this message translates to:
+  /// **'Markiere Einträge mit dem Stern, um sie griffbereit zu halten.'**
+  String get favoritesHint;
+
   /// No description provided for @slotsUsed.
   ///
   /// In de, this message translates to:
@@ -4018,12 +4126,6 @@ abstract class AppLocalizations {
   /// In de, this message translates to:
   /// **'Noch keine Talente.'**
   String get noFeatsYet;
-
-  /// No description provided for @clearFilters.
-  ///
-  /// In de, this message translates to:
-  /// **'Filter zurücksetzen'**
-  String get clearFilters;
 
   /// No description provided for @notesLoadError.
   ///

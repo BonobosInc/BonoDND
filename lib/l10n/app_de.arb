@@ -119,6 +119,7 @@
     "ability": "Fähigkeit",
     "talents": "Talente",
     "monster": "Monster",
+    "monsters": "Monster",
     "folk": "Volk",
     "origin": "Herkunft",
     "age": "Alter",
@@ -738,6 +739,40 @@
     "clearSearch": "Suche löschen",
     "searchItems": "Gegenstände durchsuchen...",
     "searchWiki": "Wiki durchsuchen...",
+    "compendium": "Kompendium",
+    "compendiumSubtitle": "Zauber, Monster, Gegenstände und mehr entdecken",
+    "searchCompendium": "Kompendium durchsuchen...",
+    "browseCategories": "Kategorien",
+    "continueReading": "Weiterlesen",
+    "favorites": "Favoriten",
+    "addFavorite": "Zu Favoriten hinzufügen",
+    "removeFavorite": "Aus Favoriten entfernen",
+    "entryCount": "{count} Einträge",
+    "@entryCount": {
+        "placeholders": {
+            "count": {
+                "type": "String"
+            }
+        }
+    },
+    "showingResults": "{shown} von {total}",
+    "@showingResults": {
+        "placeholders": {
+            "shown": {
+                "type": "String"
+            },
+            "total": {
+                "type": "String"
+            }
+        }
+    },
+    "titleMatches": "Namensübereinstimmungen",
+    "descriptionMatches": "In Beschreibungen",
+    "clearFilters": "Filter zurücksetzen",
+    "compendiumEmptyTitle": "Kompendium ist leer",
+    "compendiumEmptyMessage": "Importiere eine Wiki-XML-Datei, um loszulegen.",
+    "startTypingSearch": "Tippe, um Namen und Beschreibungen zu durchsuchen.",
+    "favoritesHint": "Markiere Einträge mit dem Stern, um sie griffbereit zu halten.",
     "slotsUsed": "Verbraucht",
     "useSpellSlot": "Slot als verbraucht markieren",
     "restoreSpellSlot": "Slot wiederherstellen",

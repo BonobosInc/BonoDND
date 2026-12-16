@@ -119,6 +119,7 @@
     "ability": "Ability",
     "talents": "Talents",
     "monster": "Monster",
+    "monsters": "Monsters",
     "folk": "Folk",
     "origin": "Origin",
     "age": "Age",
@@ -738,6 +739,40 @@
     "clearSearch": "Clear search",
     "searchItems": "Search items...",
     "searchWiki": "Search wiki...",
+    "compendium": "Compendium",
+    "compendiumSubtitle": "Explore spells, monsters, items and more",
+    "searchCompendium": "Search the compendium...",
+    "browseCategories": "Browse Categories",
+    "continueReading": "Continue Reading",
+    "favorites": "Favorites",
+    "addFavorite": "Add to favorites",
+    "removeFavorite": "Remove from favorites",
+    "entryCount": "{count} entries",
+    "@entryCount": {
+        "placeholders": {
+            "count": {
+                "type": "String"
+            }
+        }
+    },
+    "showingResults": "{shown} of {total}",
+    "@showingResults": {
+        "placeholders": {
+            "shown": {
+                "type": "String"
+            },
+            "total": {
+                "type": "String"
+            }
+        }
+    },
+    "titleMatches": "Name matches",
+    "descriptionMatches": "In descriptions",
+    "clearFilters": "Clear filters",
+    "compendiumEmptyTitle": "Compendium is empty",
+    "compendiumEmptyMessage": "Import a wiki XML file to start exploring.",
+    "startTypingSearch": "Start typing to search names and descriptions.",
+    "favoritesHint": "Star entries to keep them close at hand.",
     "slotsUsed": "Used",
     "useSpellSlot": "Mark slot as used",
     "restoreSpellSlot": "Restore slot",

@@ -322,6 +322,9 @@ class AppLocalizationsDe extends AppLocalizations {
   String get monster => 'Monster';
 
   @override
+  String get monsters => 'Monster';
+
+  @override
   String get folk => 'Volk';
 
   @override
@@ -1864,6 +1867,65 @@ class AppLocalizationsDe extends AppLocalizations {
   String get searchWiki => 'Wiki durchsuchen...';
 
   @override
+  String get compendium => 'Kompendium';
+
+  @override
+  String get compendiumSubtitle =>
+      'Zauber, Monster, Gegenstände und mehr entdecken';
+
+  @override
+  String get searchCompendium => 'Kompendium durchsuchen...';
+
+  @override
+  String get browseCategories => 'Kategorien';
+
+  @override
+  String get continueReading => 'Weiterlesen';
+
+  @override
+  String get favorites => 'Favoriten';
+
+  @override
+  String get addFavorite => 'Zu Favoriten hinzufügen';
+
+  @override
+  String get removeFavorite => 'Aus Favoriten entfernen';
+
+  @override
+  String entryCount(String count) {
+    return '$count Einträge';
+  }
+
+  @override
+  String showingResults(String shown, String total) {
+    return '$shown von $total';
+  }
+
+  @override
+  String get titleMatches => 'Namensübereinstimmungen';
+
+  @override
+  String get descriptionMatches => 'In Beschreibungen';
+
+  @override
+  String get clearFilters => 'Filter zurücksetzen';
+
+  @override
+  String get compendiumEmptyTitle => 'Kompendium ist leer';
+
+  @override
+  String get compendiumEmptyMessage =>
+      'Importiere eine Wiki-XML-Datei, um loszulegen.';
+
+  @override
+  String get startTypingSearch =>
+      'Tippe, um Namen und Beschreibungen zu durchsuchen.';
+
+  @override
+  String get favoritesHint =>
+      'Markiere Einträge mit dem Stern, um sie griffbereit zu halten.';
+
+  @override
   String get slotsUsed => 'Verbraucht';
 
   @override
@@ -2075,9 +2137,6 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get noFeatsYet => 'Noch keine Talente.';
-
-  @override
-  String get clearFilters => 'Filter zurücksetzen';
 
   @override
   String get notesLoadError => 'Notizen konnten nicht geladen werden.';

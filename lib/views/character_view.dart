@@ -1200,7 +1200,7 @@ class _CharacterMorePage extends StatelessWidget {
                 ),
                 const SizedBox(height: 12),
                 DndActionTile(
-                  title: loc.wiki,
+                  title: loc.compendium,
                   subtitle: loc.quickWikiSubtitle,
                   iconAsset: DndIcons.book,
                   accentColor: p.accentTeal,
