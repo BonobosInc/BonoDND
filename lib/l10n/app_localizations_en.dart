@@ -2128,4 +2128,101 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get retry => 'Retry';
+
+  @override
+  String get wikiUnspecified => 'Unspecified';
+
+  @override
+  String get wikiCustomSource => 'Custom';
+
+  @override
+  String get wikiModified => 'Modified';
+
+  @override
+  String get wikiEdition => 'Edition';
+
+  @override
+  String get wikiAllEditions => 'All editions';
+
+  @override
+  String get wikiAllSources => 'All sources';
+
+  @override
+  String get wikiSource => 'Source';
+
+  @override
+  String get wikiRelated => 'Related';
+
+  @override
+  String get wikiSpellsForClass => 'Spells';
+
+  @override
+  String get wikiImportPreviewTitle => 'Import preview';
+
+  @override
+  String get wikiImportPreparing => 'Analyzing file...';
+
+  @override
+  String get wikiImportApplying => 'Importing...';
+
+  @override
+  String get wikiImportMerge => 'Merge';
+
+  @override
+  String get wikiImportReplaceAll => 'Replace all';
+
+  @override
+  String get wikiImportMergeHint =>
+      'Adds new entries, updates imported entries, and protects custom or modified entries.';
+
+  @override
+  String get wikiImportReplaceHint =>
+      'Deletes all existing Compendium entries (including custom ones) before importing. A backup is created automatically.';
+
+  @override
+  String get wikiImportNew => 'New';
+
+  @override
+  String get wikiImportUpdated => 'Updated';
+
+  @override
+  String get wikiImportUnchanged => 'Unchanged';
+
+  @override
+  String get wikiImportProtected => 'Protected conflicts';
+
+  @override
+  String get wikiImportSkipped => 'Skipped';
+
+  @override
+  String get wikiImportSources => 'Primary sources';
+
+  @override
+  String get wikiImportAdditionalSources => 'Also referenced';
+
+  @override
+  String get wikiImportWarnings => 'Warnings';
+
+  @override
+  String get wikiImportApply => 'Import';
+
+  @override
+  String get wikiImportCancel => 'Cancel';
+
+  @override
+  String get wikiImportReplaceConfirmTitle => 'Replace all?';
+
+  @override
+  String get wikiImportReplaceConfirmMessage =>
+      'All existing Compendium entries will be deleted. A backup is created automatically beforehand.';
+
+  @override
+  String wikiImportSuccess(String added, String updated, String conflicts) {
+    return '$added new, $updated updated, $conflicts protected';
+  }
+
+  @override
+  String wikiImportBackup(String path) {
+    return 'Backup: $path';
+  }
 }

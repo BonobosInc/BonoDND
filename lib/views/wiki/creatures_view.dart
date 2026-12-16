@@ -4,6 +4,8 @@ import 'package:dnd/widgets/dnd_components.dart';
 import 'package:dnd/widgets/dnd_icon.dart';
 import 'package:dnd/classes/wiki_classes.dart';
 import 'package:dnd/l10n/app_localizations.dart';
+import 'package:dnd/views/wiki/wiki_detail_shared.dart';
+import 'package:dnd/views/wiki/wiki_provenance_ui.dart';
 
 class AllCreaturesPage extends StatefulWidget {
   final List<Creature> creatures;
@@ -252,7 +254,9 @@ class AllCreaturesPageState extends State<AllCreaturesPage> {
               itemBuilder: (context, index) {
                 final creature = _filteredCreaturesCache[index];
                 return ListTile(
-                  title: Text(creature.name),
+                  title: Text(
+                    wikiPickerLabel(creature, widget.creatures, loc),
+                  ),
                   subtitle: Text('CR: ${creature.cr}'),
                   trailing: widget.importCreature
                       ? GestureDetector(
@@ -1310,6 +1314,7 @@ class CreatureDetailPage extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            const WikiDetailHeader(),
             _buildSizeAlignmentSection(loc),
             const Divider(),
             _buildArmorHitpointsSpeedSection(loc),
@@ -1318,6 +1323,7 @@ class CreatureDetailPage extends StatelessWidget {
             const Divider(),
             _buildSavingThrowsSection(loc),
             const Divider(),
+            _buildDefensesSection(loc),
             _buildSensesLanguagesCrSection(loc),
             const Divider(),
             _buildTraitsSection(loc),
@@ -1346,10 +1352,33 @@ class CreatureDetailPage extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('${loc.ac}: ${creature.ac}'),
-        Text('${loc.hp}: ${creature.maxHP}'),
+        Text('${loc.ac}: ${creature.acText.isNotEmpty ? creature.acText : creature.ac}'),
+        Text('${loc.hp}: ${creature.hpText.isNotEmpty ? creature.hpText : creature.maxHP}'),
         Text('${loc.movement}: ${creature.speed}'),
       ],
+    );
+  }
+
+  Widget _buildDefensesSection(AppLocalizations loc) {
+    final rows = <Widget>[];
+    if (creature.resistances.isNotEmpty) {
+      rows.add(Text('${loc.resistances}: ${creature.resistances}'));
+    }
+    if (creature.vulnerabilities.isNotEmpty) {
+      rows.add(Text('${loc.vulnerabilities}: ${creature.vulnerabilities}'));
+    }
+    if (creature.immunities.isNotEmpty) {
+      rows.add(Text('${loc.immunities}: ${creature.immunities}'));
+    }
+    if (creature.conditionImmunities.isNotEmpty) {
+      rows.add(
+        Text('${loc.conditionImmunities}: ${creature.conditionImmunities}'),
+      );
+    }
+    if (rows.isEmpty) return const SizedBox.shrink();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [...rows, const Divider()],
     );
   }
 
@@ -1416,7 +1445,7 @@ class CreatureDetailPage extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(trait.name, style: const TextStyle(fontWeight: FontWeight.bold)),
-          Text(trait.description),
+          WikiLinkedText(trait.description),
         ],
       ),
     );
@@ -1446,7 +1475,7 @@ class CreatureDetailPage extends StatelessWidget {
             action.name,
             style: const TextStyle(fontWeight: FontWeight.bold),
           ),
-          Text(action.description),
+          WikiLinkedText(action.description),
           if (action.attack != null && action.attack!.isNotEmpty)
             Text('Angriff: ${action.attack}'),
         ],
@@ -1477,7 +1506,7 @@ class CreatureDetailPage extends StatelessWidget {
         children: [
           Text(legendary.name,
               style: const TextStyle(fontWeight: FontWeight.bold)),
-          Text(legendary.description),
+          WikiLinkedText(legendary.description),
         ],
       ),
     );

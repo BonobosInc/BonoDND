@@ -6,6 +6,7 @@ import 'package:dnd/classes/wiki_user_state.dart';
 import 'package:dnd/l10n/app_localizations.dart';
 import 'package:dnd/theme/dnd_palette.dart';
 import 'package:dnd/views/wiki/wiki_navigation.dart';
+import 'package:dnd/views/wiki/wiki_provenance_ui.dart';
 import 'package:dnd/views/wiki/wiki_shared.dart';
 import 'package:dnd/widgets/dnd_components.dart';
 import 'package:dnd/widgets/dnd_icon.dart';
@@ -52,6 +53,9 @@ class _WikiSearchPageState extends State<WikiSearchPage> {
   int _searchGeneration = 0;
   String _query = '';
   WikiCategory? _categoryFilter;
+  String? _editionFilter;
+  String? _sourceFilter;
+  String? _sourceFilterLabel;
   List<WikiSearchHit> _hits = [];
   bool _loading = false;
   bool _error = false;
@@ -126,7 +130,12 @@ class _WikiSearchPageState extends State<WikiSearchPage> {
       final categories = _categoryFilter == null
           ? _availableCategories.toSet()
           : {_categoryFilter!};
-      final hits = await widget.catalog.search(query, categories: categories);
+      final hits = await widget.catalog.search(
+        query,
+        categories: categories,
+        editions: _editionFilter == null ? null : {_editionFilter!},
+        sourceKey: _sourceFilter,
+      );
       if (!mounted || generation != _searchGeneration) return;
       setState(() {
         _hits = hits;
@@ -139,6 +148,149 @@ class _WikiSearchPageState extends State<WikiSearchPage> {
         _error = true;
       });
     }
+  }
+
+  Future<void> _openProvenanceFilters() async {
+    try {
+      final entries = await widget.catalog.allEntries();
+      if (!mounted) return;
+      await _showProvenanceFilters(entries);
+    } catch (_) {}
+  }
+
+  Future<void> _showProvenanceFilters(List<dynamic> sampleEntries) async {
+    final loc = AppLocalizations.of(context)!;
+    final editions = wikiEditionFilterOptions(sampleEntries, loc);
+    final sources = wikiSourceFilterOptions(sampleEntries, loc);
+    if (editions.isEmpty && sources.isEmpty) return;
+    final p = DndPalette.of(context);
+    await showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: p.card,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(DndRadius.xl)),
+      ),
+      builder: (sheetContext) {
+        return StatefulBuilder(
+          builder: (context, setSheetState) {
+            return SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(18, 16, 18, 18),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            loc.wikiSource,
+                            style: TextStyle(
+                              fontFamily: 'Cinzel',
+                              fontSize: 18,
+                              fontWeight: FontWeight.w600,
+                              color: p.textPrimary,
+                            ),
+                          ),
+                        ),
+                        IconButton(
+                          icon: Icon(
+                            Icons.close_rounded,
+                            color: p.textSecondary,
+                          ),
+                          onPressed: () => Navigator.of(context).pop(),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    if (editions.isNotEmpty) ...[
+                      Text(
+                        loc.wikiEdition,
+                        style: TextStyle(
+                          fontFamily: 'Inter',
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w600,
+                          color: p.textSecondary,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 6,
+                        children: [
+                          for (final option in editions)
+                            WikiFilterChip(
+                              label: option.label,
+                              selected: _editionFilter == option.key,
+                              showChevron: false,
+                              onTap: () {
+                                setState(() {
+                                  _editionFilter =
+                                      _editionFilter == option.key
+                                      ? null
+                                      : option.key;
+                                });
+                                Navigator.of(context).pop();
+                                _runSearch();
+                              },
+                            ),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+                    ],
+                    if (sources.isNotEmpty) ...[
+                      Text(
+                        loc.wikiSource,
+                        style: TextStyle(
+                          fontFamily: 'Inter',
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w600,
+                          color: p.textSecondary,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      ConstrainedBox(
+                        constraints: BoxConstraints(
+                          maxHeight: MediaQuery.of(context).size.height * 0.35,
+                        ),
+                        child: SingleChildScrollView(
+                          child: Wrap(
+                            spacing: 8,
+                            runSpacing: 6,
+                            children: [
+                              for (final option in sources)
+                                WikiFilterChip(
+                                  label: option.label,
+                                  selected: _sourceFilter == option.key,
+                                  showChevron: false,
+                                  onTap: () {
+                                    setState(() {
+                                      if (_sourceFilter == option.key) {
+                                        _sourceFilter = null;
+                                        _sourceFilterLabel = null;
+                                      } else {
+                                        _sourceFilter = option.key;
+                                        _sourceFilterLabel = option.label;
+                                      }
+                                    });
+                                    Navigator.of(context).pop();
+                                    _runSearch();
+                                  },
+                                ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
   }
 
   String _descriptionSnippet(WikiSearchHit hit, String query) {
@@ -257,6 +409,25 @@ class _WikiSearchPageState extends State<WikiSearchPage> {
                             },
                           ),
                         ],
+                        const SizedBox(width: 8),
+                        WikiFilterChip(
+                          label: _editionFilter == null && _sourceFilter == null
+                              ? loc.wikiSource
+                              : [
+                                  if (_editionFilter != null)
+                                    _editionFilter!.isEmpty
+                                        ? loc.wikiUnspecified
+                                        : _editionFilter!,
+                                  if (_sourceFilter != null)
+                                    _sourceFilter!.isEmpty
+                                        ? loc.wikiUnspecified
+                                        : (_sourceFilterLabel ?? _sourceFilter!),
+                                ].join(' · '),
+                          selected:
+                              _editionFilter != null || _sourceFilter != null,
+                          icon: Icons.tune_rounded,
+                          onTap: _openProvenanceFilters,
+                        ),
                       ],
                     ),
                   ),
@@ -326,7 +497,6 @@ class _WikiSearchPageState extends State<WikiSearchPage> {
                               );
                             }
                             final hit = item.hit!;
-                            final title = hit.name;
                             return Padding(
                               padding: const EdgeInsets.only(bottom: 8),
                               child: WikiEntryRow(
@@ -338,10 +508,10 @@ class _WikiSearchPageState extends State<WikiSearchPage> {
                                 highlight: hit.titleMatch ? null : trimmedQuery,
                                 isFavorite: widget.userState.isFavorite(
                                   hit.category,
-                                  title,
+                                  hit.entry,
                                 ),
                                 onToggleFavorite: () => widget.userState
-                                    .toggleFavorite(hit.category, title),
+                                    .toggleFavorite(hit.category, hit.entry),
                                 onTap: () => _openHit(hit),
                               ),
                             );

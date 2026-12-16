@@ -844,5 +844,55 @@
     "noFeatsYet": "No feats yet.",
     "clearFilters": "Clear filters",
     "notesLoadError": "Could not load notes.",
-    "retry": "Retry"
+    "retry": "Retry",
+    "wikiUnspecified": "Unspecified",
+    "wikiCustomSource": "Custom",
+    "wikiModified": "Modified",
+    "wikiEdition": "Edition",
+    "wikiAllEditions": "All editions",
+    "wikiAllSources": "All sources",
+    "wikiSource": "Source",
+    "wikiRelated": "Related",
+    "wikiSpellsForClass": "Spells",
+    "wikiImportPreviewTitle": "Import preview",
+    "wikiImportPreparing": "Analyzing file...",
+    "wikiImportApplying": "Importing...",
+    "wikiImportMerge": "Merge",
+    "wikiImportReplaceAll": "Replace all",
+    "wikiImportMergeHint": "Adds new entries, updates imported entries, and protects custom or modified entries.",
+    "wikiImportReplaceHint": "Deletes all existing Compendium entries (including custom ones) before importing. A backup is created automatically.",
+    "wikiImportNew": "New",
+    "wikiImportUpdated": "Updated",
+    "wikiImportUnchanged": "Unchanged",
+    "wikiImportProtected": "Protected conflicts",
+    "wikiImportSkipped": "Skipped",
+    "wikiImportSources": "Primary sources",
+    "wikiImportAdditionalSources": "Also referenced",
+    "wikiImportWarnings": "Warnings",
+    "wikiImportApply": "Import",
+    "wikiImportCancel": "Cancel",
+    "wikiImportReplaceConfirmTitle": "Replace all?",
+    "wikiImportReplaceConfirmMessage": "All existing Compendium entries will be deleted. A backup is created automatically beforehand.",
+    "wikiImportSuccess": "{added} new, {updated} updated, {conflicts} protected",
+    "@wikiImportSuccess": {
+        "placeholders": {
+            "added": {
+                "type": "String"
+            },
+            "updated": {
+                "type": "String"
+            },
+            "conflicts": {
+                "type": "String"
+            }
+        }
+    },
+    "wikiImportBackup": "Backup: {path}",
+    "@wikiImportBackup": {
+        "placeholders": {
+            "path": {
+                "type": "String"
+            }
+        }
+    }
 }

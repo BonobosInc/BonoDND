@@ -2143,4 +2143,101 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get retry => 'Erneut versuchen';
+
+  @override
+  String get wikiUnspecified => 'Nicht angegeben';
+
+  @override
+  String get wikiCustomSource => 'Benutzerdefiniert';
+
+  @override
+  String get wikiModified => 'Geändert';
+
+  @override
+  String get wikiEdition => 'Edition';
+
+  @override
+  String get wikiAllEditions => 'Alle Editionen';
+
+  @override
+  String get wikiAllSources => 'Alle Quellen';
+
+  @override
+  String get wikiSource => 'Quelle';
+
+  @override
+  String get wikiRelated => 'Verwandt';
+
+  @override
+  String get wikiSpellsForClass => 'Zauber';
+
+  @override
+  String get wikiImportPreviewTitle => 'Importvorschau';
+
+  @override
+  String get wikiImportPreparing => 'Datei wird analysiert...';
+
+  @override
+  String get wikiImportApplying => 'Importiere...';
+
+  @override
+  String get wikiImportMerge => 'Zusammenführen';
+
+  @override
+  String get wikiImportReplaceAll => 'Alles ersetzen';
+
+  @override
+  String get wikiImportMergeHint =>
+      'Fügt neue Einträge hinzu, aktualisiert importierte Einträge und schützt eigene oder geänderte Einträge.';
+
+  @override
+  String get wikiImportReplaceHint =>
+      'Löscht alle vorhandenen Kompendium-Einträge (auch eigene), bevor importiert wird. Eine Sicherung wird automatisch erstellt.';
+
+  @override
+  String get wikiImportNew => 'Neu';
+
+  @override
+  String get wikiImportUpdated => 'Aktualisiert';
+
+  @override
+  String get wikiImportUnchanged => 'Unverändert';
+
+  @override
+  String get wikiImportProtected => 'Geschützte Konflikte';
+
+  @override
+  String get wikiImportSkipped => 'Übersprungen';
+
+  @override
+  String get wikiImportSources => 'Primärquellen';
+
+  @override
+  String get wikiImportAdditionalSources => 'Ebenfalls referenziert';
+
+  @override
+  String get wikiImportWarnings => 'Warnungen';
+
+  @override
+  String get wikiImportApply => 'Importieren';
+
+  @override
+  String get wikiImportCancel => 'Abbrechen';
+
+  @override
+  String get wikiImportReplaceConfirmTitle => 'Alles ersetzen?';
+
+  @override
+  String get wikiImportReplaceConfirmMessage =>
+      'Alle vorhandenen Kompendium-Einträge werden gelöscht. Vorher wird automatisch eine Sicherung erstellt.';
+
+  @override
+  String wikiImportSuccess(String added, String updated, String conflicts) {
+    return '$added neu, $updated aktualisiert, $conflicts geschützt';
+  }
+
+  @override
+  String wikiImportBackup(String path) {
+    return 'Sicherung: $path';
+  }
 }

@@ -5,6 +5,7 @@ import 'package:dnd/classes/wiki_user_state.dart';
 import 'package:dnd/l10n/app_localizations.dart';
 import 'package:dnd/theme/dnd_palette.dart';
 import 'package:dnd/views/wiki/wiki_navigation.dart';
+import 'package:dnd/views/wiki/wiki_provenance_ui.dart';
 import 'package:dnd/views/wiki/wiki_shared.dart';
 import 'package:dnd/widgets/dnd_components.dart';
 import 'package:dnd/widgets/dnd_icon.dart';
@@ -44,6 +45,8 @@ class _WikiCategoryPageState extends State<WikiCategoryPage> {
   String? _monsterTypeFilter;
   String? _sizeFilter;
   String? _itemTypeFilter;
+  String? _editionFilter;
+  String? _sourceFilter;
 
   @override
   void initState() {
@@ -103,6 +106,7 @@ class _WikiCategoryPageState extends State<WikiCategoryPage> {
   }
 
   bool get _hasActiveFilters {
+    if (_editionFilter != null || _sourceFilter != null) return true;
     switch (widget.category) {
       case WikiCategory.spells:
         return _levelFilter != null ||
@@ -130,6 +134,8 @@ class _WikiCategoryPageState extends State<WikiCategoryPage> {
       _monsterTypeFilter = null;
       _sizeFilter = null;
       _itemTypeFilter = null;
+      _editionFilter = null;
+      _sourceFilter = null;
     });
   }
 
@@ -151,6 +157,13 @@ class _WikiCategoryPageState extends State<WikiCategoryPage> {
   List<dynamic> _applyFilters(List<dynamic> entries) {
     final query = _query.trim().toLowerCase();
     final filtered = entries.where((entry) {
+      if (!wikiEntryMatchesProvenance(
+        entry,
+        editions: _editionFilter == null ? null : {_editionFilter!},
+        sourceKey: _sourceFilter,
+      )) {
+        return false;
+      }
       if (query.isNotEmpty) {
         final name = wikiEntryName(entry).toLowerCase();
         final text = wikiEntryText(entry).toLowerCase();
@@ -480,6 +493,77 @@ class _WikiCategoryPageState extends State<WikiCategoryPage> {
       default:
         break;
     }
+    final hasProvenanceMetadata = entries.any(
+      (entry) => wikiEntryMeta(entry) != null,
+    );
+    if (hasProvenanceMetadata) {
+      const unspecifiedKey = '__unspecified__';
+      final editionOptions = wikiEditionFilterOptions(entries, loc);
+      final sourceOptions = wikiSourceFilterOptions(entries, loc);
+      if (editionOptions.isNotEmpty) {
+        chips.add(
+          WikiFilterChip(
+            label: _editionFilter == null
+                ? loc.wikiEdition
+                : '${loc.wikiEdition}: ${_editionFilter!.isEmpty ? loc.wikiUnspecified : _editionFilter}',
+            selected: _editionFilter != null,
+            onTap: () => _pickOption(
+              title: loc.wikiEdition,
+              options: [
+                for (final option in editionOptions)
+                  MapEntry(
+                    option.key.isEmpty ? unspecifiedKey : option.key,
+                    option.label,
+                  ),
+              ],
+              current: _editionFilter == null
+                  ? null
+                  : (_editionFilter!.isEmpty
+                        ? unspecifiedKey
+                        : _editionFilter),
+              onSelected: (value) => setState(
+                () => _editionFilter = value == unspecifiedKey ? '' : value,
+              ),
+            ),
+          ),
+        );
+      }
+      if (sourceOptions.isNotEmpty) {
+        String? selectedLabel;
+        for (final option in sourceOptions) {
+          if (option.key == (_sourceFilter ?? '')) {
+            selectedLabel = option.label;
+            break;
+          }
+        }
+        chips.add(
+          WikiFilterChip(
+            label: _sourceFilter == null
+                ? loc.wikiSource
+                : '${loc.wikiSource}: ${selectedLabel ?? loc.wikiUnspecified}',
+            selected: _sourceFilter != null,
+            onTap: () => _pickOption(
+              title: loc.wikiSource,
+              options: [
+                for (final option in sourceOptions)
+                  MapEntry(
+                    option.key.isEmpty ? unspecifiedKey : option.key,
+                    option.label,
+                  ),
+              ],
+              current: _sourceFilter == null
+                  ? null
+                  : (_sourceFilter!.isEmpty
+                        ? unspecifiedKey
+                        : _sourceFilter),
+              onSelected: (value) => setState(
+                () => _sourceFilter = value == unspecifiedKey ? '' : value,
+              ),
+            ),
+          ),
+        );
+      }
+    }
     return chips;
   }
 
@@ -621,16 +705,15 @@ class _WikiCategoryPageState extends State<WikiCategoryPage> {
                           separatorBuilder: (_, _) => const SizedBox(height: 8),
                           itemBuilder: (context, index) {
                             final entry = filtered[index];
-                            final title = wikiEntryName(entry);
                             return WikiEntryRow(
                               category: widget.category,
                               entry: entry,
                               isFavorite: widget.userState.isFavorite(
                                 widget.category,
-                                title,
+                                entry,
                               ),
                               onToggleFavorite: () => widget.userState
-                                  .toggleFavorite(widget.category, title),
+                                  .toggleFavorite(widget.category, entry),
                               onTap: () => _openEntry(entry),
                             );
                           },

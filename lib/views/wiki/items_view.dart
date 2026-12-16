@@ -3,6 +3,8 @@ import 'package:dnd/widgets/dnd_components.dart';
 import 'package:dnd/widgets/dnd_icon.dart';
 import 'package:dnd/classes/wiki_classes.dart';
 import 'package:dnd/l10n/app_localizations.dart';
+import 'package:dnd/views/wiki/wiki_detail_shared.dart';
+import 'package:dnd/views/wiki/wiki_provenance_ui.dart';
 
 class AllItemsPage extends StatefulWidget {
   final List<ItemData> items;
@@ -297,7 +299,7 @@ class AllItemsPageState extends State<AllItemsPage> {
               itemBuilder: (context, index) {
                 final item = _filteredItemsCache[index];
                 return ListTile(
-                  title: Text(item.name),
+                  title: Text(wikiPickerLabel(item, widget.items, loc)),
                   subtitle: Text(
                       '${_getTypeName(context, item.type)} - ${item.weight} - ${item.value} gp'),
                   trailing: widget.importItem
@@ -430,6 +432,7 @@ class ItemDetailPage extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            const WikiDetailHeader(),
             _buildInfoRow(loc, '${loc.type}:',
                 getTypeName(item.type)),
             _buildInfoRow(loc, '${loc.weight}:', item.weight),
@@ -440,7 +443,7 @@ class ItemDetailPage extends StatelessWidget {
               style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 10),
-            Text(item.text),
+            WikiLinkedText(item.text),
           ],
         ),
       ),

@@ -3,6 +3,8 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:dnd/classes/wiki_catalog.dart';
+import 'package:dnd/classes/wiki_classes.dart';
+import 'package:dnd/classes/wiki_provenance.dart';
 
 @immutable
 class WikiSavedRef {
@@ -10,18 +12,39 @@ class WikiSavedRef {
   final String name;
   final int timestamp;
 
+  /// `null` marks a legacy name-only reference that should be expanded against
+  /// the catalog. Empty string means an explicitly unspecified/custom source.
+  final String? sourceKey;
+
   const WikiSavedRef({
     required this.category,
     required this.name,
     this.timestamp = 0,
+    this.sourceKey,
   });
 
-  String get key => '${category.name}:${name.trim().toLowerCase()}';
+  String get key =>
+      '${category.name}:${normalizeWikiName(name)}:${sourceKey ?? '*'}';
+
+  bool matchesName(WikiCategory otherCategory, String otherName) {
+    return category == otherCategory &&
+        normalizeWikiName(name) == normalizeWikiName(otherName);
+  }
+
+  bool matchesEntry(WikiCategory otherCategory, dynamic entry) {
+    final otherName = entry is String ? entry : wikiEntryName(entry);
+    if (!matchesName(otherCategory, otherName)) return false;
+    if (sourceKey == null) return true;
+    if (entry is String) return sourceKey == '';
+    final meta = wikiEntryMetaOrDefault(entry);
+    return meta.sourceKey == sourceKey;
+  }
 
   Map<String, dynamic> toJson() => {
     'category': category.name,
     'name': name,
     'timestamp': timestamp,
+    if (sourceKey != null) 'sourceKey': sourceKey,
   };
 
   static WikiSavedRef? fromJson(dynamic value) {
@@ -39,10 +62,12 @@ class WikiSavedRef {
       }
     }
     if (category == null) return null;
+    final rawSource = value['sourceKey'];
     return WikiSavedRef(
       category: category,
       name: name,
       timestamp: (value['timestamp'] as num?)?.toInt() ?? 0,
+      sourceKey: rawSource?.toString(),
     );
   }
 }
@@ -86,33 +111,46 @@ class WikiUserState extends ChangeNotifier {
     try {
       final decoded = jsonDecode(raw);
       if (decoded is! List) return [];
-      return decoded
-          .map(WikiSavedRef.fromJson)
-          .whereType<WikiSavedRef>()
-          .toList();
+      return decoded.map(WikiSavedRef.fromJson).whereType<WikiSavedRef>().toList();
     } catch (_) {
       return [];
     }
   }
 
-  bool isFavorite(WikiCategory category, String name) {
-    final target = '${category.name}:${name.trim().toLowerCase()}';
-    return _favorites.any((ref) => ref.key == target);
+  bool isFavorite(WikiCategory category, dynamic entry) {
+    final name = entry is String ? entry : wikiEntryName(entry);
+    if (entry is String) {
+      final targetName = normalizeWikiName(name);
+      return _favorites.any(
+        (ref) =>
+            ref.category == category &&
+            normalizeWikiName(ref.name) == targetName,
+      );
+    }
+    return _favorites.any((ref) => ref.matchesEntry(category, entry));
   }
 
-  Future<void> recordRecent(WikiCategory category, String name) async {
+  Future<void> recordRecent(WikiCategory category, dynamic entry) async {
+    final name = entry is String ? entry : wikiEntryName(entry);
     if (name.trim().isEmpty) return;
     await load();
-    final key = '${category.name}:${name.trim().toLowerCase()}';
-    _recents.removeWhere((ref) => ref.key == key);
-    _recents.insert(
-      0,
-      WikiSavedRef(
-        category: category,
-        name: name,
-        timestamp: DateTime.now().millisecondsSinceEpoch,
-      ),
+    final sourceKey = entry is String
+        ? null
+        : wikiEntryMetaOrDefault(entry).sourceKey;
+    final ref = WikiSavedRef(
+      category: category,
+      name: name,
+      timestamp: DateTime.now().millisecondsSinceEpoch,
+      sourceKey: sourceKey,
     );
+    _recents.removeWhere(
+      (item) =>
+          item.category == ref.category &&
+          normalizeWikiName(item.name) == normalizeWikiName(ref.name) &&
+          (item.sourceKey == ref.sourceKey ||
+              (item.sourceKey == null && ref.sourceKey == null)),
+    );
+    _recents.insert(0, ref);
     if (_recents.length > maxRecents) {
       _recents = _recents.take(maxRecents).toList();
     }
@@ -120,22 +158,75 @@ class WikiUserState extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> toggleFavorite(WikiCategory category, String name) async {
+  Future<void> toggleFavorite(WikiCategory category, dynamic entry) async {
+    final name = entry is String ? entry : wikiEntryName(entry);
     if (name.trim().isEmpty) return;
     await load();
-    final key = '${category.name}:${name.trim().toLowerCase()}';
-    if (_favorites.any((ref) => ref.key == key)) {
-      _favorites.removeWhere((ref) => ref.key == key);
+    final sourceKey = entry is String
+        ? null
+        : wikiEntryMetaOrDefault(entry).sourceKey;
+    final ref = WikiSavedRef(
+      category: category,
+      name: name,
+      timestamp: DateTime.now().millisecondsSinceEpoch,
+      sourceKey: sourceKey,
+    );
+    if (_favorites.any((item) => item.matchesEntry(category, entry))) {
+      _favorites.removeWhere((item) => item.matchesEntry(category, entry));
     } else {
-      _favorites.insert(
-        0,
-        WikiSavedRef(
-          category: category,
-          name: name,
-          timestamp: DateTime.now().millisecondsSinceEpoch,
-        ),
-      );
+      _favorites.insert(0, ref);
     }
+    await _persist();
+    notifyListeners();
+  }
+
+  /// Migrates legacy name-only references to identity-aware refs and optionally
+  /// prunes entries that no longer exist in the catalog.
+  Future<void> reconcileWithCatalog(
+    WikiCatalog catalog, {
+    bool pruneMissing = false,
+  }) async {
+    await load();
+    final hasLegacy = _recents.any((ref) => ref.sourceKey == null) ||
+        _favorites.any((ref) => ref.sourceKey == null);
+    if (!hasLegacy && !pruneMissing) return;
+
+    Future<List<WikiSavedRef>> reconcile(List<WikiSavedRef> refs) async {
+      final result = <WikiSavedRef>[];
+      final seen = <String>{};
+      for (final ref in refs) {
+        final matches = await catalog.findAllByName(ref.category, ref.name);
+        if (ref.sourceKey == null) {
+          // Legacy name-only ref: expand to every matching entry (one per
+          // duplicate edition/source).
+          for (final entry in matches) {
+            final meta = wikiEntryMetaOrDefault(entry);
+            final expanded = WikiSavedRef(
+              category: ref.category,
+              name: wikiEntryName(entry),
+              timestamp: ref.timestamp,
+              sourceKey: meta.sourceKey,
+            );
+            if (seen.add(expanded.key)) result.add(expanded);
+          }
+          if (matches.isEmpty && !pruneMissing) {
+            if (seen.add(ref.key)) result.add(ref);
+          }
+        } else {
+          final exists = matches.any(
+            (entry) => wikiEntryMetaOrDefault(entry).sourceKey == ref.sourceKey,
+          );
+          if (!exists && pruneMissing) continue;
+          if (seen.add(ref.key)) result.add(ref);
+        }
+      }
+      return result;
+    }
+
+    final newRecents = await reconcile(_recents);
+    final newFavorites = await reconcile(_favorites);
+    _recents = newRecents.take(maxRecents).toList();
+    _favorites = newFavorites;
     await _persist();
     notifyListeners();
   }

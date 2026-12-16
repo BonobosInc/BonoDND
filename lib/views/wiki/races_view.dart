@@ -3,6 +3,7 @@ import 'package:dnd/widgets/dnd_components.dart';
 import 'package:dnd/widgets/dnd_icon.dart';
 import 'package:dnd/classes/wiki_classes.dart';
 import 'package:dnd/l10n/app_localizations.dart';
+import 'package:dnd/views/wiki/wiki_detail_shared.dart';
 
 class RaceDetailPage extends StatefulWidget {
   final RaceData raceData;
@@ -92,6 +93,7 @@ class RaceDetailPageState extends State<RaceDetailPage> {
       body: ListView(
         padding: const EdgeInsets.all(8.0),
         children: [
+          const WikiDetailHeader(),
           _buildRaceInfo(),
           _buildTraitsSection(context),
         ],
@@ -140,9 +142,12 @@ class RaceDetailPageState extends State<RaceDetailPage> {
             Navigator.push(
               context,
               MaterialPageRoute(
-                builder: (context) => TraitDetailPage(
-                  traitData: trait,
-                  importFeat: widget.importFeat,
+                builder: (context) => wrapWithWikiDetailScope(
+                  this.context,
+                  TraitDetailPage(
+                    traitData: trait,
+                    importFeat: widget.importFeat,
+                  ),
                 ),
               ),
             );
@@ -196,7 +201,7 @@ class TraitDetailPage extends StatelessWidget {
             Text('${loc.description}:',
                 style: const TextStyle(fontWeight: FontWeight.bold)),
             const SizedBox(height: 5),
-            Text(traitData.description),
+            WikiLinkedText(traitData.description),
           ],
         ),
       ),

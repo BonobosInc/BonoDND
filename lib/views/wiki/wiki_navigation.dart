@@ -9,23 +9,23 @@ import 'package:dnd/views/wiki/feat_view.dart';
 import 'package:dnd/views/wiki/items_view.dart';
 import 'package:dnd/views/wiki/races_view.dart';
 import 'package:dnd/views/wiki/spellwiki_view.dart';
+import 'package:dnd/views/wiki/wiki_detail_shared.dart';
 
 class WikiEntryCallbacks {
   final bool importFeat;
+  final WikiCatalog? catalog;
   final void Function(dynamic entry)? onEdit;
-  final Future<void> Function(WikiCategory category, String name)? onDelete;
+  final Future<void> Function(WikiCategory category, dynamic entry)? onDelete;
 
   const WikiEntryCallbacks({
     this.importFeat = false,
+    this.catalog,
     this.onEdit,
     this.onDelete,
   });
 }
 
-Widget buildWikiDetailPage(
-  dynamic entry, {
-  required WikiEntryCallbacks callbacks,
-}) {
+Widget _buildDetailBody(dynamic entry, WikiEntryCallbacks callbacks) {
   if (entry is ClassData) {
     return ClassDetailPage(
       classData: entry,
@@ -35,7 +35,7 @@ Widget buildWikiDetailPage(
           : (value) => callbacks.onEdit!(value),
       onDelete: callbacks.onDelete == null
           ? null
-          : (name) => callbacks.onDelete!(WikiCategory.classes, name),
+          : (name) => callbacks.onDelete!(WikiCategory.classes, entry),
     );
   }
   if (entry is RaceData) {
@@ -47,7 +47,7 @@ Widget buildWikiDetailPage(
           : (value) => callbacks.onEdit!(value),
       onDelete: callbacks.onDelete == null
           ? null
-          : (name) => callbacks.onDelete!(WikiCategory.races, name),
+          : (name) => callbacks.onDelete!(WikiCategory.races, entry),
     );
   }
   if (entry is BackgroundData) {
@@ -59,7 +59,7 @@ Widget buildWikiDetailPage(
           : (value) => callbacks.onEdit!(value),
       onDelete: callbacks.onDelete == null
           ? null
-          : (name) => callbacks.onDelete!(WikiCategory.backgrounds, name),
+          : (name) => callbacks.onDelete!(WikiCategory.backgrounds, entry),
     );
   }
   if (entry is FeatData) {
@@ -71,7 +71,7 @@ Widget buildWikiDetailPage(
           : (value) => callbacks.onEdit!(value),
       onDelete: callbacks.onDelete == null
           ? null
-          : (name) => callbacks.onDelete!(WikiCategory.feats, name),
+          : (name) => callbacks.onDelete!(WikiCategory.feats, entry),
     );
   }
   if (entry is SpellData) {
@@ -82,7 +82,7 @@ Widget buildWikiDetailPage(
           : (value) => callbacks.onEdit!(value),
       onDelete: callbacks.onDelete == null
           ? null
-          : (name) => callbacks.onDelete!(WikiCategory.spells, name),
+          : (name) => callbacks.onDelete!(WikiCategory.spells, entry),
     );
   }
   if (entry is ItemData) {
@@ -93,7 +93,7 @@ Widget buildWikiDetailPage(
           : (value) => callbacks.onEdit!(value),
       onDelete: callbacks.onDelete == null
           ? null
-          : (name) => callbacks.onDelete!(WikiCategory.items, name),
+          : (value) => callbacks.onDelete!(WikiCategory.items, entry),
     );
   }
   if (entry is Creature) {
@@ -105,10 +105,75 @@ Widget buildWikiDetailPage(
           : (value) => callbacks.onEdit!(value),
       onDelete: callbacks.onDelete == null
           ? null
-          : (name) => callbacks.onDelete!(WikiCategory.creatures, name),
+          : (name) => callbacks.onDelete!(WikiCategory.creatures, entry),
     );
   }
   return const SizedBox.shrink();
+}
+
+class _WikiDetailHost extends StatelessWidget {
+  final WikiCategory category;
+  final dynamic entry;
+  final WikiEntryCallbacks callbacks;
+  final WikiUserState? userState;
+
+  const _WikiDetailHost({
+    required this.category,
+    required this.entry,
+    required this.callbacks,
+    required this.userState,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return WikiDetailScope(
+      category: category,
+      entry: entry,
+      catalog: callbacks.catalog,
+      userState: userState,
+      onOpenEntry: (targetCategory, targetEntry) {
+        openWikiEntry(
+          context,
+          category: targetCategory,
+          entry: targetEntry,
+          callbacks: callbacks,
+          userState: userState,
+        );
+      },
+      onSwitchEntry: (targetEntry) {
+        if (userState != null) {
+          userState!.recordRecent(category, targetEntry);
+        }
+        Navigator.of(context).pushReplacement(
+          MaterialPageRoute(
+            builder: (_) => buildWikiDetailPage(
+              targetEntry,
+              category: category,
+              callbacks: callbacks,
+              userState: userState,
+            ),
+          ),
+        );
+      },
+      child: _buildDetailBody(entry, callbacks),
+    );
+  }
+}
+
+Widget buildWikiDetailPage(
+  dynamic entry, {
+  required WikiEntryCallbacks callbacks,
+  WikiCategory? category,
+  WikiUserState? userState,
+}) {
+  final resolvedCategory = category ?? wikiCategoryOfEntry(entry);
+  if (resolvedCategory == null) return const SizedBox.shrink();
+  return _WikiDetailHost(
+    category: resolvedCategory,
+    entry: entry,
+    callbacks: callbacks,
+    userState: userState,
+  );
 }
 
 Future<dynamic> openWikiEntry(
@@ -118,11 +183,16 @@ Future<dynamic> openWikiEntry(
   required WikiEntryCallbacks callbacks,
   WikiUserState? userState,
 }) async {
-  await userState?.recordRecent(category, wikiEntryName(entry));
+  await userState?.recordRecent(category, entry);
   if (!context.mounted) return null;
   return Navigator.of(context).push(
     MaterialPageRoute(
-      builder: (_) => buildWikiDetailPage(entry, callbacks: callbacks),
+      builder: (_) => buildWikiDetailPage(
+        entry,
+        callbacks: callbacks,
+        category: category,
+        userState: userState,
+      ),
     ),
   );
 }

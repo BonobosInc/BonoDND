@@ -3,6 +3,7 @@ import 'package:dnd/widgets/dnd_components.dart';
 import 'package:dnd/widgets/dnd_icon.dart';
 import 'package:dnd/classes/wiki_classes.dart';
 import 'package:dnd/l10n/app_localizations.dart';
+import 'package:dnd/views/wiki/wiki_detail_shared.dart';
 
 class FeatDetailPage extends StatefulWidget {
   final FeatData featData;
@@ -102,6 +103,7 @@ class FeatDetailPageState extends State<FeatDetailPage> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            const WikiDetailHeader(),
             Text(
               feat.name,
               style: Theme.of(context).textTheme.headlineMedium,
@@ -123,7 +125,7 @@ class FeatDetailPageState extends State<FeatDetailPage> {
               ),
             ),
             const SizedBox(height: 4),
-            Text(feat.text, style: const TextStyle(fontSize: 16)),
+            WikiLinkedText(feat.text, style: const TextStyle(fontSize: 16)),
             if (feat.modifier != null && feat.modifier!.isNotEmpty) ...[
               const SizedBox(height: 12),
               Text(

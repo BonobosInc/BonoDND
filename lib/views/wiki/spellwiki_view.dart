@@ -5,6 +5,8 @@ import 'package:dnd/widgets/dnd_components.dart';
 import 'package:dnd/widgets/dnd_icon.dart';
 import 'package:dnd/classes/wiki_classes.dart';
 import 'package:dnd/l10n/app_localizations.dart';
+import 'package:dnd/views/wiki/wiki_detail_shared.dart';
+import 'package:dnd/views/wiki/wiki_provenance_ui.dart';
 
 class SpellDetailPage extends StatelessWidget {
   final SpellData spellData;
@@ -94,6 +96,7 @@ class SpellDetailPage extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            const WikiDetailHeader(),
             Text(
               spellData.name,
               style: Theme.of(context).textTheme.headlineMedium,
@@ -118,7 +121,7 @@ class SpellDetailPage extends StatelessWidget {
               style: const TextStyle(fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 5),
-            Text(spellData.text),
+            WikiLinkedText(spellData.text),
           ],
         ),
       ),
@@ -255,6 +258,7 @@ class ClassSpellsPageState extends State<ClassSpellsPage> {
         _onSpellSelected,
         widget.onEdit,
         widget.onDelete,
+        allSpells: widget.spells,
       ),
     );
   }
@@ -374,6 +378,7 @@ class AllSpellsPageState extends State<AllSpellsPage> {
         _onSpellSelected,
         widget.onEdit,
         widget.onDelete,
+        allSpells: widget.spells,
       ),
     );
   }
@@ -386,8 +391,9 @@ Widget buildSpellCollapsibleSections(
   Set<SpellData> selectedSpells,
   void Function(SpellData spell, bool isSelected) onSpellSelected,
   Function(SpellData)? onEdit,
-  Function(String)? onDelete,
-) {
+  Function(String)? onDelete, {
+  List<SpellData>? allSpells,
+}) {
   final groupedSpells = <String, List<SpellData>>{};
 
   for (var spell in spells) {
@@ -422,6 +428,7 @@ Widget buildSpellCollapsibleSections(
         onSpellSelected,
         onEdit,
         onDelete,
+        allSpells: allSpells,
       );
     }).toList(),
   );
@@ -435,8 +442,9 @@ Widget buildCollapsibleSectionForSpells(
   Set<SpellData> selectedSpells,
   void Function(SpellData spell, bool isSelected) onSpellSelected,
   Function(SpellData)? onEdit,
-  Function(String)? onDelete,
-) {
+  Function(String)? onDelete, {
+  List<SpellData>? allSpells,
+}) {
   final loc = AppLocalizations.of(context)!;
   return Column(
     crossAxisAlignment: CrossAxisAlignment.start,
@@ -458,7 +466,7 @@ Widget buildCollapsibleSectionForSpells(
             children: [
               if (index == 0) const Divider(),
               ListTile(
-                title: Text(spell.name),
+                title: Text(wikiPickerLabel(spell, allSpells ?? spells, loc)),
                 leading: importSpell
                     ? Checkbox(
                         value: selectedSpells.contains(spell),

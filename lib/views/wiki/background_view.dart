@@ -3,6 +3,7 @@ import 'package:dnd/widgets/dnd_components.dart';
 import 'package:dnd/widgets/dnd_icon.dart';
 import 'package:dnd/classes/wiki_classes.dart';
 import 'package:dnd/l10n/app_localizations.dart';
+import 'package:dnd/views/wiki/wiki_detail_shared.dart';
 
 class BackgroundDetailPage extends StatefulWidget {
   final BackgroundData backgroundData;
@@ -92,6 +93,7 @@ class BackgroundDetailPageState extends State<BackgroundDetailPage> {
       body: ListView(
         padding: const EdgeInsets.all(8.0),
         children: [
+          const WikiDetailHeader(),
           _buildBackgroundInfo(),
           _buildTraitsSection(context),
         ],
@@ -136,9 +138,12 @@ class BackgroundDetailPageState extends State<BackgroundDetailPage> {
               Navigator.push(
                 context,
                 MaterialPageRoute(
-                  builder: (context) => FeatureDetailPage(
-                    featureData: trait,
-                    importFeat: widget.importFeat,
+                  builder: (context) => wrapWithWikiDetailScope(
+                    this.context,
+                    FeatureDetailPage(
+                      featureData: trait,
+                      importFeat: widget.importFeat,
+                    ),
                   ),
                 ),
               );
@@ -195,7 +200,7 @@ class FeatureDetailPage extends StatelessWidget {
               style: TextStyle(fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 5),
-            Text(featureData.description),
+            WikiLinkedText(featureData.description),
           ],
         ),
       ),

@@ -11,6 +11,10 @@ class DndAutocompleteField extends StatefulWidget {
   final ValueChanged<String> onChanged;
   final bool enabled;
 
+  /// Maps a displayed suggestion label to the value stored in the controller.
+  /// Used to show disambiguating suffixes without persisting them.
+  final String Function(String option)? valueSelector;
+
   const DndAutocompleteField({
     super.key,
     required this.controller,
@@ -19,6 +23,7 @@ class DndAutocompleteField extends StatefulWidget {
     required this.onChanged,
     this.hintText,
     this.enabled = true,
+    this.valueSelector,
   });
 
   @override
@@ -44,13 +49,14 @@ class _DndAutocompleteFieldState extends State<DndAutocompleteField> {
   }
 
   void _onSelected(String value) {
-    if (widget.controller.text != value) {
+    final storedValue = widget.valueSelector?.call(value) ?? value;
+    if (widget.controller.text != storedValue) {
       widget.controller.value = TextEditingValue(
-        text: value,
-        selection: TextSelection.collapsed(offset: value.length),
+        text: storedValue,
+        selection: TextSelection.collapsed(offset: storedValue.length),
       );
     }
-    widget.onChanged(value);
+    widget.onChanged(storedValue);
   }
 
   @override

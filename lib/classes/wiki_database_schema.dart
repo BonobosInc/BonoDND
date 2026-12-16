@@ -1,5 +1,5 @@
 class WikiDatabaseSchema {
-  static const String version = '2.0.0';
+  static const String version = '4.0.0';
 
   // Version table
   static const Map<String, String> versionTable = {
@@ -23,6 +23,10 @@ class WikiDatabaseSchema {
     'proficiency': 'TEXT',
     'spellAbility': 'TEXT',
     'numSkills': 'TEXT',
+    'armor': 'TEXT',
+    'weapons': 'TEXT',
+    'tools': 'TEXT',
+    'wealth': 'TEXT',
   };
 
   static const Map<String, String> classAutolevelsTable = {
@@ -51,6 +55,7 @@ class WikiDatabaseSchema {
     'slot7': 'INTEGER',
     'slot8': 'INTEGER',
     'slot9': 'INTEGER',
+    'slot10': 'INTEGER',
   };
 
   // Races table
@@ -92,6 +97,8 @@ class WikiDatabaseSchema {
     'prerequisite': 'TEXT',
     'text': 'TEXT',
     'modifier': 'TEXT',
+    'modifiers': 'TEXT',
+    'proficiency': 'TEXT',
   };
 
   // Spells table
@@ -106,6 +113,7 @@ class WikiDatabaseSchema {
     'components': 'TEXT',
     'duration': 'TEXT',
     'text': 'TEXT',
+    'rolls': 'TEXT',
   };
 
   static const Map<String, String> spellClassesTable = {
@@ -140,6 +148,11 @@ class WikiDatabaseSchema {
     'passivePerception': 'INTEGER',
     'languages': 'TEXT',
     'cr': 'TEXT',
+    'acText': 'TEXT',
+    'hpText': 'TEXT',
+    'spells': 'TEXT',
+    'slots': 'TEXT',
+    'environment': 'TEXT',
   };
 
   static const Map<String, String> creatureTraitsTable = {
@@ -172,6 +185,43 @@ class WikiDatabaseSchema {
     'weight': 'TEXT',
     'value': 'TEXT',
     'text': 'TEXT',
+    'magic': 'TEXT',
+    'detail': 'TEXT',
+    'dmg1': 'TEXT',
+    'dmg2': 'TEXT',
+    'dmgType': 'TEXT',
+    'property': 'TEXT',
+    'range': 'TEXT',
+    'ac': 'TEXT',
+    'strength': 'TEXT',
+    'stealth': 'TEXT',
+  };
+
+  /// Sidecar provenance/origin metadata for every entry. Keyed by
+  /// (category, entryId); rows missing after migration are treated as legacy.
+  static const Map<String, String> entryMetaTable = {
+    'id': 'INTEGER PRIMARY KEY AUTOINCREMENT',
+    'category': 'TEXT NOT NULL',
+    'entryId': 'INTEGER NOT NULL',
+    'name': 'TEXT',
+    'identityKey': 'TEXT',
+    'source': 'TEXT',
+    'sourceName': 'TEXT',
+    'edition': 'TEXT',
+    'page': 'TEXT',
+    'otherSources': 'TEXT',
+    'origin': "TEXT NOT NULL DEFAULT 'legacy'",
+    'modified': 'INTEGER NOT NULL DEFAULT 0',
+    'importId': 'INTEGER',
+  };
+
+  static const Map<String, String> importsTable = {
+    'id': 'INTEGER PRIMARY KEY AUTOINCREMENT',
+    'timestamp': 'TEXT NOT NULL',
+    'mode': 'TEXT NOT NULL',
+    'fileName': 'TEXT',
+    'counts': 'TEXT',
+    'warnings': 'TEXT',
   };
 
   // Helper methods to generate CREATE TABLE statements
@@ -215,6 +265,19 @@ class WikiDatabaseSchema {
       _createTableSql('wiki_creature_legendary', creatureLegendaryTable);
   static String createItemsTable() =>
       _createTableSql('wiki_items', itemsTable);
+  static String createEntryMetaTable() =>
+      _createTableSql('wiki_entry_meta', entryMetaTable);
+  static String createImportsTable() =>
+      _createTableSql('wiki_imports', importsTable);
+
+  static const List<String> indexStatements = [
+    'CREATE UNIQUE INDEX IF NOT EXISTS idx_wiki_entry_meta_target '
+        'ON wiki_entry_meta (category, entryId)',
+    'CREATE INDEX IF NOT EXISTS idx_wiki_entry_meta_identity '
+        'ON wiki_entry_meta (identityKey)',
+    'CREATE INDEX IF NOT EXISTS idx_wiki_entry_meta_category '
+        'ON wiki_entry_meta (category)',
+  ];
 
   // Get all table creation statements
   static List<String> get allTableStatements => [
@@ -236,5 +299,8 @@ class WikiDatabaseSchema {
         createCreatureActionsTable(),
         createCreatureLegendaryTable(),
         createItemsTable(),
+        createEntryMetaTable(),
+        createImportsTable(),
+        ...indexStatements,
       ];
 }

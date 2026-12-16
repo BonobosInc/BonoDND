@@ -4138,6 +4138,186 @@ abstract class AppLocalizations {
   /// In de, this message translates to:
   /// **'Erneut versuchen'**
   String get retry;
+
+  /// No description provided for @wikiUnspecified.
+  ///
+  /// In de, this message translates to:
+  /// **'Nicht angegeben'**
+  String get wikiUnspecified;
+
+  /// No description provided for @wikiCustomSource.
+  ///
+  /// In de, this message translates to:
+  /// **'Benutzerdefiniert'**
+  String get wikiCustomSource;
+
+  /// No description provided for @wikiModified.
+  ///
+  /// In de, this message translates to:
+  /// **'Geändert'**
+  String get wikiModified;
+
+  /// No description provided for @wikiEdition.
+  ///
+  /// In de, this message translates to:
+  /// **'Edition'**
+  String get wikiEdition;
+
+  /// No description provided for @wikiAllEditions.
+  ///
+  /// In de, this message translates to:
+  /// **'Alle Editionen'**
+  String get wikiAllEditions;
+
+  /// No description provided for @wikiAllSources.
+  ///
+  /// In de, this message translates to:
+  /// **'Alle Quellen'**
+  String get wikiAllSources;
+
+  /// No description provided for @wikiSource.
+  ///
+  /// In de, this message translates to:
+  /// **'Quelle'**
+  String get wikiSource;
+
+  /// No description provided for @wikiRelated.
+  ///
+  /// In de, this message translates to:
+  /// **'Verwandt'**
+  String get wikiRelated;
+
+  /// No description provided for @wikiSpellsForClass.
+  ///
+  /// In de, this message translates to:
+  /// **'Zauber'**
+  String get wikiSpellsForClass;
+
+  /// No description provided for @wikiImportPreviewTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Importvorschau'**
+  String get wikiImportPreviewTitle;
+
+  /// No description provided for @wikiImportPreparing.
+  ///
+  /// In de, this message translates to:
+  /// **'Datei wird analysiert...'**
+  String get wikiImportPreparing;
+
+  /// No description provided for @wikiImportApplying.
+  ///
+  /// In de, this message translates to:
+  /// **'Importiere...'**
+  String get wikiImportApplying;
+
+  /// No description provided for @wikiImportMerge.
+  ///
+  /// In de, this message translates to:
+  /// **'Zusammenführen'**
+  String get wikiImportMerge;
+
+  /// No description provided for @wikiImportReplaceAll.
+  ///
+  /// In de, this message translates to:
+  /// **'Alles ersetzen'**
+  String get wikiImportReplaceAll;
+
+  /// No description provided for @wikiImportMergeHint.
+  ///
+  /// In de, this message translates to:
+  /// **'Fügt neue Einträge hinzu, aktualisiert importierte Einträge und schützt eigene oder geänderte Einträge.'**
+  String get wikiImportMergeHint;
+
+  /// No description provided for @wikiImportReplaceHint.
+  ///
+  /// In de, this message translates to:
+  /// **'Löscht alle vorhandenen Kompendium-Einträge (auch eigene), bevor importiert wird. Eine Sicherung wird automatisch erstellt.'**
+  String get wikiImportReplaceHint;
+
+  /// No description provided for @wikiImportNew.
+  ///
+  /// In de, this message translates to:
+  /// **'Neu'**
+  String get wikiImportNew;
+
+  /// No description provided for @wikiImportUpdated.
+  ///
+  /// In de, this message translates to:
+  /// **'Aktualisiert'**
+  String get wikiImportUpdated;
+
+  /// No description provided for @wikiImportUnchanged.
+  ///
+  /// In de, this message translates to:
+  /// **'Unverändert'**
+  String get wikiImportUnchanged;
+
+  /// No description provided for @wikiImportProtected.
+  ///
+  /// In de, this message translates to:
+  /// **'Geschützte Konflikte'**
+  String get wikiImportProtected;
+
+  /// No description provided for @wikiImportSkipped.
+  ///
+  /// In de, this message translates to:
+  /// **'Übersprungen'**
+  String get wikiImportSkipped;
+
+  /// No description provided for @wikiImportSources.
+  ///
+  /// In de, this message translates to:
+  /// **'Primärquellen'**
+  String get wikiImportSources;
+
+  /// No description provided for @wikiImportAdditionalSources.
+  ///
+  /// In de, this message translates to:
+  /// **'Ebenfalls referenziert'**
+  String get wikiImportAdditionalSources;
+
+  /// No description provided for @wikiImportWarnings.
+  ///
+  /// In de, this message translates to:
+  /// **'Warnungen'**
+  String get wikiImportWarnings;
+
+  /// No description provided for @wikiImportApply.
+  ///
+  /// In de, this message translates to:
+  /// **'Importieren'**
+  String get wikiImportApply;
+
+  /// No description provided for @wikiImportCancel.
+  ///
+  /// In de, this message translates to:
+  /// **'Abbrechen'**
+  String get wikiImportCancel;
+
+  /// No description provided for @wikiImportReplaceConfirmTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Alles ersetzen?'**
+  String get wikiImportReplaceConfirmTitle;
+
+  /// No description provided for @wikiImportReplaceConfirmMessage.
+  ///
+  /// In de, this message translates to:
+  /// **'Alle vorhandenen Kompendium-Einträge werden gelöscht. Vorher wird automatisch eine Sicherung erstellt.'**
+  String get wikiImportReplaceConfirmMessage;
+
+  /// No description provided for @wikiImportSuccess.
+  ///
+  /// In de, this message translates to:
+  /// **'{added} neu, {updated} aktualisiert, {conflicts} geschützt'**
+  String wikiImportSuccess(String added, String updated, String conflicts);
+
+  /// No description provided for @wikiImportBackup.
+  ///
+  /// In de, this message translates to:
+  /// **'Sicherung: {path}'**
+  String wikiImportBackup(String path);
 }
 
 class _AppLocalizationsDelegate

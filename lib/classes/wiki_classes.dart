@@ -1,3 +1,5 @@
+import 'package:dnd/classes/wiki_provenance.dart';
+
 class ClassData implements Nameable {
   @override
   final String name;
@@ -5,7 +7,13 @@ class ClassData implements Nameable {
   final String proficiency;
   final String spellAbility;
   final String numSkills;
+  final String armor;
+  final String weapons;
+  final String tools;
+  final String wealth;
   final List<Autolevel> autolevels;
+  final int? id;
+  final WikiEntryMeta? meta;
 
   ClassData({
     required this.name,
@@ -14,6 +22,12 @@ class ClassData implements Nameable {
     required this.spellAbility,
     required this.numSkills,
     required this.autolevels,
+    this.armor = '',
+    this.weapons = '',
+    this.tools = '',
+    this.wealth = '',
+    this.id,
+    this.meta,
   });
 }
 
@@ -63,6 +77,8 @@ class RaceData implements Nameable {
   final String proficiency;
   final String spellAbility;
   final List<FeatureData> traits;
+  final int? id;
+  final WikiEntryMeta? meta;
 
   RaceData({
     required this.name,
@@ -72,6 +88,8 @@ class RaceData implements Nameable {
     required this.proficiency,
     required this.spellAbility,
     required this.traits,
+    this.id,
+    this.meta,
   });
 }
 
@@ -80,11 +98,15 @@ class BackgroundData implements Nameable {
   final String name;
   final String proficiency;
   final List<FeatureData> traits;
+  final int? id;
+  final WikiEntryMeta? meta;
 
   BackgroundData({
     required this.name,
     required this.proficiency,
     required this.traits,
+    this.id,
+    this.meta,
   });
 }
 
@@ -117,6 +139,25 @@ class Legendary {
   });
 }
 
+class FeatModifier {
+  final String text;
+  final String category;
+
+  const FeatModifier({required this.text, this.category = ''});
+
+  Map<String, dynamic> toJson() => {'text': text, 'category': category};
+
+  factory FeatModifier.fromJson(dynamic value) {
+    if (value is Map) {
+      return FeatModifier(
+        text: value['text']?.toString() ?? '',
+        category: value['category']?.toString() ?? '',
+      );
+    }
+    return FeatModifier(text: value?.toString() ?? '');
+  }
+}
+
 class ItemData implements Nameable {
   @override
   final String name;
@@ -124,6 +165,18 @@ class ItemData implements Nameable {
   final String weight;
   final String value;
   final String text;
+  final String magic;
+  final String detail;
+  final String dmg1;
+  final String dmg2;
+  final String dmgType;
+  final String property;
+  final String range;
+  final String ac;
+  final String strength;
+  final String stealth;
+  final int? id;
+  final WikiEntryMeta? meta;
 
   ItemData({
     required this.name,
@@ -131,10 +184,32 @@ class ItemData implements Nameable {
     required this.weight,
     required this.value,
     required this.text,
+    this.magic = '',
+    this.detail = '',
+    this.dmg1 = '',
+    this.dmg2 = '',
+    this.dmgType = '',
+    this.property = '',
+    this.range = '',
+    this.ac = '',
+    this.strength = '',
+    this.stealth = '',
+    this.id,
+    this.meta,
   });
+
+  bool get isArmorLike {
+    if (ac.trim().isNotEmpty || strength.trim().isNotEmpty ||
+        stealth.trim().isNotEmpty) {
+      return true;
+    }
+    return const {'LA', 'MA', 'HA', 'S'}.contains(type.trim());
+  }
 }
 
 class Creature {
+  int? id;
+  WikiEntryMeta? meta;
   int uuid;
   String name;
   String size;
@@ -152,14 +227,19 @@ class Creature {
   int cha;
   String saves;
   String skills;
-  String resistances;
-  String vulnerabilities;
-  String immunities;
-  String conditionImmunities;
-  String senses;
-  int passivePerception;
-  String languages;
-  String cr;
+  final String resistances;
+  final String vulnerabilities;
+  final String immunities;
+  final String conditionImmunities;
+  final String senses;
+  final int passivePerception;
+  final String languages;
+  final String cr;
+  final String acText;
+  final String hpText;
+  final String spells;
+  final String slots;
+  final String environment;
   List<Trait> traits;
   List<CAction> actions;
   List<Legendary> legendaryActions;
@@ -189,10 +269,17 @@ class Creature {
     this.passivePerception = 0,
     this.languages = '',
     this.cr = '',
+    this.acText = '',
+    this.hpText = '',
+    this.spells = '',
+    this.slots = '',
+    this.environment = '',
     this.traits = const [],
     this.actions = const [],
     this.legendaryActions = const [],
     this.uuid = 0,
+    this.id,
+    this.meta,
   });
 }
 
@@ -202,12 +289,20 @@ class FeatData implements Nameable {
   final String? prerequisite;
   final String text;
   final String? modifier;
+  final String proficiency;
+  final List<FeatModifier> modifiers;
+  final int? id;
+  final WikiEntryMeta? meta;
 
   FeatData({
     required this.name,
     this.prerequisite,
     required this.text,
     this.modifier,
+    this.proficiency = '',
+    this.modifiers = const [],
+    this.id,
+    this.meta,
   });
 }
 
@@ -223,6 +318,9 @@ class SpellData implements Nameable {
   final String components;
   final String duration;
   final String text;
+  final List<String> rolls;
+  final int? id;
+  final WikiEntryMeta? meta;
 
   SpellData({
     required this.name,
@@ -235,9 +333,42 @@ class SpellData implements Nameable {
     required this.components,
     required this.duration,
     required this.text,
+    this.rolls = const [],
+    this.id,
+    this.meta,
   });
 }
 
 abstract class Nameable {
   String get name;
+}
+
+// ---------------------------------------------------------------------------
+// Generic helpers for entry identity/provenance.
+// ---------------------------------------------------------------------------
+
+int? wikiEntryId(dynamic entry) {
+  if (entry is ClassData) return entry.id;
+  if (entry is RaceData) return entry.id;
+  if (entry is BackgroundData) return entry.id;
+  if (entry is FeatData) return entry.id;
+  if (entry is SpellData) return entry.id;
+  if (entry is Creature) return entry.id;
+  if (entry is ItemData) return entry.id;
+  return null;
+}
+
+WikiEntryMeta? wikiEntryMeta(dynamic entry) {
+  if (entry is ClassData) return entry.meta;
+  if (entry is RaceData) return entry.meta;
+  if (entry is BackgroundData) return entry.meta;
+  if (entry is FeatData) return entry.meta;
+  if (entry is SpellData) return entry.meta;
+  if (entry is Creature) return entry.meta;
+  if (entry is ItemData) return entry.meta;
+  return null;
+}
+
+WikiEntryMeta wikiEntryMetaOrDefault(dynamic entry) {
+  return wikiEntryMeta(entry) ?? WikiEntryMeta.legacy();
 }

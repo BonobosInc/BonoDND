@@ -3,6 +3,7 @@ import 'package:dnd/classes/wiki_catalog.dart';
 import 'package:dnd/classes/wiki_classes.dart';
 import 'package:dnd/l10n/app_localizations.dart';
 import 'package:dnd/theme/dnd_palette.dart';
+import 'package:dnd/views/wiki/wiki_provenance_ui.dart';
 import 'package:dnd/widgets/dnd_components.dart';
 import 'package:dnd/widgets/dnd_icon.dart';
 
@@ -345,6 +346,59 @@ class WikiFilterChip extends StatelessWidget {
   }
 }
 
+class WikiSourceBadge extends StatelessWidget {
+  final dynamic entry;
+  final bool compact;
+
+  const WikiSourceBadge({super.key, required this.entry, this.compact = false});
+
+  @override
+  Widget build(BuildContext context) {
+    final meta = wikiEntryMeta(entry);
+    if (meta == null) return const SizedBox.shrink();
+    final loc = AppLocalizations.of(context)!;
+    final p = DndPalette.of(context);
+    final sourceLabel = wikiSourceBadgeLabel(entry, loc);
+    final edition = wikiEditionLabel(entry, loc);
+    final showEdition =
+        meta.edition.trim().isNotEmpty &&
+        !sourceLabel.contains(meta.edition.trim());
+    Widget badge(String text) {
+      return Container(
+        padding: EdgeInsets.symmetric(
+          horizontal: compact ? 6 : 8,
+          vertical: compact ? 2 : 3,
+        ),
+        decoration: BoxDecoration(
+          color: p.surfaceAlt,
+          borderRadius: BorderRadius.circular(DndRadius.pill),
+          border: Border.all(color: p.border),
+        ),
+        child: Text(
+          text,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(
+            fontFamily: 'Inter',
+            fontSize: compact ? 10 : 10.5,
+            fontWeight: FontWeight.w500,
+            color: p.textMuted,
+          ),
+        ),
+      );
+    }
+
+    return Wrap(
+      spacing: 6,
+      runSpacing: 4,
+      children: [
+        badge(sourceLabel),
+        if (showEdition) badge(edition),
+      ],
+    );
+  }
+}
+
 class WikiEntryRow extends StatelessWidget {
   final WikiCategory category;
   final dynamic entry;
@@ -451,6 +505,11 @@ class WikiEntryRow extends StatelessWidget {
                     padding: const EdgeInsets.only(top: 2),
                     child: _buildSubtitle(loc, p, sub),
                   ),
+                if (wikiEntryMeta(entry) != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 4),
+                    child: WikiSourceBadge(entry: entry, compact: true),
+                  ),
               ],
             ),
           ),
@@ -539,6 +598,10 @@ class WikiSavedEntryCard extends StatelessWidget {
                 color: p.textPrimary,
               ),
             ),
+            if (wikiEntryMeta(entry) != null) ...[
+              const SizedBox(height: 4),
+              WikiSourceBadge(entry: entry, compact: true),
+            ],
           ],
         ),
       ),

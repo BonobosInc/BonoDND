@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:dnd/classes/wiki_classes.dart';
 import 'package:dnd/classes/wiki_parser.dart';
+import 'package:dnd/classes/wiki_provenance.dart';
 
 enum WikiCategory {
   classes,
@@ -16,6 +17,17 @@ String wikiEntryName(dynamic entry) {
   if (entry is Nameable) return entry.name;
   if (entry is Creature) return entry.name;
   return '';
+}
+
+WikiCategory? wikiCategoryOfEntry(dynamic entry) {
+  if (entry is ClassData) return WikiCategory.classes;
+  if (entry is RaceData) return WikiCategory.races;
+  if (entry is BackgroundData) return WikiCategory.backgrounds;
+  if (entry is FeatData) return WikiCategory.feats;
+  if (entry is SpellData) return WikiCategory.spells;
+  if (entry is Creature) return WikiCategory.creatures;
+  if (entry is ItemData) return WikiCategory.items;
+  return null;
 }
 
 String wikiEntryText(dynamic entry) {
@@ -75,6 +87,35 @@ String wikiEntryText(dynamic entry) {
     return [entry.name, entry.type, entry.text].join(' ');
   }
   return '';
+}
+
+bool wikiEntryMatchesProvenance(
+  dynamic entry, {
+  Set<String>? editions,
+  String? sourceKey,
+}) {
+  final meta = wikiEntryMeta(entry) ?? WikiEntryMeta.legacy();
+  if (sourceKey != null) {
+    final key = sourceKey.trim();
+    if (key.isEmpty) {
+      if (meta.allSources.isNotEmpty) return false;
+    } else if (!meta.hasSourceKey(key)) {
+      return false;
+    }
+  }
+  if (editions != null && editions.isNotEmpty) {
+    if (editions.contains('')) {
+      final hasKnown = meta.allSources.any(
+        (source) => source.edition.trim().isNotEmpty,
+      );
+      if (!hasKnown) return true;
+    }
+    for (final source in meta.allSources) {
+      if (editions.contains(source.edition.trim())) return true;
+    }
+    return false;
+  }
+  return true;
 }
 
 class WikiSearchHit {
@@ -174,6 +215,25 @@ class WikiCatalog extends ChangeNotifier {
     return null;
   }
 
+  Future<List<dynamic>> findAllByName(
+    WikiCategory category,
+    String name,
+  ) async {
+    final target = normalizeWikiName(name);
+    final list = await entries(category);
+    return list
+        .where((entry) => normalizeWikiName(wikiEntryName(entry)) == target)
+        .toList();
+  }
+
+  Future<List<dynamic>> allEntries() async {
+    final futures = <Future<List<dynamic>>>[
+      for (final category in WikiCategory.values) entries(category),
+    ];
+    final results = await Future.wait(futures);
+    return [for (final list in results) ...list];
+  }
+
   Future<void> _ensureSearchIndex() async {
     if (_searchIndex != null) return;
     final futures = <Future<List<dynamic>>>[
@@ -221,6 +281,8 @@ class WikiCatalog extends ChangeNotifier {
   Future<List<WikiSearchHit>> search(
     String query, {
     Set<WikiCategory>? categories,
+    Set<String>? editions,
+    String? sourceKey,
   }) async {
     final normalized = query.trim().toLowerCase();
     if (normalized.isEmpty) return const [];
@@ -229,6 +291,13 @@ class WikiCatalog extends ChangeNotifier {
     final hits = <WikiSearchHit>[];
     for (final indexed in _searchIndex!) {
       if (!allowed.contains(indexed.category)) continue;
+      if (!wikiEntryMatchesProvenance(
+        indexed.entry,
+        editions: editions,
+        sourceKey: sourceKey,
+      )) {
+        continue;
+      }
       final titleMatch = indexed.nameLower.contains(normalized);
       if (!titleMatch && !indexed.textLower.contains(normalized)) continue;
       hits.add(

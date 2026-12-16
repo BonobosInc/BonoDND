@@ -1,0 +1,529 @@
+import 'package:dnd/classes/wiki_catalog.dart';
+import 'package:dnd/classes/wiki_classes.dart';
+import 'package:dnd/classes/wiki_links.dart';
+import 'package:dnd/classes/wiki_provenance.dart';
+import 'package:dnd/classes/wiki_user_state.dart';
+import 'package:dnd/l10n/app_localizations.dart';
+import 'package:dnd/theme/dnd_palette.dart';
+import 'package:dnd/views/wiki/wiki_provenance_ui.dart';
+import 'package:dnd/widgets/dnd_components.dart';
+import 'package:flutter/gestures.dart';
+import 'package:material_ui/material_ui.dart';
+
+/// Context shared by every category detail page.
+class WikiDetailScope extends InheritedWidget {
+  final WikiCategory category;
+  final dynamic entry;
+  final WikiCatalog? catalog;
+  final WikiUserState? userState;
+  final void Function(WikiCategory category, dynamic entry)? onOpenEntry;
+  final void Function(dynamic entry)? onSwitchEntry;
+
+  const WikiDetailScope({
+    super.key,
+    required this.category,
+    required this.entry,
+    required this.catalog,
+    required this.userState,
+    required this.onOpenEntry,
+    required this.onSwitchEntry,
+    required super.child,
+  });
+
+  static WikiDetailScope? maybeOf(BuildContext context) {
+    return context.dependOnInheritedWidgetOfExactType<WikiDetailScope>();
+  }
+
+  static WikiDetailScope of(BuildContext context) {
+    final scope = maybeOf(context);
+    assert(scope != null, 'WikiDetailScope missing');
+    return scope!;
+  }
+
+  @override
+  bool updateShouldNotify(WikiDetailScope oldWidget) {
+    return oldWidget.entry != entry ||
+        oldWidget.category != category ||
+        oldWidget.catalog != catalog ||
+        oldWidget.userState != userState;
+  }
+}
+
+/// Wraps a secondary route (e.g. trait/feature detail) in the surrounding
+/// detail scope so inline links still resolve when navigated from a wiki entry.
+Widget wrapWithWikiDetailScope(BuildContext context, Widget child) {
+  final scope = WikiDetailScope.maybeOf(context);
+  if (scope == null) return child;
+  return WikiDetailScope(
+    category: scope.category,
+    entry: scope.entry,
+    catalog: scope.catalog,
+    userState: scope.userState,
+    onOpenEntry: scope.onOpenEntry,
+    onSwitchEntry: scope.onSwitchEntry,
+    child: child,
+  );
+}
+
+class _WikiRelatedLink {
+  final WikiCategory category;
+  final dynamic entry;
+  final String label;
+
+  const _WikiRelatedLink(this.category, this.entry, this.label);
+}
+
+class WikiDetailHeader extends StatefulWidget {
+  const WikiDetailHeader({super.key});
+
+  @override
+  State<WikiDetailHeader> createState() => _WikiDetailHeaderState();
+}
+
+class _WikiDetailHeaderState extends State<WikiDetailHeader> {
+  WikiDetailScope? _scope;
+  bool _loading = false;
+  List<dynamic> _siblings = const [];
+  List<_WikiRelatedLink> _related = const [];
+  List<_WikiRelatedLink> _classSpells = const [];
+  String? _classSpellName;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final scope = WikiDetailScope.maybeOf(context);
+    if (!identical(scope, _scope)) {
+      _scope = scope;
+      _load();
+    }
+  }
+
+  Future<void> _load() async {
+    final scope = _scope;
+    final catalog = scope?.catalog;
+    if (scope == null || catalog == null || _loading) return;
+    _loading = true;
+    try {
+      final category = scope.category;
+      final entry = scope.entry;
+      final entryName = normalizeWikiName(wikiEntryName(entry));
+      final siblings = (await catalog.entries(category))
+          .where((item) => normalizeWikiName(wikiEntryName(item)) == entryName)
+          .toList();
+      final related = <_WikiRelatedLink>[];
+      var classSpells = <_WikiRelatedLink>[];
+      String? classSpellName;
+      if (entry is SpellData) {
+        final classEntries = await catalog.entries(WikiCategory.classes);
+        final seen = <String>{};
+        for (final rawClassName in entry.classes) {
+          final className = rawClassName
+              .replaceAll(RegExp(r'\s*\([^)]*\)\s*$'), '')
+              .trim();
+          if (className.isEmpty) continue;
+          final normalized = normalizeWikiName(className);
+          if (!seen.add(normalized)) continue;
+          final candidates = classEntries
+              .where(
+                (item) => normalizeWikiName(wikiEntryName(item)) == normalized,
+              )
+              .toList();
+          final match = _pickSameSource(candidates, entry);
+          if (match != null) {
+            related.add(
+              _WikiRelatedLink(
+                WikiCategory.classes,
+                match,
+                wikiEntryName(match),
+              ),
+            );
+          }
+        }
+      } else if (entry is ClassData) {
+        final className = normalizeWikiName(entry.name);
+        final spells = await catalog.entries(WikiCategory.spells);
+        final matches = <_WikiRelatedLink>[];
+        for (final spell in spells) {
+          if (spell is! SpellData) continue;
+          final hasClass = spell.classes.any((raw) {
+            final base = raw
+                .replaceAll(RegExp(r'\s*\([^)]*\)\s*$'), '')
+                .trim();
+            return normalizeWikiName(base) == className;
+          });
+          if (hasClass) {
+            matches.add(
+              _WikiRelatedLink(
+                WikiCategory.spells,
+                spell,
+                spell.name,
+              ),
+            );
+          }
+        }
+        matches.sort(
+          (a, b) => a.label.toLowerCase().compareTo(b.label.toLowerCase()),
+        );
+        classSpells = matches;
+        classSpellName = entry.name;
+      }
+      if (!mounted) return;
+      setState(() {
+        _siblings = siblings;
+        _related = related;
+        _classSpells = classSpells;
+        _classSpellName = classSpellName;
+      });
+    } catch (_) {
+      // Keep the header usable even if auxiliary lookups fail.
+    } finally {
+      _loading = false;
+    }
+  }
+
+  dynamic _pickSameSource(List<dynamic> candidates, dynamic current) {
+    if (candidates.isEmpty) return null;
+    if (candidates.length == 1) return candidates.first;
+    final source = wikiEntryMetaOrDefault(current).sourceKey;
+    if (source.isNotEmpty) {
+      final same = candidates
+          .where(
+            (candidate) =>
+                wikiEntryMetaOrDefault(candidate).hasSourceKey(source),
+          )
+          .toList();
+      if (same.length == 1) return same.first;
+    }
+    return null;
+  }
+
+  Widget _chip(String label, {bool emphasized = false}) {
+    final p = DndPalette.of(context);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+      decoration: BoxDecoration(
+        color: emphasized
+            ? p.gold.withValues(alpha: p.isDark ? 0.18 : 0.12)
+            : p.surfaceAlt,
+        borderRadius: BorderRadius.circular(DndRadius.pill),
+        border: Border.all(color: emphasized ? p.gold : p.border),
+      ),
+      child: Text(
+        label,
+        style: TextStyle(
+          fontFamily: 'Inter',
+          fontSize: 11.5,
+          fontWeight: emphasized ? FontWeight.w600 : FontWeight.w500,
+          color: emphasized ? p.textPrimary : p.textSecondary,
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scope = _scope ?? WikiDetailScope.maybeOf(context);
+    if (scope == null) return const SizedBox.shrink();
+    final loc = AppLocalizations.of(context)!;
+    final p = DndPalette.of(context);
+    final entry = scope.entry;
+    final meta = wikiEntryMeta(entry);
+    final showUnspecifiedSource =
+        meta == null || meta.allSources.isEmpty;
+    final sourceLabel = showUnspecifiedSource
+        ? (meta?.isUser == true ? loc.wikiCustomSource : loc.wikiUnspecified)
+        : wikiSourceBadgeLabel(entry, loc);
+    final editionLabel = wikiEditionLabel(entry, loc);
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(8, 8, 8, 0),
+      child: DndCard(
+        padding: const EdgeInsets.all(12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Wrap(
+              spacing: 8,
+              runSpacing: 6,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                _chip(sourceLabel, emphasized: !showUnspecifiedSource),
+                _chip(editionLabel),
+                if (meta?.isUser == true)
+                  _chip(loc.wikiCustomSource, emphasized: true),
+              ],
+            ),
+            if (_siblings.length > 1) ...[
+              const SizedBox(height: 10),
+              Wrap(
+                spacing: 8,
+                runSpacing: 6,
+                children: [
+                  for (final sibling in _siblings)
+                    _VersionChip(
+                      label: wikiSourceBadgeLabel(sibling, loc),
+                      selected: identical(sibling, entry) ||
+                          (wikiEntryId(sibling) != null &&
+                              wikiEntryId(sibling) == wikiEntryId(entry)),
+                      onTap: () {
+                        if (identical(sibling, entry) ||
+                            (wikiEntryId(sibling) != null &&
+                                wikiEntryId(sibling) == wikiEntryId(entry))) {
+                          return;
+                        }
+                        scope.onSwitchEntry?.call(sibling);
+                      },
+                    ),
+                ],
+              ),
+            ],
+            if (_related.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Icon(Icons.link_rounded, size: 16, color: p.gold),
+                  const SizedBox(width: 6),
+                  Text(
+                    loc.wikiRelated,
+                    style: TextStyle(
+                      fontFamily: 'Cinzel',
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                      color: p.textPrimary,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 6),
+              Wrap(
+                spacing: 8,
+                runSpacing: 6,
+                children: [
+                  for (final link in _related)
+                    ActionChip(
+                      label: Text(link.label),
+                      avatar: Icon(
+                        Icons.chevron_right_rounded,
+                        size: 16,
+                        color: p.gold,
+                      ),
+                      onPressed: () => scope.onOpenEntry?.call(
+                        link.category,
+                        link.entry,
+                      ),
+                      backgroundColor: p.surfaceAlt,
+                      side: BorderSide(color: p.border),
+                      labelStyle: TextStyle(
+                        fontFamily: 'Inter',
+                        fontSize: 12.5,
+                        color: p.textPrimary,
+                      ),
+                    ),
+                ],
+              ),
+            ],
+            if (_classSpells.isNotEmpty) ...[
+              const SizedBox(height: 8),
+              Theme(
+                data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+                child: ExpansionTile(
+                  tilePadding: EdgeInsets.zero,
+                  childrenPadding: const EdgeInsets.only(bottom: 6),
+                  leading: Icon(Icons.auto_fix_high_rounded, size: 18, color: p.gold),
+                  title: Text(
+                    '${loc.wikiSpellsForClass} · $_classSpellName (${_classSpells.length})',
+                    style: TextStyle(
+                      fontFamily: 'Inter',
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      color: p.textPrimary,
+                    ),
+                  ),
+                  children: [
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: Wrap(
+                        spacing: 6,
+                        runSpacing: 6,
+                        children: [
+                          for (final link in _classSpells)
+                            ActionChip(
+                              label: Text(link.label),
+                              onPressed: () => scope.onOpenEntry?.call(
+                                link.category,
+                                link.entry,
+                              ),
+                              backgroundColor: p.surfaceAlt,
+                              side: BorderSide(color: p.border),
+                              labelStyle: TextStyle(
+                                fontFamily: 'Inter',
+                                fontSize: 12,
+                                color: p.textSecondary,
+                              ),
+                              visualDensity: VisualDensity.compact,
+                            ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _VersionChip extends StatelessWidget {
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  const _VersionChip({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final p = DndPalette.of(context);
+    return Material(
+      color: selected
+          ? p.gold.withValues(alpha: p.isDark ? 0.2 : 0.14)
+          : p.surfaceAlt,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(DndRadius.pill),
+        side: BorderSide(color: selected ? p.gold : p.border),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+          child: Text(
+            label,
+            style: TextStyle(
+              fontFamily: 'Inter',
+              fontSize: 12,
+              fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+              color: selected ? p.textPrimary : p.textSecondary,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Renders description text with conservative inline auto-links to unique
+/// entries. Links prefer the same source as the current entry.
+class WikiLinkedText extends StatefulWidget {
+  final String text;
+  final TextStyle? style;
+  final int? maxLines;
+  final TextOverflow? overflow;
+
+  const WikiLinkedText(
+    this.text, {
+    super.key,
+    this.style,
+    this.maxLines,
+    this.overflow,
+  });
+
+  @override
+  State<WikiLinkedText> createState() => _WikiLinkedTextState();
+}
+
+class _WikiLinkedTextState extends State<WikiLinkedText> {
+  final List<TapGestureRecognizer> _recognizers = [];
+  WikiLinkIndex? _index;
+  WikiCatalog? _loadingCatalog;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final catalog = WikiDetailScope.maybeOf(context)?.catalog;
+    if (catalog == null || identical(catalog, _loadingCatalog) || _index != null) {
+      return;
+    }
+    _loadingCatalog = catalog;
+    catalog
+        .allEntries()
+        .then((entries) {
+          if (!mounted) return;
+          setState(() {
+            _index = WikiLinkIndex.fromEntries(entries);
+          });
+        })
+        .catchError((Object _) {});
+  }
+
+  @override
+  void dispose() {
+    for (final recognizer in _recognizers) {
+      recognizer.dispose();
+    }
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = DndPalette.of(context);
+    final scope = WikiDetailScope.maybeOf(context);
+    final baseStyle =
+        widget.style ??
+        TextStyle(
+          fontFamily: 'Inter',
+          fontSize: 14,
+          height: 1.45,
+          color: p.textPrimary,
+        );
+    final index = _index;
+    if (index == null || scope == null || widget.text.isEmpty) {
+      return Text(
+        widget.text,
+        style: baseStyle,
+        maxLines: widget.maxLines,
+        overflow: widget.overflow,
+      );
+    }
+    final parts = index.tokenize(widget.text, currentEntry: scope.entry);
+    for (final recognizer in _recognizers) {
+      recognizer.dispose();
+    }
+    _recognizers.clear();
+    final spans = <InlineSpan>[];
+    for (final part in parts) {
+      if (!part.isLink) {
+        spans.add(TextSpan(text: part.text));
+        continue;
+      }
+      final recognizer = TapGestureRecognizer()
+        ..onTap = () {
+          if (!mounted) return;
+          scope.onOpenEntry?.call(part.category!, part.entry);
+        };
+      _recognizers.add(recognizer);
+      spans.add(
+        TextSpan(
+          text: part.text,
+          recognizer: recognizer,
+          style: TextStyle(
+            color: p.gold,
+            decoration: TextDecoration.underline,
+            decorationColor: p.gold.withValues(alpha: 0.6),
+          ),
+        ),
+      );
+    }
+    return Text.rich(
+      TextSpan(style: baseStyle, children: spans),
+      maxLines: widget.maxLines,
+      overflow: widget.overflow,
+    );
+  }
+}

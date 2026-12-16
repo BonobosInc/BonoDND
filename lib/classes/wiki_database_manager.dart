@@ -1,14 +1,22 @@
+import 'dart:convert';
 import 'dart:io';
-import 'package:flutter/foundation.dart';
+
 import 'package:dnd/classes/wiki_classes.dart';
 import 'package:dnd/classes/wiki_database_schema.dart';
-import 'package:path/path.dart';
+import 'package:dnd/classes/wiki_import.dart';
+import 'package:dnd/classes/wiki_provenance.dart';
+import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:sqflite/sqflite.dart';
-import 'package:xml/xml.dart' as xml;
 
 class WikiDatabaseManager {
   Database? _db;
+  final String? _databasePathOverride;
+  final String? _backupDirOverride;
+
+  WikiDatabaseManager({String? databasePath, String? backupDir})
+    : _databasePathOverride = databasePath,
+      _backupDirOverride = backupDir;
 
   Future<Database> get database async {
     if (_db != null) return _db!;
@@ -17,306 +25,160 @@ class WikiDatabaseManager {
   }
 
   Future<String> _getPath() async {
+    if (_databasePathOverride != null) return _databasePathOverride;
     if (Platform.isWindows &&
         bool.fromEnvironment('dart.vm.product') == false) {
       return './temp/wiki.db';
-    } else {
-      final appSupportDir = await getApplicationSupportDirectory();
-      return join(appSupportDir.path, 'wiki.db');
     }
+    final appSupportDir = await getApplicationSupportDirectory();
+    return p.join(appSupportDir.path, 'wiki.db');
   }
+
+  Future<String> databasePath() => _getPath();
 
   Future<Database> _initDatabase() async {
     final path = await _getPath();
-    return await openDatabase(
+    if (path != ':memory:') {
+      final parent = Directory(p.dirname(path));
+      if (!await parent.exists()) await parent.create(recursive: true);
+    }
+    return openDatabase(
       path,
-      version: 3,
+      version: 4,
       onCreate: _onCreate,
       onUpgrade: _onUpgrade,
       onOpen: _onOpen,
     );
   }
 
+  static final Map<String, String Function()> _tableStatements = {
+    'wiki_version': WikiDatabaseSchema.createVersionTable,
+    'wiki_migration': WikiDatabaseSchema.createMigrationTable,
+    'wiki_classes': WikiDatabaseSchema.createClassesTable,
+    'wiki_class_autolevels': WikiDatabaseSchema.createClassAutolevelsTable,
+    'wiki_class_features': WikiDatabaseSchema.createClassFeaturesTable,
+    'wiki_class_slots': WikiDatabaseSchema.createClassSlotsTable,
+    'wiki_races': WikiDatabaseSchema.createRacesTable,
+    'wiki_race_traits': WikiDatabaseSchema.createRaceTraitsTable,
+    'wiki_backgrounds': WikiDatabaseSchema.createBackgroundsTable,
+    'wiki_background_traits': WikiDatabaseSchema.createBackgroundTraitsTable,
+    'wiki_feats': WikiDatabaseSchema.createFeatsTable,
+    'wiki_spells': WikiDatabaseSchema.createSpellsTable,
+    'wiki_spell_classes': WikiDatabaseSchema.createSpellClassesTable,
+    'wiki_creatures': WikiDatabaseSchema.createCreaturesTable,
+    'wiki_creature_traits': WikiDatabaseSchema.createCreatureTraitsTable,
+    'wiki_creature_actions': WikiDatabaseSchema.createCreatureActionsTable,
+    'wiki_creature_legendary': WikiDatabaseSchema.createCreatureLegendaryTable,
+    'wiki_items': WikiDatabaseSchema.createItemsTable,
+    'wiki_entry_meta': WikiDatabaseSchema.createEntryMetaTable,
+    'wiki_imports': WikiDatabaseSchema.createImportsTable,
+  };
+
   Future<void> _onCreate(Database db, int version) async {
-    for (String statement in WikiDatabaseSchema.allTableStatements) {
+    for (final statement in WikiDatabaseSchema.allTableStatements) {
       await db.execute(statement);
     }
-    // Initialize version
-    await db
-        .insert('wiki_version', {'versionNumber': WikiDatabaseSchema.version});
+    await db.insert('wiki_version', {
+      'versionNumber': WikiDatabaseSchema.version,
+    });
   }
 
   Future<void> _onOpen(Database db) async {
-    // Check for missing tables and create them
     await _ensureAllTablesExist(db);
-  }
-
-  Future<void> _ensureAllTablesExist(Database db) async {
-    // Get list of existing tables
-    final tables = await db.rawQuery(
-      "SELECT name FROM sqlite_master WHERE type='table'",
-    );
-    final existingTableNames = tables.map((t) => t['name'] as String).toSet();
-
-    // Expected tables from schema
-    final expectedTables = {
-      'wiki_version',
-      'wiki_migration',
-      'wiki_classes',
-      'wiki_class_autolevels',
-      'wiki_class_features',
-      'wiki_class_slots',
-      'wiki_races',
-      'wiki_race_traits',
-      'wiki_backgrounds',
-      'wiki_background_traits',
-      'wiki_feats',
-      'wiki_spells',
-      'wiki_spell_classes',
-      'wiki_creatures',
-      'wiki_creature_traits',
-      'wiki_creature_actions',
-      'wiki_creature_legendary',
-      'wiki_items',
-    };
-
-    // Create missing tables
-    final missingTables = expectedTables.difference(existingTableNames);
-
-    if (missingTables.isNotEmpty) {
-      if (kDebugMode) {
-        print('Creating missing wiki tables: $missingTables');
-      }
-
-      for (final tableName in missingTables) {
-        String? createStatement;
-
-        switch (tableName) {
-          case 'wiki_version':
-            createStatement = WikiDatabaseSchema.createVersionTable();
-            break;
-          case 'wiki_migration':
-            createStatement = WikiDatabaseSchema.createMigrationTable();
-            break;
-          case 'wiki_classes':
-            createStatement = WikiDatabaseSchema.createClassesTable();
-            break;
-          case 'wiki_class_autolevels':
-            createStatement = WikiDatabaseSchema.createClassAutolevelsTable();
-            break;
-          case 'wiki_class_features':
-            createStatement = WikiDatabaseSchema.createClassFeaturesTable();
-            break;
-          case 'wiki_class_slots':
-            createStatement = WikiDatabaseSchema.createClassSlotsTable();
-            break;
-          case 'wiki_races':
-            createStatement = WikiDatabaseSchema.createRacesTable();
-            break;
-          case 'wiki_race_traits':
-            createStatement = WikiDatabaseSchema.createRaceTraitsTable();
-            break;
-          case 'wiki_backgrounds':
-            createStatement = WikiDatabaseSchema.createBackgroundsTable();
-            break;
-          case 'wiki_background_traits':
-            createStatement = WikiDatabaseSchema.createBackgroundTraitsTable();
-            break;
-          case 'wiki_feats':
-            createStatement = WikiDatabaseSchema.createFeatsTable();
-            break;
-          case 'wiki_spells':
-            createStatement = WikiDatabaseSchema.createSpellsTable();
-            break;
-          case 'wiki_spell_classes':
-            createStatement = WikiDatabaseSchema.createSpellClassesTable();
-            break;
-          case 'wiki_creatures':
-            createStatement = WikiDatabaseSchema.createCreaturesTable();
-            break;
-          case 'wiki_creature_traits':
-            createStatement = WikiDatabaseSchema.createCreatureTraitsTable();
-            break;
-          case 'wiki_creature_actions':
-            createStatement = WikiDatabaseSchema.createCreatureActionsTable();
-            break;
-          case 'wiki_creature_legendary':
-            createStatement = WikiDatabaseSchema.createCreatureLegendaryTable();
-            break;
-          case 'wiki_items':
-            createStatement = WikiDatabaseSchema.createItemsTable();
-            break;
-        }
-
-        if (createStatement != null) {
-          await db.execute(createStatement);
-          if (kDebugMode) {
-            print('✅ Created table: $tableName');
-          }
-        }
-      }
-    }
-
-    // Also check for missing columns in existing tables
     await _ensureMissingColumns(db);
   }
 
-  Future<void> _ensureMissingColumns(Database db) async {
-    // Check if wiki_classes has spellAbility column
-    final classesInfo = await db.rawQuery('PRAGMA table_info(wiki_classes)');
-    final classesColumns = classesInfo.map((c) => c['name'] as String).toSet();
-
-    if (!classesColumns.contains('spellAbility')) {
-      if (kDebugMode) {
-        print('Adding spellAbility column to wiki_classes');
+  Future<void> _ensureAllTablesExist(Database db) async {
+    final tables = await db.rawQuery(
+      "SELECT name FROM sqlite_master WHERE type='table'",
+    );
+    final existing = tables.map((t) => t['name'] as String).toSet();
+    for (final entry in _tableStatements.entries) {
+      if (!existing.contains(entry.key)) {
+        await db.execute(entry.value());
       }
-      await db.execute('ALTER TABLE wiki_classes ADD COLUMN spellAbility TEXT');
-      await _populateSpellAbilityFromXml(db);
+    }
+    for (final statement in WikiDatabaseSchema.indexStatements) {
+      await db.execute(statement);
+    }
+  }
+
+  Future<void> _ensureMissingColumns(Database db) async {
+    const columns = <String, List<List<String>>>{
+      'wiki_classes': [
+        ['spellAbility', 'TEXT'],
+        ['armor', 'TEXT'],
+        ['weapons', 'TEXT'],
+        ['tools', 'TEXT'],
+        ['wealth', 'TEXT'],
+      ],
+      'wiki_feats': [
+        ['modifiers', 'TEXT'],
+        ['proficiency', 'TEXT'],
+      ],
+      'wiki_spells': [
+        ['rolls', 'TEXT'],
+      ],
+      'wiki_class_slots': [
+        ['slot10', 'INTEGER'],
+      ],
+      'wiki_creatures': [
+        ['acText', 'TEXT'],
+        ['hpText', 'TEXT'],
+        ['spells', 'TEXT'],
+        ['slots', 'TEXT'],
+        ['environment', 'TEXT'],
+      ],
+      'wiki_items': [
+        ['magic', 'TEXT'],
+        ['detail', 'TEXT'],
+        ['dmg1', 'TEXT'],
+        ['dmg2', 'TEXT'],
+        ['dmgType', 'TEXT'],
+        ['property', 'TEXT'],
+        ['range', 'TEXT'],
+        ['ac', 'TEXT'],
+        ['strength', 'TEXT'],
+        ['stealth', 'TEXT'],
+      ],
+    };
+    for (final tableEntry in columns.entries) {
+      final info = await db.rawQuery('PRAGMA table_info(${tableEntry.key})');
+      if (info.isEmpty) continue;
+      final existing = info.map((row) => row['name'] as String).toSet();
+      for (final column in tableEntry.value) {
+        if (existing.contains(column[0])) continue;
+        await db.execute(
+          'ALTER TABLE ${tableEntry.key} ADD COLUMN ${column[0]} ${column[1]}',
+        );
+      }
     }
   }
 
   Future<void> _onUpgrade(Database db, int oldVersion, int newVersion) async {
     if (oldVersion < 2) {
-      // Add spellAbility column to wiki_classes table
       try {
-        await db.execute('ALTER TABLE wiki_classes ADD COLUMN spellAbility TEXT');
-        // Populate spellAbility from existing XML data
-        await _populateSpellAbilityFromXml(db);
-      } catch (e) {
-        if (kDebugMode) {
-          print('Note: spellAbility column may already exist: $e');
-        }
+        await db.execute(
+          'ALTER TABLE wiki_classes ADD COLUMN spellAbility TEXT',
+        );
+      } catch (_) {
+        // Column may already exist.
       }
     }
-
-    if (oldVersion < 3) {
-      // Version 3 adds items table - will be created by _ensureAllTablesExist in onOpen
-      if (kDebugMode) {
-        print('Upgrading to version 3 - items table will be created');
-      }
-    }
+    // Version 3 added wiki_items; version 4 adds provenance sidecars and
+    // extra round-trip fields. Both are handled in onOpen.
   }
 
-  Future<void> _populateSpellAbilityFromXml(Database db) async {
-    try {
-      // Find the XML file
-      String xmlPath = await _getXmlPath();
-      File xmlFile = File(xmlPath);
+  // -------------------------------------------------------------------------
+  // Migration status / maintenance
+  // -------------------------------------------------------------------------
 
-      if (!await xmlFile.exists()) {
-        if (kDebugMode) {
-          print('XML file not found at $xmlPath, skipping spellAbility population');
-        }
-        return;
-      }
-
-      // Read and parse XML
-      String xmlData = await xmlFile.readAsString();
-      final document = xml.XmlDocument.parse(xmlData);
-      final classElements = document.findAllElements('class');
-
-      // Update each class with its spellAbility
-      for (var classElement in classElements) {
-        final name = classElement.findElements('name').isNotEmpty
-            ? classElement.findElements('name').first.innerText
-            : null;
-        final spellAbility = classElement.findElements('spellAbility').isNotEmpty
-            ? classElement.findElements('spellAbility').first.innerText
-            : '';
-
-        if (name != null) {
-          await db.update(
-            'wiki_classes',
-            {'spellAbility': spellAbility},
-            where: 'name = ?',
-            whereArgs: [name],
-          );
-        }
-      }
-
-      if (kDebugMode) {
-        print('✅ Successfully populated spellAbility for all classes from XML');
-      }
-    } catch (e) {
-      if (kDebugMode) {
-        print('❌ Error populating spellAbility: $e');
-      }
-      // Don't throw - migration can continue even if this fails
-    }
-  }
-
-  Future<String> _getXmlPath() async {
-    if (Platform.isWindows) {
-      bool isDebugMode = bool.fromEnvironment('dart.vm.product') == false;
-      if (isDebugMode) {
-        return './temp/wiki.xml';
-      } else {
-        Directory appSupportDir = await getApplicationSupportDirectory();
-        return '${appSupportDir.path}/wiki.xml';
-      }
-    } else {
-      Directory appSupportDir = await getApplicationSupportDirectory();
-      return '${appSupportDir.path}/wiki.xml';
-    }
-  }
-
-  Future<void> clearDatabase() async {
-    final db = await database;
-
-    // Delete all wiki-related tables in a single transaction with retries
-    const int maxAttempts = 4;
-    for (int attempt = 1; attempt <= maxAttempts; attempt++) {
-      try {
-        await db.transaction((txn) async {
-          // Parent tables
-          await txn.delete('wiki_classes');
-          await txn.delete('wiki_races');
-          await txn.delete('wiki_backgrounds');
-          await txn.delete('wiki_feats');
-          await txn.delete('wiki_spells');
-          await txn.delete('wiki_creatures');
-
-          // Child / related tables
-          await txn.delete('wiki_class_autolevels');
-          await txn.delete('wiki_class_features');
-          await txn.delete('wiki_class_slots');
-          await txn.delete('wiki_race_traits');
-          await txn.delete('wiki_background_traits');
-          await txn.delete('wiki_spell_classes');
-          await txn.delete('wiki_creature_traits');
-          await txn.delete('wiki_creature_actions');
-          await txn.delete('wiki_creature_legendary');
-        });
-        break;
-      } catch (e) {
-        final msg = e.toString();
-        if (msg.contains('database is locked') && attempt < maxAttempts) {
-          final delayMs = 150 * attempt;
-          if (kDebugMode) {
-            print(
-                'clearDatabase locked, retrying in ${delayMs}ms (attempt $attempt)');
-          }
-          await Future.delayed(Duration(milliseconds: delayMs));
-          continue;
-        }
-        rethrow;
-      }
-    }
-  }
-
-  // Migration status methods
   Future<Map<String, dynamic>> getMigrationStatus() async {
     final db = await database;
     final results = await db.query('wiki_migration', limit: 1);
-
     if (results.isEmpty) {
-      return {
-        'migrated': false,
-        'migrationDate': null,
-        'sourceFile': null,
-      };
+      return {'migrated': false, 'migrationDate': null, 'sourceFile': null};
     }
-
     final row = results.first;
     return {
       'migrated': row['migrated'] == 1,
@@ -331,11 +193,7 @@ class WikiDatabaseManager {
     String? sourceFile,
   }) async {
     final db = await database;
-
-    // Delete existing migration records
     await db.delete('wiki_migration');
-
-    // Insert new migration status
     await db.insert('wiki_migration', {
       'migrated': migrated ? 1 : 0,
       'migrationDate': migrationDate,
@@ -343,333 +201,43 @@ class WikiDatabaseManager {
     });
   }
 
-  // ==================== CLASSES ====================
-
-  // Bulk import method - wraps all operations in a single transaction
-  Future<void> bulkImport({
-    required List<ClassData> classes,
-    required List<RaceData> races,
-    required List<BackgroundData> backgrounds,
-    required List<FeatData> feats,
-    required List<SpellData> spells,
-    required List<Creature> creatures,
-    required List<ItemData> items,
-  }) async {
+  Future<void> clearDatabase() async {
     final db = await database;
-
-    const int maxAttempts = 5;
-    for (int attempt = 1; attempt <= maxAttempts; attempt++) {
-      try {
-        await db.transaction((txn) async {
-          // Clear all tables first
-          await txn.delete('wiki_classes');
-          await txn.delete('wiki_races');
-          await txn.delete('wiki_backgrounds');
-          await txn.delete('wiki_feats');
-          await txn.delete('wiki_spells');
-          await txn.delete('wiki_creatures');
-
-          // Insert all classes
-          for (var classData in classes) {
-            await _insertClassWithTxn(txn, classData);
-          }
-
-          // Insert all races
-          for (var raceData in races) {
-            await _insertRaceWithTxn(txn, raceData);
-          }
-
-          // Insert all backgrounds
-          for (var backgroundData in backgrounds) {
-            await _insertBackgroundWithTxn(txn, backgroundData);
-          }
-
-          // Insert all feats
-          for (var featData in feats) {
-            await _insertFeatWithTxn(txn, featData);
-          }
-
-          // Insert all spells
-          for (var spellData in spells) {
-            await _insertSpellWithTxn(txn, spellData);
-          }
-
-          // Insert all creatures
-          for (var creature in creatures) {
-            await _insertCreatureWithTxn(txn, creature);
-          }
-
-          // Insert all items
-          for (var item in items) {
-            await _insertItemWithTxn(txn, item);
-          }
-        });
-        break; // success
-      } catch (e) {
-        final msg = e.toString();
-        if (msg.contains('database is locked') && attempt < maxAttempts) {
-          // Wait and retry
-          final delayMs = 200 * attempt;
-          if (kDebugMode) {
-            print(
-                'Database locked during bulkImport, retrying in ${delayMs}ms (attempt $attempt)');
-          }
-          await Future.delayed(Duration(milliseconds: delayMs));
-          continue;
-        }
-        rethrow;
+    await db.transaction((txn) async {
+      for (final table in const [
+        'wiki_class_features',
+        'wiki_class_slots',
+        'wiki_class_autolevels',
+        'wiki_race_traits',
+        'wiki_background_traits',
+        'wiki_spell_classes',
+        'wiki_creature_traits',
+        'wiki_creature_actions',
+        'wiki_creature_legendary',
+        'wiki_classes',
+        'wiki_races',
+        'wiki_backgrounds',
+        'wiki_feats',
+        'wiki_spells',
+        'wiki_creatures',
+        'wiki_items',
+        'wiki_entry_meta',
+        'wiki_imports',
+      ]) {
+        await txn.delete(table);
       }
-    }
-  }
-
-  Future<int> _insertClassWithTxn(Transaction txn, ClassData classData) async {
-    final classId = await txn.insert('wiki_classes', {
-      'name': classData.name,
-      'hd': classData.hd,
-      'proficiency': classData.proficiency,
-      'spellAbility': classData.spellAbility,
-      'numSkills': classData.numSkills,
-    });
-
-    for (var autolevel in classData.autolevels) {
-      final autolevelId = await txn.insert('wiki_class_autolevels', {
-        'classId': classId,
-        'level': autolevel.level,
-      });
-
-      if (autolevel.features != null) {
-        for (var feature in autolevel.features!) {
-          await txn.insert('wiki_class_features', {
-            'autolevelId': autolevelId,
-            'name': feature.name,
-            'description': feature.description,
-            'type': feature.type,
-          });
-        }
-      }
-
-      if (autolevel.slots != null) {
-        final slots = autolevel.slots!.slots;
-        await txn.insert('wiki_class_slots', {
-          'autolevelId': autolevelId,
-          'slot1': slots.isNotEmpty ? slots[0] : null,
-          'slot2': slots.length > 1 ? slots[1] : null,
-          'slot3': slots.length > 2 ? slots[2] : null,
-          'slot4': slots.length > 3 ? slots[3] : null,
-          'slot5': slots.length > 4 ? slots[4] : null,
-          'slot6': slots.length > 5 ? slots[5] : null,
-          'slot7': slots.length > 6 ? slots[6] : null,
-          'slot8': slots.length > 7 ? slots[7] : null,
-          'slot9': slots.length > 8 ? slots[8] : null,
-        });
-      }
-    }
-
-    return classId;
-  }
-
-  Future<int> _insertRaceWithTxn(Transaction txn, RaceData raceData) async {
-    final raceId = await txn.insert('wiki_races', {
-      'name': raceData.name,
-      'size': raceData.size,
-      'speed': raceData.speed,
-      'ability': raceData.ability,
-      'proficiency': raceData.proficiency,
-      'spellAbility': raceData.spellAbility,
-    });
-
-    for (var trait in raceData.traits) {
-      await txn.insert('wiki_race_traits', {
-        'raceId': raceId,
-        'name': trait.name,
-        'description': trait.description,
-      });
-    }
-
-    return raceId;
-  }
-
-  Future<int> _insertBackgroundWithTxn(
-      Transaction txn, BackgroundData backgroundData) async {
-    final backgroundId = await txn.insert('wiki_backgrounds', {
-      'name': backgroundData.name,
-      'proficiency': backgroundData.proficiency,
-    });
-
-    for (var trait in backgroundData.traits) {
-      await txn.insert('wiki_background_traits', {
-        'backgroundId': backgroundId,
-        'name': trait.name,
-        'description': trait.description,
-      });
-    }
-
-    return backgroundId;
-  }
-
-  Future<int> _insertFeatWithTxn(Transaction txn, FeatData featData) async {
-    return await txn.insert('wiki_feats', {
-      'name': featData.name,
-      'prerequisite': featData.prerequisite,
-      'text': featData.text,
-      'modifier': featData.modifier,
     });
   }
 
-  Future<int> _insertSpellWithTxn(Transaction txn, SpellData spellData) async {
-    final spellId = await txn.insert('wiki_spells', {
-      'name': spellData.name,
-      'level': spellData.level,
-      'school': spellData.school,
-      'ritual': spellData.ritual,
-      'time': spellData.time,
-      'range': spellData.range,
-      'components': spellData.components,
-      'duration': spellData.duration,
-      'text': spellData.text,
-    });
-
-    for (var className in spellData.classes) {
-      await txn.insert('wiki_spell_classes', {
-        'spellId': spellId,
-        'className': className,
-      });
-    }
-
-    return spellId;
-  }
-
-  Future<int> _insertCreatureWithTxn(Transaction txn, Creature creature) async {
-    final creatureId = await txn.insert('wiki_creatures', {
-      'name': creature.name,
-      'size': creature.size,
-      'type': creature.type,
-      'alignment': creature.alignment,
-      'ac': creature.ac,
-      'maxHP': creature.maxHP,
-      'speed': creature.speed,
-      'str': creature.str,
-      'dex': creature.dex,
-      'con': creature.con,
-      'int': creature.intScore,
-      'wis': creature.wis,
-      'cha': creature.cha,
-      'saves': creature.saves,
-      'skills': creature.skills,
-      'resistances': creature.resistances,
-      'vulnerabilities': creature.vulnerabilities,
-      'immunities': creature.immunities,
-      'conditionImmunities': creature.conditionImmunities,
-      'senses': creature.senses,
-      'passivePerception': creature.passivePerception,
-      'languages': creature.languages,
-      'cr': creature.cr,
-    });
-
-    for (var trait in creature.traits) {
-      await txn.insert('wiki_creature_traits', {
-        'creatureId': creatureId,
-        'name': trait.name,
-        'description': trait.description,
-      });
-    }
-
-    for (var action in creature.actions) {
-      await txn.insert('wiki_creature_actions', {
-        'creatureId': creatureId,
-        'name': action.name,
-        'description': action.description,
-        'attack': action.attack,
-      });
-    }
-
-    for (var legendary in creature.legendaryActions) {
-      await txn.insert('wiki_creature_legendary', {
-        'creatureId': creatureId,
-        'name': legendary.name,
-        'description': legendary.description,
-      });
-    }
-
-    return creatureId;
-  }
-
-  Future<int> _insertItemWithTxn(Transaction txn, ItemData item) async {
-    return await txn.insert('wiki_items', {
-      'name': item.name,
-      'type': item.type,
-      'weight': item.weight,
-      'value': item.value,
-      'text': item.text,
-    });
-  }
-
-  // ==================== CLASSES ====================
-
-  Future<int> insertClass(ClassData classData) async {
-    final db = await database;
-    return await db.transaction((txn) async {
-      final classId = await txn.insert('wiki_classes', {
-        'name': classData.name,
-        'hd': classData.hd,
-        'proficiency': classData.proficiency,
-        'spellAbility': classData.spellAbility,
-        'numSkills': classData.numSkills,
-      });
-
-      for (var autolevel in classData.autolevels) {
-        final autolevelId = await txn.insert('wiki_class_autolevels', {
-          'classId': classId,
-          'level': autolevel.level,
-        });
-
-        if (autolevel.features != null) {
-          for (var feature in autolevel.features!) {
-            await txn.insert('wiki_class_features', {
-              'autolevelId': autolevelId,
-              'name': feature.name,
-              'description': feature.description,
-              'type': feature.type,
-            });
-          }
-        }
-
-        if (autolevel.slots != null) {
-          final slots = autolevel.slots!.slots;
-          await txn.insert('wiki_class_slots', {
-            'autolevelId': autolevelId,
-            'slot1': slots.isNotEmpty ? slots[0] : null,
-            'slot2': slots.length > 1 ? slots[1] : null,
-            'slot3': slots.length > 2 ? slots[2] : null,
-            'slot4': slots.length > 3 ? slots[3] : null,
-            'slot5': slots.length > 4 ? slots[4] : null,
-            'slot6': slots.length > 5 ? slots[5] : null,
-            'slot7': slots.length > 6 ? slots[6] : null,
-            'slot8': slots.length > 7 ? slots[7] : null,
-            'slot9': slots.length > 8 ? slots[8] : null,
-          });
-        }
-      }
-
-      return classId;
-    });
-  }
-
-  /// Efficiently checks if the wiki database is empty using COUNT queries.
-  /// This is much faster than loading all data with getAllClasses/getAllRaces/getAllCreatures.
   Future<bool> isDatabaseEmpty() async {
     final db = await database;
-
-    // Use a single query with UNION to check all tables at once
     final result = await db.rawQuery('''
       SELECT
         (SELECT COUNT(*) FROM wiki_classes) +
         (SELECT COUNT(*) FROM wiki_races) +
         (SELECT COUNT(*) FROM wiki_creatures) AS total_count
     ''');
-
-    final totalCount = result.first['total_count'] as int;
-    return totalCount == 0;
+    return ((result.first['total_count'] as num?)?.toInt() ?? 0) == 0;
   }
 
   Future<Map<String, int>> getEntityCounts() async {
@@ -691,694 +259,1236 @@ class WikiDatabaseManager {
     };
   }
 
+  Future<Map<String, List<dynamic>>> loadAllEntryMap() async {
+    return {
+      'classes': await getAllClasses(),
+      'races': await getAllRaces(),
+      'backgrounds': await getAllBackgrounds(),
+      'feats': await getAllFeats(),
+      'spells': await getAllSpells(),
+      'creatures': await getAllCreatures(),
+      'items': await getAllItems(),
+    };
+  }
+
+  // -------------------------------------------------------------------------
+  // Backup
+  // -------------------------------------------------------------------------
+
+  String _timestampNow() {
+    final now = DateTime.now();
+    String two(int value) => value.toString().padLeft(2, '0');
+    return '${now.year}${two(now.month)}${two(now.day)}-'
+        '${two(now.hour)}${two(now.minute)}${two(now.second)}';
+  }
+
+  /// Copies the wiki database beside itself as
+  /// `wiki.db.backup-YYYYMMDD-HHMMSS` and keeps the 5 newest backups.
+  Future<String> createBackup({String reason = ''}) async {
+    final path = await _getPath();
+    if (path == ':memory:') return '';
+    final file = File(path);
+    if (!await file.exists()) return '';
+    try {
+      final db = await database;
+      await db.rawQuery('PRAGMA wal_checkpoint(TRUNCATE)');
+    } catch (_) {
+      // Checkpoint is best-effort.
+    }
+    final dirPath = _backupDirOverride ?? p.dirname(path);
+    final dir = Directory(dirPath);
+    if (!await dir.exists()) await dir.create(recursive: true);
+    final base = p.basename(path);
+    var stamp = _timestampNow();
+    var backupFile = File(p.join(dirPath, '$base.backup-$stamp'));
+    var suffix = 2;
+    while (await backupFile.exists()) {
+      backupFile = File(p.join(dirPath, '$base.backup-$stamp-$suffix'));
+      suffix += 1;
+    }
+    await file.copy(backupFile.path);
+    // Prune old backups for the same database file, keeping the 5 newest.
+    try {
+      final pattern = RegExp(
+        '^${RegExp.escape(base)}\\.backup-\\d{8}-\\d{6}(-\\d+)?\$',
+      );
+      final backups = await dir
+          .list()
+          .where((entity) => entity is File)
+          .cast<File>()
+          .where((f) => pattern.hasMatch(p.basename(f.path)))
+          .toList();
+      backups.sort((a, b) => p.basename(a.path).compareTo(p.basename(b.path)));
+      while (backups.length > 5) {
+        final oldest = backups.removeAt(0);
+        try {
+          await oldest.delete();
+        } catch (_) {}
+      }
+    } catch (_) {}
+    return backupFile.path;
+  }
+
+  // -------------------------------------------------------------------------
+  // Meta helpers
+  // -------------------------------------------------------------------------
+
+  Future<Map<int, WikiEntryMeta>> _loadMetaForIds(
+    DatabaseExecutor executor,
+    String category,
+    List<int> ids,
+  ) async {
+    if (ids.isEmpty) return const {};
+    final placeholders = List.filled(ids.length, '?').join(',');
+    final rows = await executor.query(
+      'wiki_entry_meta',
+      where: 'category = ? AND entryId IN ($placeholders)',
+      whereArgs: [category, ...ids],
+    );
+    final result = <int, WikiEntryMeta>{};
+    for (final row in rows) {
+      final entryId = (row['entryId'] as num?)?.toInt();
+      if (entryId == null) continue;
+      result[entryId] = WikiEntryMeta.fromDbRow(row);
+    }
+    return result;
+  }
+
+  Future<WikiEntryMeta?> _metaForEntryId(
+    DatabaseExecutor executor,
+    String category,
+    int id,
+  ) async {
+    final rows = await executor.query(
+      'wiki_entry_meta',
+      where: 'category = ? AND entryId = ?',
+      whereArgs: [category, id],
+      limit: 1,
+    );
+    if (rows.isEmpty) return null;
+    return WikiEntryMeta.fromDbRow(rows.first);
+  }
+
+  Future<void> _writeMeta(
+    DatabaseExecutor executor, {
+    required String category,
+    required int entryId,
+    required String name,
+    required WikiEntryMeta meta,
+    int? importIdOverride,
+  }) async {
+    final values = meta.toDbValues(
+      category: category,
+      entryId: entryId,
+      name: name,
+      importIdOverride: importIdOverride,
+    );
+    final existing = await executor.query(
+      'wiki_entry_meta',
+      columns: ['id'],
+      where: 'category = ? AND entryId = ?',
+      whereArgs: [category, entryId],
+      limit: 1,
+    );
+    if (existing.isEmpty) {
+      await executor.insert('wiki_entry_meta', values);
+    } else {
+      await executor.update(
+        'wiki_entry_meta',
+        values,
+        where: 'category = ? AND entryId = ?',
+        whereArgs: [category, entryId],
+      );
+    }
+  }
+
+  // -------------------------------------------------------------------------
+  // Low-level row inserts (within transaction)
+  // -------------------------------------------------------------------------
+
+  Future<int> _insertClassRowWithTxn(Transaction txn, ClassData data) async {
+    final classId = await txn.insert('wiki_classes', {
+      'name': data.name,
+      'hd': data.hd,
+      'proficiency': data.proficiency,
+      'spellAbility': data.spellAbility,
+      'numSkills': data.numSkills,
+      'armor': data.armor,
+      'weapons': data.weapons,
+      'tools': data.tools,
+      'wealth': data.wealth,
+    });
+    for (final autolevel in data.autolevels) {
+      final autolevelId = await txn.insert('wiki_class_autolevels', {
+        'classId': classId,
+        'level': autolevel.level,
+      });
+      for (final feature in autolevel.features ?? const <FeatureData>[]) {
+        await txn.insert('wiki_class_features', {
+          'autolevelId': autolevelId,
+          'name': feature.name,
+          'description': feature.description,
+          'type': feature.type,
+        });
+      }
+      if (autolevel.slots != null) {
+        final slots = autolevel.slots!.slots;
+        await txn.insert('wiki_class_slots', {
+          'autolevelId': autolevelId,
+          for (var i = 0; i < 10; i++)
+            'slot${i + 1}': i < slots.length ? slots[i] : null,
+        });
+      }
+    }
+    return classId;
+  }
+
+  Future<int> _insertRaceRowWithTxn(Transaction txn, RaceData data) async {
+    final raceId = await txn.insert('wiki_races', {
+      'name': data.name,
+      'size': data.size,
+      'speed': data.speed,
+      'ability': data.ability,
+      'proficiency': data.proficiency,
+      'spellAbility': data.spellAbility,
+    });
+    for (final trait in data.traits) {
+      await txn.insert('wiki_race_traits', {
+        'raceId': raceId,
+        'name': trait.name,
+        'description': trait.description,
+      });
+    }
+    return raceId;
+  }
+
+  Future<int> _insertBackgroundRowWithTxn(
+    Transaction txn,
+    BackgroundData data,
+  ) async {
+    final backgroundId = await txn.insert('wiki_backgrounds', {
+      'name': data.name,
+      'proficiency': data.proficiency,
+    });
+    for (final trait in data.traits) {
+      await txn.insert('wiki_background_traits', {
+        'backgroundId': backgroundId,
+        'name': trait.name,
+        'description': trait.description,
+      });
+    }
+    return backgroundId;
+  }
+
+  Future<int> _insertFeatRowWithTxn(Transaction txn, FeatData data) async {
+    return txn.insert('wiki_feats', {
+      'name': data.name,
+      'prerequisite': data.prerequisite,
+      'text': data.text,
+      'modifier': data.modifier,
+      'modifiers': data.modifiers.isEmpty
+          ? null
+          : jsonEncode(data.modifiers.map((m) => m.toJson()).toList()),
+      'proficiency': data.proficiency,
+    });
+  }
+
+  Future<int> _insertSpellRowWithTxn(Transaction txn, SpellData data) async {
+    final spellId = await txn.insert('wiki_spells', {
+      'name': data.name,
+      'level': data.level,
+      'school': data.school,
+      'ritual': data.ritual,
+      'time': data.time,
+      'range': data.range,
+      'components': data.components,
+      'duration': data.duration,
+      'text': data.text,
+      'rolls': data.rolls.isEmpty ? null : jsonEncode(data.rolls),
+    });
+    for (final className in data.classes) {
+      await txn.insert('wiki_spell_classes', {
+        'spellId': spellId,
+        'className': className,
+      });
+    }
+    return spellId;
+  }
+
+  Future<int> _insertCreatureRowWithTxn(
+    Transaction txn,
+    Creature data,
+  ) async {
+    final creatureId = await txn.insert('wiki_creatures', {
+      'name': data.name,
+      'size': data.size,
+      'type': data.type,
+      'alignment': data.alignment,
+      'ac': data.ac,
+      'maxHP': data.maxHP,
+      'speed': data.speed,
+      'str': data.str,
+      'dex': data.dex,
+      'con': data.con,
+      'int': data.intScore,
+      'wis': data.wis,
+      'cha': data.cha,
+      'saves': data.saves,
+      'skills': data.skills,
+      'resistances': data.resistances,
+      'vulnerabilities': data.vulnerabilities,
+      'immunities': data.immunities,
+      'conditionImmunities': data.conditionImmunities,
+      'senses': data.senses,
+      'passivePerception': data.passivePerception,
+      'languages': data.languages,
+      'cr': data.cr,
+      'acText': data.acText,
+      'hpText': data.hpText,
+      'spells': data.spells,
+      'slots': data.slots,
+      'environment': data.environment,
+    });
+    for (final trait in data.traits) {
+      await txn.insert('wiki_creature_traits', {
+        'creatureId': creatureId,
+        'name': trait.name,
+        'description': trait.description,
+      });
+    }
+    for (final action in data.actions) {
+      await txn.insert('wiki_creature_actions', {
+        'creatureId': creatureId,
+        'name': action.name,
+        'description': action.description,
+        'attack': action.attack,
+      });
+    }
+    for (final legendary in data.legendaryActions) {
+      await txn.insert('wiki_creature_legendary', {
+        'creatureId': creatureId,
+        'name': legendary.name,
+        'description': legendary.description,
+      });
+    }
+    return creatureId;
+  }
+
+  Future<int> _insertItemRowWithTxn(Transaction txn, ItemData data) async {
+    return txn.insert('wiki_items', {
+      'name': data.name,
+      'type': data.type,
+      'weight': data.weight,
+      'value': data.value,
+      'text': data.text,
+      'magic': data.magic,
+      'detail': data.detail,
+      'dmg1': data.dmg1,
+      'dmg2': data.dmg2,
+      'dmgType': data.dmgType,
+      'property': data.property,
+      'range': data.range,
+      'ac': data.ac,
+      'strength': data.strength,
+      'stealth': data.stealth,
+    });
+  }
+
+  Future<int> _insertEntryWithTxn(
+    Transaction txn,
+    String category,
+    dynamic entry, {
+    WikiEntryMeta? meta,
+    int? importIdOverride,
+  }) async {
+    late int id;
+    late String name;
+    if (category == 'classes') {
+      final data = entry as ClassData;
+      id = await _insertClassRowWithTxn(txn, data);
+      name = data.name;
+    } else if (category == 'races') {
+      final data = entry as RaceData;
+      id = await _insertRaceRowWithTxn(txn, data);
+      name = data.name;
+    } else if (category == 'backgrounds') {
+      final data = entry as BackgroundData;
+      id = await _insertBackgroundRowWithTxn(txn, data);
+      name = data.name;
+    } else if (category == 'feats') {
+      final data = entry as FeatData;
+      id = await _insertFeatRowWithTxn(txn, data);
+      name = data.name;
+    } else if (category == 'spells') {
+      final data = entry as SpellData;
+      id = await _insertSpellRowWithTxn(txn, data);
+      name = data.name;
+    } else if (category == 'creatures') {
+      final data = entry as Creature;
+      id = await _insertCreatureRowWithTxn(txn, data);
+      name = data.name;
+    } else if (category == 'items') {
+      final data = entry as ItemData;
+      id = await _insertItemRowWithTxn(txn, data);
+      name = data.name;
+    } else {
+      throw ArgumentError('Unknown wiki category: $category');
+    }
+    final effectiveMeta = meta ?? WikiEntryMeta.user();
+    final withIdentity = effectiveMeta.identityKey != null
+        ? effectiveMeta
+        : (effectiveMeta.isImported
+            ? effectiveMeta.copyWith(
+                identityKey: wikiIdentityKey(
+                  category,
+                  name,
+                  effectiveMeta.sourceKey,
+                ),
+              )
+            : effectiveMeta);
+    await _writeMeta(
+      txn,
+      category: category,
+      entryId: id,
+      name: name,
+      meta: withIdentity,
+      importIdOverride: importIdOverride,
+    );
+    return id;
+  }
+
+  Future<void> _deleteEntryByIdWithTxn(
+    Transaction txn,
+    String category,
+    int id,
+  ) async {
+    if (category == 'classes') {
+      final autolevels = await txn.query(
+        'wiki_class_autolevels',
+        columns: ['id'],
+        where: 'classId = ?',
+        whereArgs: [id],
+      );
+      for (final row in autolevels) {
+        final autolevelId = row['id'] as int;
+        await txn.delete(
+          'wiki_class_features',
+          where: 'autolevelId = ?',
+          whereArgs: [autolevelId],
+        );
+        await txn.delete(
+          'wiki_class_slots',
+          where: 'autolevelId = ?',
+          whereArgs: [autolevelId],
+        );
+      }
+      await txn.delete(
+        'wiki_class_autolevels',
+        where: 'classId = ?',
+        whereArgs: [id],
+      );
+      await txn.delete('wiki_classes', where: 'id = ?', whereArgs: [id]);
+    } else if (category == 'races') {
+      await txn.delete('wiki_race_traits', where: 'raceId = ?', whereArgs: [id]);
+      await txn.delete('wiki_races', where: 'id = ?', whereArgs: [id]);
+    } else if (category == 'backgrounds') {
+      await txn.delete(
+        'wiki_background_traits',
+        where: 'backgroundId = ?',
+        whereArgs: [id],
+      );
+      await txn.delete(
+        'wiki_backgrounds',
+        where: 'id = ?',
+        whereArgs: [id],
+      );
+    } else if (category == 'feats') {
+      await txn.delete('wiki_feats', where: 'id = ?', whereArgs: [id]);
+    } else if (category == 'spells') {
+      await txn.delete(
+        'wiki_spell_classes',
+        where: 'spellId = ?',
+        whereArgs: [id],
+      );
+      await txn.delete('wiki_spells', where: 'id = ?', whereArgs: [id]);
+    } else if (category == 'creatures') {
+      await txn.delete(
+        'wiki_creature_traits',
+        where: 'creatureId = ?',
+        whereArgs: [id],
+      );
+      await txn.delete(
+        'wiki_creature_actions',
+        where: 'creatureId = ?',
+        whereArgs: [id],
+      );
+      await txn.delete(
+        'wiki_creature_legendary',
+        where: 'creatureId = ?',
+        whereArgs: [id],
+      );
+      await txn.delete('wiki_creatures', where: 'id = ?', whereArgs: [id]);
+    } else if (category == 'items') {
+      await txn.delete('wiki_items', where: 'id = ?', whereArgs: [id]);
+    }
+    await txn.delete(
+      'wiki_entry_meta',
+      where: 'category = ? AND entryId = ?',
+      whereArgs: [category, id],
+    );
+  }
+
+  Future<void> _clearAllDataWithTxn(Transaction txn) async {
+    for (final table in const [
+      'wiki_class_features',
+      'wiki_class_slots',
+      'wiki_class_autolevels',
+      'wiki_race_traits',
+      'wiki_background_traits',
+      'wiki_spell_classes',
+      'wiki_creature_traits',
+      'wiki_creature_actions',
+      'wiki_creature_legendary',
+      'wiki_classes',
+      'wiki_races',
+      'wiki_backgrounds',
+      'wiki_feats',
+      'wiki_spells',
+      'wiki_creatures',
+      'wiki_items',
+      'wiki_entry_meta',
+    ]) {
+      await txn.delete(table);
+    }
+  }
+
+  Future<T> _withLockRetry<T>(Future<T> Function() action) async {
+    const maxAttempts = 5;
+    for (var attempt = 1; attempt <= maxAttempts; attempt++) {
+      try {
+        return await action();
+      } catch (error) {
+        final msg = error.toString();
+        if (msg.contains('database is locked') && attempt < maxAttempts) {
+          await Future.delayed(Duration(milliseconds: 200 * attempt));
+          continue;
+        }
+        rethrow;
+      }
+    }
+    throw StateError('Database retry attempts exhausted');
+  }
+
+  // -------------------------------------------------------------------------
+  // Import / replace
+  // -------------------------------------------------------------------------
+
+  Future<WikiImportResult> applyImportPlan(
+    WikiImportPlan plan, {
+    required bool replaceAll,
+    String? fileName,
+    String? mode,
+  }) async {
+    String backupPath = '';
+    if (replaceAll) {
+      backupPath = await createBackup(reason: 'replaceAll');
+    }
+    final db = await database;
+    final counts = plan.countsFor(replaceAll: replaceAll);
+    final importId = await _withLockRetry(() async {
+      return db.transaction<int>((txn) async {
+        final logId = await txn.insert('wiki_imports', {
+          'timestamp': DateTime.now().toUtc().toIso8601String(),
+          'mode': mode ?? (replaceAll ? 'replace' : 'merge'),
+          'fileName': fileName ?? '',
+          'counts': jsonEncode(counts.toJson()),
+          'warnings': jsonEncode(plan.warnings),
+        });
+        if (replaceAll) {
+          await _clearAllDataWithTxn(txn);
+          for (final item in plan.items) {
+            if (item.status == WikiImportStatus.skipped) continue;
+            final meta = wikiEntryMetaOrDefault(item.entry).copyWith(
+              origin: 'imported',
+              modified: false,
+              importId: logId,
+              identityKey: item.identityKey,
+            );
+            await _insertEntryWithTxn(
+              txn,
+              item.category,
+              item.entry,
+              meta: meta,
+              importIdOverride: logId,
+            );
+          }
+          return logId;
+        }
+        for (final item in plan.items) {
+          if (item.status == WikiImportStatus.add) {
+            final meta = wikiEntryMetaOrDefault(item.entry).copyWith(
+              origin: 'imported',
+              modified: false,
+              importId: logId,
+              identityKey: item.identityKey,
+            );
+            await _insertEntryWithTxn(
+              txn,
+              item.category,
+              item.entry,
+              meta: meta,
+              importIdOverride: logId,
+            );
+          } else if (item.status == WikiImportStatus.update) {
+            int? existingId = item.existingId;
+            if (existingId == null) {
+              final rows = await txn.query(
+                'wiki_entry_meta',
+                columns: ['entryId'],
+                where:
+                    'category = ? AND identityKey = ? AND origin = ? AND modified = 0',
+                whereArgs: [item.category, item.identityKey, 'imported'],
+                limit: 1,
+              );
+              if (rows.isNotEmpty) {
+                existingId = (rows.first['entryId'] as num?)?.toInt();
+              }
+            }
+            if (existingId != null) {
+              await _deleteEntryByIdWithTxn(
+                txn,
+                item.category,
+                existingId,
+              );
+            }
+            final meta = wikiEntryMetaOrDefault(item.entry).copyWith(
+              origin: 'imported',
+              modified: false,
+              importId: logId,
+              identityKey: item.identityKey,
+            );
+            await _insertEntryWithTxn(
+              txn,
+              item.category,
+              item.entry,
+              meta: meta,
+              importIdOverride: logId,
+            );
+          }
+        }
+        return logId;
+      });
+    });
+    return WikiImportResult(
+      counts: counts,
+      importId: importId,
+      backupPath: backupPath.isEmpty ? null : backupPath,
+      warnings: plan.warnings,
+    );
+  }
+
+  /// Legacy replace-all bulk import (used by auto-migration/importXmlData).
+  Future<void> bulkImport({
+    required List<ClassData> classes,
+    required List<RaceData> races,
+    required List<BackgroundData> backgrounds,
+    required List<FeatData> feats,
+    required List<SpellData> spells,
+    required List<Creature> creatures,
+    required List<ItemData> items,
+  }) async {
+    final incoming = <String, List<dynamic>>{
+      'classes': classes,
+      'races': races,
+      'backgrounds': backgrounds,
+      'feats': feats,
+      'spells': spells,
+      'creatures': creatures,
+      'items': items,
+    };
+    final plan = buildWikiImportPlan(
+      incoming: incoming,
+      existing: emptyWikiEntryMap(),
+      parseWarnings: const [],
+    );
+    await applyImportPlan(plan, replaceAll: true, fileName: 'legacy-import');
+  }
+
+  // -------------------------------------------------------------------------
+  // Typed insert helpers (user-created entries)
+  // -------------------------------------------------------------------------
+
+  Future<int> insertClass(ClassData classData) async {
+    final db = await database;
+    return db.transaction((txn) async {
+      final id = await _insertEntryWithTxn(
+        txn,
+        'classes',
+        classData,
+        meta: classData.meta,
+      );
+      return id;
+    });
+  }
+
+  Future<int> insertRace(RaceData raceData) async {
+    final db = await database;
+    return db.transaction(
+      (txn) => _insertEntryWithTxn(txn, 'races', raceData, meta: raceData.meta),
+    );
+  }
+
+  Future<int> insertBackground(BackgroundData backgroundData) async {
+    final db = await database;
+    return db.transaction(
+      (txn) => _insertEntryWithTxn(
+        txn,
+        'backgrounds',
+        backgroundData,
+        meta: backgroundData.meta,
+      ),
+    );
+  }
+
+  Future<int> insertFeat(FeatData featData) async {
+    final db = await database;
+    return db.transaction(
+      (txn) => _insertEntryWithTxn(txn, 'feats', featData, meta: featData.meta),
+    );
+  }
+
+  Future<int> insertSpell(SpellData spellData) async {
+    final db = await database;
+    return db.transaction(
+      (txn) => _insertEntryWithTxn(txn, 'spells', spellData, meta: spellData.meta),
+    );
+  }
+
+  Future<int> insertCreature(Creature creature) async {
+    final db = await database;
+    return db.transaction(
+      (txn) =>
+          _insertEntryWithTxn(txn, 'creatures', creature, meta: creature.meta),
+    );
+  }
+
+  Future<int> insertItem(ItemData itemData) async {
+    final db = await database;
+    return db.transaction(
+      (txn) => _insertEntryWithTxn(txn, 'items', itemData, meta: itemData.meta),
+    );
+  }
+
+  // -------------------------------------------------------------------------
+  // Read helpers
+  // -------------------------------------------------------------------------
+
   Future<List<ClassData>> getAllClasses() async {
     final db = await database;
     final classMaps = await db.query('wiki_classes', orderBy: 'name ASC');
-
     if (classMaps.isEmpty) return [];
-
-    final classIds = classMaps.map((m) => m['id'] as int).toList();
-
-    // Fetch autolevels for all classes in one query
+    final ids = classMaps.map((m) => m['id'] as int).toList();
+    final metaById = await _loadMetaForIds(db, 'classes', ids);
+    final placeholders = List.filled(ids.length, '?').join(',');
     final autolevelsMaps = await db.query(
       'wiki_class_autolevels',
-      where: 'classId IN (${List.filled(classIds.length, '?').join(',')})',
-      whereArgs: classIds,
+      where: 'classId IN ($placeholders)',
+      whereArgs: ids,
       orderBy: 'CAST(level AS INTEGER) ASC',
     );
-
     final autolevelIds = autolevelsMaps.map((m) => m['id'] as int).toList();
-
-    // Fetch features and slots in bulk
-    final featureMaps = autolevelIds.isNotEmpty
-        ? await db.query(
+    final featureMaps = autolevelIds.isEmpty
+        ? <Map<String, Object?>>[]
+        : await db.query(
             'wiki_class_features',
             where:
                 'autolevelId IN (${List.filled(autolevelIds.length, '?').join(',')})',
             whereArgs: autolevelIds,
-          )
-        : <Map<String, Object?>>[];
-
-    final slotMaps = autolevelIds.isNotEmpty
-        ? await db.query(
+            orderBy: 'id ASC',
+          );
+    final slotMaps = autolevelIds.isEmpty
+        ? <Map<String, Object?>>[]
+        : await db.query(
             'wiki_class_slots',
             where:
                 'autolevelId IN (${List.filled(autolevelIds.length, '?').join(',')})',
             whereArgs: autolevelIds,
-          )
-        : <Map<String, Object?>>[];
-
-    // Group autolevels by classId
+          );
     final autolevelsByClass = <int, List<Map<String, Object?>>>{};
-    for (var a in autolevelsMaps) {
-      final cid = a['classId'] as int;
-      autolevelsByClass.putIfAbsent(cid, () => []).add(a);
+    for (final row in autolevelsMaps) {
+      autolevelsByClass
+          .putIfAbsent(row['classId'] as int, () => [])
+          .add(row);
     }
-
-    // Group features and slots by autolevelId
     final featuresByAutolevel = <int, List<Map<String, Object?>>>{};
-    for (var f in featureMaps) {
-      final aid = f['autolevelId'] as int;
-      featuresByAutolevel.putIfAbsent(aid, () => []).add(f);
+    for (final row in featureMaps) {
+      featuresByAutolevel
+          .putIfAbsent(row['autolevelId'] as int, () => [])
+          .add(row);
     }
-
     final slotsByAutolevel = <int, Map<String, Object?>>{};
-    for (var s in slotMaps) {
-      final aid = s['autolevelId'] as int;
-      slotsByAutolevel[aid] = s;
+    for (final row in slotMaps) {
+      slotsByAutolevel[row['autolevelId'] as int] = row;
     }
-
-    List<ClassData> result = [];
-    for (var classMap in classMaps) {
+    final result = <ClassData>[];
+    for (final classMap in classMaps) {
       final classId = classMap['id'] as int;
-      final autolevelsForClass = autolevelsByClass[classId] ?? [];
-
-      List<Autolevel> autolevels = [];
-      for (var autolevelMap in autolevelsForClass) {
+      final autolevels = <Autolevel>[];
+      for (final autolevelMap in autolevelsByClass[classId] ?? const []) {
         final autolevelId = autolevelMap['id'] as int;
-
-        final featureList = featuresByAutolevel[autolevelId];
-        List<FeatureData>? features =
-            featureList != null && featureList.isNotEmpty
-                ? featureList
-                    .map((f) => FeatureData(
-                          name: f['name'] as String? ?? '',
-                          description: f['description'] as String? ?? '',
-                          type: f['type'] as String?,
-                        ))
-                    .toList()
-                : null;
-
+        final featureRows = featuresByAutolevel[autolevelId] ?? const [];
+        final features = featureRows
+            .map(
+              (row) => FeatureData(
+                name: row['name'] as String? ?? '',
+                description: row['description'] as String? ?? '',
+                type: row['type'] as String?,
+              ),
+            )
+            .toList();
         Slots? slots;
         final slotMap = slotsByAutolevel[autolevelId];
         if (slotMap != null) {
-          List<int> slotList = [];
-          for (int i = 1; i <= 9; i++) {
+          final values = <int>[];
+          for (var i = 1; i <= 10; i++) {
             final value = slotMap['slot$i'];
-            if (value != null) slotList.add(value as int);
+            if (value is num) values.add(value.toInt());
           }
-          if (slotList.isNotEmpty) slots = Slots(slots: slotList);
+          if (values.isNotEmpty) slots = Slots(slots: values);
         }
-
-        autolevels.add(Autolevel(
-          level: autolevelMap['level'] as String,
-          features: features,
-          slots: slots,
-        ));
+        autolevels.add(
+          Autolevel(
+            level: autolevelMap['level'] as String? ?? '1',
+            features: features.isEmpty ? null : features,
+            slots: slots,
+          ),
+        );
       }
-
-      result.add(ClassData(
-        name: classMap['name'] as String,
-        hd: classMap['hd'] as String? ?? '',
-        proficiency: classMap['proficiency'] as String? ?? '',
-        spellAbility: classMap['spellAbility'] as String? ?? '',
-        numSkills: classMap['numSkills'] as String? ?? '',
-        autolevels: autolevels,
-      ));
+      result.add(
+        ClassData(
+          name: classMap['name'] as String,
+          hd: classMap['hd'] as String? ?? '',
+          proficiency: classMap['proficiency'] as String? ?? '',
+          spellAbility: classMap['spellAbility'] as String? ?? '',
+          numSkills: classMap['numSkills'] as String? ?? '',
+          armor: classMap['armor'] as String? ?? '',
+          weapons: classMap['weapons'] as String? ?? '',
+          tools: classMap['tools'] as String? ?? '',
+          wealth: classMap['wealth'] as String? ?? '',
+          autolevels: autolevels,
+          id: classId,
+          meta: metaById[classId] ?? WikiEntryMeta.legacy(),
+        ),
+      );
     }
-
     return result;
-  }
-
-  Future<void> deleteClass(String name) async {
-    final db = await database;
-    await db.transaction((txn) async {
-      final classMaps =
-          await txn.query('wiki_classes', where: 'name = ?', whereArgs: [name]);
-      if (classMaps.isEmpty) return;
-
-      final classId = classMaps.first['id'] as int;
-      final autolevelMaps = await txn.query('wiki_class_autolevels',
-          where: 'classId = ?', whereArgs: [classId]);
-
-      for (var autolevelMap in autolevelMaps) {
-        final autolevelId = autolevelMap['id'] as int;
-        await txn.delete('wiki_class_features',
-            where: 'autolevelId = ?', whereArgs: [autolevelId]);
-        await txn.delete('wiki_class_slots',
-            where: 'autolevelId = ?', whereArgs: [autolevelId]);
-      }
-
-      await txn.delete('wiki_class_autolevels',
-          where: 'classId = ?', whereArgs: [classId]);
-      await txn.delete('wiki_classes', where: 'id = ?', whereArgs: [classId]);
-    });
-  }
-
-  Future<void> updateClass(String oldName, ClassData newData) async {
-    await deleteClass(oldName);
-    await insertClass(newData);
-  }
-
-  // ==================== RACES ====================
-
-  Future<int> insertRace(RaceData raceData) async {
-    final db = await database;
-    return await db.transaction((txn) async {
-      final raceId = await txn.insert('wiki_races', {
-        'name': raceData.name,
-        'size': raceData.size,
-        'speed': raceData.speed,
-        'ability': raceData.ability,
-        'proficiency': raceData.proficiency,
-        'spellAbility': raceData.spellAbility,
-      });
-
-      for (var trait in raceData.traits) {
-        await txn.insert('wiki_race_traits', {
-          'raceId': raceId,
-          'name': trait.name,
-          'description': trait.description,
-        });
-      }
-
-      return raceId;
-    });
   }
 
   Future<List<RaceData>> getAllRaces() async {
     final db = await database;
     final raceMaps = await db.query('wiki_races', orderBy: 'name ASC');
-
     if (raceMaps.isEmpty) return [];
-
-    final raceIds = raceMaps.map((m) => m['id'] as int).toList();
-
-    // Fetch all traits in one query
+    final ids = raceMaps.map((m) => m['id'] as int).toList();
+    final metaById = await _loadMetaForIds(db, 'races', ids);
     final traitMaps = await db.query(
       'wiki_race_traits',
-      where: 'raceId IN (${List.filled(raceIds.length, '?').join(',')})',
-      whereArgs: raceIds,
+      where: 'raceId IN (${List.filled(ids.length, '?').join(',')})',
+      whereArgs: ids,
+      orderBy: 'id ASC',
     );
-
-    // Group traits by raceId
     final traitsByRace = <int, List<Map<String, Object?>>>{};
-    for (var t in traitMaps) {
-      final raceId = t['raceId'] as int;
-      traitsByRace.putIfAbsent(raceId, () => []).add(t);
+    for (final row in traitMaps) {
+      traitsByRace.putIfAbsent(row['raceId'] as int, () => []).add(row);
     }
-
-    List<RaceData> result = [];
-    for (var raceMap in raceMaps) {
+    return raceMaps.map((raceMap) {
       final raceId = raceMap['id'] as int;
-      final traitList = traitsByRace[raceId] ?? [];
-
-      List<FeatureData> traits = traitList
-          .map((t) => FeatureData(
-                name: t['name'] as String? ?? '',
-                description: t['description'] as String? ?? '',
-              ))
+      final traits = (traitsByRace[raceId] ?? const [])
+          .map(
+            (row) => FeatureData(
+              name: row['name'] as String? ?? '',
+              description: row['description'] as String? ?? '',
+            ),
+          )
           .toList();
-
-      result.add(RaceData(
+      return RaceData(
         name: raceMap['name'] as String,
         size: raceMap['size'] as String? ?? '',
-        speed: raceMap['speed'] as int? ?? 0,
+        speed: (raceMap['speed'] as num?)?.toInt() ?? 0,
         ability: raceMap['ability'] as String? ?? '',
         proficiency: raceMap['proficiency'] as String? ?? '',
         spellAbility: raceMap['spellAbility'] as String? ?? '',
         traits: traits,
-      ));
-    }
-
-    return result;
-  }
-
-  Future<void> deleteRace(String name) async {
-    final db = await database;
-    await db.transaction((txn) async {
-      final raceMaps =
-          await txn.query('wiki_races', where: 'name = ?', whereArgs: [name]);
-      if (raceMaps.isEmpty) return;
-
-      final raceId = raceMaps.first['id'] as int;
-      await txn
-          .delete('wiki_race_traits', where: 'raceId = ?', whereArgs: [raceId]);
-      await txn.delete('wiki_races', where: 'id = ?', whereArgs: [raceId]);
-    });
-  }
-
-  Future<void> updateRace(String oldName, RaceData newData) async {
-    await deleteRace(oldName);
-    await insertRace(newData);
-  }
-
-  // ==================== BACKGROUNDS ====================
-
-  Future<int> insertBackground(BackgroundData backgroundData) async {
-    final db = await database;
-    return await db.transaction((txn) async {
-      final backgroundId = await txn.insert('wiki_backgrounds', {
-        'name': backgroundData.name,
-        'proficiency': backgroundData.proficiency,
-      });
-
-      for (var trait in backgroundData.traits) {
-        await txn.insert('wiki_background_traits', {
-          'backgroundId': backgroundId,
-          'name': trait.name,
-          'description': trait.description,
-        });
-      }
-
-      return backgroundId;
-    });
+        id: raceId,
+        meta: metaById[raceId] ?? WikiEntryMeta.legacy(),
+      );
+    }).toList();
   }
 
   Future<List<BackgroundData>> getAllBackgrounds() async {
     final db = await database;
-    final backgroundMaps =
-        await db.query('wiki_backgrounds', orderBy: 'name ASC');
-
+    final backgroundMaps = await db.query(
+      'wiki_backgrounds',
+      orderBy: 'name ASC',
+    );
     if (backgroundMaps.isEmpty) return [];
-
-    final backgroundIds = backgroundMaps.map((m) => m['id'] as int).toList();
-
-    // Fetch all traits in one query
+    final ids = backgroundMaps.map((m) => m['id'] as int).toList();
+    final metaById = await _loadMetaForIds(db, 'backgrounds', ids);
     final traitMaps = await db.query(
       'wiki_background_traits',
-      where:
-          'backgroundId IN (${List.filled(backgroundIds.length, '?').join(',')})',
-      whereArgs: backgroundIds,
+      where: 'backgroundId IN (${List.filled(ids.length, '?').join(',')})',
+      whereArgs: ids,
+      orderBy: 'id ASC',
     );
-
-    // Group traits by backgroundId
     final traitsByBackground = <int, List<Map<String, Object?>>>{};
-    for (var t in traitMaps) {
-      final backgroundId = t['backgroundId'] as int;
-      traitsByBackground.putIfAbsent(backgroundId, () => []).add(t);
+    for (final row in traitMaps) {
+      traitsByBackground
+          .putIfAbsent(row['backgroundId'] as int, () => [])
+          .add(row);
     }
-
-    List<BackgroundData> result = [];
-    for (var backgroundMap in backgroundMaps) {
-      final backgroundId = backgroundMap['id'] as int;
-      final traitList = traitsByBackground[backgroundId] ?? [];
-
-      List<FeatureData> traits = traitList
-          .map((t) => FeatureData(
-                name: t['name'] as String? ?? '',
-                description: t['description'] as String? ?? '',
-              ))
+    return backgroundMaps.map((backgroundMap) {
+      final id = backgroundMap['id'] as int;
+      final traits = (traitsByBackground[id] ?? const [])
+          .map(
+            (row) => FeatureData(
+              name: row['name'] as String? ?? '',
+              description: row['description'] as String? ?? '',
+            ),
+          )
           .toList();
-
-      result.add(BackgroundData(
+      return BackgroundData(
         name: backgroundMap['name'] as String,
         proficiency: backgroundMap['proficiency'] as String? ?? '',
         traits: traits,
-      ));
-    }
-
-    return result;
-  }
-
-  Future<void> deleteBackground(String name) async {
-    final db = await database;
-    await db.transaction((txn) async {
-      final backgroundMaps = await txn
-          .query('wiki_backgrounds', where: 'name = ?', whereArgs: [name]);
-      if (backgroundMaps.isEmpty) return;
-
-      final backgroundId = backgroundMaps.first['id'] as int;
-      await txn.delete('wiki_background_traits',
-          where: 'backgroundId = ?', whereArgs: [backgroundId]);
-      await txn.delete('wiki_backgrounds',
-          where: 'id = ?', whereArgs: [backgroundId]);
-    });
-  }
-
-  Future<void> updateBackground(String oldName, BackgroundData newData) async {
-    await deleteBackground(oldName);
-    await insertBackground(newData);
-  }
-
-  // ==================== FEATS ====================
-
-  Future<int> insertFeat(FeatData featData) async {
-    final db = await database;
-    return await db.insert('wiki_feats', {
-      'name': featData.name,
-      'prerequisite': featData.prerequisite,
-      'text': featData.text,
-      'modifier': featData.modifier,
-    });
+        id: id,
+        meta: metaById[id] ?? WikiEntryMeta.legacy(),
+      );
+    }).toList();
   }
 
   Future<List<FeatData>> getAllFeats() async {
     final db = await database;
     final featMaps = await db.query('wiki_feats', orderBy: 'name ASC');
-
-    return featMaps
-        .map((f) => FeatData(
-              name: f['name'] as String,
-              prerequisite: f['prerequisite'] as String?,
-              text: f['text'] as String? ?? '',
-              modifier: f['modifier'] as String?,
-            ))
-        .toList();
-  }
-
-  Future<void> deleteFeat(String name) async {
-    final db = await database;
-    await db.delete('wiki_feats', where: 'name = ?', whereArgs: [name]);
-  }
-
-  Future<void> updateFeat(String oldName, FeatData newData) async {
-    final db = await database;
-    await db.update(
-      'wiki_feats',
-      {
-        'name': newData.name,
-        'prerequisite': newData.prerequisite,
-        'text': newData.text,
-        'modifier': newData.modifier,
-      },
-      where: 'name = ?',
-      whereArgs: [oldName],
-    );
-  }
-
-  // ==================== SPELLS ====================
-
-  Future<int> insertSpell(SpellData spellData) async {
-    final db = await database;
-    return await db.transaction((txn) async {
-      final spellId = await txn.insert('wiki_spells', {
-        'name': spellData.name,
-        'level': spellData.level,
-        'school': spellData.school,
-        'ritual': spellData.ritual,
-        'time': spellData.time,
-        'range': spellData.range,
-        'components': spellData.components,
-        'duration': spellData.duration,
-        'text': spellData.text,
-      });
-
-      for (var className in spellData.classes) {
-        await txn.insert('wiki_spell_classes', {
-          'spellId': spellId,
-          'className': className,
-        });
+    if (featMaps.isEmpty) return [];
+    final ids = featMaps.map((m) => m['id'] as int).toList();
+    final metaById = await _loadMetaForIds(db, 'feats', ids);
+    return featMaps.map((row) {
+      final id = row['id'] as int;
+      final modifiers = <FeatModifier>[];
+      final rawModifiers = row['modifiers'] as String?;
+      if (rawModifiers != null && rawModifiers.trim().isNotEmpty) {
+        try {
+          final decoded = jsonDecode(rawModifiers);
+          if (decoded is List) {
+            modifiers.addAll(decoded.map(FeatModifier.fromJson));
+          }
+        } catch (_) {}
       }
-
-      return spellId;
-    });
+      return FeatData(
+        name: row['name'] as String,
+        prerequisite: row['prerequisite'] as String?,
+        text: row['text'] as String? ?? '',
+        modifier: row['modifier'] as String?,
+        proficiency: row['proficiency'] as String? ?? '',
+        modifiers: modifiers,
+        id: id,
+        meta: metaById[id] ?? WikiEntryMeta.legacy(),
+      );
+    }).toList();
   }
 
   Future<List<SpellData>> getAllSpells() async {
     final db = await database;
     final spellMaps = await db.query('wiki_spells', orderBy: 'name ASC');
-
     if (spellMaps.isEmpty) return [];
-
-    final spellIds = spellMaps.map((m) => m['id'] as int).toList();
-
-    // Fetch all spell classes in one query
+    final ids = spellMaps.map((m) => m['id'] as int).toList();
+    final metaById = await _loadMetaForIds(db, 'spells', ids);
     final classMaps = await db.query(
       'wiki_spell_classes',
-      where: 'spellId IN (${List.filled(spellIds.length, '?').join(',')})',
-      whereArgs: spellIds,
+      where: 'spellId IN (${List.filled(ids.length, '?').join(',')})',
+      whereArgs: ids,
+      orderBy: 'id ASC',
     );
-
-    // Group classes by spellId
     final classesBySpell = <int, List<String>>{};
-    for (var c in classMaps) {
-      final spellId = c['spellId'] as int;
+    for (final row in classMaps) {
       classesBySpell
-          .putIfAbsent(spellId, () => [])
-          .add(c['className'] as String);
+          .putIfAbsent(row['spellId'] as int, () => [])
+          .add(row['className'] as String? ?? '');
     }
-
-    List<SpellData> result = [];
-    for (var spellMap in spellMaps) {
-      final spellId = spellMap['id'] as int;
-      final classes = classesBySpell[spellId] ?? [];
-
-      result.add(SpellData(
-        name: spellMap['name'] as String,
-        level: spellMap['level'] as String? ?? '',
-        school: spellMap['school'] as String? ?? '',
-        ritual: spellMap['ritual'] as String? ?? '',
-        time: spellMap['time'] as String? ?? '',
-        range: spellMap['range'] as String? ?? '',
-        components: spellMap['components'] as String? ?? '',
-        duration: spellMap['duration'] as String? ?? '',
-        text: spellMap['text'] as String? ?? '',
-        classes: classes,
-      ));
-    }
-
-    return result;
-  }
-
-  Future<void> deleteSpell(String name) async {
-    final db = await database;
-    await db.transaction((txn) async {
-      final spellMaps =
-          await txn.query('wiki_spells', where: 'name = ?', whereArgs: [name]);
-      if (spellMaps.isEmpty) return;
-
-      final spellId = spellMaps.first['id'] as int;
-      await txn.delete('wiki_spell_classes',
-          where: 'spellId = ?', whereArgs: [spellId]);
-      await txn.delete('wiki_spells', where: 'id = ?', whereArgs: [spellId]);
-    });
-  }
-
-  Future<void> updateSpell(String oldName, SpellData newData) async {
-    await deleteSpell(oldName);
-    await insertSpell(newData);
-  }
-
-  // ==================== CREATURES ====================
-
-  Future<int> insertCreature(Creature creature) async {
-    final db = await database;
-    return await db.transaction((txn) async {
-      final creatureId = await txn.insert('wiki_creatures', {
-        'name': creature.name,
-        'size': creature.size,
-        'type': creature.type,
-        'alignment': creature.alignment,
-        'ac': creature.ac,
-        'maxHP': creature.maxHP,
-        'speed': creature.speed,
-        'str': creature.str,
-        'dex': creature.dex,
-        'con': creature.con,
-        'int': creature.intScore,
-        'wis': creature.wis,
-        'cha': creature.cha,
-        'saves': creature.saves,
-        'skills': creature.skills,
-        'resistances': creature.resistances,
-        'vulnerabilities': creature.vulnerabilities,
-        'immunities': creature.immunities,
-        'conditionImmunities': creature.conditionImmunities,
-        'senses': creature.senses,
-        'passivePerception': creature.passivePerception,
-        'languages': creature.languages,
-        'cr': creature.cr,
-      });
-
-      for (var trait in creature.traits) {
-        await txn.insert('wiki_creature_traits', {
-          'creatureId': creatureId,
-          'name': trait.name,
-          'description': trait.description,
-        });
+    return spellMaps.map((row) {
+      final id = row['id'] as int;
+      final rolls = <String>[];
+      final rawRolls = row['rolls'] as String?;
+      if (rawRolls != null && rawRolls.trim().isNotEmpty) {
+        try {
+          final decoded = jsonDecode(rawRolls);
+          if (decoded is List) {
+            rolls.addAll(decoded.map((value) => value.toString()));
+          }
+        } catch (_) {}
       }
-
-      for (var action in creature.actions) {
-        await txn.insert('wiki_creature_actions', {
-          'creatureId': creatureId,
-          'name': action.name,
-          'description': action.description,
-          'attack': action.attack,
-        });
-      }
-
-      for (var legendary in creature.legendaryActions) {
-        await txn.insert('wiki_creature_legendary', {
-          'creatureId': creatureId,
-          'name': legendary.name,
-          'description': legendary.description,
-        });
-      }
-
-      return creatureId;
-    });
+      return SpellData(
+        name: row['name'] as String,
+        classes: classesBySpell[id] ?? const [],
+        level: row['level'] as String? ?? '',
+        school: row['school'] as String? ?? '',
+        ritual: row['ritual'] as String? ?? '',
+        time: row['time'] as String? ?? '',
+        range: row['range'] as String? ?? '',
+        components: row['components'] as String? ?? '',
+        duration: row['duration'] as String? ?? '',
+        text: row['text'] as String? ?? '',
+        rolls: rolls,
+        id: id,
+        meta: metaById[id] ?? WikiEntryMeta.legacy(),
+      );
+    }).toList();
   }
 
   Future<List<Creature>> getAllCreatures() async {
     final db = await database;
     final creatureMaps = await db.query('wiki_creatures', orderBy: 'name ASC');
-
     if (creatureMaps.isEmpty) return [];
-
-    final creatureIds = creatureMaps.map((m) => m['id'] as int).toList();
-    final placeholders = List.filled(creatureIds.length, '?').join(',');
-
-    // Fetch all related data in bulk (3 queries instead of 3N)
+    final ids = creatureMaps.map((m) => m['id'] as int).toList();
+    final metaById = await _loadMetaForIds(db, 'creatures', ids);
+    final placeholders = List.filled(ids.length, '?').join(',');
     final traitMaps = await db.query(
       'wiki_creature_traits',
       where: 'creatureId IN ($placeholders)',
-      whereArgs: creatureIds,
+      whereArgs: ids,
+      orderBy: 'id ASC',
     );
-
     final actionMaps = await db.query(
       'wiki_creature_actions',
       where: 'creatureId IN ($placeholders)',
-      whereArgs: creatureIds,
+      whereArgs: ids,
+      orderBy: 'id ASC',
     );
-
     final legendaryMaps = await db.query(
       'wiki_creature_legendary',
       where: 'creatureId IN ($placeholders)',
-      whereArgs: creatureIds,
+      whereArgs: ids,
+      orderBy: 'id ASC',
     );
-
-    // Group by creatureId
     final traitsByCreature = <int, List<Map<String, Object?>>>{};
-    for (var t in traitMaps) {
-      final creatureId = t['creatureId'] as int;
-      traitsByCreature.putIfAbsent(creatureId, () => []).add(t);
+    for (final row in traitMaps) {
+      traitsByCreature.putIfAbsent(row['creatureId'] as int, () => []).add(row);
     }
-
     final actionsByCreature = <int, List<Map<String, Object?>>>{};
-    for (var a in actionMaps) {
-      final creatureId = a['creatureId'] as int;
-      actionsByCreature.putIfAbsent(creatureId, () => []).add(a);
+    for (final row in actionMaps) {
+      actionsByCreature
+          .putIfAbsent(row['creatureId'] as int, () => [])
+          .add(row);
     }
-
     final legendaryByCreature = <int, List<Map<String, Object?>>>{};
-    for (var l in legendaryMaps) {
-      final creatureId = l['creatureId'] as int;
-      legendaryByCreature.putIfAbsent(creatureId, () => []).add(l);
+    for (final row in legendaryMaps) {
+      legendaryByCreature
+          .putIfAbsent(row['creatureId'] as int, () => [])
+          .add(row);
     }
-
-    List<Creature> result = [];
-    for (var creatureMap in creatureMaps) {
-      final creatureId = creatureMap['id'] as int;
-
-      List<Trait> traits = (traitsByCreature[creatureId] ?? [])
-          .map((t) => Trait(
+    return creatureMaps.map((row) {
+      final id = row['id'] as int;
+      final maxHP = (row['maxHP'] as num?)?.toInt() ?? 0;
+      return Creature(
+        id: id,
+        meta: metaById[id] ?? WikiEntryMeta.legacy(),
+        name: row['name'] as String,
+        size: row['size'] as String? ?? '',
+        type: row['type'] as String? ?? '',
+        alignment: row['alignment'] as String? ?? '',
+        ac: (row['ac'] as num?)?.toInt() ?? 0,
+        maxHP: maxHP,
+        currentHP: maxHP,
+        speed: row['speed'] as String? ?? '',
+        str: (row['str'] as num?)?.toInt() ?? 0,
+        dex: (row['dex'] as num?)?.toInt() ?? 0,
+        con: (row['con'] as num?)?.toInt() ?? 0,
+        intScore: (row['int'] as num?)?.toInt() ?? 0,
+        wis: (row['wis'] as num?)?.toInt() ?? 0,
+        cha: (row['cha'] as num?)?.toInt() ?? 0,
+        saves: row['saves'] as String? ?? '',
+        skills: row['skills'] as String? ?? '',
+        resistances: row['resistances'] as String? ?? '',
+        vulnerabilities: row['vulnerabilities'] as String? ?? '',
+        immunities: row['immunities'] as String? ?? '',
+        conditionImmunities: row['conditionImmunities'] as String? ?? '',
+        senses: row['senses'] as String? ?? '',
+        passivePerception: (row['passivePerception'] as num?)?.toInt() ?? 0,
+        languages: row['languages'] as String? ?? '',
+        cr: row['cr'] as String? ?? '',
+        acText: row['acText'] as String? ?? '',
+        hpText: row['hpText'] as String? ?? '',
+        spells: row['spells'] as String? ?? '',
+        slots: row['slots'] as String? ?? '',
+        environment: row['environment'] as String? ?? '',
+        traits: (traitsByCreature[id] ?? const [])
+            .map(
+              (t) => Trait(
                 name: t['name'] as String? ?? '',
                 description: t['description'] as String? ?? '',
-              ))
-          .toList();
-
-      List<CAction> actions = (actionsByCreature[creatureId] ?? [])
-          .map((a) => CAction(
+              ),
+            )
+            .toList(),
+        actions: (actionsByCreature[id] ?? const [])
+            .map(
+              (a) => CAction(
                 name: a['name'] as String? ?? '',
                 description: a['description'] as String? ?? '',
                 attack: a['attack'] as String?,
-              ))
-          .toList();
-
-      List<Legendary> legendaryActions = (legendaryByCreature[creatureId] ?? [])
-          .map((l) => Legendary(
+              ),
+            )
+            .toList(),
+        legendaryActions: (legendaryByCreature[id] ?? const [])
+            .map(
+              (l) => Legendary(
                 name: l['name'] as String? ?? '',
                 description: l['description'] as String? ?? '',
-              ))
-          .toList();
-
-      result.add(Creature(
-        name: creatureMap['name'] as String,
-        size: creatureMap['size'] as String? ?? '',
-        type: creatureMap['type'] as String? ?? '',
-        alignment: creatureMap['alignment'] as String? ?? '',
-        ac: creatureMap['ac'] as int? ?? 0,
-        maxHP: creatureMap['maxHP'] as int? ?? 0,
-        currentHP: creatureMap['maxHP'] as int? ?? 0,
-        speed: creatureMap['speed'] as String? ?? '',
-        str: creatureMap['str'] as int? ?? 0,
-        dex: creatureMap['dex'] as int? ?? 0,
-        con: creatureMap['con'] as int? ?? 0,
-        intScore: creatureMap['int'] as int? ?? 0,
-        wis: creatureMap['wis'] as int? ?? 0,
-        cha: creatureMap['cha'] as int? ?? 0,
-        saves: creatureMap['saves'] as String? ?? '',
-        skills: creatureMap['skills'] as String? ?? '',
-        resistances: creatureMap['resistances'] as String? ?? '',
-        vulnerabilities: creatureMap['vulnerabilities'] as String? ?? '',
-        immunities: creatureMap['immunities'] as String? ?? '',
-        conditionImmunities:
-            creatureMap['conditionImmunities'] as String? ?? '',
-        senses: creatureMap['senses'] as String? ?? '',
-        passivePerception: creatureMap['passivePerception'] as int? ?? 0,
-        languages: creatureMap['languages'] as String? ?? '',
-        cr: creatureMap['cr'] as String? ?? '',
-        traits: traits,
-        actions: actions,
-        legendaryActions: legendaryActions,
-      ));
-    }
-
-    return result;
-  }
-
-  Future<void> deleteCreature(String name) async {
-    final db = await database;
-    await db.transaction((txn) async {
-      final creatureMaps = await txn
-          .query('wiki_creatures', where: 'name = ?', whereArgs: [name]);
-      if (creatureMaps.isEmpty) return;
-
-      final creatureId = creatureMaps.first['id'] as int;
-      await txn.delete('wiki_creature_traits',
-          where: 'creatureId = ?', whereArgs: [creatureId]);
-      await txn.delete('wiki_creature_actions',
-          where: 'creatureId = ?', whereArgs: [creatureId]);
-      await txn.delete('wiki_creature_legendary',
-          where: 'creatureId = ?', whereArgs: [creatureId]);
-      await txn
-          .delete('wiki_creatures', where: 'id = ?', whereArgs: [creatureId]);
-    });
-  }
-
-  Future<void> updateCreature(String oldName, Creature newData) async {
-    await deleteCreature(oldName);
-    await insertCreature(newData);
-  }
-
-  // ==================== ITEMS ====================
-
-  Future<int> insertItem(ItemData itemData) async {
-    final db = await database;
-    return await db.insert('wiki_items', {
-      'name': itemData.name,
-      'type': itemData.type,
-      'weight': itemData.weight,
-      'value': itemData.value,
-      'text': itemData.text,
-    });
+              ),
+            )
+            .toList(),
+      );
+    }).toList();
   }
 
   Future<List<ItemData>> getAllItems() async {
     final db = await database;
-    final List<Map<String, dynamic>> maps = await db.query('wiki_items');
-
-    return maps
-        .map((itemMap) => ItemData(
-              name: itemMap['name'] as String,
-              type: itemMap['type'] as String? ?? '',
-              weight: itemMap['weight'] as String? ?? '0',
-              value: itemMap['value'] as String? ?? '0',
-              text: itemMap['text'] as String? ?? '',
-            ))
-        .toList();
+    final maps = await db.query('wiki_items', orderBy: 'name ASC');
+    if (maps.isEmpty) return [];
+    final ids = maps.map((m) => m['id'] as int).toList();
+    final metaById = await _loadMetaForIds(db, 'items', ids);
+    return maps.map((row) {
+      final id = row['id'] as int;
+      return ItemData(
+        name: row['name'] as String,
+        type: row['type'] as String? ?? '',
+        weight: row['weight'] as String? ?? '0',
+        value: row['value'] as String? ?? '0',
+        text: row['text'] as String? ?? '',
+        magic: row['magic'] as String? ?? '',
+        detail: row['detail'] as String? ?? '',
+        dmg1: row['dmg1'] as String? ?? '',
+        dmg2: row['dmg2'] as String? ?? '',
+        dmgType: row['dmgType'] as String? ?? '',
+        property: row['property'] as String? ?? '',
+        range: row['range'] as String? ?? '',
+        ac: row['ac'] as String? ?? '',
+        strength: row['strength'] as String? ?? '',
+        stealth: row['stealth'] as String? ?? '',
+        id: id,
+        meta: metaById[id] ?? WikiEntryMeta.legacy(),
+      );
+    }).toList();
   }
 
-  Future<void> deleteItem(String itemName) async {
+  // -------------------------------------------------------------------------
+  // Delete / update by id (duplicate-safe)
+  // -------------------------------------------------------------------------
+
+  static const Map<String, String> _categoryTables = {
+    'classes': 'wiki_classes',
+    'races': 'wiki_races',
+    'backgrounds': 'wiki_backgrounds',
+    'feats': 'wiki_feats',
+    'spells': 'wiki_spells',
+    'creatures': 'wiki_creatures',
+    'items': 'wiki_items',
+  };
+
+  Future<void> deleteEntryById(String category, int id) async {
     final db = await database;
-    await db.delete('wiki_items', where: 'name = ?', whereArgs: [itemName]);
+    await db.transaction((txn) => _deleteEntryByIdWithTxn(txn, category, id));
   }
 
-  Future<void> updateItem(String oldName, ItemData newData) async {
-    await deleteItem(oldName);
-    await insertItem(newData);
+  Future<int> updateEntryById(
+    String category,
+    int id,
+    dynamic newData,
+  ) async {
+    final db = await database;
+    return db.transaction((txn) async {
+      final oldMeta = await _metaForEntryId(txn, category, id);
+      final oldTable = _categoryTables[category];
+      if (oldTable == null) {
+        throw ArgumentError('Unknown wiki category: $category');
+      }
+      await _deleteEntryByIdWithTxn(txn, category, id);
+      final baseMeta = oldMeta ?? WikiEntryMeta.legacy();
+      final newName = wikiSafeEntryName(newData);
+      final updatedMeta = baseMeta.copyWith(
+        origin: baseMeta.isUser ? 'user' : baseMeta.origin,
+        modified: true,
+        identityKey: wikiIdentityKey(category, newName, baseMeta.sourceKey),
+      );
+      return _insertEntryWithTxn(
+        txn,
+        category,
+        newData,
+        meta: updatedMeta,
+        importIdOverride: updatedMeta.importId,
+      );
+    });
   }
+
+  Future<void> deleteEntryByName(String category, String name) async {
+    final db = await database;
+    final table = _categoryTables[category];
+    if (table == null) return;
+    final rows = await db.query(
+      table,
+      columns: ['id'],
+      where: 'name = ?',
+      whereArgs: [name],
+    );
+    for (final row in rows) {
+      final id = (row['id'] as num?)?.toInt();
+      if (id != null) await deleteEntryById(category, id);
+    }
+  }
+
+  Future<void> updateEntryByName(
+    String category,
+    String oldName,
+    dynamic newData,
+  ) async {
+    final db = await database;
+    final table = _categoryTables[category];
+    if (table == null) return;
+    final rows = await db.query(
+      table,
+      columns: ['id'],
+      where: 'name = ?',
+      whereArgs: [oldName],
+      orderBy: 'id ASC',
+      limit: 1,
+    );
+    if (rows.isEmpty) return;
+    final id = (rows.first['id'] as num?)?.toInt();
+    if (id != null) await updateEntryById(category, id, newData);
+  }
+
+  // Compatibility typed wrappers used by older call sites.
+  Future<void> deleteClass(String name) => deleteEntryByName('classes', name);
+  Future<void> updateClass(String oldName, ClassData newData) =>
+      updateEntryByName('classes', oldName, newData);
+  Future<void> deleteRace(String name) => deleteEntryByName('races', name);
+  Future<void> updateRace(String oldName, RaceData newData) =>
+      updateEntryByName('races', oldName, newData);
+  Future<void> deleteBackground(String name) =>
+      deleteEntryByName('backgrounds', name);
+  Future<void> updateBackground(String oldName, BackgroundData newData) =>
+      updateEntryByName('backgrounds', oldName, newData);
+  Future<void> deleteFeat(String name) => deleteEntryByName('feats', name);
+  Future<void> updateFeat(String oldName, FeatData newData) =>
+      updateEntryByName('feats', oldName, newData);
+  Future<void> deleteSpell(String name) => deleteEntryByName('spells', name);
+  Future<void> updateSpell(String oldName, SpellData newData) =>
+      updateEntryByName('spells', oldName, newData);
+  Future<void> deleteCreature(String name) =>
+      deleteEntryByName('creatures', name);
+  Future<void> updateCreature(String oldName, Creature newData) =>
+      updateEntryByName('creatures', oldName, newData);
+  Future<void> deleteItem(String itemName) => deleteEntryByName('items', itemName);
+  Future<void> updateItem(String oldName, ItemData newData) =>
+      updateEntryByName('items', oldName, newData);
 
   Future<void> close() async {
     final db = await database;
@@ -1386,29 +1496,18 @@ class WikiDatabaseManager {
     _db = null;
   }
 
-  /// Close the database and delete the database files from disk.
   Future<void> deleteDatabaseFiles() async {
     try {
-      // Close existing connection if any
       if (_db != null) {
         await _db!.close();
         _db = null;
       }
-    } catch (e) {
-      // ignore close errors
-    }
-
+    } catch (_) {}
     try {
       final path = await _getPath();
-      final dbFile = File(path);
-      final shmFile = File('$path-shm');
-      final walFile = File('$path-wal');
-
-      if (await dbFile.exists()) await dbFile.delete();
-      if (await shmFile.exists()) await shmFile.delete();
-      if (await walFile.exists()) await walFile.delete();
-    } catch (e) {
-      // ignore delete errors
-    }
+      for (final file in [File(path), File('$path-shm'), File('$path-wal')]) {
+        if (await file.exists()) await file.delete();
+      }
+    } catch (_) {}
   }
 }

@@ -844,5 +844,55 @@
     "noFeatsYet": "Noch keine Talente.",
     "clearFilters": "Filter zurücksetzen",
     "notesLoadError": "Notizen konnten nicht geladen werden.",
-    "retry": "Erneut versuchen"
+    "retry": "Erneut versuchen",
+    "wikiUnspecified": "Nicht angegeben",
+    "wikiCustomSource": "Benutzerdefiniert",
+    "wikiModified": "Geändert",
+    "wikiEdition": "Edition",
+    "wikiAllEditions": "Alle Editionen",
+    "wikiAllSources": "Alle Quellen",
+    "wikiSource": "Quelle",
+    "wikiRelated": "Verwandt",
+    "wikiSpellsForClass": "Zauber",
+    "wikiImportPreviewTitle": "Importvorschau",
+    "wikiImportPreparing": "Datei wird analysiert...",
+    "wikiImportApplying": "Importiere...",
+    "wikiImportMerge": "Zusammenführen",
+    "wikiImportReplaceAll": "Alles ersetzen",
+    "wikiImportMergeHint": "Fügt neue Einträge hinzu, aktualisiert importierte Einträge und schützt eigene oder geänderte Einträge.",
+    "wikiImportReplaceHint": "Löscht alle vorhandenen Kompendium-Einträge (auch eigene), bevor importiert wird. Eine Sicherung wird automatisch erstellt.",
+    "wikiImportNew": "Neu",
+    "wikiImportUpdated": "Aktualisiert",
+    "wikiImportUnchanged": "Unverändert",
+    "wikiImportProtected": "Geschützte Konflikte",
+    "wikiImportSkipped": "Übersprungen",
+    "wikiImportSources": "Primärquellen",
+    "wikiImportAdditionalSources": "Ebenfalls referenziert",
+    "wikiImportWarnings": "Warnungen",
+    "wikiImportApply": "Importieren",
+    "wikiImportCancel": "Abbrechen",
+    "wikiImportReplaceConfirmTitle": "Alles ersetzen?",
+    "wikiImportReplaceConfirmMessage": "Alle vorhandenen Kompendium-Einträge werden gelöscht. Vorher wird automatisch eine Sicherung erstellt.",
+    "wikiImportSuccess": "{added} neu, {updated} aktualisiert, {conflicts} geschützt",
+    "@wikiImportSuccess": {
+        "placeholders": {
+            "added": {
+                "type": "String"
+            },
+            "updated": {
+                "type": "String"
+            },
+            "conflicts": {
+                "type": "String"
+            }
+        }
+    },
+    "wikiImportBackup": "Sicherung: {path}",
+    "@wikiImportBackup": {
+        "placeholders": {
+            "path": {
+                "type": "String"
+            }
+        }
+    }
 }

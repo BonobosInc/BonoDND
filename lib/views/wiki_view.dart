@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:dnd/configs/colours.dart';
 import 'package:dnd/classes/wiki_catalog.dart';
 import 'package:dnd/classes/wiki_classes.dart';
+import 'package:dnd/classes/wiki_import.dart';
 import 'package:dnd/classes/wiki_parser.dart';
 import 'package:dnd/classes/wiki_user_state.dart';
 import 'package:dnd/l10n/app_localizations.dart';
@@ -89,24 +92,26 @@ class WikiPageState extends State<WikiPage> {
 
   Future<void> _initialize() async {
     await _userState.load();
+    await _userState.reconcileWithCatalog(_catalog);
     await _loadHub(showLoading: true);
   }
 
   Future<List<_ResolvedSavedEntry>> _resolveSaved(
     List<WikiSavedRef> refs,
   ) async {
-    final resolved = await Future.wait(
-      refs.map((ref) async {
-        try {
-          final entry = await _catalog.findByRef(ref.category, ref.name);
-          if (entry == null) return null;
-          return _ResolvedSavedEntry(ref.category, entry);
-        } catch (_) {
-          return null;
+    final resolved = <_ResolvedSavedEntry>[];
+    for (final ref in refs) {
+      try {
+        final matches = await _catalog.findAllByName(ref.category, ref.name);
+        for (final entry in matches) {
+          if (!ref.matchesEntry(ref.category, entry)) continue;
+          resolved.add(_ResolvedSavedEntry(ref.category, entry));
         }
-      }),
-    );
-    return resolved.whereType<_ResolvedSavedEntry>().toList();
+      } catch (_) {
+        continue;
+      }
+    }
+    return resolved;
   }
 
   Future<void> _loadHub({bool showLoading = false}) async {
@@ -155,6 +160,7 @@ class WikiPageState extends State<WikiPage> {
 
   WikiEntryCallbacks get _entryCallbacks => WikiEntryCallbacks(
     importFeat: widget.importFeat,
+    catalog: _catalog,
     onEdit: widget.importFeat ? null : _handleEdit,
     onDelete: widget.importFeat ? null : _deleteEntry,
   );
@@ -177,22 +183,36 @@ class WikiPageState extends State<WikiPage> {
     }
   }
 
-  Future<void> _deleteEntry(WikiCategory category, String name) {
+  Future<void> _deleteEntry(WikiCategory category, dynamic entry) async {
+    final id = wikiEntryId(entry);
+    if (id != null) {
+      await widget.wikiParser.deleteEntryById(category.name, id);
+      _catalog.invalidate();
+      return;
+    }
+    final name = wikiEntryName(entry);
     switch (category) {
       case WikiCategory.classes:
-        return _deleteFromXml(name, widget.wikiParser.deleteClassFromXml);
+        await _deleteFromXml(name, widget.wikiParser.deleteClassFromXml);
+        return;
       case WikiCategory.races:
-        return _deleteFromXml(name, widget.wikiParser.deleteRaceFromXml);
+        await _deleteFromXml(name, widget.wikiParser.deleteRaceFromXml);
+        return;
       case WikiCategory.backgrounds:
-        return _deleteFromXml(name, widget.wikiParser.deleteBackgroundFromXml);
+        await _deleteFromXml(name, widget.wikiParser.deleteBackgroundFromXml);
+        return;
       case WikiCategory.feats:
-        return _deleteFromXml(name, widget.wikiParser.deleteFeatFromXml);
+        await _deleteFromXml(name, widget.wikiParser.deleteFeatFromXml);
+        return;
       case WikiCategory.spells:
-        return _deleteFromXml(name, widget.wikiParser.deleteSpellFromXml);
+        await _deleteFromXml(name, widget.wikiParser.deleteSpellFromXml);
+        return;
       case WikiCategory.creatures:
-        return _deleteFromXml(name, widget.wikiParser.deleteCreatureFromXml);
+        await _deleteFromXml(name, widget.wikiParser.deleteCreatureFromXml);
+        return;
       case WikiCategory.items:
-        return _deleteFromXml(name, widget.wikiParser.deleteItemFromXml);
+        await _deleteFromXml(name, widget.wikiParser.deleteItemFromXml);
+        return;
     }
   }
 
@@ -264,6 +284,9 @@ class WikiPageState extends State<WikiPage> {
     try {
       await widget.wikiParser.deleteXml();
       _catalog.invalidate();
+      try {
+        await _userState.reconcileWithCatalog(_catalog, pruneMissing: true);
+      } catch (_) {}
       if (mounted) {
         showDndSnackBar(context, loc.deleted);
       }
@@ -295,6 +318,21 @@ class WikiPageState extends State<WikiPage> {
   ) async {
     await updateInXml(xml.XmlDocument(), oldName, data);
     _catalog.invalidate();
+  }
+
+  Future<void> _updateEntryById<T>(
+    WikiCategory category,
+    dynamic original,
+    T updated,
+    Future<void> Function(xml.XmlDocument, String, T) fallback,
+  ) async {
+    final id = wikiEntryId(original);
+    if (id != null) {
+      await widget.wikiParser.updateEntryById(category.name, id, updated);
+      _catalog.invalidate();
+    } else {
+      await _updateInXml(wikiEntryName(original), updated, fallback);
+    }
   }
 
   Future<void> _addclass() async {
@@ -395,8 +433,9 @@ class WikiPageState extends State<WikiPage> {
         builder: (context) => AddClassPage(
           existingClass: classData,
           onSave: (updatedClass) async {
-            await _updateInXml(
-              classData.name,
+            await _updateEntryById(
+              WikiCategory.classes,
+              classData,
               updatedClass,
               widget.wikiParser.updateClassInXml,
             );
@@ -413,8 +452,9 @@ class WikiPageState extends State<WikiPage> {
         builder: (context) => AddRacePage(
           existingRace: raceData,
           onSave: (updatedRace) async {
-            await _updateInXml(
-              raceData.name,
+            await _updateEntryById(
+              WikiCategory.races,
+              raceData,
               updatedRace,
               widget.wikiParser.updateRaceInXml,
             );
@@ -431,8 +471,9 @@ class WikiPageState extends State<WikiPage> {
         builder: (context) => AddBackgroundPage(
           existingBackground: backgroundData,
           onSave: (updatedBackground) async {
-            await _updateInXml(
-              backgroundData.name,
+            await _updateEntryById(
+              WikiCategory.backgrounds,
+              backgroundData,
               updatedBackground,
               widget.wikiParser.updateBackgroundInXml,
             );
@@ -449,8 +490,9 @@ class WikiPageState extends State<WikiPage> {
         builder: (context) => AddFeatPage(
           existingFeat: featData,
           onSave: (updatedFeat) async {
-            await _updateInXml(
-              featData.name,
+            await _updateEntryById(
+              WikiCategory.feats,
+              featData,
               updatedFeat,
               widget.wikiParser.updateFeatInXml,
             );
@@ -467,8 +509,9 @@ class WikiPageState extends State<WikiPage> {
         builder: (context) => AddSpellPage(
           existingSpell: spellData,
           onSave: (updatedSpell) async {
-            await _updateInXml(
-              spellData.name,
+            await _updateEntryById(
+              WikiCategory.spells,
+              spellData,
               updatedSpell,
               widget.wikiParser.updateSpellInXml,
             );
@@ -485,8 +528,9 @@ class WikiPageState extends State<WikiPage> {
         builder: (context) => AddCreaturePage(
           existingCreature: creature,
           onSave: (updatedCreature) async {
-            await _updateInXml(
-              creature.name,
+            await _updateEntryById(
+              WikiCategory.creatures,
+              creature,
               updatedCreature,
               widget.wikiParser.updateCreatureInXml,
             );
@@ -503,8 +547,9 @@ class WikiPageState extends State<WikiPage> {
         builder: (context) => AddItemPage(
           existingItem: item,
           onSave: (updatedItem) async {
-            await _updateInXml(
-              item.name,
+            await _updateEntryById(
+              WikiCategory.items,
+              item,
               updatedItem,
               widget.wikiParser.updateItemInXml,
             );
@@ -585,6 +630,44 @@ class WikiPageState extends State<WikiPage> {
     );
   }
 
+  Future<T?> _runWithProgress<T>(
+    String message,
+    Future<T> Function() action,
+  ) async {
+    if (!mounted) return null;
+    unawaited(
+      showDialog<void>(
+        context: context,
+        barrierDismissible: false,
+        builder: (_) => Dialog(
+          child: Padding(
+            padding: const EdgeInsets.all(22),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const SizedBox(
+                  width: 22,
+                  height: 22,
+                  child: CircularProgressIndicator(strokeWidth: 2.5),
+                ),
+                const SizedBox(width: 16),
+                Flexible(child: Text(message)),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    await Future<void>.delayed(Duration.zero);
+    try {
+      return await action();
+    } finally {
+      if (mounted) {
+        Navigator.of(context, rootNavigator: true).pop();
+      }
+    }
+  }
+
   Future<void> importXml() async {
     final loc = AppLocalizations.of(context)!;
 
@@ -603,13 +686,70 @@ class WikiPageState extends State<WikiPage> {
       }
       return;
     }
+    final fileName = filePath.replaceAll('\\', '/').split('/').last;
+
+    WikiImportPlan? plan;
+    try {
+      plan = await _runWithProgress(
+        loc.wikiImportPreparing,
+        () => widget.wikiParser.prepareImportFile(filePath, fileName: fileName),
+      );
+    } catch (e) {
+      if (kDebugMode) {
+        print('Import parse error: $e');
+      }
+      if (mounted) {
+        showDndErrorSnackBar(context, '${loc.importbad}: $e');
+      }
+      return;
+    }
+    if (!mounted || plan == null) return;
+
+    final replaceAll = await _showImportPreview(plan);
+    if (!mounted || replaceAll == null) return;
+
+    if (replaceAll) {
+      final confirmed = await showDndConfirmDialog(
+        context,
+        title: loc.wikiImportReplaceConfirmTitle,
+        message: loc.wikiImportReplaceConfirmMessage,
+        confirmLabel: loc.wikiImportReplaceAll,
+        cancelLabel: loc.wikiImportCancel,
+        iconAsset: DndIcons.close,
+        destructive: true,
+      );
+      if (confirmed != true || !mounted) return;
+    }
 
     try {
-      await widget.wikiParser.importXml(filePath);
+      final result = await _runWithProgress(
+        loc.wikiImportApplying,
+        () => widget.wikiParser.applyImportPlan(
+          plan!,
+          replaceAll: replaceAll,
+          fileName: fileName,
+        ),
+      );
+      if (result == null) return;
       _catalog.invalidate();
-      if (mounted) {
-        showDndSnackBar(context, loc.importgood);
+      try {
+        await _userState.reconcileWithCatalog(
+          _catalog,
+          pruneMissing: replaceAll,
+        );
+      } catch (_) {}
+      if (!mounted) return;
+      _loadHub();
+      final counts = result.counts;
+      var message = loc.wikiImportSuccess(
+        '${counts.added}',
+        '${counts.updated}',
+        '${counts.conflicts}',
+      );
+      if ((result.backupPath ?? '').isNotEmpty) {
+        message = '$message\n${loc.wikiImportBackup(result.backupPath!)}';
       }
+      showDndSnackBar(context, message);
     } catch (e) {
       if (kDebugMode) {
         print('Import error: $e');
@@ -618,6 +758,436 @@ class WikiPageState extends State<WikiPage> {
         showDndErrorSnackBar(context, '${loc.importbad}: $e');
       }
     }
+  }
+
+  Widget _previewCountRow(
+    String label,
+    int value,
+    Color color,
+    DndPalette p,
+  ) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 3),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              label,
+              style: TextStyle(
+                fontFamily: 'Inter',
+                fontSize: 13.5,
+                color: p.textSecondary,
+              ),
+            ),
+          ),
+          Text(
+            '$value',
+            style: TextStyle(
+              fontFamily: 'Inter',
+              fontSize: 13.5,
+              fontWeight: FontWeight.w700,
+              color: color,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<bool?> _showImportPreview(WikiImportPlan plan) async {
+    final loc = AppLocalizations.of(context)!;
+    final p = DndPalette.of(context);
+    _previewReplaceAll = false;
+    return showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: p.card,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(DndRadius.xl)),
+      ),
+      builder: (sheetContext) {
+        return StatefulBuilder(
+          builder: (context, setSheetState) => _buildImportPreviewSheet(
+            plan,
+            loc,
+            p,
+            sheetContext,
+            (value) => setSheetState(() {
+              _previewReplaceAll = value;
+            }),
+          ),
+        );
+      },
+    );
+  }
+
+  bool _previewReplaceAll = false;
+
+  Widget _buildImportPreviewSheet(
+    WikiImportPlan plan,
+    AppLocalizations loc,
+    DndPalette p,
+    BuildContext sheetContext,
+    ValueChanged<bool> onModeChanged,
+  ) {
+    final replaceAll = _previewReplaceAll;
+    final counts = plan.countsFor(replaceAll: replaceAll);
+    final categoryLabel = {
+      for (final category in WikiCategory.values) category.name: category.label(loc),
+    };
+    Widget sourceChip(WikiImportDetectedSource source) {
+      return Container(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+        decoration: BoxDecoration(
+          color: p.surfaceAlt,
+          borderRadius: BorderRadius.circular(DndRadius.pill),
+          border: Border.all(color: p.border),
+        ),
+        child: Text(
+          [
+            source.label.isEmpty ? source.sourceKey : source.label,
+            if (source.edition.isNotEmpty) source.edition,
+            '${source.count}',
+          ].join(' · '),
+          style: TextStyle(
+            fontFamily: 'Inter',
+            fontSize: 11.5,
+            color: p.textSecondary,
+          ),
+        ),
+      );
+    }
+
+    Widget sectionTitle(String text) => Padding(
+      padding: const EdgeInsets.only(top: 14, bottom: 6),
+      child: Text(
+        text,
+        style: TextStyle(
+          fontFamily: 'Cinzel',
+          fontSize: 15,
+          fontWeight: FontWeight.w600,
+          color: p.textPrimary,
+        ),
+      ),
+    );
+    return SafeArea(
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxHeight: MediaQuery.of(context).size.height * 0.86,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(18, 14, 10, 6),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      loc.wikiImportPreviewTitle,
+                      style: TextStyle(
+                        fontFamily: 'Cinzel',
+                        fontSize: 19,
+                        fontWeight: FontWeight.w600,
+                        color: p.textPrimary,
+                      ),
+                    ),
+                  ),
+                  IconButton(
+                    icon: Icon(Icons.close_rounded, color: p.textSecondary),
+                    onPressed: () => Navigator.of(sheetContext).pop(null),
+                  ),
+                ],
+              ),
+            ),
+            Divider(height: 1, color: p.divider),
+            Flexible(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(18, 6, 18, 12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 6,
+                      children: [
+                        ChoiceChip(
+                          label: Text(loc.wikiImportMerge),
+                          selected: !replaceAll,
+                          onSelected: (_) {
+                            onModeChanged(false);
+                          },
+                        ),
+                        ChoiceChip(
+                          label: Text(loc.wikiImportReplaceAll),
+                          selected: replaceAll,
+                          onSelected: (_) {
+                            onModeChanged(true);
+                          },
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      replaceAll
+                          ? loc.wikiImportReplaceHint
+                          : loc.wikiImportMergeHint,
+                      style: TextStyle(
+                        fontFamily: 'Inter',
+                        fontSize: 12.5,
+                        height: 1.35,
+                        color: replaceAll ? p.error : p.textSecondary,
+                      ),
+                    ),
+                    sectionTitle(loc.wikiImportPreviewTitle),
+                    _previewCountRow(
+                      loc.wikiImportNew,
+                      counts.added,
+                      p.health,
+                      p,
+                    ),
+                    _previewCountRow(
+                      loc.wikiImportUpdated,
+                      counts.updated,
+                      p.gold,
+                      p,
+                    ),
+                    _previewCountRow(
+                      loc.wikiImportUnchanged,
+                      counts.unchanged,
+                      p.textSecondary,
+                      p,
+                    ),
+                    if (!replaceAll)
+                      _previewCountRow(
+                        loc.wikiImportProtected,
+                        counts.conflicts,
+                        p.error,
+                        p,
+                      ),
+                    if (counts.skipped > 0)
+                      _previewCountRow(
+                        loc.wikiImportSkipped,
+                        counts.skipped,
+                        p.textMuted,
+                        p,
+                      ),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 6,
+                      children: [
+                        for (final entry in counts.perCategory.entries)
+                          if (entry.value > 0)
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 4,
+                              ),
+                              decoration: BoxDecoration(
+                                color: p.surfaceAlt,
+                                borderRadius: BorderRadius.circular(
+                                  DndRadius.pill,
+                                ),
+                                border: Border.all(color: p.border),
+                              ),
+                              child: Text(
+                                '${categoryLabel[entry.key] ?? entry.key}: ${entry.value}',
+                                style: TextStyle(
+                                  fontFamily: 'Inter',
+                                  fontSize: 11.5,
+                                  color: p.textSecondary,
+                                ),
+                              ),
+                            ),
+                      ],
+                    ),
+                    if (plan.detectedSources.isNotEmpty) ...[
+                      sectionTitle(loc.wikiImportSources),
+                      Wrap(
+                        spacing: 6,
+                        runSpacing: 6,
+                        children: [
+                          for (final source in plan.detectedSources)
+                            sourceChip(source),
+                        ],
+                      ),
+                    ],
+                    if (plan.additionalSources.isNotEmpty) ...[
+                      const SizedBox(height: 8),
+                      Theme(
+                        data: Theme.of(context).copyWith(
+                          dividerColor: Colors.transparent,
+                        ),
+                        child: ExpansionTile(
+                          tilePadding: EdgeInsets.zero,
+                          title: Text(
+                            '${loc.wikiImportAdditionalSources} (${plan.additionalSources.length})',
+                            style: TextStyle(
+                              fontFamily: 'Cinzel',
+                              fontSize: 15,
+                              fontWeight: FontWeight.w600,
+                              color: p.textPrimary,
+                            ),
+                          ),
+                          children: [
+                            Align(
+                              alignment: Alignment.centerLeft,
+                              child: Wrap(
+                                spacing: 6,
+                                runSpacing: 6,
+                                children: [
+                                  for (final source in plan.additionalSources)
+                                    sourceChip(source),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                          ],
+                        ),
+                      ),
+                    ],
+                    if (plan.conflicts.isNotEmpty && !replaceAll) ...[
+                      const SizedBox(height: 8),
+                      Theme(
+                        data: Theme.of(context).copyWith(
+                          dividerColor: Colors.transparent,
+                        ),
+                        child: ExpansionTile(
+                          tilePadding: EdgeInsets.zero,
+                          title: Text(
+                            '${loc.wikiImportProtected} (${plan.conflicts.length})',
+                            style: TextStyle(
+                              fontFamily: 'Cinzel',
+                              fontSize: 15,
+                              fontWeight: FontWeight.w600,
+                              color: p.textPrimary,
+                            ),
+                          ),
+                          children: [
+                            for (final conflict in plan.conflicts.take(100))
+                              Padding(
+                                padding: const EdgeInsets.only(bottom: 6),
+                                child: Row(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Icon(
+                                      Icons.shield_outlined,
+                                      size: 16,
+                                      color: p.error,
+                                    ),
+                                    const SizedBox(width: 8),
+                                    Expanded(
+                                      child: Text(
+                                        '${conflict.name} · ${conflict.category}'
+                                        '${conflict.incomingLabel.isEmpty ? '' : ' (${conflict.incomingLabel})'}',
+                                        style: TextStyle(
+                                          fontFamily: 'Inter',
+                                          fontSize: 12,
+                                          color: p.textSecondary,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            if (plan.conflicts.length > 100)
+                              Text(
+                                '… +${plan.conflicts.length - 100}',
+                                style: TextStyle(
+                                  fontFamily: 'Inter',
+                                  fontSize: 12,
+                                  color: p.textMuted,
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                    ],
+                    if (plan.warnings.isNotEmpty) ...[
+                      const SizedBox(height: 6),
+                      Theme(
+                        data: Theme.of(context).copyWith(
+                          dividerColor: Colors.transparent,
+                        ),
+                        child: ExpansionTile(
+                          tilePadding: EdgeInsets.zero,
+                          title: Text(
+                            '${loc.wikiImportWarnings} (${plan.warnings.length})',
+                            style: TextStyle(
+                              fontFamily: 'Cinzel',
+                              fontSize: 15,
+                              fontWeight: FontWeight.w600,
+                              color: p.textPrimary,
+                            ),
+                          ),
+                          children: [
+                            for (final warning in plan.warnings.take(100))
+                              Align(
+                                alignment: Alignment.centerLeft,
+                                child: Padding(
+                                  padding: const EdgeInsets.only(bottom: 4),
+                                  child: Text(
+                                    warning,
+                                    style: TextStyle(
+                                      fontFamily: 'Inter',
+                                      fontSize: 12,
+                                      color: p.textMuted,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            if (plan.warnings.length > 100)
+                              Align(
+                                alignment: Alignment.centerLeft,
+                                child: Text(
+                                  '… +${plan.warnings.length - 100}',
+                                  style: TextStyle(
+                                    fontFamily: 'Inter',
+                                    fontSize: 12,
+                                    color: p.textMuted,
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+            Divider(height: 1, color: p.divider),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(18, 10, 18, 14),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.end,
+                children: [
+                  TextButton(
+                    onPressed: () => Navigator.of(sheetContext).pop(null),
+                    child: Text(loc.wikiImportCancel),
+                  ),
+                  const SizedBox(width: 8),
+                  FilledButton(
+                    onPressed:
+                        counts.added +
+                                counts.updated +
+                                counts.unchanged +
+                                counts.conflicts ==
+                            0
+                        ? null
+                        : () => Navigator.of(sheetContext).pop(replaceAll),
+                    child: Text(loc.wikiImportApply),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   Future<void> exportXml() async {

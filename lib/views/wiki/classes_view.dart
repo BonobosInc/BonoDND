@@ -4,6 +4,7 @@ import 'package:dnd/widgets/dnd_components.dart';
 import 'package:dnd/widgets/dnd_icon.dart';
 import 'package:dnd/classes/wiki_classes.dart';
 import 'package:dnd/l10n/app_localizations.dart';
+import 'package:dnd/views/wiki/wiki_detail_shared.dart';
 
 class ClassDetailPage extends StatefulWidget {
   final ClassData classData;
@@ -110,6 +111,7 @@ class ClassDetailPageState extends State<ClassDetailPage> {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 36),
         children: [
+          const WikiDetailHeader(),
           _buildClassInfo(),
           if (hasNonZeroSlots) _buildSpellSlotsTable(),
           buildFeatureCollapsibleSections(
@@ -218,6 +220,12 @@ class ClassDetailPageState extends State<ClassDetailPage> {
             _infoRow(loc.hitdice, widget.classData.hd.toString()),
             _infoRow(loc.abilities, widget.classData.proficiency),
             _infoRow(loc.numskills, widget.classData.numSkills.toString()),
+            if (widget.classData.armor.trim().isNotEmpty)
+              _infoRow(loc.armors, widget.classData.armor),
+            if (widget.classData.weapons.trim().isNotEmpty)
+              _infoRow(loc.weapons, widget.classData.weapons),
+            if (widget.classData.tools.trim().isNotEmpty)
+              _infoRow(loc.tools, widget.classData.tools),
           ],
         ),
       ),
@@ -441,9 +449,12 @@ class ClassDetailPageState extends State<ClassDetailPage> {
                     Navigator.push(
                       context,
                       MaterialPageRoute(
-                        builder: (context) => FeatureDetailPage(
-                          featureData: features[index],
-                          importFeat: importFeat,
+                        builder: (context) => wrapWithWikiDetailScope(
+                          this.context,
+                          FeatureDetailPage(
+                            featureData: features[index],
+                            importFeat: importFeat,
+                          ),
                         ),
                       ),
                     );
@@ -517,7 +528,7 @@ class FeatureDetailPage extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 6),
-                  Text(
+                  WikiLinkedText(
                     featureData.description,
                     style: TextStyle(
                       fontFamily: 'Inter',

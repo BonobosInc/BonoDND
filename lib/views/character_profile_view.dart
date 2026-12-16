@@ -2,12 +2,14 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:dnd/classes/character_data_source.dart';
+import 'package:dnd/classes/wiki_catalog.dart';
 import 'package:dnd/classes/wiki_classes.dart';
 import 'package:dnd/classes/wiki_parser.dart';
 import 'package:dnd/configs/defines.dart';
 import 'package:dnd/l10n/app_localizations.dart';
 import 'package:dnd/theme/dnd_palette.dart';
 import 'package:dnd/views/character_notes_view.dart';
+import 'package:dnd/views/wiki/wiki_provenance_ui.dart';
 import 'package:dnd/views/wiki_view.dart';
 import 'package:dnd/widgets/dnd_autocomplete_field.dart';
 import 'package:dnd/widgets/dnd_components.dart';
@@ -76,6 +78,9 @@ class CharacterProfilePageState extends State<CharacterProfilePage> {
   List<String> _raceOptions = [];
   List<String> _classOptions = [];
   List<String> _backgroundOptions = [];
+  Map<String, String> _raceOptionValues = {};
+  Map<String, String> _classOptionValues = {};
+  Map<String, String> _backgroundOptionValues = {};
   List<FeatData> featsData = [];
   final List<ProfileFeat> feats = [];
 
@@ -178,10 +183,26 @@ class CharacterProfilePageState extends State<CharacterProfilePage> {
       final classes = await widget.wikiParser.classes;
       final backgrounds = await widget.wikiParser.backgrounds;
       if (!mounted) return;
+      final loc = AppLocalizations.of(context)!;
+      List<String> optionsFor(List<dynamic> entries) => [
+        for (final entry in entries)
+          wikiPickerLabel(entry, entries, loc),
+      ];
+      Map<String, String> valuesFor(List<dynamic> entries) {
+        final loc = AppLocalizations.of(context)!;
+        return {
+          for (final entry in entries)
+            wikiPickerLabel(entry, entries, loc):
+                wikiEntryName(entry),
+        };
+      }
       setState(() {
-        _raceOptions = races.map((r) => r.name).toList();
-        _classOptions = classes.map((c) => c.name).toList();
-        _backgroundOptions = backgrounds.map((b) => b.name).toList();
+        _raceOptions = optionsFor(races);
+        _classOptions = optionsFor(classes);
+        _backgroundOptions = optionsFor(backgrounds);
+        _raceOptionValues = valuesFor(races);
+        _classOptionValues = valuesFor(classes);
+        _backgroundOptionValues = valuesFor(backgrounds);
       });
     } catch (_) {
       // Suggestions are optional; fields remain editable without them.
@@ -292,6 +313,7 @@ class CharacterProfilePageState extends State<CharacterProfilePage> {
     required String label,
     required String field,
     required List<String> options,
+    Map<String, String>? optionValues,
     bool enabled = true,
   }) {
     return DndAutocompleteField(
@@ -299,6 +321,9 @@ class CharacterProfilePageState extends State<CharacterProfilePage> {
       label: label,
       options: options,
       enabled: enabled,
+      valueSelector: optionValues == null
+          ? null
+          : (label) => optionValues[label] ?? label,
       onChanged: (value) => _onFieldChanged(field, value),
     );
   }
@@ -435,6 +460,7 @@ class CharacterProfilePageState extends State<CharacterProfilePage> {
           label: loc.folk,
           field: Defines.infoRace,
           options: _raceOptions,
+          optionValues: _raceOptionValues,
           enabled: enabled,
         ),
       if (_supports(Defines.infoClass))
@@ -443,6 +469,7 @@ class CharacterProfilePageState extends State<CharacterProfilePage> {
           label: loc.classKey,
           field: Defines.infoClass,
           options: _classOptions,
+          optionValues: _classOptionValues,
           enabled: enabled,
         ),
       if (_supports(Defines.infoBackground))
@@ -451,6 +478,7 @@ class CharacterProfilePageState extends State<CharacterProfilePage> {
           label: loc.background,
           field: Defines.infoBackground,
           options: _backgroundOptions,
+          optionValues: _backgroundOptionValues,
           enabled: enabled,
         ),
       if (_supports(Defines.infoOrigin))
