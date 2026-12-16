@@ -13,7 +13,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:dnd/classes/profile_manager.dart';
 import 'package:dnd/classes/wiki_parser.dart';
 import 'package:dnd/views/bag_view.dart';
-import 'package:dnd/views/notes_view.dart';
+import 'package:dnd/views/character_profile_view.dart';
 import 'package:dnd/views/weapon_view.dart';
 import 'package:dnd/views/wiki_view.dart';
 import 'package:dnd/configs/defines.dart';
@@ -652,6 +652,21 @@ class CharacterViewState extends State<CharacterView> {
     return false;
   }
 
+  Widget _buildHomeButton() {
+    final loc = AppLocalizations.of(context)!;
+    final p = DndPalette.of(context);
+    return IconButton(
+      tooltip: loc.backToHome,
+      icon: DndIcon(DndIcons.home, size: 22, color: p.gold),
+      onPressed: _returnToHome,
+    );
+  }
+
+  void _returnToHome() {
+    widget.profileManager.closeDB();
+    Navigator.of(context).pop();
+  }
+
   Widget _buildTabNavigator(int index) {
     return Navigator(
       key: _tabNavigatorKeys[index],
@@ -666,19 +681,25 @@ class CharacterViewState extends State<CharacterView> {
                 return SpellManagementPage(
                   profileManager: widget.profileManager,
                   wikiParser: widget.wikiParser,
+                  leading: _buildHomeButton(),
                 );
               case _weaponsTabIndex:
-                return WeaponPage(profileManager: widget.profileManager);
+                return WeaponPage(
+                  profileManager: widget.profileManager,
+                  leading: _buildHomeButton(),
+                );
               case _equipmentTabIndex:
                 return BagPage(
                   profileManager: widget.profileManager,
                   wikiParser: widget.wikiParser,
+                  leading: _buildHomeButton(),
                 );
               case _moreTabIndex:
                 return _CharacterMorePage(
                   profileManager: widget.profileManager,
                   wikiParser: widget.wikiParser,
                   onOpenSession: _openSessionImmersive,
+                  leading: _buildHomeButton(),
                 );
               default:
                 return const SizedBox.shrink();
@@ -900,8 +921,7 @@ class CharacterViewState extends State<CharacterView> {
       onPopInvokedWithResult: (bool didPop, Object? result) {
         if (didPop) return;
         if (_handleBackNavigation()) return;
-        widget.profileManager.closeDB();
-        Navigator.of(context).pop();
+        _returnToHome();
       },
       child: Scaffold(
         body: IndexedStack(
@@ -932,6 +952,7 @@ class CharacterViewState extends State<CharacterView> {
           elevation: 0,
           scrolledUnderElevation: 0,
           automaticallyImplyLeading: false,
+          leading: _buildHomeButton(),
           titleSpacing: 0,
             flexibleSpace: DecoratedBox(
               decoration: BoxDecoration(
@@ -1149,11 +1170,13 @@ class _CharacterMorePage extends StatelessWidget {
   final ProfileManager profileManager;
   final WikiParser wikiParser;
   final VoidCallback onOpenSession;
+  final Widget? leading;
 
   const _CharacterMorePage({
     required this.profileManager,
     required this.wikiParser,
     required this.onOpenSession,
+    this.leading,
   });
 
   @override
@@ -1165,6 +1188,7 @@ class _CharacterMorePage extends StatelessWidget {
       appBar: DndAppBar(
         title: loc.navMore,
         iconAsset: DndIcons.explore,
+        leading: leading,
       ),
       body: DndBackdrop(
         child: Center(
@@ -1174,14 +1198,14 @@ class _CharacterMorePage extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(16, 20, 16, 36),
               children: [
                 DndActionTile(
-                  title: loc.notes,
-                  subtitle: loc.quickNotesSubtitle,
-                  iconAsset: DndIcons.note,
-                  accentColor: p.accentCyan,
+                  title: loc.characterProfile,
+                  subtitle: loc.characterProfileSubtitle,
+                  iconAsset: DndIcons.character,
+                  accentColor: p.gold,
                   onTap: () {
                     Navigator.of(context).push(
                       MaterialPageRoute(
-                        builder: (_) => NotesPage(
+                        builder: (_) => CharacterProfilePage(
                           profileManager: profileManager,
                           wikiParser: wikiParser,
                         ),

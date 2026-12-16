@@ -1,3 +1,4 @@
+import 'package:dnd/classes/character_note.dart';
 import 'package:dnd/classes/wiki_classes.dart';
 import 'package:dnd/configs/defines.dart';
 
@@ -140,6 +141,26 @@ abstract class CharacterDataSource {
 
   Future<void> addItemType({required String typeName});
   Future<void> removeItemType(dynamic typeId);
+
+  Future<List<CharacterNote>> getNotes();
+  Future<CharacterNote?> getNote(int id);
+  Future<int> addNote({
+    required String title,
+    required String content,
+    String? category,
+    bool pinned = false,
+    DateTime? createdAt,
+    DateTime? updatedAt,
+  });
+  Future<void> updateNote({
+    required int id,
+    required String title,
+    required String content,
+    String? category,
+    DateTime? updatedAt,
+  });
+  Future<void> setNotePinned({required int id, required bool pinned});
+  Future<void> deleteNote(int id);
 
   bool get isReadOnly;
   Set<String> get supportedInfoFields;

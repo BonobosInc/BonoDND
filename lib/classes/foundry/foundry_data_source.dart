@@ -1,4 +1,5 @@
 import 'package:dnd/classes/character_data_source.dart';
+import 'package:dnd/classes/character_note.dart';
 import 'package:dnd/classes/foundry/foundry_client.dart';
 import 'package:dnd/classes/foundry/foundry_models.dart';
 import 'package:dnd/classes/wiki_classes.dart';
@@ -689,6 +690,45 @@ class FoundryCharacterDataSource implements CharacterDataSource {
 
   @override
   Future<void> removeItemType(dynamic typeId) async {}
+
+  @override
+  Future<List<CharacterNote>> getNotes() async => [];
+
+  @override
+  Future<CharacterNote?> getNote(int id) async => null;
+
+  @override
+  Future<int> addNote({
+    required String title,
+    required String content,
+    String? category,
+    bool pinned = false,
+    DateTime? createdAt,
+    DateTime? updatedAt,
+  }) async {
+    throw UnsupportedError('Notes are read-only for Foundry characters');
+  }
+
+  @override
+  Future<void> updateNote({
+    required int id,
+    required String title,
+    required String content,
+    String? category,
+    DateTime? updatedAt,
+  }) async {
+    throw UnsupportedError('Notes are read-only for Foundry characters');
+  }
+
+  @override
+  Future<void> setNotePinned({required int id, required bool pinned}) async {
+    throw UnsupportedError('Notes are read-only for Foundry characters');
+  }
+
+  @override
+  Future<void> deleteNote(int id) async {
+    throw UnsupportedError('Notes are read-only for Foundry characters');
+  }
 
   String _itemBucket(String? type) {
     switch (type) {

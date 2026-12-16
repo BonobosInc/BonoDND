@@ -3736,6 +3736,282 @@ abstract class AppLocalizations {
   /// In de, this message translates to:
   /// **'App-Status'**
   String get appStatus;
+
+  /// No description provided for @characterProfile.
+  ///
+  /// In de, this message translates to:
+  /// **'Charakterprofil'**
+  String get characterProfile;
+
+  /// No description provided for @characterProfileSubtitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Details, Biografie & Notizen'**
+  String get characterProfileSubtitle;
+
+  /// No description provided for @backToHome.
+  ///
+  /// In de, this message translates to:
+  /// **'Zurück zur Startseite'**
+  String get backToHome;
+
+  /// No description provided for @profileDetailsTab.
+  ///
+  /// In de, this message translates to:
+  /// **'Details'**
+  String get profileDetailsTab;
+
+  /// No description provided for @profileAppearanceTab.
+  ///
+  /// In de, this message translates to:
+  /// **'Erscheinung'**
+  String get profileAppearanceTab;
+
+  /// No description provided for @profilePersonalityTab.
+  ///
+  /// In de, this message translates to:
+  /// **'Persönlichkeit'**
+  String get profilePersonalityTab;
+
+  /// No description provided for @profileBiographyTab.
+  ///
+  /// In de, this message translates to:
+  /// **'Biografie'**
+  String get profileBiographyTab;
+
+  /// No description provided for @profileNotesTab.
+  ///
+  /// In de, this message translates to:
+  /// **'Notizen'**
+  String get profileNotesTab;
+
+  /// No description provided for @profileProficiencies.
+  ///
+  /// In de, this message translates to:
+  /// **'Fertigkeiten'**
+  String get profileProficiencies;
+
+  /// No description provided for @profileAppearanceHint.
+  ///
+  /// In de, this message translates to:
+  /// **'Beschreibe das Aussehen deines Charakters, besondere Merkmale, Kleidung, Narben und weitere Details...'**
+  String get profileAppearanceHint;
+
+  /// No description provided for @profilePersonalityTraitsHint.
+  ///
+  /// In de, this message translates to:
+  /// **'Wie verhält sich dein Charakter? Welche Eigenschaften fallen anderen auf?'**
+  String get profilePersonalityTraitsHint;
+
+  /// No description provided for @profileIdealsHint.
+  ///
+  /// In de, this message translates to:
+  /// **'Wofür steht dein Charakter? Welche Prinzipien leiten ihn?'**
+  String get profileIdealsHint;
+
+  /// No description provided for @profileBondsHint.
+  ///
+  /// In de, this message translates to:
+  /// **'Mit wem oder was ist dein Charakter verbunden?'**
+  String get profileBondsHint;
+
+  /// No description provided for @profileFlawsHint.
+  ///
+  /// In de, this message translates to:
+  /// **'Welche Schwächen, Ängste oder Fehler hat dein Charakter?'**
+  String get profileFlawsHint;
+
+  /// No description provided for @profileBiographyHint.
+  ///
+  /// In de, this message translates to:
+  /// **'Schreibe die Hintergrundgeschichte deines Charakters...'**
+  String get profileBiographyHint;
+
+  /// No description provided for @newNote.
+  ///
+  /// In de, this message translates to:
+  /// **'Neue Notiz'**
+  String get newNote;
+
+  /// No description provided for @editNote.
+  ///
+  /// In de, this message translates to:
+  /// **'Notiz bearbeiten'**
+  String get editNote;
+
+  /// No description provided for @deleteNote.
+  ///
+  /// In de, this message translates to:
+  /// **'Notiz löschen'**
+  String get deleteNote;
+
+  /// No description provided for @deleteNoteConfirm.
+  ///
+  /// In de, this message translates to:
+  /// **'Diese Notiz wirklich löschen?'**
+  String get deleteNoteConfirm;
+
+  /// No description provided for @noteTitleHint.
+  ///
+  /// In de, this message translates to:
+  /// **'Notiztitel'**
+  String get noteTitleHint;
+
+  /// No description provided for @noteContentHint.
+  ///
+  /// In de, this message translates to:
+  /// **'Schreibe deine Notiz...'**
+  String get noteContentHint;
+
+  /// No description provided for @noteCategory.
+  ///
+  /// In de, this message translates to:
+  /// **'Kategorie'**
+  String get noteCategory;
+
+  /// No description provided for @untitledNote.
+  ///
+  /// In de, this message translates to:
+  /// **'Unbenannte Notiz'**
+  String get untitledNote;
+
+  /// No description provided for @noteNoContent.
+  ///
+  /// In de, this message translates to:
+  /// **'Noch kein Inhalt'**
+  String get noteNoContent;
+
+  /// No description provided for @pinNote.
+  ///
+  /// In de, this message translates to:
+  /// **'Anheften'**
+  String get pinNote;
+
+  /// No description provided for @unpinNote.
+  ///
+  /// In de, this message translates to:
+  /// **'Lösen'**
+  String get unpinNote;
+
+  /// No description provided for @noteSort.
+  ///
+  /// In de, this message translates to:
+  /// **'Sortieren'**
+  String get noteSort;
+
+  /// No description provided for @noteSortModifiedNewest.
+  ///
+  /// In de, this message translates to:
+  /// **'Geändert: neueste zuerst'**
+  String get noteSortModifiedNewest;
+
+  /// No description provided for @noteSortModifiedOldest.
+  ///
+  /// In de, this message translates to:
+  /// **'Geändert: älteste zuerst'**
+  String get noteSortModifiedOldest;
+
+  /// No description provided for @noteSortCreatedNewest.
+  ///
+  /// In de, this message translates to:
+  /// **'Erstellt: neueste zuerst'**
+  String get noteSortCreatedNewest;
+
+  /// No description provided for @noteSortCreatedOldest.
+  ///
+  /// In de, this message translates to:
+  /// **'Erstellt: älteste zuerst'**
+  String get noteSortCreatedOldest;
+
+  /// No description provided for @allCategories.
+  ///
+  /// In de, this message translates to:
+  /// **'Alle'**
+  String get allCategories;
+
+  /// No description provided for @noCategory.
+  ///
+  /// In de, this message translates to:
+  /// **'Keine Kategorie'**
+  String get noCategory;
+
+  /// No description provided for @noteCategoryGeneral.
+  ///
+  /// In de, this message translates to:
+  /// **'Allgemein'**
+  String get noteCategoryGeneral;
+
+  /// No description provided for @noteCategoryQuest.
+  ///
+  /// In de, this message translates to:
+  /// **'Quest'**
+  String get noteCategoryQuest;
+
+  /// No description provided for @noteCategoryNpc.
+  ///
+  /// In de, this message translates to:
+  /// **'NPC'**
+  String get noteCategoryNpc;
+
+  /// No description provided for @noteCategoryLocation.
+  ///
+  /// In de, this message translates to:
+  /// **'Ort'**
+  String get noteCategoryLocation;
+
+  /// No description provided for @noteCategoryLore.
+  ///
+  /// In de, this message translates to:
+  /// **'Weltwissen'**
+  String get noteCategoryLore;
+
+  /// No description provided for @noteCategorySession.
+  ///
+  /// In de, this message translates to:
+  /// **'Sitzung'**
+  String get noteCategorySession;
+
+  /// No description provided for @noteCategoryItems.
+  ///
+  /// In de, this message translates to:
+  /// **'Gegenstände'**
+  String get noteCategoryItems;
+
+  /// No description provided for @noteCategoryMisc.
+  ///
+  /// In de, this message translates to:
+  /// **'Sonstiges'**
+  String get noteCategoryMisc;
+
+  /// No description provided for @noNotesFound.
+  ///
+  /// In de, this message translates to:
+  /// **'Keine passenden Notizen gefunden.'**
+  String get noNotesFound;
+
+  /// No description provided for @noFeatsYet.
+  ///
+  /// In de, this message translates to:
+  /// **'Noch keine Talente.'**
+  String get noFeatsYet;
+
+  /// No description provided for @clearFilters.
+  ///
+  /// In de, this message translates to:
+  /// **'Filter zurücksetzen'**
+  String get clearFilters;
+
+  /// No description provided for @notesLoadError.
+  ///
+  /// In de, this message translates to:
+  /// **'Notizen konnten nicht geladen werden.'**
+  String get notesLoadError;
+
+  /// No description provided for @retry.
+  ///
+  /// In de, this message translates to:
+  /// **'Erneut versuchen'**
+  String get retry;
 }
 
 class _AppLocalizationsDelegate

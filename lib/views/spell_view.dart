@@ -14,11 +14,13 @@ class SpellManagementPage extends StatefulWidget {
   final CharacterDataSource profileManager;
 
   final WikiParser wikiParser;
+  final Widget? leading;
 
   const SpellManagementPage({
     super.key,
     required this.profileManager,
     required this.wikiParser,
+    this.leading,
   });
 
   @override
@@ -126,6 +128,7 @@ class SpellManagementPageState extends State<SpellManagementPage> {
       appBar: DndAppBar(
         title: loc.spellbook,
         iconAsset: DndIcons.spellbook,
+        leading: widget.leading,
         actions: [
           if (_editable)
             IconButton(

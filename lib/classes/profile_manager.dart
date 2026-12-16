@@ -1,5 +1,7 @@
 import 'dart:io';
 import 'package:dnd/classes/character_data_source.dart';
+import 'package:dnd/classes/character_note.dart';
+import 'package:dnd/classes/database_migrations.dart';
 import 'package:dnd/classes/database_schema.dart';
 import 'package:dnd/classes/wiki_classes.dart';
 import 'package:dnd/configs/version.dart';
@@ -42,9 +44,7 @@ class ProfileManager implements CharacterDataSource {
     final dbPath = await _getPath();
     final db = await openDatabase(dbPath, version: 1);
 
-    if (profiles.isNotEmpty) {
-      await updateDatabaseIfOutdated(db);
-    }
+    await updateDatabaseIfOutdated(db, dbPath: dbPath);
 
     if (kDebugMode) {
       print('Database initialization completed.');
@@ -142,7 +142,10 @@ class ProfileManager implements CharacterDataSource {
     return 0;
   }
 
-  Future<void> updateDatabaseIfOutdated(Database db) async {
+  Future<void> updateDatabaseIfOutdated(
+    Database db, {
+    required String dbPath,
+  }) async {
     await db.execute(DatabaseSchema.versionTable());
 
     final versionCount = Sqflite.firstIntValue(
@@ -151,93 +154,17 @@ class ProfileManager implements CharacterDataSource {
       await db.insert('version', {'versionNumber': 0});
     }
 
+    await DatabaseMigrations.run(db, dbPath: dbPath);
+
     final isOutdated = await isDatabaseVersionOutdated(db);
-
-    if (!isOutdated) {
+    if (isOutdated) {
+      await db.rawUpdate(
+          'UPDATE version SET versionNumber = ? WHERE ID = 1', [appVersion]);
       if (kDebugMode) {
-        print('Database is up-to-date.');
+        print('Database schema updated to appVersion: $appVersion');
       }
-      return;
-    }
-
-    // First, check for missing tables and create them
-    var columns = DatabaseSchema.getAllColumns();
-
-    for (String tableName in columns.keys) {
-      final tableExists = await _tableExists(db, tableName);
-
-      if (!tableExists) {
-        // Create the entire table
-        final createTableQuery = DatabaseSchema.createTable(tableName);
-        if (createTableQuery.isNotEmpty) {
-          await db.execute(createTableQuery);
-          if (kDebugMode) {
-            print('Created missing table: $tableName');
-          }
-        }
-      }
-    }
-
-    // Then, check for missing columns in existing tables
-    for (String table in columns.keys) {
-      final tableColumns = columns[table]!;
-
-      final existingColumns = await db.rawQuery('PRAGMA table_info($table)');
-
-      final existingColumnNames =
-          existingColumns.map((col) => col['name'] as String).toList();
-
-      final missingColumns = tableColumns
-          .where((col) => !existingColumnNames.contains(col['name']))
-          .toList();
-
-      for (var column in missingColumns) {
-        await _addColumn(db, table, column);
-      }
-    }
-
-    await db.rawUpdate(
-        'UPDATE version SET versionNumber = ? WHERE ID = 1', [appVersion]);
-
-    if (kDebugMode) {
-      print('Database schema updated to appVersion: $appVersion');
-    }
-  }
-
-  Future<bool> _tableExists(Database db, String tableName) async {
-    final result = await db.rawQuery(
-      "SELECT name FROM sqlite_master WHERE type='table' AND name=?",
-      [tableName],
-    );
-    return result.isNotEmpty;
-  }
-
-  Future<void> _addColumn(
-      Database db, String table, Map<String, String> column) async {
-    final columnName = column['name'];
-    final columnType = column['type'];
-
-    final result = await db.rawQuery('PRAGMA table_info($table);');
-
-    bool columnExists = false;
-    for (var row in result) {
-      if (row['name'] == columnName) {
-        columnExists = true;
-        break;
-      }
-    }
-
-    if (!columnExists) {
-      String sql = 'ALTER TABLE $table ADD COLUMN $columnName $columnType';
-      await db.execute(sql);
-
-      if (kDebugMode) {
-        print('Added missing column $columnName ($columnType) to table $table');
-      }
-    } else {
-      if (kDebugMode) {
-        print('Column $columnName already exists in table $table');
-      }
+    } else if (kDebugMode) {
+      print('Database is up-to-date.');
     }
   }
 
@@ -537,7 +464,7 @@ class ProfileManager implements CharacterDataSource {
       await currentDb!.execute(query);
     }
 
-    await updateDatabaseIfOutdated(currentDb!);
+    await updateDatabaseIfOutdated(currentDb!, dbPath: profileDbPath);
 
     await initializeDatabase(currentDb!, profileName);
     await loadProfiles();
@@ -551,6 +478,7 @@ class ProfileManager implements CharacterDataSource {
     }
 
     currentDb = await openDatabase(profileDbPath);
+    await updateDatabaseIfOutdated(currentDb!, dbPath: profileDbPath);
     selectedProfile = profile.name;
     selectedID = profile.id;
 
@@ -670,8 +598,15 @@ class ProfileManager implements CharacterDataSource {
       noteParts.add('\nLanguages:\n${languages.join(', ')}');
     }
     if (noteParts.isNotEmpty) {
-      await updateProfileInfo(
-          field: Defines.infoNotes, value: noteParts.join('\n'));
+      final isGerman =
+          PlatformDispatcher.instance.locale.languageCode.toLowerCase() == 'de';
+      await addNote(
+        title: isGerman
+            ? 'Klassenfertigkeiten & Sprachen'
+            : 'Class Proficiencies & Languages',
+        content: noteParts.join('\n'),
+        category: NoteCategories.general,
+      );
     }
 
     // Apply ability scores
@@ -1256,6 +1191,7 @@ class ProfileManager implements CharacterDataSource {
 
     int charId = profile.id;
 
+    await currentDb!.delete('notes', where: 'charId = ?', whereArgs: [charId]);
     await currentDb!.delete('info', where: 'charId = ?', whereArgs: [charId]);
     await currentDb!.delete('Stats', where: 'charId = ?', whereArgs: [charId]);
     await currentDb!
@@ -2552,6 +2488,101 @@ class ProfileManager implements CharacterDataSource {
   }
 
   @override
+  Future<List<CharacterNote>> getNotes() async {
+    if (currentDb == null || selectedID == null) return [];
+    final rows = await currentDb!.query(
+      'notes',
+      where: 'charId = ?',
+      whereArgs: [selectedID],
+      orderBy: 'pinned DESC, updatedAt DESC',
+    );
+    return rows.map(CharacterNote.fromMap).toList();
+  }
+
+  @override
+  Future<CharacterNote?> getNote(int id) async {
+    if (currentDb == null || selectedID == null) return null;
+    final rows = await currentDb!.query(
+      'notes',
+      where: 'ID = ? AND charId = ?',
+      whereArgs: [id, selectedID],
+      limit: 1,
+    );
+    if (rows.isEmpty) return null;
+    return CharacterNote.fromMap(rows.first);
+  }
+
+  @override
+  Future<int> addNote({
+    required String title,
+    required String content,
+    String? category,
+    bool pinned = false,
+    DateTime? createdAt,
+    DateTime? updatedAt,
+  }) async {
+    if (currentDb == null || selectedID == null) {
+      throw StateError('No profile selected');
+    }
+    final now = DateTime.now().toUtc();
+    final created = (createdAt ?? now).toUtc();
+    final updated = (updatedAt ?? created).toUtc();
+    return currentDb!.insert('notes', {
+      'charId': selectedID,
+      'title': title,
+      'content': content,
+      'category': category,
+      'pinned': pinned ? 1 : 0,
+      'createdAt': created.toIso8601String(),
+      'updatedAt': updated.toIso8601String(),
+    });
+  }
+
+  @override
+  Future<void> updateNote({
+    required int id,
+    required String title,
+    required String content,
+    String? category,
+    DateTime? updatedAt,
+  }) async {
+    if (currentDb == null || selectedID == null) return;
+    final updated = (updatedAt ?? DateTime.now()).toUtc();
+    await currentDb!.update(
+      'notes',
+      {
+        'title': title,
+        'content': content,
+        'category': category,
+        'updatedAt': updated.toIso8601String(),
+      },
+      where: 'ID = ? AND charId = ?',
+      whereArgs: [id, selectedID],
+    );
+  }
+
+  @override
+  Future<void> setNotePinned({required int id, required bool pinned}) async {
+    if (currentDb == null || selectedID == null) return;
+    await currentDb!.update(
+      'notes',
+      {'pinned': pinned ? 1 : 0},
+      where: 'ID = ? AND charId = ?',
+      whereArgs: [id, selectedID],
+    );
+  }
+
+  @override
+  Future<void> deleteNote(int id) async {
+    if (currentDb == null || selectedID == null) return;
+    await currentDb!.delete(
+      'notes',
+      where: 'ID = ? AND charId = ?',
+      whereArgs: [id, selectedID],
+    );
+  }
+
+  @override
   Future<List<Map<String, dynamic>>> getSavingThrows() async {
     if (currentDb == null) return [];
 
@@ -3371,6 +3402,33 @@ class ProfileManager implements CharacterDataSource {
     return skills;
   }
 
+  List<CharacterNote> parseNotes(String xmlString) {
+    final document = XmlDocument.parse(xmlString);
+    final notes = <CharacterNote>[];
+    final container = document.findAllElements('characterNotes').toList();
+    if (container.isEmpty) return notes;
+
+    for (final noteEl in container.first.findAllElements('note')) {
+      String text(String tag) => noteEl.findElements(tag).isNotEmpty
+          ? noteEl.findElements(tag).first.innerText
+          : '';
+      final categoryText = text('category');
+      final created = DateTime.tryParse(text('createdAt')) ??
+          DateTime.now().toUtc();
+      final updated = DateTime.tryParse(text('updatedAt')) ?? created;
+      final pinnedText = text('pinned').toLowerCase();
+      notes.add(CharacterNote(
+        title: text('title'),
+        content: text('content'),
+        category: categoryText.isEmpty ? null : categoryText,
+        pinned: pinnedText == '1' || pinnedText == 'true',
+        createdAt: created.toUtc(),
+        updatedAt: updated.toUtc(),
+      ));
+    }
+    return notes;
+  }
+
   List<Creature> parseCreatures(String xmlString) {
     final document = XmlDocument.parse(xmlString);
     List<Creature> creatures = [];
@@ -3493,6 +3551,7 @@ class ProfileManager implements CharacterDataSource {
     final parsedBagItems = parseBagItems(xmlString);
     final parsedSkills = parseSkills(xmlString);
     final parsedCreatures = parseCreatures(xmlString);
+    final parsedNotes = parseNotes(xmlString);
 
     String characterName = parsedInfos[Defines.infoName];
     String uniqueName = await _getUniqueName(characterName);
@@ -3515,6 +3574,7 @@ class ProfileManager implements CharacterDataSource {
     await _importSkills(parsedSkills);
     await _importSpellSlots(parsedSlots);
     await _importCreatures(parsedCreatures);
+    await _importNotes(parsedNotes, parsedInfos[Defines.infoNotes]?.toString());
 
     await closeDB();
 
@@ -3639,13 +3699,38 @@ class ProfileManager implements CharacterDataSource {
         field: Defines.infoBackstory,
         value: parsedInfos[Defines.infoBackstory]);
     await updateProfileInfo(
-        field: Defines.infoNotes, value: parsedInfos[Defines.infoNotes]);
-    await updateProfileInfo(
         field: Defines.infoSpellcastingClass,
         value: parsedInfos[Defines.infoSpellcastingClass]);
     await updateProfileInfo(
         field: Defines.infoSpellcastingAbility,
         value: parsedInfos[Defines.infoSpellcastingAbility]);
+  }
+
+  Future<void> _importNotes(
+    List<CharacterNote> parsedNotes,
+    String? legacyNotes,
+  ) async {
+    if (parsedNotes.isNotEmpty) {
+      for (final note in parsedNotes) {
+        await addNote(
+          title: note.title,
+          content: note.content,
+          category:
+              NoteCategories.isValid(note.category) ? note.category : null,
+          pinned: note.pinned,
+          createdAt: note.createdAt,
+          updatedAt: note.updatedAt,
+        );
+      }
+      return;
+    }
+    if (legacyNotes != null && legacyNotes.trim().isNotEmpty) {
+      await addNote(
+        title: 'Previous Notes',
+        content: legacyNotes,
+        category: NoteCategories.general,
+      );
+    }
   }
 
   Future<void> _importProfs(Map<String, dynamic> parsedProfs) async {
@@ -3815,6 +3900,7 @@ class ProfileManager implements CharacterDataSource {
     await selectProfile(profile);
 
     final feats = await getFeats();
+    final notes = await getNotes();
     final statsList = await getStats();
     final proficienciesList = await getProficiencies();
     final profileInfoList = await getProfileInfo();
@@ -3934,11 +4020,27 @@ class ProfileManager implements CharacterDataSource {
           addInfoElement('skinColour', profileInfo[Defines.infoSkinColour]);
           addInfoElement('appearance', profileInfo[Defines.infoAppearance]);
           addInfoElement('backstory', profileInfo[Defines.infoBackstory]);
-          addInfoElement('notes', profileInfo[Defines.infoNotes]);
           addInfoElement(
               'spellcastingClass', profileInfo[Defines.infoSpellcastingClass]);
           addInfoElement('spellcastingAbility',
               profileInfo[Defines.infoSpellcastingAbility]);
+        }
+      });
+
+      builder.element('characterNotes', nest: () {
+        for (final note in notes) {
+          builder.element('note', nest: () {
+            builder.element('title', nest: note.title);
+            builder.element('content', nest: note.content);
+            if (note.category != null && note.category!.isNotEmpty) {
+              builder.element('category', nest: note.category);
+            }
+            builder.element('pinned', nest: note.pinned ? '1' : '0');
+            builder.element('createdAt',
+                nest: note.createdAt.toUtc().toIso8601String());
+            builder.element('updatedAt',
+                nest: note.updatedAt.toUtc().toIso8601String());
+          });
         }
       });
 

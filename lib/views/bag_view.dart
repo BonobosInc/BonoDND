@@ -15,11 +15,13 @@ import 'package:dnd/widgets/dnd_feedback.dart';
 class BagPage extends StatefulWidget {
   final CharacterDataSource profileManager;
   final WikiParser? wikiParser;
+  final Widget? leading;
 
   const BagPage({
     super.key,
     required this.profileManager,
     this.wikiParser,
+    this.leading,
   });
 
   @override
@@ -147,6 +149,7 @@ class BagPageState extends State<BagPage> {
       appBar: DndAppBar(
         title: loc.equipments,
         iconAsset: DndIcons.backpack,
+        leading: widget.leading,
         actions: [
           if (_editable) ...[
             IconButton(

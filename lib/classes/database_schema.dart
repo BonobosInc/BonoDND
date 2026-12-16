@@ -215,7 +215,25 @@ class DatabaseSchema {
       'legendary_action_name': 'TEXT',
       'legendary_action_description': 'TEXT',
     },
+    'notes': {
+      'ID': 'INTEGER PRIMARY KEY AUTOINCREMENT',
+      'charId': 'INTEGER NOT NULL',
+      'title': 'TEXT NOT NULL',
+      'content': 'TEXT NOT NULL',
+      'category': 'TEXT',
+      'pinned': 'INTEGER NOT NULL DEFAULT 0',
+      'createdAt': 'TEXT NOT NULL',
+      'updatedAt': 'TEXT NOT NULL',
+    },
+    'migrations': {
+      'name': 'TEXT PRIMARY KEY',
+      'appliedAt': 'TEXT NOT NULL',
+    },
   };
+
+  static const List<String> indexes = [
+    'CREATE INDEX IF NOT EXISTS idx_notes_charId ON notes(charId)',
+  ];
 
   static String createTable(String tableName) {
     if (!tablesColumns.containsKey(tableName)) return '';
@@ -228,6 +246,7 @@ class DatabaseSchema {
     });
 
     if (tableName != 'version' &&
+        tableName != 'migrations' &&
         tableName != 'info' &&
         tableName != 'creature_traits' &&
         tableName != 'creature_actions' &&

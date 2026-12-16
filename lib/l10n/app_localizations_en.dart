@@ -1913,4 +1913,146 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get appStatus => 'App Status';
+
+  @override
+  String get characterProfile => 'Character Profile';
+
+  @override
+  String get characterProfileSubtitle => 'Details, biography & notes';
+
+  @override
+  String get backToHome => 'Back to Home';
+
+  @override
+  String get profileDetailsTab => 'Details';
+
+  @override
+  String get profileAppearanceTab => 'Appearance';
+
+  @override
+  String get profilePersonalityTab => 'Personality';
+
+  @override
+  String get profileBiographyTab => 'Biography';
+
+  @override
+  String get profileNotesTab => 'Notes';
+
+  @override
+  String get profileProficiencies => 'Proficiencies';
+
+  @override
+  String get profileAppearanceHint =>
+      'Describe your character\'s physical appearance, distinguishing features, clothing, scars, and other details...';
+
+  @override
+  String get profilePersonalityTraitsHint =>
+      'How does your character behave? What traits stand out to others?';
+
+  @override
+  String get profileIdealsHint =>
+      'What does your character stand for? What principles guide them?';
+
+  @override
+  String get profileBondsHint => 'Who or what is your character connected to?';
+
+  @override
+  String get profileFlawsHint =>
+      'What weaknesses, fears, or flaws does your character have?';
+
+  @override
+  String get profileBiographyHint => 'Write your character\'s backstory...';
+
+  @override
+  String get newNote => 'New Note';
+
+  @override
+  String get editNote => 'Edit Note';
+
+  @override
+  String get deleteNote => 'Delete Note';
+
+  @override
+  String get deleteNoteConfirm => 'Delete this note?';
+
+  @override
+  String get noteTitleHint => 'Note title';
+
+  @override
+  String get noteContentHint => 'Write your note...';
+
+  @override
+  String get noteCategory => 'Category';
+
+  @override
+  String get untitledNote => 'Untitled Note';
+
+  @override
+  String get noteNoContent => 'No content yet';
+
+  @override
+  String get pinNote => 'Pin';
+
+  @override
+  String get unpinNote => 'Unpin';
+
+  @override
+  String get noteSort => 'Sort by';
+
+  @override
+  String get noteSortModifiedNewest => 'Modified: newest first';
+
+  @override
+  String get noteSortModifiedOldest => 'Modified: oldest first';
+
+  @override
+  String get noteSortCreatedNewest => 'Created: newest first';
+
+  @override
+  String get noteSortCreatedOldest => 'Created: oldest first';
+
+  @override
+  String get allCategories => 'All';
+
+  @override
+  String get noCategory => 'No category';
+
+  @override
+  String get noteCategoryGeneral => 'General';
+
+  @override
+  String get noteCategoryQuest => 'Quest';
+
+  @override
+  String get noteCategoryNpc => 'NPC';
+
+  @override
+  String get noteCategoryLocation => 'Location';
+
+  @override
+  String get noteCategoryLore => 'Lore';
+
+  @override
+  String get noteCategorySession => 'Session';
+
+  @override
+  String get noteCategoryItems => 'Items';
+
+  @override
+  String get noteCategoryMisc => 'Miscellaneous';
+
+  @override
+  String get noNotesFound => 'No matching notes found.';
+
+  @override
+  String get noFeatsYet => 'No feats yet.';
+
+  @override
+  String get clearFilters => 'Clear filters';
+
+  @override
+  String get notesLoadError => 'Could not load notes.';
+
+  @override
+  String get retry => 'Retry';
 }

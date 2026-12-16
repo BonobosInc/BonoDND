@@ -9,8 +9,9 @@ import 'package:dnd/widgets/dnd_feedback.dart';
 
 class WeaponPage extends StatefulWidget {
   final CharacterDataSource profileManager;
+  final Widget? leading;
 
-  const WeaponPage({super.key, required this.profileManager});
+  const WeaponPage({super.key, required this.profileManager, this.leading});
 
   @override
   WeaponPageState createState() => WeaponPageState();
@@ -391,6 +392,7 @@ class WeaponPageState extends State<WeaponPage> {
       appBar: DndAppBar(
         title: loc.weapons,
         iconAsset: DndIcons.weaponIcon('sword'),
+        leading: widget.leading,
         actions: [
           if (_editable)
             IconButton(

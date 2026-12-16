@@ -7,6 +7,7 @@ import 'package:flutter_localizations/flutter_localizations.dart'
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:dnd/classes/character_note.dart';
 import 'package:dnd/classes/profile_manager.dart';
 import 'package:dnd/classes/wiki_classes.dart';
 import 'package:dnd/classes/wiki_parser.dart';
@@ -17,6 +18,7 @@ import 'package:dnd/theme/dnd_palette.dart';
 import 'package:dnd/theme/dnd_theme.dart';
 import 'package:dnd/views/character/stats_view.dart';
 import 'package:dnd/views/appstatus.dart';
+import 'package:dnd/views/character_profile_view.dart';
 import 'package:dnd/views/character_view.dart';
 import 'package:dnd/views/bag_view.dart';
 import 'package:dnd/views/spell_view.dart';
@@ -199,6 +201,144 @@ class _FakeWikiParser extends WikiParser {
 
   @override
   Future<List<FeatData>> get feats async => [];
+
+  @override
+  Future<List<RaceData>> get races async => [];
+
+  @override
+  Future<List<ClassData>> get classes async => [];
+
+  @override
+  Future<List<BackgroundData>> get backgrounds async => [];
+}
+
+class _NotesProfileManager extends _FakeProfileManager {
+  _NotesProfileManager([super.profiles]);
+
+  final Map<String, dynamic> info = {
+    Defines.infoName: 'Aragorn',
+    Defines.infoRace: 'Human',
+    Defines.infoClass: 'Ranger',
+    Defines.infoBackground: 'Folk Hero',
+    Defines.infoOrigin: 'North',
+    Defines.infoAge: '32',
+    Defines.infoSex: 'Male',
+    Defines.infoAlignment: 'Neutral Good',
+    Defines.infoHeight: '6 ft',
+    Defines.infoWeight: '180 lb',
+    Defines.infoSize: 'Medium',
+    Defines.infoEyeColour: 'Grey',
+    Defines.infoHairColour: 'Dark',
+    Defines.infoSkinColour: 'Tan',
+    Defines.infoGod: 'Eru',
+    Defines.infoAppearance: 'Weathered',
+    Defines.infoPersonalityTraits: 'Stoic',
+    Defines.infoIdeals: 'Freedom',
+    Defines.infoBonds: 'Friends',
+    Defines.infoFlaws: 'Stubborn',
+    Defines.infoBackstory: 'Raised in the wilds',
+  };
+
+  final Map<String, dynamic> profs = {
+    Defines.profArmor: 'Light Armor',
+    Defines.profWeaponList: 'Simple Weapons',
+    Defines.profTools: 'Herbalism Kit',
+    Defines.profLanguages: 'Common, Elvish',
+  };
+
+  final List<CharacterNote> notes = [];
+  final List<Map<String, dynamic>> feats = [];
+  int _nextId = 1;
+
+  @override
+  Future<List<Map<String, dynamic>>> getProfileInfo() async => [info];
+
+  @override
+  Future<List<Map<String, dynamic>>> getProficiencies() async => [profs];
+
+  @override
+  Future<void> updateProfileInfo({
+    required String field,
+    required dynamic value,
+  }) async {
+    info[field] = value;
+  }
+
+  @override
+  Future<void> updateProficiencies({
+    required String field,
+    required dynamic value,
+  }) async {
+    profs[field] = value;
+  }
+
+  @override
+  Future<List<Map<String, dynamic>>> getFeats() async => feats;
+
+  @override
+  Future<List<CharacterNote>> getNotes() async => List.of(notes);
+
+  @override
+  Future<CharacterNote?> getNote(int id) async {
+    for (final note in notes) {
+      if (note.id == id) return note;
+    }
+    return null;
+  }
+
+  @override
+  Future<int> addNote({
+    required String title,
+    required String content,
+    String? category,
+    bool pinned = false,
+    DateTime? createdAt,
+    DateTime? updatedAt,
+  }) async {
+    final now = DateTime.now().toUtc();
+    final id = _nextId++;
+    notes.add(CharacterNote(
+      id: id,
+      charId: 1,
+      title: title,
+      content: content,
+      category: category,
+      pinned: pinned,
+      createdAt: (createdAt ?? now).toUtc(),
+      updatedAt: (updatedAt ?? now).toUtc(),
+    ));
+    return id;
+  }
+
+  @override
+  Future<void> updateNote({
+    required int id,
+    required String title,
+    required String content,
+    String? category,
+    DateTime? updatedAt,
+  }) async {
+    final index = notes.indexWhere((n) => n.id == id);
+    if (index == -1) return;
+    notes[index] = notes[index].copyWith(
+      title: title,
+      content: content,
+      category: category,
+      updatedAt: (updatedAt ?? DateTime.now()).toUtc(),
+    );
+  }
+
+  @override
+  Future<void> setNotePinned({required int id, required bool pinned}) async {
+    final index = notes.indexWhere((n) => n.id == id);
+    if (index == -1) return;
+    notes[index] = notes[index].copyWith(pinned: pinned);
+  }
+
+  @override
+  Future<void> deleteNote(int id) async {
+    notes.removeWhere((n) => n.id == id);
+  }
 }
 
 Widget _testApp(
@@ -752,11 +892,55 @@ void main() {
 
       await tester.tap(navLabel('More'));
       await tester.pumpAndSettle();
-      expect(find.text('Notes'), findsOneWidget);
+      expect(find.text('Character Profile'), findsOneWidget);
       expect(find.text('Wiki'), findsOneWidget);
       expect(find.text('Session'), findsOneWidget);
       expect(find.text('Settings'), findsOneWidget);
 
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('home button returns from character shell to home', (
+      tester,
+    ) async {
+      final manager = _FakeSpellManager([
+        Character(id: 1, name: 'Aragorn'),
+      ]);
+      await tester.pumpWidget(
+        _testApp(
+          Builder(
+            builder: (context) => Scaffold(
+              body: Center(
+                child: ElevatedButton(
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => characterView(manager),
+                    ),
+                  ),
+                  child: const Text('Open Character'),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('Open Character'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Back to Home'));
+      await tester.pumpAndSettle();
+      expect(find.text('Open Character'), findsOneWidget);
+      expect(find.byType(NavigationBar), findsNothing);
+
+      await tester.tap(find.text('Open Character'));
+      await tester.pumpAndSettle();
+      await tester.tap(navLabel('Spells'));
+      await tester.pumpAndSettle();
+      expect(find.byTooltip('Back to Home'), findsOneWidget);
+      await tester.tap(find.byTooltip('Back to Home'));
+      await tester.pumpAndSettle();
+      expect(find.text('Open Character'), findsOneWidget);
+      expect(find.byType(NavigationBar), findsNothing);
       expect(tester.takeException(), isNull);
     });
 
@@ -922,6 +1106,257 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Open Character'), findsOneWidget);
       expect(find.byType(NavigationBar), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+  });
+
+  group('Character profile and notes', () {
+    Finder profileTab(String label) => find.descendant(
+          of: find.byType(TabBar),
+          matching: find.text(label),
+        );
+
+    Finder fieldByLabel(String label) => find.byWidgetPredicate(
+          (widget) =>
+              widget is TextField && widget.decoration?.labelText == label,
+        );
+
+    testWidgets('shows five tabs and saves profile fields', (tester) async {
+      tester.view.physicalSize = const Size(1000, 1000);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+
+      final manager = _NotesProfileManager([
+        Character(id: 1, name: 'Aragorn'),
+      ]);
+      await tester.pumpWidget(
+        _testApp(
+          CharacterProfilePage(
+            profileManager: manager,
+            wikiParser: _FakeWikiParser(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Character Profile'), findsOneWidget);
+      for (final label in [
+        'Details',
+        'Appearance',
+        'Personality',
+        'Biography',
+        'Notes',
+      ]) {
+        expect(profileTab(label), findsOneWidget);
+      }
+
+      await tester.enterText(fieldByLabel('Origin'), 'South');
+      await tester.pumpAndSettle();
+      expect(manager.info[Defines.infoOrigin], 'South');
+
+      await tester.tap(profileTab('Appearance'));
+      await tester.pumpAndSettle();
+      await tester.enterText(fieldByLabel('Height'), '6 ft 2 in');
+      await tester.pumpAndSettle();
+      expect(manager.info[Defines.infoHeight], '6 ft 2 in');
+      expect(find.textContaining('Describe your character'), findsOneWidget);
+
+      await tester.tap(profileTab('Personality'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('What does your character stand for'),
+          findsOneWidget);
+
+      await tester.tap(profileTab('Biography'));
+      await tester.pumpAndSettle();
+      await tester.enterText(fieldByLabel('Biography'), 'New backstory');
+      await tester.pumpAndSettle();
+      expect(manager.info[Defines.infoBackstory], 'New backstory');
+
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('creates, autosaves, pins and deletes a note', (tester) async {
+      tester.view.physicalSize = const Size(500, 900);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+
+      final manager = _NotesProfileManager([
+        Character(id: 1, name: 'Aragorn'),
+      ]);
+      await tester.pumpWidget(
+        _testApp(
+          CharacterProfilePage(
+            profileManager: manager,
+            wikiParser: _FakeWikiParser(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(profileTab('Notes'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('No notes yet'), findsOneWidget);
+
+      await tester.tap(find.byType(FloatingActionButton));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+          find.byKey(const ValueKey('note-title-field')), 'Session One');
+      await tester.enterText(
+          find.byKey(const ValueKey('note-content-field')),
+          'We met the innkeeper.');
+      await tester.pump(const Duration(milliseconds: 700));
+      await tester.pumpAndSettle();
+      expect(manager.notes, hasLength(1));
+      expect(manager.notes.first.title, 'Session One');
+      expect(manager.notes.first.category, NoteCategories.general);
+
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.text('Session One'), findsOneWidget);
+      expect(find.textContaining('We met the innkeeper.'), findsOneWidget);
+
+      await tester.tap(find.byIcon(Icons.more_vert_rounded).first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Pin'));
+      await tester.pumpAndSettle();
+      expect(manager.notes.first.pinned, isTrue);
+
+      await tester.tap(find.byIcon(Icons.more_vert_rounded).first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Delete Note'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Delete'));
+      await tester.pumpAndSettle();
+      expect(manager.notes, isEmpty);
+      expect(find.textContaining('No notes yet'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('filters, searches, sorts and keeps untitled fallback', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(500, 1000);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+
+      final manager = _NotesProfileManager([
+        Character(id: 1, name: 'Aragorn'),
+      ]);
+      manager.notes.addAll([
+        CharacterNote(
+          id: 1,
+          charId: 1,
+          title: 'Old Note',
+          content: 'Old content',
+          category: NoteCategories.general,
+          createdAt: DateTime.utc(2026, 1, 1),
+          updatedAt: DateTime.utc(2026, 1, 1),
+        ),
+        CharacterNote(
+          id: 2,
+          charId: 1,
+          title: 'Dragon Quest',
+          content: 'Find the dragon',
+          category: NoteCategories.quest,
+          createdAt: DateTime.utc(2026, 1, 3),
+          updatedAt: DateTime.utc(2026, 1, 3),
+        ),
+        CharacterNote(
+          id: 3,
+          charId: 1,
+          title: 'Pinned Reminder',
+          content: 'Remember the key',
+          category: null,
+          pinned: true,
+          createdAt: DateTime.utc(2026, 1, 2),
+          updatedAt: DateTime.utc(2026, 1, 2),
+        ),
+      ]);
+      manager._nextId = 4;
+
+      await tester.pumpWidget(
+        _testApp(
+          CharacterProfilePage(
+            profileManager: manager,
+            wikiParser: _FakeWikiParser(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(profileTab('Notes'));
+      await tester.pumpAndSettle();
+
+      expect(
+        tester.getTopLeft(find.text('Pinned Reminder')).dy,
+        lessThan(tester.getTopLeft(find.text('Dragon Quest')).dy),
+      );
+      expect(
+        tester.getTopLeft(find.text('Dragon Quest')).dy,
+        lessThan(tester.getTopLeft(find.text('Old Note')).dy),
+      );
+
+      await tester.enterText(
+        find.byWidgetPredicate(
+          (widget) =>
+              widget is TextField &&
+              widget.decoration?.hintText == 'Search notes...',
+        ),
+        'dragon',
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Dragon Quest'), findsOneWidget);
+      expect(find.text('Old Note'), findsNothing);
+      await tester.tap(find.byTooltip('Clear search'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.widgetWithText(FilterChip, 'Quest'));
+      await tester.pumpAndSettle();
+      expect(find.text('Dragon Quest'), findsOneWidget);
+      expect(find.text('Pinned Reminder'), findsNothing);
+      final chipScroll = find
+          .ancestor(
+            of: find.widgetWithText(FilterChip, 'Quest'),
+            matching: find.byType(SingleChildScrollView),
+          )
+          .first;
+      await tester.drag(chipScroll, const Offset(-900, 0));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(FilterChip, 'No category'));
+      await tester.pumpAndSettle();
+      expect(find.text('Pinned Reminder'), findsOneWidget);
+      expect(find.text('Dragon Quest'), findsNothing);
+      await tester.drag(chipScroll, const Offset(900, 0));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(FilterChip, 'All'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byIcon(Icons.sort_rounded));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Modified: oldest first'));
+      await tester.pumpAndSettle();
+      expect(
+        tester.getTopLeft(find.text('Old Note')).dy,
+        lessThan(tester.getTopLeft(find.text('Dragon Quest')).dy),
+      );
+
+      // Empty draft does not create anything and content-only note gets the fallback title.
+      await tester.tap(find.byType(FloatingActionButton));
+      await tester.pumpAndSettle();
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(manager.notes, hasLength(3));
+
+      await tester.tap(find.byType(FloatingActionButton));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byKey(const ValueKey('note-content-field')),
+        'Content without a title',
+      );
+      await tester.pump(const Duration(milliseconds: 700));
+      await tester.pumpAndSettle();
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(manager.notes, hasLength(4));
+      expect(manager.notes.last.title, 'Untitled Note');
       expect(tester.takeException(), isNull);
     });
   });
