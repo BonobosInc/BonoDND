@@ -1,7 +1,6 @@
 import 'dart:io';
 import 'package:dnd/views/character/mainstats_view.dart';
 import 'package:dnd/views/character/stats_view.dart';
-import 'package:dnd/views/appstatus.dart';
 import 'package:dnd/views/settings_view.dart';
 import 'package:dnd/views/session/client_view.dart';
 import 'package:dnd/views/session/host.dart';
@@ -923,7 +922,6 @@ class CharacterViewState extends State<CharacterView> {
   Widget _buildCharacterTab() {
     final loc = AppLocalizations.of(context)!;
     final p = DndPalette.of(context);
-    final theme = Theme.of(context);
 
     return DefaultTabController(
       length: 2,
@@ -1016,13 +1014,6 @@ class CharacterViewState extends State<CharacterView> {
             ),
             actions: [
               _buildRestMenu(loc, p),
-              Builder(
-                builder: (menuContext) => IconButton(
-                  tooltip: loc.moreActions,
-                  icon: Icon(Icons.menu_rounded, color: p.gold),
-                  onPressed: () => Scaffold.of(menuContext).openEndDrawer(),
-                ),
-              ),
             ],
             bottom: PreferredSize(
               preferredSize: const Size.fromHeight(46),
@@ -1104,146 +1095,6 @@ class CharacterViewState extends State<CharacterView> {
                   ],
                 );
               },
-            ),
-          ),
-          endDrawer: SizedBox(
-            width: 300,
-            child: Drawer(
-              child: Column(
-                children: [
-                  Container(
-                    width: double.infinity,
-                    padding: EdgeInsets.fromLTRB(
-                      16,
-                      MediaQuery.of(context).padding.top + 18,
-                      10,
-                      16,
-                    ),
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                        colors: [
-                          Color.alphaBlend(
-                            p.gold.withValues(alpha: p.isDark ? 0.12 : 0.10),
-                            p.surface,
-                          ),
-                          p.surface,
-                        ],
-                      ),
-                      border: Border(
-                        bottom: BorderSide(
-                          color: p.gold.withValues(alpha: 0.25),
-                        ),
-                      ),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            DndIconBadge(
-                              asset: DndIcons.character,
-                              size: 44,
-                              iconSize: 24,
-                            ),
-                            const SizedBox(width: 10),
-                            Expanded(
-                              child: Text(
-                                name,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: theme.textTheme.titleLarge?.copyWith(
-                                  fontSize: 17,
-                                  color: p.textPrimary,
-                                ),
-                              ),
-                            ),
-                            PopupMenuButton<int>(
-                              tooltip: loc.settings,
-                              icon: DndIcon(
-                                DndIcons.settings,
-                                size: 20,
-                                color: p.textSecondary,
-                              ),
-                              onSelected: (value) async {
-                                if (value == 1) {
-                                  await _longRest();
-                                } else if (value == 2) {
-                                  await _shortRest();
-                                } else if (value == 3) {
-                                  _tabNavigatorKeys[_characterTabIndex]
-                                      .currentState
-                                      ?.push(
-                                        MaterialPageRoute(
-                                          builder: (context) =>
-                                              const SettingsPage(),
-                                        ),
-                                      );
-                                }
-                              },
-                              itemBuilder: (BuildContext context) {
-                                return [
-                                  PopupMenuItem<int>(
-                                    value: 1,
-                                    child: Text(loc.longrest),
-                                  ),
-                                  PopupMenuItem<int>(
-                                    value: 2,
-                                    child: Text(loc.shortrest),
-                                  ),
-                                  PopupMenuItem<int>(
-                                    value: 3,
-                                    child: Text(loc.settings),
-                                  ),
-                                ];
-                              },
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 12),
-                        Wrap(
-                          spacing: 8,
-                          runSpacing: 8,
-                          children: [
-                            GestureDetector(
-                              onTap: _showLevelDialog,
-                              child: DndBadge(
-                                label: '${loc.level}: $level',
-                                iconAsset: DndIcons.star,
-                                color: p.gold,
-                              ),
-                            ),
-                            GestureDetector(
-                              onTap: _showXPDialog,
-                              child: DndBadge(
-                                label: '${loc.xp}: $xp',
-                                iconAsset: DndIcons.inspiration,
-                                color: p.accentPurple,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-                  const Spacer(),
-                  SafeArea(
-                    top: false,
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(14, 0, 14, 12),
-                      child: DndSecondaryButton(
-                        label: 'BonoDND',
-                        iconAsset: DndIcons.inspiration,
-                        expand: true,
-                        onPressed: () {
-                          showAppStatusDialog(context);
-                        },
-                      ),
-                    ),
-                  ),
-                ],
-              ),
             ),
           ),
         ),
@@ -1359,6 +1210,18 @@ class _CharacterMorePage extends StatelessWidget {
                   iconAsset: DndIcons.party,
                   accentColor: p.accentPurple,
                   onTap: onOpenSession,
+                ),
+                const SizedBox(height: 12),
+                DndActionTile(
+                  title: loc.settings,
+                  subtitle: loc.quickSettingsSubtitle,
+                  iconAsset: DndIcons.settings,
+                  accentColor: p.accentCyan,
+                  onTap: () {
+                    Navigator.of(context).push(
+                      MaterialPageRoute(builder: (_) => const SettingsPage()),
+                    );
+                  },
                 ),
               ],
             ),

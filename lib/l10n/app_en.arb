@@ -736,5 +736,6 @@
     "navWeapons": "Weapons",
     "navEquipment": "Equipment",
     "navMore": "More",
-    "quickNotesSubtitle": "Background, personality & feats"
+    "quickNotesSubtitle": "Background, personality & feats",
+    "appStatus": "App Status"
 }

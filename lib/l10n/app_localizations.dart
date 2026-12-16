@@ -3730,6 +3730,12 @@ abstract class AppLocalizations {
   /// In de, this message translates to:
   /// **'Hintergrund, Persönlichkeit & Talente'**
   String get quickNotesSubtitle;
+
+  /// No description provided for @appStatus.
+  ///
+  /// In de, this message translates to:
+  /// **'App-Status'**
+  String get appStatus;
 }
 
 class _AppLocalizationsDelegate

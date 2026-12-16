@@ -16,6 +16,7 @@ import 'package:dnd/main.dart' show isDarkMode;
 import 'package:dnd/theme/dnd_palette.dart';
 import 'package:dnd/theme/dnd_theme.dart';
 import 'package:dnd/views/character/stats_view.dart';
+import 'package:dnd/views/appstatus.dart';
 import 'package:dnd/views/character_view.dart';
 import 'package:dnd/views/bag_view.dart';
 import 'package:dnd/views/spell_view.dart';
@@ -720,6 +721,8 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byType(NavigationBar), findsOneWidget);
+      expect(find.byType(Drawer), findsNothing);
+      expect(find.byIcon(Icons.menu_rounded), findsNothing);
       const labels = ['Spells', 'Weapons', 'Character', 'Equipment', 'More'];
       for (final label in labels) {
         expect(navLabel(label), findsOneWidget);
@@ -752,7 +755,42 @@ void main() {
       expect(find.text('Notes'), findsOneWidget);
       expect(find.text('Wiki'), findsOneWidget);
       expect(find.text('Session'), findsOneWidget);
+      expect(find.text('Settings'), findsOneWidget);
 
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('More opens settings with app status inside the tab shell', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(800, 900);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+
+      await tester.pumpWidget(
+        _testApp(
+          characterView(
+            _FakeSpellManager([Character(id: 1, name: 'Aragorn')]),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(navLabel('More'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Settings'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Appearance'), findsOneWidget);
+      expect(find.byType(NavigationBar), findsOneWidget);
+      expect(find.text('App Status'), findsOneWidget);
+
+      await tester.tap(find.text('App Status'));
+      await tester.pumpAndSettle();
+      expect(find.byType(AppStatusDialog), findsOneWidget);
+      await tester.tap(find.text('Close'));
+      await tester.pumpAndSettle();
+      expect(find.byType(AppStatusDialog), findsNothing);
       expect(tester.takeException(), isNull);
     });
 

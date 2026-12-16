@@ -1910,4 +1910,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get quickNotesSubtitle => 'Background, personality & feats';
+
+  @override
+  String get appStatus => 'App Status';
 }

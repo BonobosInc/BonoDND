@@ -3,6 +3,7 @@ import 'package:dnd/main.dart';
 import 'package:dnd/l10n/app_localizations.dart';
 import 'package:dnd/configs/version.dart';
 import 'package:dnd/configs/auto_updater.dart';
+import 'package:dnd/views/appstatus.dart';
 import 'package:dnd/theme/dnd_palette.dart';
 import 'package:dnd/widgets/dnd_components.dart';
 import 'package:dnd/widgets/dnd_icon.dart';
@@ -235,6 +236,13 @@ class SettingsPage extends StatelessWidget {
                   DndSectionHeader(
                     title: localizations.aboutSection,
                     iconAsset: DndIcons.inspiration,
+                  ),
+                  const SizedBox(height: 12),
+                  DndActionTile(
+                    title: localizations.appStatus,
+                    iconAsset: DndIcons.inspiration,
+                    accentColor: p.gold,
+                    onTap: () => showAppStatusDialog(context),
                   ),
                   const SizedBox(height: 12),
                   DndCard(

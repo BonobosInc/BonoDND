@@ -736,5 +736,6 @@
     "navWeapons": "Waffen",
     "navEquipment": "Ausrüstung",
     "navMore": "Mehr",
-    "quickNotesSubtitle": "Hintergrund, Persönlichkeit & Talente"
+    "quickNotesSubtitle": "Hintergrund, Persönlichkeit & Talente",
+    "appStatus": "App-Status"
 }

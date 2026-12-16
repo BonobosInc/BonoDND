@@ -1921,4 +1921,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get quickNotesSubtitle => 'Hintergrund, Persönlichkeit & Talente';
+
+  @override
+  String get appStatus => 'App-Status';
 }
