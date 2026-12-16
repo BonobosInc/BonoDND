@@ -1,7 +1,8 @@
-import 'package:dnd/configs/colours.dart';
 import 'package:dnd/configs/defines.dart';
 import 'package:dnd/views/spell_editing_view.dart';
 import 'package:flutter/material.dart';
+import 'package:dnd/widgets/dnd_components.dart';
+import 'package:dnd/widgets/dnd_icon.dart';
 import 'package:dnd/classes/wiki_classes.dart';
 import 'package:dnd/l10n/app_localizations.dart';
 
@@ -50,13 +51,15 @@ class SpellDetailPage extends StatelessWidget {
     final classesString = uniqueClasses.join(', ');
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text(spellData.name),
+      appBar: DndAppBar(
+        title: spellData.name,
+        iconAsset: DndIcons.spell,
         actions: importspell
             ? null
             : [
                 IconButton(
                   icon: const Icon(Icons.edit),
+                  tooltip: AppLocalizations.of(context)!.edit,
                   onPressed: () {
                     if (onEdit != null) {
                       Navigator.of(context).pop();
@@ -66,25 +69,19 @@ class SpellDetailPage extends StatelessWidget {
                 ),
                 IconButton(
                   icon: const Icon(Icons.delete),
+                  tooltip: AppLocalizations.of(context)!.delete,
                   onPressed: () async {
-                    final confirmed = await showDialog<bool>(
-                      context: context,
-                      builder: (context) => AlertDialog(
-                        title: Text(loc.confirmdelete),
-                        content: Text('${loc.delete} "${spellData.name}"?'),
-                        actions: [
-                          TextButton(
-                            onPressed: () => Navigator.pop(context, false),
-                            child: Text(loc.abort),
-                          ),
-                          ElevatedButton(
-                            onPressed: () => Navigator.pop(context, true),
-                            child: Text(loc.delete),
-                          ),
-                        ],
-                      ),
-                    );
+                    final confirmed = await showDndConfirmDialog(
+                        context,
+                        title: loc.confirmdelete,
+                        message: '${loc.delete} "${spellData.name}"?',
+                        confirmLabel: loc.delete,
+                        cancelLabel: loc.abort,
+                        iconAsset: DndIcons.close,
+                        destructive: true,
+                      );
                     if (confirmed == true && onDelete != null) {
+                      if (!context.mounted) return;
                       Navigator.of(context).pop();
                       onDelete!(spellData.name);
                     }
@@ -99,7 +96,7 @@ class SpellDetailPage extends StatelessWidget {
           children: [
             Text(
               spellData.name,
-              style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
+              style: Theme.of(context).textTheme.headlineMedium,
             ),
             const SizedBox(height: 10),
             Text('${loc.level}: ${spellData.level}'),
@@ -218,9 +215,9 @@ class ClassSpellsPageState extends State<ClassSpellsPage> {
                 decoration: InputDecoration(
                   hintText: '${loc.search}...',
                   border: InputBorder.none,
-                  hintStyle: TextStyle(color: Colors.white54),
+                  hintStyle: TextStyle(color: Theme.of(context).hintColor),
                 ),
-                style: const TextStyle(color: Colors.white),
+                style: TextStyle(color: Theme.of(context).colorScheme.onSurface),
               )
             : Text('${widget.className} ${loc.spell}'),
         actions: [
@@ -242,6 +239,7 @@ class ClassSpellsPageState extends State<ClassSpellsPage> {
           if (widget.importspell)
             IconButton(
               icon: const Icon(Icons.check),
+              tooltip: AppLocalizations.of(context)!.done,
               onPressed: () {
                 Navigator.of(context).pop();
                 Navigator.of(context).pop(_selectedSpells.toList());
@@ -336,9 +334,9 @@ class AllSpellsPageState extends State<AllSpellsPage> {
                 decoration: InputDecoration(
                   hintText: '${loc.search}...',
                   border: InputBorder.none,
-                  hintStyle: TextStyle(color: Colors.white54),
+                  hintStyle: TextStyle(color: Theme.of(context).hintColor),
                 ),
-                style: const TextStyle(color: Colors.white),
+                style: TextStyle(color: Theme.of(context).colorScheme.onSurface),
               )
             : Text(loc.allspells),
         actions: [
@@ -360,6 +358,7 @@ class AllSpellsPageState extends State<AllSpellsPage> {
           if (widget.importspell)
             IconButton(
               icon: const Icon(Icons.check),
+              tooltip: AppLocalizations.of(context)!.done,
               onPressed: () {
                 Navigator.of(context).pop();
                 Navigator.of(context).pop(_selectedSpells.toList());
@@ -514,9 +513,9 @@ class ClassSelectionPage extends StatelessWidget {
         groupedSpells.keys.where((name) => name.isNotEmpty).toList()..sort();
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text(loc.chooseclass),
-        backgroundColor: AppColors.appBarColor,
+      appBar: DndAppBar(
+        title: loc.chooseclass,
+        iconAsset: DndIcons.spellbook,
       ),
       body: ListView(
         children: [
@@ -678,6 +677,7 @@ Widget _buildStatusDropdown(Spell spell, AppLocalizations loc) {
   const List<String> statuses = [Defines.spellPrep, Defines.spellKnown];
 
   return DropdownButtonFormField<String>(
+    // ignore: deprecated_member_use
     value: spell.status,
     decoration: InputDecoration(
       labelText: loc.status,
@@ -699,6 +699,7 @@ Widget _buildStatusDropdown(Spell spell, AppLocalizations loc) {
 
 Widget _buildLevelDropdown(Spell spell, AppLocalizations loc) {
   return DropdownButtonFormField<int>(
+    // ignore: deprecated_member_use
     value: spell.level,
     decoration: InputDecoration(
       labelText: loc.level,

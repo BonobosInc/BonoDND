@@ -7,6 +7,9 @@ import 'package:dnd/views/wiki/races_view.dart';
 import 'package:flutter/material.dart';
 import 'dart:math';
 import 'package:dnd/l10n/app_localizations.dart';
+import 'package:dnd/theme/dnd_palette.dart';
+import 'package:dnd/widgets/dnd_components.dart';
+import 'package:dnd/widgets/dnd_icon.dart';
 
 class RacePage extends StatelessWidget {
   final List<RaceData> races;
@@ -15,31 +18,46 @@ class RacePage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final List<RaceData> sortedRaces = List.from(races)
+    final loc = AppLocalizations.of(context)!;
+    final p = DndPalette.of(context);
+    final sortedRaces = List.from(races)
       ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
 
     return Scaffold(
-      appBar: AppBar(title: Text(AppLocalizations.of(context)!.chooserace)),
-      body: ListView.separated(
-        padding: const EdgeInsets.all(12.0),
-        itemCount: sortedRaces.length,
-        separatorBuilder: (context, index) => const Divider(),
-        itemBuilder: (context, index) {
-          final race = sortedRaces[index];
-          return ListTile(
-            title: Text(race.name),
-            trailing: const Icon(Icons.arrow_forward_ios, size: 16),
-            onTap: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (_) =>
-                      RaceDetailPage(raceData: race, characterCreator: true),
+      appBar: DndAppBar(
+        title: loc.chooserace,
+        iconAsset: DndIcons.person,
+      ),
+      body: DndBackdrop(
+        child: ListView.separated(
+          padding: const EdgeInsets.fromLTRB(16, 20, 16, 36),
+          itemCount: sortedRaces.length,
+          separatorBuilder: (_, __) => const SizedBox(height: 10),
+          itemBuilder: (context, index) {
+            final race = sortedRaces[index];
+            return Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 900),
+                child: DndActionTile(
+                  title: race.name,
+                  iconAsset: DndIcons.person,
+                  accentColor: p.accentTeal,
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => RaceDetailPage(
+                          raceData: race,
+                          characterCreator: true,
+                        ),
+                      ),
+                    );
+                  },
                 ),
-              );
-            },
-          );
-        },
+              ),
+            );
+          },
+        ),
       ),
     );
   }
@@ -52,33 +70,46 @@ class ClassPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final List<ClassData> sortedClasses = List.from(classes)
+    final loc = AppLocalizations.of(context)!;
+    final p = DndPalette.of(context);
+    final sortedClasses = List.from(classes)
       ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
 
     return Scaffold(
-      appBar: AppBar(title: Text(AppLocalizations.of(context)!.chooseclass)),
-      body: ListView.separated(
-        padding: const EdgeInsets.all(12.0),
-        itemCount: sortedClasses.length,
-        separatorBuilder: (context, index) => const Divider(),
-        itemBuilder: (context, index) {
-          final classData = sortedClasses[index];
-          return ListTile(
-            title: Text(classData.name),
-            trailing: const Icon(Icons.arrow_forward_ios, size: 16),
-            onTap: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (_) => ClassDetailPage(
-                    classData: classData,
-                    characterCreator: true,
-                  ),
+      appBar: DndAppBar(
+        title: loc.chooseclass,
+        iconAsset: DndIcons.spellbook,
+      ),
+      body: DndBackdrop(
+        child: ListView.separated(
+          padding: const EdgeInsets.fromLTRB(16, 20, 16, 36),
+          itemCount: sortedClasses.length,
+          separatorBuilder: (_, __) => const SizedBox(height: 10),
+          itemBuilder: (context, index) {
+            final classData = sortedClasses[index];
+            return Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 900),
+                child: DndActionTile(
+                  title: classData.name,
+                  iconAsset: DndIcons.classIcon(classData.name),
+                  accentColor: p.accentOrange,
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => ClassDetailPage(
+                          classData: classData,
+                          characterCreator: true,
+                        ),
+                      ),
+                    );
+                  },
                 ),
-              );
-            },
-          );
-        },
+              ),
+            );
+          },
+        ),
       ),
     );
   }
@@ -91,35 +122,46 @@ class BackgroundPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final List<BackgroundData> sortedBackgrounds = List.from(backgrounds)
+    final loc = AppLocalizations.of(context)!;
+    final p = DndPalette.of(context);
+    final sortedBackgrounds = List.from(backgrounds)
       ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
 
     return Scaffold(
-      appBar:
-          AppBar(title: Text(AppLocalizations.of(context)!.choosebackground)),
-      body: ListView.separated(
-        padding: const EdgeInsets.all(12.0),
-        itemCount: sortedBackgrounds.length,
-        separatorBuilder: (context, index) => const Divider(),
-        itemBuilder: (context, index) {
-          if (index == 0) {}
-          final background = sortedBackgrounds[index];
-          return ListTile(
-            title: Text(background.name),
-            trailing: const Icon(Icons.arrow_forward_ios, size: 16),
-            onTap: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (_) => BackgroundDetailPage(
-                    backgroundData: background,
-                    characterCreator: true,
-                  ),
+      appBar: DndAppBar(
+        title: loc.choosebackground,
+        iconAsset: DndIcons.book,
+      ),
+      body: DndBackdrop(
+        child: ListView.separated(
+          padding: const EdgeInsets.fromLTRB(16, 20, 16, 36),
+          itemCount: sortedBackgrounds.length,
+          separatorBuilder: (_, __) => const SizedBox(height: 10),
+          itemBuilder: (context, index) {
+            final background = sortedBackgrounds[index];
+            return Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 900),
+                child: DndActionTile(
+                  title: background.name,
+                  iconAsset: DndIcons.book,
+                  accentColor: p.accentPurple,
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => BackgroundDetailPage(
+                          backgroundData: background,
+                          characterCreator: true,
+                        ),
+                      ),
+                    );
+                  },
                 ),
-              );
-            },
-          );
-        },
+              ),
+            );
+          },
+        ),
       ),
     );
   }
@@ -132,33 +174,46 @@ class FeatPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final List<FeatData> sortedFeats = List.from(feats)
+    final loc = AppLocalizations.of(context)!;
+    final p = DndPalette.of(context);
+    final sortedFeats = List.from(feats)
       ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
 
     return Scaffold(
-      appBar: AppBar(title: Text(AppLocalizations.of(context)!.choosefeat)),
-      body: ListView.separated(
-        padding: const EdgeInsets.all(12.0),
-        itemCount: sortedFeats.length,
-        separatorBuilder: (context, index) => const Divider(),
-        itemBuilder: (context, index) {
-          final feat = sortedFeats[index];
-          return ListTile(
-            title: Text(feat.name),
-            trailing: const Icon(Icons.arrow_forward_ios, size: 16),
-            onTap: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (_) => FeatDetailPage(
-                    featData: feat,
-                    characterCreator: true,
-                  ),
+      appBar: DndAppBar(
+        title: loc.choosefeat,
+        iconAsset: DndIcons.star,
+      ),
+      body: DndBackdrop(
+        child: ListView.separated(
+          padding: const EdgeInsets.fromLTRB(16, 20, 16, 36),
+          itemCount: sortedFeats.length,
+          separatorBuilder: (_, __) => const SizedBox(height: 10),
+          itemBuilder: (context, index) {
+            final feat = sortedFeats[index];
+            return Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 900),
+                child: DndActionTile(
+                  title: feat.name,
+                  iconAsset: DndIcons.star,
+                  accentColor: p.accentYellow,
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => FeatDetailPage(
+                          featData: feat,
+                          characterCreator: true,
+                        ),
+                      ),
+                    );
+                  },
                 ),
-              );
-            },
-          );
-        },
+              ),
+            );
+          },
+        ),
       ),
     );
   }
@@ -621,12 +676,13 @@ class _AbilityScoresPageState extends State<AbilityScoresPage> {
                       Expanded(
                         child: DropdownButtonFormField<String>(
                           dropdownColor: AppColors.cardColor,
+                          // ignore: deprecated_member_use
                           value: bonusAssignments[index],
                           hint: Text(
                             loc.bonus,
                             style: TextStyle(
                                 color:
-                                    AppColors.textColorLight.withOpacity(0.7)),
+                                    AppColors.textColorLight.withValues(alpha: 0.7)),
                           ),
                           decoration: InputDecoration(
                             border: const OutlineInputBorder(),
@@ -784,11 +840,13 @@ class _AbilityScoresPageState extends State<AbilityScoresPage> {
         Navigator.pop(context, _getCurrentState(finalScores));
       },
       child: Scaffold(
-        appBar: AppBar(
-          title: Text(loc.setabilityscores),
+        appBar: DndAppBar(
+          title: loc.setabilityscores,
+          iconAsset: DndIcons.d20,
           actions: [
             IconButton(
               icon: const Icon(Icons.save),
+              tooltip: AppLocalizations.of(context)!.save,
               onPressed: confirmScores,
             ),
           ],
@@ -820,6 +878,7 @@ class _AbilityScoresPageState extends State<AbilityScoresPage> {
                       const SizedBox(height: 12),
                       DropdownButtonFormField<String>(
                         dropdownColor: AppColors.cardColor,
+                        // ignore: deprecated_member_use
                         value: selectedMethod,
                         isExpanded: true,
                         decoration: InputDecoration(
@@ -1029,11 +1088,13 @@ class _HPSelectionPageState extends State<HPSelectionPage> {
         Navigator.pop(context, _getCurrentState());
       },
       child: Scaffold(
-        appBar: AppBar(
-          title: Text(loc.setHitPoints),
+        appBar: DndAppBar(
+          title: loc.setHitPoints,
+          iconAsset: DndIcons.hpFull,
           actions: [
             IconButton(
               icon: const Icon(Icons.save),
+              tooltip: AppLocalizations.of(context)!.save,
               onPressed: _confirmHP,
             ),
           ],
@@ -1065,6 +1126,7 @@ class _HPSelectionPageState extends State<HPSelectionPage> {
                       const SizedBox(height: 12),
                       DropdownButtonFormField<String>(
                         dropdownColor: AppColors.cardColor,
+                        // ignore: deprecated_member_use
                         value: selectedMethod,
                         isExpanded: true,
                         decoration: InputDecoration(
@@ -1184,7 +1246,7 @@ class _HPSelectionPageState extends State<HPSelectionPage> {
                           },
                         ),
                       const SizedBox(height: 16),
-                      Divider(color: AppColors.textColorLight.withOpacity(0.3)),
+                      Divider(color: AppColors.textColorLight.withValues(alpha: 0.3)),
                       const SizedBox(height: 16),
                       Text(
                         loc.totalHpValue(totalHP),
@@ -1465,11 +1527,13 @@ class _SkillSelectionPageState extends State<SkillSelectionPage> {
         });
       },
       child: Scaffold(
-        appBar: AppBar(
-          title: Text(loc.chooseskills),
+        appBar: DndAppBar(
+          title: loc.chooseskills,
+          iconAsset: DndIcons.skillCheck,
           actions: [
             IconButton(
               icon: const Icon(Icons.check),
+              tooltip: AppLocalizations.of(context)!.done,
               onPressed: () {
                 // Return the selected skills, expertise, and saving throws
                 Navigator.of(context).pop({
@@ -1508,7 +1572,7 @@ class _SkillSelectionPageState extends State<SkillSelectionPage> {
                           loc.selectUpToSkills(maxSkillChoices),
                           style: TextStyle(
                             fontSize: 14,
-                            color: AppColors.textColorLight.withOpacity(0.7),
+                            color: AppColors.textColorLight.withValues(alpha: 0.7),
                           ),
                         ),
                         const SizedBox(height: 8),
@@ -1545,9 +1609,9 @@ class _SkillSelectionPageState extends State<SkillSelectionPage> {
 
                   return Card(
                     color: isAutoGranted
-                        ? AppColors.appBarColor.withOpacity(0.5)
+                        ? AppColors.appBarColor.withValues(alpha: 0.5)
                         : isSelected
-                            ? AppColors.accentTeal.withOpacity(0.2)
+                            ? AppColors.accentTeal.withValues(alpha: 0.2)
                             : AppColors.cardColor,
                     margin: const EdgeInsets.only(bottom: 8),
                     child: CheckboxListTile(
@@ -1592,7 +1656,7 @@ class _SkillSelectionPageState extends State<SkillSelectionPage> {
                           : AppColors.accentTeal,
                     ),
                   );
-                }).toList(),
+                }),
               ],
               if (maxExpertiseChoices > 0) ...[
                 const SizedBox(height: 24),
@@ -1617,7 +1681,7 @@ class _SkillSelectionPageState extends State<SkillSelectionPage> {
                           loc.selectUpToSkills(maxExpertiseChoices),
                           style: TextStyle(
                             fontSize: 14,
-                            color: AppColors.textColorLight.withOpacity(0.7),
+                            color: AppColors.textColorLight.withValues(alpha: 0.7),
                           ),
                         ),
                         const SizedBox(height: 8),
@@ -1645,7 +1709,7 @@ class _SkillSelectionPageState extends State<SkillSelectionPage> {
 
                   return Card(
                     color: hasExpertise
-                        ? AppColors.accentPurple.withOpacity(0.2)
+                        ? AppColors.accentPurple.withValues(alpha: 0.2)
                         : AppColors.cardColor,
                     margin: const EdgeInsets.only(bottom: 8),
                     child: CheckboxListTile(
@@ -1682,10 +1746,10 @@ class _SkillSelectionPageState extends State<SkillSelectionPage> {
                               });
                             }
                           : null,
-                      activeColor: AppColors.accentPurple,
+                      activeColor: AppColors.palette.gold,
                     ),
                   );
-                }).toList(),
+                }),
               ],
               if (maxSkillChoices == 0 && maxExpertiseChoices == 0)
                 Center(
@@ -1695,7 +1759,7 @@ class _SkillSelectionPageState extends State<SkillSelectionPage> {
                       'No skill selections available for this class.',
                       style: TextStyle(
                         fontSize: 16,
-                        color: AppColors.textColorLight.withOpacity(0.6),
+                        color: AppColors.textColorLight.withValues(alpha: 0.6),
                       ),
                       textAlign: TextAlign.center,
                     ),
@@ -1806,17 +1870,15 @@ class _SpellSelectionPageState extends State<SpellSelectionPage> {
     }
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text(loc.choosespells),
+      appBar: DndAppBar(
+        title: loc.choosespells,
+        iconAsset: DndIcons.spell,
         actions: [
           TextButton(
             onPressed: () {
               Navigator.of(context).pop(_getSelectedSpells());
             },
-            child: Text(
-              loc.done,
-              style: const TextStyle(color: Colors.white, fontSize: 16),
-            ),
+            child: Text(loc.done),
           ),
         ],
       ),
@@ -1828,7 +1890,7 @@ class _SpellSelectionPageState extends State<SpellSelectionPage> {
                   loc.nospellsavailable,
                   style: TextStyle(
                     fontSize: 16,
-                    color: AppColors.textColorLight.withOpacity(0.6),
+                    color: AppColors.textColorLight.withValues(alpha: 0.6),
                   ),
                   textAlign: TextAlign.center,
                 ),
@@ -1870,20 +1932,19 @@ class _SpellSelectionPageState extends State<SpellSelectionPage> {
                         final isSelected = selectedSpells[spell.name] == true;
                         return CheckboxListTile(
                           title: Text(spell.name),
-                          subtitle: Text('${spell.school} • ${spell.time}'),
+                          subtitle: Text('${spell.school} · ${spell.time}'),
                           value: isSelected,
                           onChanged: (value) {
                             setState(() {
                               selectedSpells[spell.name] = value ?? false;
                             });
                           },
-                          activeColor: AppColors.accentPurple,
-                        );
-                      }).toList(),
+                          );
+                      }),
                       const Divider(),
                     ],
                   );
-                }).toList(),
+                }),
               ],
             ),
     );
@@ -1942,17 +2003,15 @@ class _ItemSelectionPageState extends State<ItemSelectionPage> {
     }).toList();
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Choose Items'),
+      appBar: DndAppBar(
+        title: loc.chooseitems,
+        iconAsset: DndIcons.backpack,
         actions: [
           TextButton(
             onPressed: () {
               Navigator.of(context).pop(_getSelectedItems());
             },
-            child: Text(
-              loc.done,
-              style: const TextStyle(color: Colors.white, fontSize: 16),
-            ),
+            child: Text(loc.done),
           ),
         ],
       ),
@@ -1965,10 +2024,14 @@ class _ItemSelectionPageState extends State<ItemSelectionPage> {
                 Expanded(
                   child: TextField(
                     decoration: InputDecoration(
-                      hintText: 'Search items...',
-                      prefixIcon: const Icon(Icons.search),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(8),
+                      hintText: loc.searchItems,
+                      prefixIcon: Padding(
+                        padding: const EdgeInsets.all(13),
+                        child: DndIcon(
+                          DndIcons.search,
+                          size: 18,
+                          color: DndPalette.of(context).textMuted,
+                        ),
                       ),
                     ),
                     onChanged: (value) {
@@ -2002,7 +2065,7 @@ class _ItemSelectionPageState extends State<ItemSelectionPage> {
             child: filteredItems.isEmpty
                 ? Center(
                     child: Text(
-                      'No items found',
+                      loc.noresultfound,
                       style: TextStyle(
                         color: AppColors.textColorLight,
                         fontSize: 16,
@@ -2017,14 +2080,13 @@ class _ItemSelectionPageState extends State<ItemSelectionPage> {
 
                       return CheckboxListTile(
                         title: Text(item.name),
-                        subtitle: Text('${item.type} • ${item.weight} lb • ${item.value} gp'),
+                        subtitle: Text('${item.type} · ${item.weight} lb · ${item.value} gp'),
                         value: isSelected,
                         onChanged: (value) {
                           setState(() {
                             selectedItems[item.name] = value ?? false;
                           });
                         },
-                        activeColor: AppColors.accentPurple,
                       );
                     },
                   ),

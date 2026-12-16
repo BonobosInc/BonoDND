@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:dnd/configs/colours.dart';
 import 'package:dnd/classes/session_manager.dart';
 import 'package:dnd/classes/wiki_parser.dart';
 import 'package:dnd/l10n/app_localizations.dart';
+import 'package:dnd/theme/dnd_palette.dart';
+import 'package:dnd/widgets/dnd_components.dart';
+import 'package:dnd/widgets/dnd_icon.dart';
 import 'package:dnd/views/foundry/foundry_character_list_view.dart';
 
 class FoundryConnectView extends StatefulWidget {
@@ -113,6 +115,7 @@ class _FoundryConnectViewState extends State<FoundryConnectView> {
       if (!mounted) return;
       setState(() => _isConnecting = false);
       await client.disconnect();
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(loc.foundryModuleNotActive)),
       );
@@ -147,164 +150,144 @@ class _FoundryConnectViewState extends State<FoundryConnectView> {
   @override
   Widget build(BuildContext context) {
     final loc = AppLocalizations.of(context)!;
+    final p = DndPalette.of(context);
     return Scaffold(
-      backgroundColor: AppColors.primaryColor,
-      appBar: AppBar(
-        backgroundColor: AppColors.appBarColor,
-        title: Text(
-          loc.foundryConnect,
-          style: TextStyle(color: AppColors.textColorLight),
-        ),
-        centerTitle: true,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
-          color: AppColors.textColorLight,
-          onPressed: () => Navigator.of(context).pop(),
-        ),
+      appBar: DndAppBar(
+        title: loc.foundryConnect,
+        iconAsset: DndIcons.logoFoundry,
       ),
-      body: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            const SizedBox(height: 20),
-            TextField(
-              controller: _urlController,
-              decoration: InputDecoration(
-                labelText: loc.foundryUrl,
-                hintText: loc.foundryUrlHint,
-                hintStyle: TextStyle(color: AppColors.textColorDark),
-                labelStyle: TextStyle(color: AppColors.textColorDark),
-                filled: true,
-                fillColor: AppColors.cardColor,
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
-                  borderSide: BorderSide(color: AppColors.borderColor),
-                ),
-                prefixIcon: Icon(Icons.dns, color: AppColors.textColorDark),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(16, 20, 16, 36),
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 540),
+            child: DndCard(
+              accentColor: p.accentOrange,
+              padding: const EdgeInsets.all(18),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    children: [
+                      DndIconBadge(
+                        asset: DndIcons.logoFoundry,
+                        size: 52,
+                        iconSize: 28,
+                        color: p.accentOrange,
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              loc.foundryConnect,
+                              style: Theme.of(context).textTheme.titleLarge,
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              loc.foundryUrlHint,
+                              style: TextStyle(
+                                fontFamily: 'Inter',
+                                fontSize: 12.5,
+                                color: p.textSecondary,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 20),
+                  TextField(
+                    controller: _urlController,
+                    style: TextStyle(
+                      fontFamily: 'Inter',
+                      fontSize: 14,
+                      color: p.textPrimary,
+                    ),
+                    keyboardType: TextInputType.url,
+                    enabled: _users.isEmpty,
+                    onSubmitted: (_) => _fetchUsers(),
+                    decoration: InputDecoration(
+                      labelText: loc.foundryUrl,
+                      hintText: loc.foundryUrlHint,
+                      prefixIcon: Padding(
+                        padding: const EdgeInsets.all(14),
+                        child: DndIcon(DndIcons.world, size: 18, color: p.gold),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  if (_users.isEmpty)
+                    DndPrimaryButton(
+                      label: loc.foundryConnect,
+                      iconAsset: DndIcons.logoFoundry,
+                      expand: true,
+                      isLoading: _isFetching,
+                      onPressed: _isFetching ? null : _fetchUsers,
+                    )
+                  else ...[
+                    DropdownButtonFormField<String>(
+                      dropdownColor: p.cardElevated,
+                      // ignore: deprecated_member_use
+                      value: _selectedUser?['_id'],
+                      items: _users
+                          .map((u) => DropdownMenuItem<String>(
+                                value: u['_id'] as String,
+                                child: Text(u['name'] as String),
+                              ))
+                          .toList(),
+                      onChanged: (id) {
+                        setState(() {
+                          _selectedUser =
+                              _users.firstWhere((u) => u['_id'] == id);
+                        });
+                      },
+                      decoration: InputDecoration(
+                        labelText: loc.foundryUserId,
+                        prefixIcon: Padding(
+                          padding: const EdgeInsets.all(14),
+                          child: DndIcon(DndIcons.person,
+                              size: 18, color: p.gold),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    TextField(
+                      controller: _passwordController,
+                      obscureText: true,
+                      style: TextStyle(
+                        fontFamily: 'Inter',
+                        fontSize: 14,
+                        color: p.textPrimary,
+                      ),
+                      onSubmitted: (_) => _connect(),
+                      decoration: InputDecoration(
+                        labelText: loc.foundryPassword,
+                        prefixIcon: Padding(
+                          padding: const EdgeInsets.all(14),
+                          child: DndIcon(DndIcons.lock,
+                              size: 18, color: p.gold),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 20),
+                    DndPrimaryButton(
+                      label: _isConnecting
+                          ? loc.foundryConnecting
+                          : loc.joinFoundryVtt,
+                      iconAsset: DndIcons.logoFoundry,
+                      expand: true,
+                      isLoading: _isConnecting,
+                      onPressed: _isConnecting ? null : _connect,
+                    ),
+                  ],
+                ],
               ),
-              style: TextStyle(color: AppColors.textColorLight),
-              keyboardType: TextInputType.url,
-              enabled: _users.isEmpty,
-              onSubmitted: (_) => _fetchUsers(),
             ),
-            const SizedBox(height: 16),
-            if (_users.isEmpty)
-              ElevatedButton(
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.accentTeal,
-                  padding: const EdgeInsets.symmetric(vertical: 14),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                ),
-                onPressed: _isFetching ? null : _fetchUsers,
-                child: _isFetching
-                    ? const SizedBox(
-                        width: 20,
-                        height: 20,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: Colors.white,
-                        ),
-                      )
-                    : Text(
-                        loc.foundryConnect,
-                        style:
-                            const TextStyle(color: Colors.white, fontSize: 16),
-                      ),
-              ),
-            if (_users.isNotEmpty) ...[
-              DropdownButtonFormField<String>(
-                dropdownColor: AppColors.cardColor,
-                value: _selectedUser?['_id'],
-                items: _users
-                    .map((u) => DropdownMenuItem<String>(
-                          value: u['_id'] as String,
-                          child: Text(
-                            u['name'] as String,
-                            style: TextStyle(color: AppColors.textColorLight),
-                          ),
-                        ))
-                    .toList(),
-                onChanged: (id) {
-                  setState(() {
-                    _selectedUser = _users.firstWhere((u) => u['_id'] == id);
-                  });
-                },
-                decoration: InputDecoration(
-                  labelText: loc.foundryUserId,
-                  labelStyle: TextStyle(color: AppColors.textColorDark),
-                  filled: true,
-                  fillColor: AppColors.cardColor,
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    borderSide: BorderSide(color: AppColors.borderColor),
-                  ),
-                  prefixIcon:
-                      Icon(Icons.person, color: AppColors.textColorDark),
-                ),
-              ),
-              const SizedBox(height: 16),
-              TextField(
-                controller: _passwordController,
-                obscureText: true,
-                decoration: InputDecoration(
-                  labelText: loc.foundryPassword,
-                  labelStyle: TextStyle(color: AppColors.textColorDark),
-                  filled: true,
-                  fillColor: AppColors.cardColor,
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    borderSide: BorderSide(color: AppColors.borderColor),
-                  ),
-                  prefixIcon: Icon(Icons.lock, color: AppColors.textColorDark),
-                ),
-                style: TextStyle(color: AppColors.textColorLight),
-                onSubmitted: (_) => _connect(),
-              ),
-              const SizedBox(height: 24),
-              ElevatedButton(
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.currentHealth,
-                  padding: const EdgeInsets.symmetric(vertical: 16),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                ),
-                onPressed: _isConnecting ? null : _connect,
-                child: _isConnecting
-                    ? Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          const SizedBox(
-                            width: 20,
-                            height: 20,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              color: Colors.white,
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                          Text(
-                            loc.foundryConnecting,
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 16,
-                            ),
-                          ),
-                        ],
-                      )
-                    : Text(
-                        loc.joinFoundryVtt,
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 16,
-                        ),
-                      ),
-              ),
-            ],
-          ],
+          ),
         ),
       ),
     );

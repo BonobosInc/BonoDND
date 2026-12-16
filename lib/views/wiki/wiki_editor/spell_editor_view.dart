@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:dnd/widgets/dnd_components.dart';
+import 'package:dnd/widgets/dnd_icon.dart';
 import 'package:dnd/classes/wiki_classes.dart';
 import 'package:dnd/l10n/app_localizations.dart';
 import 'package:dnd/configs/colours.dart';
@@ -91,6 +93,8 @@ class AddSpellPageState extends State<AddSpellPage> {
     );
 
     await widget.onSave(spellData);
+
+    if (!mounted) return;
     Navigator.pop(context);
   }
 
@@ -98,8 +102,9 @@ class AddSpellPageState extends State<AddSpellPage> {
   Widget build(BuildContext context) {
     final loc = AppLocalizations.of(context)!;
     return Scaffold(
-      appBar: AppBar(
-        title: Text(loc.addSpellWiki),
+      appBar: DndAppBar(
+        title: loc.addSpellWiki,
+        iconAsset: DndIcons.spell,
         actions: [
           IconButton(
             icon: Icon(Icons.save),
@@ -146,6 +151,7 @@ class AddSpellPageState extends State<AddSpellPage> {
                       children: [
                         Expanded(
                           child: DropdownButtonFormField<String>(
+                            // ignore: deprecated_member_use
                             value: _selectedLevel,
                             isExpanded: true,
                             decoration: InputDecoration(

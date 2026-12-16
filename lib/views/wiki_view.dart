@@ -21,6 +21,9 @@ import 'package:dnd/classes/wiki_classes.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:dnd/l10n/app_localizations.dart';
+import 'package:dnd/theme/dnd_palette.dart';
+import 'package:dnd/widgets/dnd_components.dart';
+import 'package:dnd/widgets/dnd_icon.dart';
 import 'package:dnd/configs/colours.dart';
 
 class WikiPage extends StatefulWidget {
@@ -427,7 +430,7 @@ class WikiPageState extends State<WikiPage> {
             ),
             ListTile(
               leading: Icon(Icons.inventory, color: AppColors.accentTeal),
-              title: const Text('Item'),
+              title: Text(loc.item),
               onTap: () {
                 Navigator.pop(context);
                 _addItem();
@@ -512,9 +515,56 @@ class WikiPageState extends State<WikiPage> {
     }
   }
 
+  String _wikiIcon(dynamic item) {
+    if (item is ClassData) return DndIcons.classIcon(item.name);
+    if (item is RaceData) return DndIcons.person;
+    if (item is BackgroundData) return DndIcons.book;
+    if (item is FeatData) return DndIcons.star;
+    if (item is SpellData) return DndIcons.spell;
+    if (item is ItemData) return DndIcons.loot;
+    if (item is Creature) return DndIcons.monsterTypeIcon(item.type);
+    return DndIcons.search;
+  }
+
+  String _wikiTypeLabel(dynamic item, AppLocalizations loc) {
+    if (item is ClassData) return loc.classKey;
+    if (item is RaceData) return loc.race;
+    if (item is BackgroundData) return loc.background;
+    if (item is FeatData) return loc.feat;
+    if (item is SpellData) return loc.spell;
+    if (item is ItemData) return loc.item;
+    if (item is Creature) return loc.monster;
+    return '';
+  }
+
+  String _sectionIcon(AppLocalizations loc, String title) {
+    if (title == loc.races) return DndIcons.person;
+    if (title == loc.classesKey) return DndIcons.spellbook;
+    if (title == loc.backgrounds) return DndIcons.book;
+    if (title == loc.talents) return DndIcons.star;
+    if (title == loc.monster) return DndIcons.monster;
+    if (title == loc.spells) return DndIcons.spell;
+    if (title == loc.items) return DndIcons.loot;
+    return DndIcons.book;
+  }
+
+  void _toggleSearch() {
+    setState(() {
+      isSearchVisible = !isSearchVisible;
+      if (isSearchVisible) {
+        searchFocusNode.requestFocus();
+      } else {
+        searchQuery = '';
+        searchController.clear();
+        searchFocusNode.unfocus();
+      }
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final loc = AppLocalizations.of(context)!;
+    final p = DndPalette.of(context);
     List<dynamic> filteredItems = [];
     if (searchQuery.isNotEmpty) {
       filteredItems.addAll(classes.where((item) =>
@@ -529,175 +579,325 @@ class WikiPageState extends State<WikiPage> {
           item.name.toLowerCase().contains(searchQuery.toLowerCase())));
       filteredItems.addAll(items.where((item) =>
           item.name.toLowerCase().contains(searchQuery.toLowerCase())));
+      filteredItems.addAll(creatures.where((item) =>
+          item.name.toLowerCase().contains(searchQuery.toLowerCase())));
     }
 
     return Scaffold(
-      appBar: AppBar(
-        title: isSearchVisible
-            ? TextField(
+      appBar: isSearchVisible
+          ? AppBar(
+              title: TextField(
                 controller: searchController,
                 focusNode: searchFocusNode,
-                decoration: InputDecoration(
-                  hintText: '${loc.search}...',
-                  border: InputBorder.none,
-                  hintStyle: TextStyle(color: Colors.white54),
+                style: TextStyle(
+                  fontFamily: 'Inter',
+                  fontSize: 15,
+                  color: p.textPrimary,
                 ),
-                style: const TextStyle(color: Colors.white),
+                decoration: InputDecoration(
+                  hintText: loc.searchWiki,
+                  hintStyle: TextStyle(
+                    fontFamily: 'Inter',
+                    fontSize: 15,
+                    color: p.textMuted,
+                  ),
+                  prefixIcon: Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: DndIcon(DndIcons.search, size: 18, color: p.textMuted),
+                  ),
+                  prefixIconConstraints: const BoxConstraints(
+                    minWidth: 28,
+                    minHeight: 24,
+                  ),
+                  filled: false,
+                  isDense: true,
+                  contentPadding: EdgeInsets.zero,
+                  border: InputBorder.none,
+                  enabledBorder: InputBorder.none,
+                  focusedBorder: InputBorder.none,
+                ),
                 onChanged: (value) {
                   setState(() {
                     searchQuery = value.toLowerCase();
                   });
                 },
-              )
-            : Text(loc.wiki),
-        actions: widget.importFeat == false
-            ? [
+              ),
+              actions: [
                 IconButton(
-                  icon: Icon(Icons.search, color: AppColors.accentTeal),
-                  onPressed: () {
-                    setState(() {
-                      isSearchVisible = !isSearchVisible;
-                      if (isSearchVisible) {
-                        searchFocusNode.requestFocus();
-                      } else {
-                        searchQuery = '';
-                        searchController.clear();
-                        searchFocusNode.unfocus();
-                      }
-                    });
-                  },
+                  icon: DndIcon(DndIcons.close, size: 20, color: p.gold),
+                  tooltip: loc.clearSearch,
+                  onPressed: _toggleSearch,
                 ),
-                PopupMenuButton<String>(
-                  icon: Icon(Icons.more_vert, color: AppColors.accentPurple),
-                  onSelected: (value) async {
-                    if (value == 'import') {
-                      await importXml();
-                    } else if (value == 'export') {
-                      await exportXml();
-                    } else if (value == 'delete') {
-                      await _deleteXml();
-                    }
-                  },
-                  itemBuilder: (BuildContext context) {
-                    return [
-                      PopupMenuItem<String>(
-                        value: 'import',
-                        child: Text(loc.importwiki),
+              ],
+            )
+          : DndAppBar(
+              title: loc.wiki,
+              iconAsset: DndIcons.book,
+              actions: widget.importFeat == false
+                  ? [
+                      IconButton(
+                        icon: DndIcon(DndIcons.search, size: 21, color: p.gold),
+                        tooltip: loc.search,
+                        onPressed: _toggleSearch,
                       ),
-                      PopupMenuItem<String>(
-                        value: 'export',
-                        child: Text(loc.exportwiki),
+                      PopupMenuButton<String>(
+                        icon: Icon(Icons.more_vert_rounded, color: p.gold),
+                        onSelected: (value) async {
+                          if (value == 'import') {
+                            await importXml();
+                          } else if (value == 'export') {
+                            await exportXml();
+                          } else if (value == 'delete') {
+                            await _deleteXml();
+                          }
+                        },
+                        itemBuilder: (BuildContext context) {
+                          return [
+                            PopupMenuItem<String>(
+                              value: 'import',
+                              child: Row(
+                                children: [
+                                  DndIcon(DndIcons.scroll,
+                                      size: 17, color: p.textSecondary),
+                                  const SizedBox(width: 10),
+                                  Text(loc.importwiki),
+                                ],
+                              ),
+                            ),
+                            PopupMenuItem<String>(
+                              value: 'export',
+                              child: Row(
+                                children: [
+                                  DndIcon(DndIcons.trade,
+                                      size: 17, color: p.textSecondary),
+                                  const SizedBox(width: 10),
+                                  Text(loc.exportwiki),
+                                ],
+                              ),
+                            ),
+                            PopupMenuItem<String>(
+                              value: 'delete',
+                              child: Row(
+                                children: [
+                                  DndIcon(DndIcons.close,
+                                      size: 17, color: p.error),
+                                  const SizedBox(width: 10),
+                                  Text(loc.deletewiki,
+                                      style: TextStyle(color: p.error)),
+                                ],
+                              ),
+                            ),
+                          ];
+                        },
                       ),
-                      PopupMenuItem<String>(
-                        value: 'delete',
-                        child: Text(loc.deletewiki),
-                      )
-                    ];
-                  },
-                ),
-              ]
-            : [],
-      ),
+                    ]
+                  : [],
+            ),
       floatingActionButton: widget.importFeat == false
           ? FloatingActionButton(
               onPressed: _showAddMenu,
-              backgroundColor: AppColors.accentTeal,
-              child: const Icon(Icons.add),
+              tooltip: loc.add,
+              child: const Icon(Icons.add_rounded),
             )
           : null,
-      body: isLoading
-          ? const Center(child: CircularProgressIndicator())
-          : ListView(
-              padding: const EdgeInsets.all(16.0),
-              children: searchQuery.isNotEmpty
-                  ? (filteredItems.isEmpty
-                      ? [ListTile(title: Text(loc.noresultfound))]
-                      : filteredItems.map((item) {
-                          return Column(
-                            children: [
-                              ListTile(
-                                title: Text(item.name),
-                                onTap: () {
-                                  Navigator.push(
-                                    context,
-                                    MaterialPageRoute(
-                                      builder: (context) {
-                                        if (item is ClassData) {
-                                          return ClassDetailPage(
-                                              classData: item,
-                                              importFeat: widget.importFeat);
-                                        } else if (item is RaceData) {
-                                          return RaceDetailPage(
-                                              raceData: item,
-                                              importFeat: widget.importFeat,
-                                              onEdit: _editRace,
-                                              onDelete: (name) async {
-                                                await _deleteFromXml(
-                                                    name,
-                                                    widget.wikiParser
-                                                        .deleteRaceFromXml);
-                                              });
-                                        } else if (item is BackgroundData) {
-                                          return BackgroundDetailPage(
-                                              backgroundData: item,
-                                              importFeat: widget.importFeat,
-                                              onEdit: _editBackground,
-                                              onDelete: (name) async {
-                                                await _deleteFromXml(
-                                                    name,
-                                                    widget.wikiParser
-                                                        .deleteBackgroundFromXml);
-                                              });
-                                        } else if (item is FeatData) {
-                                          return FeatDetailPage(
-                                              featData: item,
-                                              importFeat: widget.importFeat,
-                                              onEdit: _editFeat,
-                                              onDelete: (name) async {
-                                                await _deleteFromXml(
-                                                    name,
-                                                    widget.wikiParser
-                                                        .deleteFeatFromXml);
-                                              });
-                                        } else if (item is SpellData) {
-                                          return SpellDetailPage(
-                                              spellData: item,
-                                              onEdit: _editSpell,
-                                              onDelete: (name) async {
-                                                await _deleteFromXml(
-                                                    name,
-                                                    widget.wikiParser
-                                                        .deleteSpellFromXml);
-                                              });
-                                        }
-                                        return const SizedBox.shrink();
+      body: DndBackdrop(
+        child: isLoading
+            ? const DndLoadingState()
+            : Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 1000),
+                  child: ListView(
+                    padding: const EdgeInsets.fromLTRB(16, 20, 16, 96),
+                    children: searchQuery.isNotEmpty
+                        ? (filteredItems.isEmpty
+                            ? [
+                                Padding(
+                                  padding: const EdgeInsets.only(top: 40),
+                                  child: DndEmptyState(
+                                    iconAsset: DndIcons.search,
+                                    title: loc.noresultfound,
+                                    message: loc.noSearchResultsHint,
+                                    actionLabel: loc.clearSearch,
+                                    onAction: _toggleSearch,
+                                  ),
+                                ),
+                              ]
+                            : filteredItems.map((item) {
+                                return Column(
+                                  children: [
+                                    ListTile(
+                                      leading: DndIcon(_wikiIcon(item),
+                                          size: 20, color: p.gold),
+                                      title: Text(item.name),
+                                      subtitle: Text(
+                                        _wikiTypeLabel(item, loc),
+                                        style: TextStyle(
+                                          fontFamily: 'Inter',
+                                          fontSize: 11.5,
+                                          color: p.textMuted,
+                                        ),
+                                      ),
+                                      trailing: Icon(
+                                          Icons.chevron_right_rounded,
+                                          color: p.textMuted),
+                                      onTap: () {
+                                        Navigator.push(
+                                          context,
+                                          MaterialPageRoute(
+                                            builder: (context) {
+                                              if (item is ClassData) {
+                                                return ClassDetailPage(
+                                                    classData: item,
+                                                    importFeat:
+                                                        widget.importFeat);
+                                              } else if (item is RaceData) {
+                                                return RaceDetailPage(
+                                                    raceData: item,
+                                                    importFeat:
+                                                        widget.importFeat,
+                                                    onEdit: _editRace,
+                                                    onDelete: (name) async {
+                                                      await _deleteFromXml(
+                                                          name,
+                                                          widget.wikiParser
+                                                              .deleteRaceFromXml);
+                                                    });
+                                              } else if (item
+                                                  is BackgroundData) {
+                                                return BackgroundDetailPage(
+                                                    backgroundData: item,
+                                                    importFeat:
+                                                        widget.importFeat,
+                                                    onEdit: _editBackground,
+                                                    onDelete: (name) async {
+                                                      await _deleteFromXml(
+                                                          name,
+                                                          widget
+                                                              .wikiParser
+                                                              .deleteBackgroundFromXml);
+                                                    });
+                                              } else if (item is FeatData) {
+                                                return FeatDetailPage(
+                                                    featData: item,
+                                                    importFeat:
+                                                        widget.importFeat,
+                                                    onEdit: _editFeat,
+                                                    onDelete: (name) async {
+                                                      await _deleteFromXml(
+                                                          name,
+                                                          widget.wikiParser
+                                                              .deleteFeatFromXml);
+                                                    });
+                                              } else if (item
+                                                  is SpellData) {
+                                                return SpellDetailPage(
+                                                    spellData: item,
+                                                    onEdit: _editSpell,
+                                                    onDelete: (name) async {
+                                                      await _deleteFromXml(
+                                                          name,
+                                                          widget.wikiParser
+                                                              .deleteSpellFromXml);
+                                                    });
+                                              } else if (item is ItemData) {
+                                                return ItemDetailPage(
+                                                    item: item,
+                                                    onEdit: _editItem,
+                                                    onDelete: (name) async {
+                                                      await _deleteFromXml(
+                                                          name,
+                                                          widget.wikiParser
+                                                              .deleteItemFromXml);
+                                                    });
+                                              } else if (item is Creature) {
+                                                return CreatureDetailPage(
+                                                    creature: item,
+                                                    importCreature:
+                                                        widget.importFeat,
+                                                    onEdit: _editCreature,
+                                                    onDelete: (name) async {
+                                                      await _deleteFromXml(
+                                                          name,
+                                                          widget.wikiParser
+                                                              .deleteCreatureFromXml);
+                                                    });
+                                              }
+                                              return const SizedBox.shrink();
+                                            },
+                                          ),
+                                        );
                                       },
                                     ),
-                                  );
-                                },
-                              ),
-                              const Divider(),
-                            ],
-                          );
-                        }).toList())
-                  : [
-                      buildCollapsibleSection(loc.races, races),
-                      buildCollapsibleSection(loc.classesKey, classes),
-                      buildCollapsibleSection(loc.backgrounds, backgrounds),
-                      buildCollapsibleSection(loc.talents, feats),
-                      buildCreatureCollapsibleSection(loc.monster, creatures),
-                      if (widget.importFeat == false)
-                        buildSpellCollapsibleSection(loc.spells, spells),
-                      if (widget.importFeat == false)
-                        buildItemCollapsibleSection(loc.items, items),
-                    ],
+                                    Divider(height: 1, color: p.divider),
+                                  ],
+                                );
+                              }).toList())
+                        : [
+                            buildCollapsibleSection(loc.races, races),
+                            buildCollapsibleSection(loc.classesKey, classes),
+                            buildCollapsibleSection(loc.backgrounds, backgrounds),
+                            buildCollapsibleSection(loc.talents, feats),
+                            buildCreatureCollapsibleSection(loc.monster, creatures),
+                            if (widget.importFeat == false)
+                              buildSpellCollapsibleSection(loc.spells, spells),
+                            if (widget.importFeat == false)
+                              buildItemCollapsibleSection(loc.items, items),
+                          ],
+                  ),
+                ),
+              ),
+      ),
+    );
+  }
+
+  Widget _sectionCard(
+    BuildContext context, {
+    required String title,
+    required String iconAsset,
+    required List<Widget> children,
+    int? count,
+  }) {
+    final p = DndPalette.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: DndCard(
+        padding: EdgeInsets.zero,
+        child: Theme(
+          data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+          child: ExpansionTile(
+            tilePadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
+            childrenPadding: const EdgeInsets.only(bottom: 8),
+            leading: DndIconBadge(asset: iconAsset, size: 36, iconSize: 19),
+            title: Text(
+              title,
+              style: TextStyle(
+                fontFamily: 'Cinzel',
+                fontSize: 17,
+                fontWeight: FontWeight.w600,
+                color: p.textPrimary,
+              ),
             ),
+            subtitle: count != null && count > 0
+                ? Text(
+                    '$count',
+                    style: TextStyle(
+                      fontFamily: 'Inter',
+                      fontSize: 11.5,
+                      color: p.textSecondary,
+                    ),
+                  )
+                : null,
+            children: children,
+          ),
+        ),
+      ),
     );
   }
 
   Widget buildCollapsibleSection<T extends Nameable>(
       String title, List<T> items) {
     final loc = AppLocalizations.of(context)!;
+    final p = DndPalette.of(context);
     List<T> filteredItems = items.where((item) {
       return item.name.toLowerCase().contains(searchQuery.toLowerCase());
     }).toList();
@@ -705,106 +905,98 @@ class WikiPageState extends State<WikiPage> {
     filteredItems
         .sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        ExpansionTile(
-          shape: const Border(),
-          title: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 8.0),
-            child: Text(
-              title,
-              style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
-            ),
-          ),
-          children: filteredItems.isEmpty
-              ? [ListTile(title: Text(loc.noresultfound))]
-              : filteredItems.asMap().entries.map((entry) {
-                  int index = entry.key;
-                  T item = entry.value;
-
-                  return Column(
-                    children: [
-                      if (index == 0) const Divider(),
-                      ListTile(
-                        title: Text(item.name),
-                        onTap: () {
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (context) {
-                                if (item is ClassData) {
-                                  return ClassDetailPage(
-                                    classData: item,
-                                    importFeat: widget.importFeat,
-                                    onEdit: _editClass,
-                                    onDelete: (name) async {
-                                      await _deleteFromXml(name,
-                                          widget.wikiParser.deleteClassFromXml);
-                                    },
-                                  );
-                                } else if (item is RaceData) {
-                                  return RaceDetailPage(
-                                      raceData: item,
-                                      importFeat: widget.importFeat,
-                                      onEdit: _editRace,
-                                      onDelete: (name) async {
-                                        await _deleteFromXml(
-                                            name,
-                                            widget
-                                                .wikiParser.deleteRaceFromXml);
-                                      });
-                                } else if (item is BackgroundData) {
-                                  return BackgroundDetailPage(
-                                      backgroundData: item,
-                                      importFeat: widget.importFeat,
-                                      onEdit: _editBackground,
-                                      onDelete: (name) async {
-                                        await _deleteFromXml(
-                                            name,
-                                            widget.wikiParser
-                                                .deleteBackgroundFromXml);
-                                      });
-                                } else if (item is FeatData) {
-                                  return FeatDetailPage(
-                                      featData: item,
-                                      importFeat: widget.importFeat,
-                                      onEdit: _editFeat,
-                                      onDelete: (name) async {
-                                        await _deleteFromXml(
-                                            name,
-                                            widget
-                                                .wikiParser.deleteFeatFromXml);
-                                      });
-                                } else if (item is SpellData) {
-                                  return SpellDetailPage(
-                                      spellData: item,
-                                      onEdit: _editSpell,
-                                      onDelete: (name) async {
-                                        await _deleteFromXml(
-                                            name,
-                                            widget
-                                                .wikiParser.deleteSpellFromXml);
-                                      });
-                                }
-                                return const SizedBox.shrink();
-                              },
-                            ),
-                          );
-                        },
-                      ),
-                      if (index < filteredItems.length - 1) const Divider(),
-                    ],
+    return _sectionCard(
+      context,
+      title: title,
+      iconAsset: _sectionIcon(loc, title),
+      count: filteredItems.length,
+      children: filteredItems.isEmpty
+          ? [
+              ListTile(
+                title: Text(loc.noresultfound,
+                    style: TextStyle(color: p.textSecondary)),
+              ),
+            ]
+          : [
+              for (int index = 0; index < filteredItems.length; index++) ...[
+                Builder(builder: (context) {
+                  final item = filteredItems[index];
+                  return ListTile(
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+                    leading: DndIcon(_wikiIcon(item), size: 19, color: p.gold),
+                    title: Text(item.name),
+                    trailing:
+                        Icon(Icons.chevron_right_rounded, color: p.textMuted),
+                    onTap: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) {
+                            if (item is ClassData) {
+                              return ClassDetailPage(
+                                classData: item,
+                                importFeat: widget.importFeat,
+                                onEdit: _editClass,
+                                onDelete: (name) async {
+                                  await _deleteFromXml(name,
+                                      widget.wikiParser.deleteClassFromXml);
+                                },
+                              );
+                            } else if (item is RaceData) {
+                              return RaceDetailPage(
+                                  raceData: item,
+                                  importFeat: widget.importFeat,
+                                  onEdit: _editRace,
+                                  onDelete: (name) async {
+                                    await _deleteFromXml(name,
+                                        widget.wikiParser.deleteRaceFromXml);
+                                  });
+                            } else if (item is BackgroundData) {
+                              return BackgroundDetailPage(
+                                  backgroundData: item,
+                                  importFeat: widget.importFeat,
+                                  onEdit: _editBackground,
+                                  onDelete: (name) async {
+                                    await _deleteFromXml(
+                                        name,
+                                        widget
+                                            .wikiParser.deleteBackgroundFromXml);
+                                  });
+                            } else if (item is FeatData) {
+                              return FeatDetailPage(
+                                  featData: item,
+                                  importFeat: widget.importFeat,
+                                  onEdit: _editFeat,
+                                  onDelete: (name) async {
+                                    await _deleteFromXml(name,
+                                        widget.wikiParser.deleteFeatFromXml);
+                                  });
+                            } else if (item is SpellData) {
+                              return SpellDetailPage(
+                                  spellData: item,
+                                  onEdit: _editSpell,
+                                  onDelete: (name) async {
+                                    await _deleteFromXml(name,
+                                        widget.wikiParser.deleteSpellFromXml);
+                                  });
+                            }
+                            return const SizedBox.shrink();
+                          },
+                        ),
+                      );
+                    },
                   );
-                }).toList(),
-        ),
-        const Divider(),
-      ],
+                }),
+                if (index < filteredItems.length - 1)
+                  Divider(height: 1, indent: 52, color: p.divider),
+              ],
+            ],
     );
   }
 
   Widget buildSpellCollapsibleSection(String title, List<SpellData> spells) {
     final loc = AppLocalizations.of(context)!;
+    final p = DndPalette.of(context);
     final groupedSpells = <String, List<SpellData>>{};
 
     for (var spell in spells) {
@@ -821,27 +1013,50 @@ class WikiPageState extends State<WikiPage> {
     final sortedClassNames =
         groupedSpells.keys.where((name) => name.isNotEmpty).toList()..sort();
 
-    return Column(
+    return _sectionCard(
+      context,
+      title: title,
+      iconAsset: DndIcons.spell,
+      count: spells.length,
       children: [
-        ExpansionTile(
-          shape: const Border(),
-          title: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 8.0),
-            child: Text(
-              title,
-              style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
-            ),
-          ),
-          children: [
-            const Divider(),
-            ListTile(
-              title: Text(loc.allspells),
+        ListTile(
+          contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+          leading: DndIcon(DndIcons.spellbook, size: 19, color: p.gold),
+          title: Text(loc.allspells),
+          trailing: Icon(Icons.chevron_right_rounded, color: p.textMuted),
+          onTap: () {
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (context) => AllSpellsPage(
+                  spells: spells,
+                  onEdit: _editSpell,
+                  onDelete: (name) async {
+                    await _deleteFromXml(
+                        name, widget.wikiParser.deleteSpellFromXml);
+                  },
+                ),
+              ),
+            );
+          },
+        ),
+        for (int index = 0; index < sortedClassNames.length; index++) ...[
+          Divider(height: 1, indent: 52, color: p.divider),
+          Builder(builder: (context) {
+            final className = sortedClassNames[index];
+            return ListTile(
+              contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+              leading: DndIcon(DndIcons.classIcon(className),
+                  size: 19, color: p.gold),
+              title: Text(className),
+              trailing: Icon(Icons.chevron_right_rounded, color: p.textMuted),
               onTap: () {
                 Navigator.push(
                   context,
                   MaterialPageRoute(
-                    builder: (context) => AllSpellsPage(
-                      spells: spells,
+                    builder: (context) => ClassSpellsPage(
+                      className: className,
+                      spells: groupedSpells[className]!,
                       onEdit: _editSpell,
                       onDelete: (name) async {
                         await _deleteFromXml(
@@ -851,40 +1066,9 @@ class WikiPageState extends State<WikiPage> {
                   ),
                 );
               },
-            ),
-            ...sortedClassNames.asMap().entries.map((entry) {
-              int index = entry.key;
-              String className = entry.value;
-
-              return Column(
-                children: [
-                  if (index == 0) const Divider(),
-                  ListTile(
-                    title: Text(className),
-                    onTap: () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (context) => ClassSpellsPage(
-                            className: className,
-                            spells: groupedSpells[className]!,
-                            onEdit: _editSpell,
-                            onDelete: (name) async {
-                              await _deleteFromXml(
-                                  name, widget.wikiParser.deleteSpellFromXml);
-                            },
-                          ),
-                        ),
-                      );
-                    },
-                  ),
-                  if (index < sortedClassNames.length - 1) const Divider(),
-                ],
-              );
-            }),
-          ],
-        ),
-        const Divider(),
+            );
+          }),
+        ],
       ],
     );
   }
@@ -892,81 +1076,68 @@ class WikiPageState extends State<WikiPage> {
   Widget buildCreatureCollapsibleSection(
       String title, List<Creature> creatures) {
     final loc = AppLocalizations.of(context)!;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+    final p = DndPalette.of(context);
+    return _sectionCard(
+      context,
+      title: title,
+      iconAsset: DndIcons.monster,
+      count: creatures.length,
       children: [
-        ExpansionTile(
-          shape: const Border(),
-          title: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 8.0),
-            child: Text(
-              title,
-              style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
-            ),
-          ),
-          children: [
-            const Divider(),
-            ListTile(
-              title: Text(loc.allmonster),
-              onTap: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (context) => AllCreaturesPage(
-                      creatures: creatures,
-                      onEdit: _editCreature,
-                      onDelete: (creature) async {
-                        await _deleteFromXml(creature.name,
-                            widget.wikiParser.deleteCreatureFromXml);
-                      },
-                    ),
-                  ),
-                );
-              },
-            ),
-          ],
+        ListTile(
+          contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+          leading: DndIcon(DndIcons.monster, size: 19, color: p.gold),
+          title: Text(loc.allmonster),
+          trailing: Icon(Icons.chevron_right_rounded, color: p.textMuted),
+          onTap: () {
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (context) => AllCreaturesPage(
+                  creatures: creatures,
+                  onEdit: _editCreature,
+                  onDelete: (creature) async {
+                    await _deleteFromXml(
+                        creature.name, widget.wikiParser.deleteCreatureFromXml);
+                  },
+                ),
+              ),
+            );
+          },
         ),
-        const Divider(),
       ],
     );
   }
 
   Widget buildItemCollapsibleSection(String title, List<ItemData> items) {
     final loc = AppLocalizations.of(context)!;
-    return Column(
+    final p = DndPalette.of(context);
+    return _sectionCard(
+      context,
+      title: title,
+      iconAsset: DndIcons.loot,
+      count: items.length,
       children: [
-        ExpansionTile(
-          shape: const Border(),
-          title: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 8.0),
-            child: Text(
-              title,
-              style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
-            ),
-          ),
-          children: [
-            const Divider(),
-            ListTile(
-              title: Text(loc.allitems),
-              onTap: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (context) => AllItemsPage(
-                      items: items,
-                      onEdit: _editItem,
-                      onDelete: (item) async {
-                        await _deleteFromXml(item.name,
-                            widget.wikiParser.deleteItemFromXml);
-                      },
-                    ),
-                  ),
-                );
-              },
-            ),
-          ],
+        ListTile(
+          contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+          leading: DndIcon(DndIcons.loot, size: 19, color: p.gold),
+          title: Text(loc.allitems),
+          trailing: Icon(Icons.chevron_right_rounded, color: p.textMuted),
+          onTap: () {
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (context) => AllItemsPage(
+                  items: items,
+                  onEdit: _editItem,
+                  onDelete: (item) async {
+                    await _deleteFromXml(
+                        item.name, widget.wikiParser.deleteItemFromXml);
+                  },
+                ),
+              ),
+            );
+          },
         ),
-        const Divider(),
       ],
     );
   }

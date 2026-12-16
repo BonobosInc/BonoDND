@@ -1,5 +1,7 @@
 import 'package:dnd/configs/colours.dart';
 import 'package:flutter/material.dart';
+import 'package:dnd/widgets/dnd_components.dart';
+import 'package:dnd/widgets/dnd_icon.dart';
 import 'package:dnd/classes/wiki_classes.dart';
 import 'package:dnd/l10n/app_localizations.dart';
 import 'package:dnd/views/wiki/wiki_editor/race_editor_view.dart';
@@ -104,6 +106,8 @@ class AddBackgroundPageState extends State<AddBackgroundPage> {
     );
 
     await widget.onSave(backgroundData);
+
+    if (!mounted) return;
     Navigator.pop(context);
   }
 
@@ -111,8 +115,9 @@ class AddBackgroundPageState extends State<AddBackgroundPage> {
   Widget build(BuildContext context) {
     final loc = AppLocalizations.of(context)!;
     return Scaffold(
-      appBar: AppBar(
-        title: Text(loc.addBackground),
+      appBar: DndAppBar(
+        title: loc.addBackground,
+        iconAsset: DndIcons.book,
         actions: [
           IconButton(
             icon: Icon(Icons.save),
@@ -244,7 +249,7 @@ class AddBackgroundPageState extends State<AddBackgroundPage> {
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
                                   color: AppColors.textColorLight
-                                      .withOpacity(0.7)),
+                                      .withValues(alpha: 0.7)),
                             ),
                             onTap: () => _editTrait(trait: trait),
                             trailing: IconButton(

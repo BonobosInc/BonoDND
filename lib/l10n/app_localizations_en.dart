@@ -1338,7 +1338,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get editName => 'Edit Name';
 
   @override
-  String get editHp => 'Edit HP';
+  String get editHp => 'Edit hit points';
 
   @override
   String get editAc => 'Edit AC';
@@ -1672,4 +1672,223 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get foundrySenses => 'Senses';
+
+  @override
+  String get appTagline => 'D&D Companion Codex';
+
+  @override
+  String get homeHeroTitle => 'Hall of Heroes';
+
+  @override
+  String get homeHeroSubtitle =>
+      'Steward your characters, lore and table sessions.';
+
+  @override
+  String get quickActions => 'Quick Actions';
+
+  @override
+  String get characters => 'Characters';
+
+  @override
+  String get searchCharacters => 'Search characters...';
+
+  @override
+  String get openCharacter => 'Open character sheet';
+
+  @override
+  String get moreActions => 'More actions';
+
+  @override
+  String get noCharactersMessage =>
+      'Forge your first hero or import an existing character sheet to begin your adventure.';
+
+  @override
+  String get quickWikiSubtitle => 'Spells, items, classes & more';
+
+  @override
+  String get quickSessionSubtitle => 'Host or join a table';
+
+  @override
+  String get quickSettingsSubtitle => 'Appearance, language & updates';
+
+  @override
+  String get creationCreatorHint => 'Step-by-step guided creation';
+
+  @override
+  String get creationBlankHint => 'Start from a blank character sheet';
+
+  @override
+  String get appearance => 'Appearance';
+
+  @override
+  String get appearanceSubtitle => 'Choose how BonoDND looks';
+
+  @override
+  String get themeSubtitle => 'Dark fantasy or parchment light';
+
+  @override
+  String get languageSubtitle => 'Interface language';
+
+  @override
+  String get updates => 'Updates';
+
+  @override
+  String get updatesSubtitle => 'Check for a newer version of BonoDND';
+
+  @override
+  String get aboutSection => 'About';
+
+  @override
+  String get creditsLicenses => 'Credits & Licenses';
+
+  @override
+  String get iconAttribution =>
+      'Icons: Intrinsical\'s D&D 5e Icon Set by David Kor Kian Wei, licensed under CC BY-SA 4.0.';
+
+  @override
+  String get fontsAttribution =>
+      'Fonts: Cinzel and Inter, licensed under the SIL Open Font License 1.1.';
+
+  @override
+  String get appDescription =>
+      'A Dungeons & Dragons companion for characters, compendium lore and table sessions.';
+
+  @override
+  String get exportFormatHint => 'Choose an export format';
+
+  @override
+  String get tabCombat => 'Combat';
+
+  @override
+  String get tabStats => 'Stats';
+
+  @override
+  String get currency => 'Currency';
+
+  @override
+  String get noItemsYet => 'Your pack is empty. Add an item to get started.';
+
+  @override
+  String get noWeaponsYet => 'No weapons yet. Add a weapon to your arsenal.';
+
+  @override
+  String get noSpellsYet => 'No spells yet. Add a spell to your spellbook.';
+
+  @override
+  String get noNotesYet =>
+      'No notes yet. Add a note to begin chronicling your adventure.';
+
+  @override
+  String get searchSpells => 'Search spells...';
+
+  @override
+  String get searchNotes => 'Search notes...';
+
+  @override
+  String get searchWeapons => 'Search weapons...';
+
+  @override
+  String get spellbook => 'Spellbook';
+
+  @override
+  String get weaponsArsenal => 'Weapons';
+
+  @override
+  String get journal => 'Journal';
+
+  @override
+  String get itemsList => 'Items';
+
+  @override
+  String get spellcasting => 'Spellcasting';
+
+  @override
+  String get lastPlayed => 'Last played';
+
+  @override
+  String get characterDeleted => 'Character deleted';
+
+  @override
+  String get characterCreated => 'Character created';
+
+  @override
+  String get saving => 'Saving...';
+
+  @override
+  String get saved => 'Saved';
+
+  @override
+  String get saveFailed => 'Could not save';
+
+  @override
+  String get operationFailed => 'Something went wrong. Please try again.';
+
+  @override
+  String get deleted => 'Deleted';
+
+  @override
+  String get clearSearch => 'Clear search';
+
+  @override
+  String get searchItems => 'Search items...';
+
+  @override
+  String get searchWiki => 'Search wiki...';
+
+  @override
+  String get slotsUsed => 'Used';
+
+  @override
+  String get useSpellSlot => 'Mark slot as used';
+
+  @override
+  String get restoreSpellSlot => 'Restore slot';
+
+  @override
+  String get currentTurn => 'Current turn';
+
+  @override
+  String get rest => 'Rest';
+
+  @override
+  String get tapToEdit => 'Tap to edit';
+
+  @override
+  String get noConditionsYet => 'No active conditions';
+
+  @override
+  String get noTrackersYet => 'No trackers yet';
+
+  @override
+  String get noCompanionsYet => 'No companions or summons yet';
+
+  @override
+  String get chooseitems => 'Choose Items';
+
+  @override
+  String get nameRequired => 'Please enter a character name';
+
+  @override
+  String get itemNameRequired => 'Please enter an item name';
+
+  @override
+  String get weaponNameRequired => 'Please enter a weapon name';
+
+  @override
+  String get spellNameRequired => 'Please enter a spell name';
+
+  @override
+  String get featNameRequired => 'Please enter a feat name';
+
+  @override
+  String get stepsComplete => 'steps complete';
+
+  @override
+  String get wikiNotAvailable => 'Wiki not available';
+
+  @override
+  String get imported => 'imported';
+
+  @override
+  String get noSearchResultsHint => 'Try a different search term.';
 }

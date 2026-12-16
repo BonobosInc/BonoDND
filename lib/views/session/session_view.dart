@@ -5,11 +5,15 @@ import 'package:dnd/views/session/client_view.dart';
 import 'package:dnd/views/session/host.dart';
 import 'package:dnd/views/foundry/foundry_connect_view.dart';
 import 'package:flutter/material.dart';
-import 'package:dnd/configs/colours.dart';
 import 'package:dnd/classes/server.dart';
 import 'package:dnd/classes/client.dart';
 import 'package:dnd/l10n/app_localizations.dart';
+import 'package:dnd/configs/feature_flags.dart';
+import 'package:dnd/theme/dnd_palette.dart';
+import 'package:dnd/widgets/dnd_components.dart';
+import 'package:dnd/widgets/dnd_icon.dart';
 
+// ignore: must_be_immutable
 class LobbyPage extends StatefulWidget {
   DnDMulticastServer? _server;
   DnDClient? _client;
@@ -71,6 +75,7 @@ class _LobbyPageState extends State<LobbyPage> {
     widget._server = DnDMulticastServer();
     widget._server?.name = name;
     await widget._server!.start();
+    if (!mounted) return;
 
     setState(() => serverRunning = true);
 
@@ -113,89 +118,80 @@ class _LobbyPageState extends State<LobbyPage> {
 
     showDialog(
       context: context,
-      builder: (context) {
-        final loc = AppLocalizations.of(context)!;
-        return AlertDialog(
-          backgroundColor: AppColors.cardColor,
-          title: Text(
-            loc.chooseCharacter,
-            style: TextStyle(color: AppColors.textColorLight),
-          ),
-          content: widget.profiles == null || widget.profiles!.isEmpty
-              ? Text(
-                  loc.noCharactersFound,
-                  style: TextStyle(color: AppColors.textColorDark),
-                )
-              : StatefulBuilder(
-                  builder: (context, setState) {
-                    return DropdownButtonFormField<Character>(
-                      dropdownColor: AppColors.cardColor,
+      builder: (dialogContext) {
+        final loc = AppLocalizations.of(dialogContext)!;
+        return StatefulBuilder(
+          builder: (context, setDialogState) {
+            return DndDialog(
+              title: loc.chooseCharacter,
+              iconAsset: DndIcons.character,
+              content: widget.profiles == null || widget.profiles!.isEmpty
+                  ? Text(
+                      loc.noCharactersFound,
+                      style: TextStyle(
+                        fontFamily: 'Inter',
+                        fontSize: 14,
+                        color: DndPalette.of(context).textSecondary,
+                      ),
+                    )
+                  : DropdownButtonFormField<Character>(
+                      dropdownColor: DndPalette.of(context).cardElevated,
                       initialValue: selectedCharacter,
                       items: widget.profiles!
                           .map(
                             (character) => DropdownMenuItem<Character>(
                               value: character,
-                              child: Text(
-                                character.name,
-                                style:
-                                    TextStyle(color: AppColors.textColorLight),
-                              ),
+                              child: Text(character.name),
                             ),
                           )
                           .toList(),
                       onChanged: (value) =>
-                          setState(() => selectedCharacter = value),
+                          setDialogState(() => selectedCharacter = value),
                       decoration: InputDecoration(
                         labelText: loc.selectYourCharacter,
-                        labelStyle: TextStyle(color: AppColors.textColorDark),
-                        enabledBorder: UnderlineInputBorder(
-                          borderSide: BorderSide(color: AppColors.borderColor),
+                      ),
+                    ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.of(context).pop(),
+                  child: Text(loc.cancel),
+                ),
+                FilledButton(
+                  onPressed: () async {
+                    final loc = AppLocalizations.of(context)!;
+                    if (selectedCharacter == null) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(content: Text(loc.pleaseSelectCharacter)),
+                      );
+                      return;
+                    }
+
+                    await widget.profileManager
+                        .selectProfile(selectedCharacter!);
+                    await widget._client!
+                        .joinSession(ip, port, selectedCharacter!);
+
+                    if (!mounted) return;
+                    if (context.mounted) {
+                      Navigator.of(context).pop(); // Close the dialog
+                    }
+                    Navigator.of(this.context).pop(); // Pop the lobby screen
+                    Navigator.of(this.context).push(
+                      MaterialPageRoute(
+                        builder: (_) => ClientPage(
+                          client: widget._client!,
+                          playerName: selectedCharacter!.name,
+                          isFromLobby: false,
+                          profileManager: widget.profileManager,
                         ),
                       ),
                     );
                   },
+                  child: Text(loc.join),
                 ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: Text(loc.cancel,
-                  style: TextStyle(color: AppColors.warningColor)),
-            ),
-            ElevatedButton(
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.currentHealth,
-              ),
-              onPressed: () async {
-                final loc = AppLocalizations.of(context)!;
-                if (selectedCharacter == null) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text(loc.pleaseSelectCharacter)),
-                  );
-                  return;
-                }
-
-                // Load character stats
-                await widget.profileManager.selectProfile(selectedCharacter!);
-
-                await widget._client!.joinSession(ip, port, selectedCharacter!);
-
-                if (!mounted) return;
-                Navigator.pop(context); // Close the dialog
-                Navigator.pop(context); // Pop the lobby screen
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) => ClientPage(
-                        client: widget._client!,
-                        playerName: selectedCharacter!.name,
-                        isFromLobby: false, // Changed to false since we're popping the lobby
-                        profileManager: widget.profileManager),
-                  ),
-                );
-              },
-              child: Text(loc.join),
-            ),
-          ],
+              ],
+            );
+          },
         );
       },
     );
@@ -203,63 +199,88 @@ class _LobbyPageState extends State<LobbyPage> {
 
   Widget _buildHostView() {
     final loc = AppLocalizations.of(context)!;
-    return Column(
-      children: [
-        const SizedBox(height: 20),
-        TextField(
-          controller: _sessionNameController,
-          decoration: InputDecoration(
-            hintText: loc.enterSessionNameHint,
-            hintStyle: TextStyle(color: AppColors.textColorDark),
-            filled: true,
-            fillColor: AppColors.cardColor,
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-              borderSide: BorderSide(color: AppColors.borderColor),
-            ),
-          ),
-          style: TextStyle(color: AppColors.textColorLight),
-        ),
-        const SizedBox(height: 20),
-        ElevatedButton(
-          style: ElevatedButton.styleFrom(
-            backgroundColor: serverRunning
-                ? AppColors.dividerColor
-                : AppColors.currentHealth,
-            padding: const EdgeInsets.symmetric(horizontal: 40, vertical: 16),
-            shape:
-                RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-          ),
-          onPressed: () async {
-            if (serverRunning && widget._server != null) {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (_) => HostPage(
-                    server: widget._server!,
-                    sessionName: widget._server!.name,
-                    wikiParser: widget.wikiParser,
+    final p = DndPalette.of(context);
+    return Center(
+      child: SingleChildScrollView(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 460),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const SizedBox(height: 12),
+              Center(
+                child: DndIconBadge(
+                  asset: DndIcons.dungeonMaster,
+                  size: 64,
+                  iconSize: 34,
+                  color: p.accentPurple,
+                ),
+              ),
+              const SizedBox(height: 16),
+              Text(
+                loc.hostGame,
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.headlineMedium,
+              ),
+              const SizedBox(height: 8),
+              Text(
+                loc.enterSessionNameHint,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontFamily: 'Inter',
+                  fontSize: 13.5,
+                  color: p.textSecondary,
+                ),
+              ),
+              const SizedBox(height: 22),
+              TextField(
+                controller: _sessionNameController,
+                style: TextStyle(
+                  fontFamily: 'Cinzel',
+                  fontSize: 18,
+                  fontWeight: FontWeight.w600,
+                  color: p.textPrimary,
+                ),
+                decoration: InputDecoration(
+                  hintText: loc.enterSessionNameHint,
+                  prefixIcon: Padding(
+                    padding: const EdgeInsets.all(14),
+                    child: DndIcon(DndIcons.map, size: 19, color: p.gold),
                   ),
                 ),
-              );
-            } else {
-              await _startServer();
-            }
-          },
-          child: Text(
-            serverRunning ? loc.serverRunning : loc.startHosting,
-            style: TextStyle(
-              color: AppColors.textColorLight,
-              fontSize: 16,
-            ),
+              ),
+              const SizedBox(height: 18),
+              DndPrimaryButton(
+                label: serverRunning ? loc.serverRunning : loc.startHosting,
+                iconAsset: DndIcons.dungeonMaster,
+                expand: true,
+                onPressed: () async {
+                  if (serverRunning && widget._server != null) {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => HostPage(
+                          server: widget._server!,
+                          sessionName: widget._server!.name,
+                          wikiParser: widget.wikiParser,
+                        ),
+                      ),
+                    );
+                  } else {
+                    await _startServer();
+                  }
+                },
+              ),
+            ],
           ),
         ),
-      ],
+      ),
     );
   }
 
   Widget _buildPlayerView() {
     final loc = AppLocalizations.of(context)!;
+    final p = DndPalette.of(context);
     if (widget._client == null) {
       widget._client = DnDClient();
     }
@@ -277,69 +298,24 @@ class _LobbyPageState extends State<LobbyPage> {
         const SizedBox(height: 10),
         Expanded(
           child: sessions.isEmpty
-              ? Center(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      const CircularProgressIndicator(),
-                      const SizedBox(height: 16),
-                      Text(
-                        loc.searchingForSessions,
-                        style: TextStyle(color: AppColors.textColorDark),
-                      ),
-                    ],
-                  ),
-                )
+              ? DndLoadingState(message: loc.searchingForSessions)
               : ListView.builder(
                   itemCount: sessions.length,
                   itemBuilder: (context, index) {
                     final s = sessions[index];
-                    return Card(
-                      color: AppColors.cardColor,
-                      margin: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
-                      elevation: 4,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
-                        side: BorderSide(color: AppColors.borderColor, width: 1.5),
-                      ),
-                      child: ListTile(
-                        contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-                        leading: Container(
-                          padding: const EdgeInsets.all(12),
-                          decoration: BoxDecoration(
-                            color: AppColors.currentHealth.withOpacity(0.2),
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                          child: Icon(
-                            Icons.wifi,
-                            color: AppColors.currentHealth,
-                            size: 28,
+                    return Center(
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 600),
+                        child: Padding(
+                          padding: const EdgeInsets.only(bottom: 10),
+                          child: DndActionTile(
+                            title: s['sessionName'] ?? loc.unknownSession,
+                            subtitle: '${s['ip']}:${s['port']}',
+                            iconAsset: DndIcons.party,
+                            accentColor: p.sessionJoin,
+                            onTap: () => _promptJoinServer(s['ip'], s['port']),
                           ),
                         ),
-                        title: Text(
-                          s['sessionName'] ?? loc.unknownSession,
-                          style: TextStyle(
-                            color: AppColors.textColorLight,
-                            fontSize: 18,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                        subtitle: Padding(
-                          padding: const EdgeInsets.only(top: 6),
-                          child: Text(
-                            '${s['ip']}:${s['port']}',
-                            style: TextStyle(
-                              color: AppColors.textColorDark,
-                              fontSize: 13,
-                            ),
-                          ),
-                        ),
-                        trailing: Icon(
-                          Icons.arrow_forward_ios,
-                          color: AppColors.textColorDark,
-                          size: 20,
-                        ),
-                        onTap: () => _promptJoinServer(s['ip'], s['port']),
                       ),
                     );
                   },
@@ -351,57 +327,74 @@ class _LobbyPageState extends State<LobbyPage> {
 
   Widget _buildModeSelection() {
     final loc = AppLocalizations.of(context)!;
+    final p = DndPalette.of(context);
     return Center(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-          ElevatedButton.icon(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.sessionHost,
-              foregroundColor: Colors.white,
-              padding: const EdgeInsets.symmetric(horizontal: 60, vertical: 20),
-              shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(20)),
-            ),
-            icon: const Icon(Icons.shield, size: 28),
-            label: Text(loc.hostGame, style: TextStyle(fontSize: 18)),
-            onPressed: () => setState(() => isHosting = true),
-          ),
-          const SizedBox(height: 30),
-          ElevatedButton.icon(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.sessionJoin,
-              foregroundColor: Colors.white,
-              padding: const EdgeInsets.symmetric(horizontal: 60, vertical: 20),
-              shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(20)),
-            ),
-            icon: const Icon(Icons.person_search, size: 28),
-            label: Text(loc.joinGame, style: TextStyle(fontSize: 18)),
-            onPressed: () => setState(() => isPlayer = true),
-          ),
-          const SizedBox(height: 30),
-          ElevatedButton.icon(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.accentOrange,
-              foregroundColor: Colors.white,
-              padding: const EdgeInsets.symmetric(horizontal: 60, vertical: 20),
-              shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(20)),
-            ),
-            icon: const Icon(Icons.cast_connected, size: 28),
-            label: Text(loc.joinFoundryVtt, style: TextStyle(fontSize: 18)),
-            onPressed: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (_) => const FoundryConnectView(),
+      child: SingleChildScrollView(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 480),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Center(
+                child: DndIconBadge(
+                  asset: DndIcons.party,
+                  size: 64,
+                  iconSize: 34,
                 ),
-              );
-            },
+              ),
+              const SizedBox(height: 16),
+              Text(
+                loc.sessionLobby,
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.headlineMedium,
+              ),
+              const SizedBox(height: 6),
+              Text(
+                loc.quickSessionSubtitle,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontFamily: 'Inter',
+                  fontSize: 13.5,
+                  color: p.textSecondary,
+                ),
+              ),
+              const SizedBox(height: 24),
+              DndActionTile(
+                title: loc.hostGame,
+                iconAsset: DndIcons.dungeonMaster,
+                accentColor: p.sessionHost,
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+                onTap: () => setState(() => isHosting = true),
+              ),
+              const SizedBox(height: 12),
+              DndActionTile(
+                title: loc.joinGame,
+                iconAsset: DndIcons.party,
+                accentColor: p.sessionJoin,
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+                onTap: () => setState(() => isPlayer = true),
+              ),
+              if (kEnableFoundryVtt) ...[
+                const SizedBox(height: 12),
+                DndActionTile(
+                  title: loc.joinFoundryVtt,
+                  iconAsset: DndIcons.logoFoundry,
+                  accentColor: p.accentOrange,
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => const FoundryConnectView(),
+                      ),
+                    );
+                  },
+                ),
+              ],
+            ],
           ),
-        ],
+        ),
       ),
     );
   }
@@ -409,17 +402,14 @@ class _LobbyPageState extends State<LobbyPage> {
   @override
   Widget build(BuildContext context) {
     final loc = AppLocalizations.of(context)!;
+    final p = DndPalette.of(context);
     return Scaffold(
-      backgroundColor: AppColors.primaryColor,
-      appBar: AppBar(
-        backgroundColor: AppColors.appBarColor,
-        title: Text(loc.sessionLobby,
-            style: TextStyle(color: AppColors.textColorLight)),
-        centerTitle: true,
+      appBar: DndAppBar(
+        title: loc.sessionLobby,
+        iconAsset: DndIcons.party,
         leading: (isHosting || isPlayer)
             ? IconButton(
-                icon: const Icon(Icons.arrow_back),
-                color: AppColors.textColorLight,
+                icon: Icon(Icons.arrow_back_rounded, color: p.gold),
                 onPressed: () {
                   if (isPlayer && _isListeningForServers) {
                     widget._client?.stopListeningForServers();
@@ -436,7 +426,7 @@ class _LobbyPageState extends State<LobbyPage> {
       body: Padding(
         padding: const EdgeInsets.all(20),
         child: AnimatedSwitcher(
-          duration: const Duration(milliseconds: 400),
+          duration: const Duration(milliseconds: 300),
           child: isHosting
               ? _buildHostView()
               : isPlayer

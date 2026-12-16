@@ -1,10 +1,11 @@
-import 'dart:math';
-
 import 'package:dnd/configs/defines.dart';
 import 'package:flutter/material.dart';
 import 'package:dnd/classes/character_data_source.dart';
-import 'package:dnd/configs/colours.dart';
 import 'package:dnd/l10n/app_localizations.dart';
+import 'package:dnd/theme/dnd_palette.dart';
+import 'package:dnd/widgets/dnd_components.dart';
+import 'package:dnd/widgets/dnd_icon.dart';
+import 'package:dnd/widgets/dnd_feedback.dart';
 
 class WeaponPage extends StatefulWidget {
   final CharacterDataSource profileManager;
@@ -28,7 +29,7 @@ class WeaponPageState extends State<WeaponPage> {
     _fetchAttunementCount();
   }
 
-  _fetchAttunementCount() async {
+  Future<void> _fetchAttunementCount() async {
     List<Map<String, dynamic>> stats = await widget.profileManager.getStats();
 
     setState(() {
@@ -66,13 +67,12 @@ class WeaponPageState extends State<WeaponPage> {
     });
   }
 
-  void _addWeapon(Weapon weapon, String description) {
+  Future<void> _addWeapon(Weapon weapon, String description) async {
     final loc = AppLocalizations.of(context)!;
     final finalDescription =
         description.isEmpty ? loc.nodescription : description;
 
-    widget.profileManager
-        .addWeapon(
+    await widget.profileManager.addWeapon(
       weapon: weapon.name,
       attribute: weapon.attribute,
       reach: weapon.reach,
@@ -81,19 +81,16 @@ class WeaponPageState extends State<WeaponPage> {
       damagetype: weapon.damageType,
       description: finalDescription,
       attunement: weapon.attunement,
-    )
-        .then((_) {
-      _fetchWeapons();
-    });
+    );
+    await _fetchWeapons();
   }
 
-  void _updateWeapon(Weapon weapon, String description) {
+  Future<void> _updateWeapon(Weapon weapon, String description) async {
     final loc = AppLocalizations.of(context)!;
     final finalDescription =
         description.isEmpty ? loc.nodescription : description;
 
-    widget.profileManager
-        .updateWeapons(
+    await widget.profileManager.updateWeapons(
       weapon: weapon.name,
       attribute: weapon.attribute,
       reach: weapon.reach,
@@ -103,15 +100,19 @@ class WeaponPageState extends State<WeaponPage> {
       description: finalDescription,
       attunement: weapon.attunement,
       uuid: weapon.uuid!,
-    )
-        .then((_) {
-      _fetchWeapons();
-    });
+    );
+    await _fetchWeapons();
   }
 
-  void _deleteWeapon(dynamic uuid) async {
-    await widget.profileManager.removeweapon(uuid);
-    _fetchWeapons();
+  Future<void> _deleteWeapon(dynamic uuid) async {
+    final loc = AppLocalizations.of(context)!;
+    try {
+      await widget.profileManager.removeweapon(uuid);
+      await _fetchWeapons();
+      if (mounted) showDndSnackBar(context, loc.deleted);
+    } catch (_) {
+      if (mounted) showDndErrorSnackBar(context, loc.operationFailed);
+    }
   }
 
   void _showWeaponDialog(Weapon weapon, bool isNewWeapon) {
@@ -135,53 +136,92 @@ class WeaponPageState extends State<WeaponPage> {
 
     showDialog(
       context: context,
-      builder: (context) {
+      builder: (dialogContext) {
+        String? nameError;
+        bool isSaving = false;
         return StatefulBuilder(
-          builder: (context, setState) {
-            return AlertDialog(
-              title: Text(isNewWeapon ? loc.addweapon : loc.editweapon),
-              content: SingleChildScrollView(
-                child: _buildWeaponDetailForm(
-                  nameController,
-                  attributeController,
-                  reachController,
-                  bonusController,
-                  damageController,
-                  damageTypeController,
-                  descriptionController,
-                  attunementController,
-                  weapon,
-                  setState,
-                ),
+          builder: (context, setDialogState) {
+            Future<void> save() async {
+              final trimmedName = nameController.text.trim();
+              if (trimmedName.isEmpty) {
+                setDialogState(() => nameError = loc.weaponNameRequired);
+                return;
+              }
+              setDialogState(() {
+                nameError = null;
+                isSaving = true;
+              });
+              final newWeapon = Weapon(
+                name: trimmedName,
+                attribute: attributeController.text.trim(),
+                reach: reachController.text.trim(),
+                bonus: bonusController.text.trim(),
+                damage: damageController.text.trim(),
+                damageType: damageTypeController.text.trim(),
+                description: descriptionController.text,
+                attunement: int.tryParse(attunementController.text),
+                uuid: isNewWeapon ? null : weapon.uuid,
+              );
+              try {
+                if (isNewWeapon) {
+                  await _addWeapon(newWeapon, descriptionController.text);
+                } else {
+                  await _updateWeapon(newWeapon, descriptionController.text);
+                }
+                if (!mounted) return;
+                if (dialogContext.mounted) {
+                  Navigator.of(dialogContext).pop(true);
+                }
+                showDndSnackBar(this.context, loc.saved);
+              } catch (_) {
+                if (!mounted) return;
+                setDialogState(() => isSaving = false);
+                if (dialogContext.mounted) {
+                  showDndErrorSnackBar(dialogContext, loc.operationFailed);
+                }
+              }
+            }
+
+            return DndDialog(
+              title: isNewWeapon ? loc.addweapon : loc.editweapon,
+              iconAsset: DndIcons.weaponIcon(nameController.text),
+              content: _buildWeaponDetailForm(
+                nameController,
+                attributeController,
+                reachController,
+                bonusController,
+                damageController,
+                damageTypeController,
+                descriptionController,
+                attunementController,
+                weapon,
+                setDialogState,
+                nameError: nameError,
+                isNew: isNewWeapon,
+                onNameChanged: () {
+                  if (nameError != null) {
+                    setDialogState(() => nameError = null);
+                  }
+                },
               ),
               actions: [
                 TextButton(
-                  onPressed: () => Navigator.of(context).pop(),
+                  onPressed:
+                      isSaving ? null : () => Navigator.of(context).pop(),
                   child: Text(loc.abort),
                 ),
-                TextButton(
-                  onPressed: () {
-                    final newWeapon = Weapon(
-                      name: nameController.text,
-                      attribute: attributeController.text,
-                      reach: reachController.text,
-                      bonus: bonusController.text,
-                      damage: damageController.text,
-                      damageType: damageTypeController.text,
-                      description: descriptionController.text,
-                      attunement: int.tryParse(attunementController.text),
-                      uuid: isNewWeapon ? null : weapon.uuid,
-                    );
-
-                    if (isNewWeapon) {
-                      _addWeapon(newWeapon, descriptionController.text);
-                    } else {
-                      _updateWeapon(newWeapon, descriptionController.text);
-                    }
-
-                    Navigator.of(context).pop();
-                  },
-                  child: Text(loc.save),
+                FilledButton(
+                  onPressed: isSaving ? null : save,
+                  child: isSaving
+                      ? SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: DndPalette.of(context).onGold,
+                          ),
+                        )
+                      : Text(loc.save),
                 ),
               ],
             );
@@ -201,14 +241,29 @@ class WeaponPageState extends State<WeaponPage> {
     TextEditingController descriptionController,
     TextEditingController attunementController,
     Weapon weapon,
-    void Function(void Function()) setState,
-  ) {
+    void Function(void Function()) setState, {
+    String? nameError,
+    bool isNew = false,
+    VoidCallback? onNameChanged,
+  }) {
     final loc = AppLocalizations.of(context)!;
 
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        _buildTextField(loc.weapon, nameController),
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 8.0),
+          child: TextField(
+            controller: nameController,
+            autofocus: isNew,
+            textInputAction: TextInputAction.next,
+            onChanged: (_) => onNameChanged?.call(),
+            decoration: InputDecoration(
+              labelText: loc.weapon,
+              errorText: nameError,
+            ),
+          ),
+        ),
         _buildTextField(loc.reach, reachController),
         _buildTextField(loc.damagetype, damageTypeController),
         _buildTextField(loc.bonus, bonusController),
@@ -226,11 +281,20 @@ class WeaponPageState extends State<WeaponPage> {
               if (!wasChecked && isNowChecked && attunementCount >= 3) {
                 showDialog(
                   context: context,
-                  builder: (context) => AlertDialog(
-                    title: Text(loc.attunementlimitReached),
-                    content: Text(loc.attunementLimit),
+                  builder: (context) => DndDialog(
+                    title: loc.attunementlimitReached,
+                    iconAsset: DndIcons.attunement,
+                    content: Text(
+                      loc.attunementLimit,
+                      style: TextStyle(
+                        fontFamily: 'Inter',
+                        fontSize: 14,
+                        height: 1.5,
+                        color: DndPalette.of(context).textSecondary,
+                      ),
+                    ),
                     actions: [
-                      TextButton(
+                      FilledButton(
                         onPressed: () => Navigator.of(context).pop(),
                         child: Text(loc.ok),
                       ),
@@ -273,258 +337,278 @@ class WeaponPageState extends State<WeaponPage> {
     );
   }
 
-  void _showDeleteConfirmationDialog(Weapon weapon) {
+  Future<void> _showDeleteConfirmationDialog(Weapon weapon) async {
     final loc = AppLocalizations.of(context)!;
-    showDialog(
-      context: context,
-      builder: (context) {
-        return AlertDialog(
-          title: Text(loc.confirmdelete),
-          content: Text(
-            loc.confirmItemDelete(weapon.name),
+    final confirmed = await showDndConfirmDialog(
+      context,
+      title: loc.confirmdelete,
+      message: loc.confirmItemDelete(weapon.name),
+      confirmLabel: loc.delete,
+      cancelLabel: loc.abort,
+      iconAsset: DndIcons.weaponIcon(weapon.name),
+      destructive: true,
+    );
+    if (confirmed) {
+      await _deleteWeapon(weapon.uuid!);
+    }
+  }
+
+  Widget _statChip(BuildContext context, String iconAsset, String label) {
+    final p = DndPalette.of(context);
+    if (label.trim().isEmpty) return const SizedBox.shrink();
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      decoration: BoxDecoration(
+        color: p.surfaceAlt,
+        borderRadius: BorderRadius.circular(DndRadius.sm),
+        border: Border.all(color: p.border),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          DndIcon(iconAsset, size: 14, color: p.gold),
+          const SizedBox(width: 5),
+          Text(
+            label,
+            style: TextStyle(
+              fontFamily: 'Inter',
+              fontSize: 11.5,
+              fontWeight: FontWeight.w500,
+              color: p.textSecondary,
+            ),
           ),
-          actions: [
-            TextButton(
-              onPressed: () {
-                Navigator.of(context).pop();
-              },
-              child: Text(loc.abort),
-            ),
-            TextButton(
-              onPressed: () {
-                _deleteWeapon(weapon.uuid!);
-                Navigator.of(context).pop(true);
-              },
-              child: Text(loc.delete),
-            ),
-          ],
-        );
-      },
+        ],
+      ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
     final loc = AppLocalizations.of(context)!;
-    final constraints = BoxConstraints(
-      maxWidth: MediaQuery.of(context).size.width,
-    );
+    final p = DndPalette.of(context);
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text(loc.weapons,
-            style: TextStyle(color: AppColors.textColorLight)),
-        backgroundColor: AppColors.appBarColor,
+      appBar: DndAppBar(
+        title: loc.weapons,
+        iconAsset: DndIcons.weaponIcon('sword'),
         actions: [
           if (_editable)
             IconButton(
-              icon: Icon(Icons.add, color: AppColors.accentOrange),
+              icon: Icon(Icons.add_rounded, color: p.gold),
+              tooltip: loc.addweapon,
               onPressed: _showAddWeaponDialog,
             ),
         ],
       ),
-      body: ListView.builder(
-        itemCount: weapons.length,
-        itemBuilder: (context, index) {
-          final weapon = weapons[index];
-          return _buildWeaponTile(weapon, constraints);
-        },
+      body: DndBackdrop(
+        child: weapons.isEmpty
+            ? SingleChildScrollView(
+                child: Center(
+                  child: DndEmptyState(
+                    iconAsset: DndIcons.weaponIcon('sword'),
+                    title: loc.weapons,
+                    message: loc.noWeaponsYet,
+                    actionLabel: _editable ? loc.addweapon : null,
+                    onAction: _editable ? _showAddWeaponDialog : null,
+                  ),
+                ),
+              )
+            : ListView.builder(
+                padding: const EdgeInsets.fromLTRB(16, 20, 16, 36),
+                itemCount: weapons.length,
+                itemBuilder: (context, index) {
+                  return Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 900),
+                      child: _buildWeaponTile(weapons[index]),
+                    ),
+                  );
+                },
+              ),
       ),
     );
   }
 
-  Widget _buildWeaponTile(Weapon weapon, BoxConstraints constraints) {
+  Widget _buildWeaponTile(Weapon weapon) {
     final loc = AppLocalizations.of(context)!;
-    double scaledfontSize = min(constraints.maxWidth * 0.04, 600 * 0.04);
-    double scaledfontDamageType =
-        min(constraints.maxWidth * 0.035, 600 * 0.035);
-    return Row(
-      children: [
-        Expanded(
-          child: GestureDetector(
-            onTap: () {
-              if (_editable) {
-                _showWeaponDialog(weapon, false);
-              } else {
-                _showWeaponDetailsReadOnly(weapon);
-              }
-            },
-            child: Card(
-              elevation: 8.0,
-              color: AppColors.cardColor,
-              margin:
-                  const EdgeInsets.symmetric(vertical: 10.0, horizontal: 16.0),
-              child: Padding(
-                padding: const EdgeInsets.all(8.0),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+    final p = DndPalette.of(context);
+    final damageLabel =
+        '${weapon.bonus ?? ''} ${weapon.damage ?? ''}'.trim();
+    final description = (weapon.description ?? '').trim();
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: DndCard(
+        padding: const EdgeInsets.fromLTRB(14, 14, 8, 14),
+        accentColor: p.accentOrange,
+        onTap: () {
+          if (_editable) {
+            _showWeaponDialog(weapon, false);
+          } else {
+            _showWeaponDetailsReadOnly(weapon);
+          }
+        },
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            DndIconBadge(
+              asset: DndIcons.weaponIcon(weapon.name),
+              size: 46,
+              iconSize: 25,
+              color: p.accentOrange,
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          weapon.name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontFamily: 'Cinzel',
+                            fontSize: 17,
+                            fontWeight: FontWeight.w600,
+                            color: p.textPrimary,
+                          ),
+                        ),
+                      ),
+                      if (weapon.attunement == 1)
+                        Padding(
+                          padding: const EdgeInsets.only(left: 6),
+                          child: DndBadge(
+                            label: loc.attunement,
+                            iconAsset: DndIcons.attunement,
+                            color: p.accentPurple,
+                          ),
+                        ),
+                    ],
+                  ),
+                  if (damageLabel.isNotEmpty ||
+                      (weapon.damageType ?? '').isNotEmpty ||
+                      (weapon.reach ?? '').isNotEmpty ||
+                      (weapon.attribute ?? '').isNotEmpty) ...[
+                    const SizedBox(height: 10),
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 6,
                       children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                weapon.name,
-                                style: TextStyle(
-                                  fontWeight: FontWeight.bold,
-                                  color: AppColors.textColorLight,
-                                  fontSize: scaledfontSize,
-                                ),
-                              ),
-                            ],
+                        if (damageLabel.isNotEmpty)
+                          _statChip(
+                            context,
+                            DndIcons.damageIcon(weapon.damageType),
+                            damageLabel,
                           ),
-                        ),
-                        const SizedBox(width: 4),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                weapon.reach ?? "",
-                                style: TextStyle(
-                                  color: AppColors.textColorLight,
-                                  fontSize: scaledfontSize,
-                                ),
-                              ),
-                            ],
+                        if ((weapon.damageType ?? '').isNotEmpty)
+                          _statChip(
+                            context,
+                            DndIcons.damageIcon(weapon.damageType),
+                            weapon.damageType!,
                           ),
-                        ),
-                        const SizedBox(width: 4),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                weapon.damageType ?? "",
-                                style: TextStyle(
-                                  color: AppColors.textColorLight,
-                                  fontSize: scaledfontDamageType,
-                                ),
-                              ),
-                            ],
+                        if ((weapon.reach ?? '').isNotEmpty)
+                          _statChip(context, DndIcons.reach, weapon.reach!),
+                        if ((weapon.attribute ?? '').isNotEmpty)
+                          _statChip(
+                            context,
+                            DndIcons.abilityIcon(weapon.attribute),
+                            weapon.attribute!,
                           ),
-                        ),
                       ],
                     ),
-                    const SizedBox(height: 8),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                weapon.bonus ?? "",
-                                style: TextStyle(
-                                  color: AppColors.textColorLight,
-                                  fontSize: scaledfontSize,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(width: 4),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                weapon.damage ?? "",
-                                style: TextStyle(
-                                  color: AppColors.textColorLight,
-                                  fontSize: scaledfontSize,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(width: 4),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                weapon.attribute ?? "",
-                                style: TextStyle(
-                                  color: AppColors.textColorLight,
-                                  fontSize: scaledfontSize,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                    Divider(color: AppColors.dividerColor),
-                    Padding(
-                      padding: const EdgeInsets.only(top: 8.0),
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              weapon.description ?? loc.nodescription,
-                              textAlign: TextAlign.left,
-                              style: TextStyle(
-                                color: AppColors.textColorLight,
-                                fontSize: scaledfontSize,
-                              ),
-                            ),
-                          ),
-                        ],
+                  ],
+                  if (description.isNotEmpty) ...[
+                    const SizedBox(height: 10),
+                    Text(
+                      description,
+                      maxLines: 3,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontFamily: 'Inter',
+                        fontSize: 12.5,
+                        height: 1.45,
+                        color: p.textSecondary,
                       ),
                     ),
-                    const SizedBox(height: 8),
                   ],
-                ),
+                ],
               ),
             ),
-          ),
+            if (_editable)
+              IconButton(
+                icon: Icon(Icons.close_rounded,
+                    color: p.textSecondary, size: 19),
+                tooltip: loc.delete,
+                onPressed: () => _showDeleteConfirmationDialog(weapon),
+              ),
+          ],
         ),
-        if (_editable)
-          IconButton(
-            icon: Icon(Icons.close, color: AppColors.textColorDark),
-            onPressed: () {
-              _showDeleteConfirmationDialog(weapon);
-            },
-          ),
-      ],
+      ),
     );
   }
 
   void _showWeaponDetailsReadOnly(Weapon weapon) {
     final loc = AppLocalizations.of(context)!;
+    final p = DndPalette.of(context);
+    final description = (weapon.description ?? '').trim();
     showDialog(
       context: context,
-      builder: (context) => AlertDialog(
-        title: Text(weapon.name),
-        content: SingleChildScrollView(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if ((weapon.damage ?? '').isNotEmpty)
-                Text('${loc.damage}: ${weapon.damage}'),
-              if ((weapon.damageType ?? '').isNotEmpty)
-                Text('${loc.damagetype}: ${weapon.damageType}'),
-              if ((weapon.bonus ?? '').isNotEmpty)
-                Text('${loc.bonus}: ${weapon.bonus}'),
-              if ((weapon.reach ?? '').isNotEmpty)
-                Text('${loc.reach}: ${weapon.reach}'),
-              if ((weapon.attribute ?? '').isNotEmpty)
-                Text('${loc.attribute}: ${weapon.attribute}'),
-              const SizedBox(height: 8),
-              Text(weapon.description?.isNotEmpty == true
-                  ? weapon.description!
-                  : loc.nodescription),
-            ],
-          ),
+      builder: (context) => DndDialog(
+        title: weapon.name,
+        iconAsset: DndIcons.weaponIcon(weapon.name),
+        content: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if ((weapon.damage ?? '').isNotEmpty ||
+                (weapon.damageType ?? '').isNotEmpty ||
+                (weapon.bonus ?? '').isNotEmpty ||
+                (weapon.reach ?? '').isNotEmpty ||
+                (weapon.attribute ?? '').isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: [
+                    if ((weapon.bonus ?? '').isNotEmpty ||
+                        (weapon.damage ?? '').isNotEmpty)
+                      _statChip(
+                        context,
+                        DndIcons.damageIcon(weapon.damageType),
+                        '${weapon.bonus ?? ''} ${weapon.damage ?? ''}'.trim(),
+                      ),
+                    if ((weapon.damageType ?? '').isNotEmpty)
+                      _statChip(context, DndIcons.damageIcon(weapon.damageType),
+                          '${loc.damagetype}: ${weapon.damageType}'),
+                    if ((weapon.reach ?? '').isNotEmpty)
+                      _statChip(context, DndIcons.reach,
+                          '${loc.reach}: ${weapon.reach}'),
+                    if ((weapon.attribute ?? '').isNotEmpty)
+                      _statChip(
+                          context,
+                          DndIcons.abilityIcon(weapon.attribute),
+                          '${loc.attribute}: ${weapon.attribute}'),
+                  ],
+                ),
+              ),
+            Text(
+              description.isNotEmpty ? description : loc.nodescription,
+              style: TextStyle(
+                fontFamily: 'Inter',
+                fontSize: 14,
+                height: 1.5,
+                color: p.textSecondary,
+              ),
+            ),
+          ],
         ),
         actions: [
-          TextButton(
+          FilledButton(
             onPressed: () => Navigator.of(context).pop(),
             child: Text(loc.close),
           ),
@@ -538,10 +622,8 @@ class WeaponPageState extends State<WeaponPage> {
       padding: const EdgeInsets.symmetric(vertical: 8.0),
       child: TextField(
         controller: controller,
-        decoration: InputDecoration(
-          labelText: label,
-          border: const OutlineInputBorder(),
-        ),
+        textInputAction: TextInputAction.next,
+        decoration: InputDecoration(labelText: label),
       ),
     );
   }
@@ -572,10 +654,7 @@ class WeaponPageState extends State<WeaponPage> {
     return TextField(
       controller: controller,
       maxLines: 4,
-      decoration: InputDecoration(
-        labelText: loc.description,
-        border: const OutlineInputBorder(),
-      ),
+      decoration: InputDecoration(labelText: loc.description),
     );
   }
 }

@@ -3,12 +3,14 @@ import 'dart:async';
 import 'package:dnd/classes/character_data_source.dart';
 import 'package:dnd/classes/wiki_classes.dart';
 import 'package:dnd/classes/wiki_parser.dart';
-import 'package:dnd/configs/colours.dart';
 import 'package:dnd/views/wiki/creatures_view.dart';
 import 'package:flutter/material.dart';
 import 'package:dnd/configs/defines.dart';
 import 'package:dnd/l10n/app_localizations.dart';
 import 'package:dnd/classes/session_manager.dart';
+import 'package:dnd/theme/dnd_palette.dart';
+import 'package:dnd/widgets/dnd_components.dart';
+import 'package:dnd/widgets/dnd_icon.dart';
 
 class MainStatsPage extends StatefulWidget {
   final CharacterDataSource profileManager;
@@ -38,7 +40,7 @@ class MainStatsPageState extends State<MainStatsPage> {
   int inspiration = 0;
   int proficiencyBonus = 0;
   int initiative = 0;
-  int initiative_bonus = 0;
+  int initiativeBonus = 0;
   String movement = '0m';
 
   Timer? _timer;
@@ -99,7 +101,7 @@ class MainStatsPageState extends State<MainStatsPage> {
                     10) /
                 2)
             .floor();
-        initiative_bonus = characterData[Defines.statInitiativeBonus] ?? 0;
+        initiativeBonus = characterData[Defines.statInitiativeBonus] ?? 0;
         movement = characterData[Defines.statMovement].toString();
         currentHitDice = characterData[Defines.statCurrentHitDice];
         maxHitDice = characterData[Defines.statMaxHitDice];
@@ -282,12 +284,12 @@ class MainStatsPageState extends State<MainStatsPage> {
               'tempHP': tempHp ?? 0,
               'AC': ac,
             });
-            print(
+            debugPrint(
                 '📤 Sent updated stats to server: HP=$hp/$maxHp, TempHP=$tempHp, AC=$ac');
           }
         }
       } catch (e) {
-        print('❌ Error sending stats to server: $e');
+        debugPrint('❌ Error sending stats to server: $e');
       }
     }
   }
@@ -373,7 +375,7 @@ class MainStatsPageState extends State<MainStatsPage> {
                         proficiencyBonus = int.tryParse(newValue.toString())!;
                       }
                       if (field == Defines.statInitiativeBonus) {
-                        initiative_bonus = int.tryParse(newValue.toString())!;
+                        initiativeBonus = int.tryParse(newValue.toString())!;
                       }
                       if (field == Defines.statMovement) {
                         movement = newValue;
@@ -1151,150 +1153,263 @@ class MainStatsPageState extends State<MainStatsPage> {
     _fetchCreatures();
   }
 
-  @override
-  Widget build(BuildContext context) {
-    return SafeArea(child: LayoutBuilder(builder: (context, constraints) {
-      final loc = AppLocalizations.of(context)!;
-      final double screenWidth = constraints.maxWidth;
+  Widget _sectionAddButton(
+    BuildContext context,
+    VoidCallback onPressed, {
+    String? tooltip,
+  }) {
+    final p = DndPalette.of(context);
+    return IconButton(
+      onPressed: onPressed,
+      tooltip: tooltip,
+      style: IconButton.styleFrom(
+        backgroundColor: p.gold.withValues(alpha: 0.12),
+        side: BorderSide(color: p.gold.withValues(alpha: 0.35)),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(DndRadius.sm),
+        ),
+        minimumSize: const Size(44, 44),
+      ),
+      icon: Icon(Icons.add_rounded, color: p.gold, size: 22),
+    );
+  }
 
-      final double healthBarWidth = screenWidth - 32;
-      final double currentHPWidth =
-          maxHP > 0 ? (currentHP / maxHP) * healthBarWidth : 0;
-      final double tempHPWidth =
-          maxHP > 0 ? (tempHP / maxHP) * healthBarWidth : 0;
+  Widget _hpStepButton(
+    BuildContext context, {
+    required IconData icon,
+    required Color color,
+    required VoidCallback onTap,
+    Function(LongPressStartDetails)? onLongPressStart,
+    Function(LongPressEndDetails)? onLongPressEnd,
+  }) {
+    final p = DndPalette.of(context);
+    return GestureDetector(
+      onLongPressStart: onLongPressStart,
+      onLongPressEnd: onLongPressEnd,
+      child: IconButton(
+        style: IconButton.styleFrom(
+          backgroundColor: Color.alphaBlend(
+            color.withValues(alpha: p.isDark ? 0.16 : 0.12),
+            p.surface,
+          ),
+          side: BorderSide(color: color.withValues(alpha: 0.4)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(DndRadius.sm),
+          ),
+          minimumSize: const Size(44, 44),
+        ),
+        icon: Icon(icon, color: color),
+        onPressed: onTap,
+      ),
+    );
+  }
 
-      int itemsPerRow;
-      double itemWidth;
+  Widget _emptyHint(DndPalette p, String text) => Padding(
+        padding: const EdgeInsets.only(left: 4, top: 2, bottom: 2),
+        child: Text(
+          text,
+          style: TextStyle(
+            fontFamily: 'Inter',
+            fontSize: 12.5,
+            color: p.textMuted,
+          ),
+        ),
+      );
 
-      if (screenWidth >= 800) {
-        itemsPerRow = 5;
-        itemWidth = (screenWidth - 64) / itemsPerRow;
-      } else if (screenWidth >= 600) {
-        itemsPerRow = 4;
-        itemWidth = (screenWidth - 64) / itemsPerRow;
-      } else if (screenWidth >= 400) {
-        itemsPerRow = 3;
-        itemWidth = (screenWidth - 32) / itemsPerRow;
-      } else {
-        itemsPerRow = 2;
-        itemWidth = (screenWidth - 32) / itemsPerRow;
-      }
-      return SingleChildScrollView(
-        padding: const EdgeInsets.all(16.0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              loc.hp,
-              style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
-            ),
-            Divider(color: AppColors.textColorLight, thickness: 1.5),
-            Row(
-              children: [
-                GestureDetector(
+  Widget _buildHpSection(BuildContext context, AppLocalizations loc, DndPalette p) {
+    return DndCard(
+      accentColor: p.gold,
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              DndIconBadge(
+                asset: DndIcons.hpFull,
+                size: 38,
+                iconSize: 20,
+                color: p.health,
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  loc.hp.toUpperCase(),
+                  style: TextStyle(
+                    fontFamily: 'Inter',
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    letterSpacing: 1.0,
+                    color: p.textSecondary,
+                  ),
+                ),
+              ),
+              IconButton(
+                tooltip: loc.editHp,
+                onPressed: _showEditHpDialog,
+                style: IconButton.styleFrom(
+                  minimumSize: const Size(44, 44),
+                  foregroundColor: p.gold,
+                ),
+                icon: Icon(Icons.edit_rounded, size: 18, color: p.gold),
+              ),
+              if (tempHP > 0)
+                DndBadge(
+                  label: '$tempHP Temp',
+                  iconAsset: DndIcons.hpTemp,
+                  color: p.info,
+                ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Expanded(
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
                   onTap: _showEditHpDialog,
-                  child: Text(
-                    tempHP > 0
-                        ? '$currentHP/$maxHP + $tempHP Temp'
-                        : '$currentHP/$maxHP',
-                    style: const TextStyle(fontSize: 18),
-                  ),
-                ),
-                const Spacer(),
-                GestureDetector(
-                  onLongPressStart: (_) => _startDecrementing(),
-                  onLongPressEnd: (_) => _stopTimer(),
-                  child: IconButton(
-                    icon: const Icon(Icons.remove),
-                    onPressed: _decrementHP,
-                  ),
-                ),
-                GestureDetector(
-                  onLongPressStart: (_) => _startIncrementing(),
-                  onLongPressEnd: (_) => _stopTimer(),
-                  child: IconButton(
-                    icon: const Icon(Icons.add),
-                    onPressed: _incrementHP,
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 8),
-            GestureDetector(
-              onTap: _showEditHpDialog,
-              child: Stack(
-                children: [
-                  Container(
-                    height: 20,
-                    decoration: BoxDecoration(
-                      color: AppColors.missingHealth,
-                      borderRadius: BorderRadius.circular(5),
-                    ),
-                  ),
-                  Positioned(
-                    left: 0,
-                    child: Container(
-                      height: 20,
-                      width: currentHPWidth,
-                      decoration: BoxDecoration(
-                        color: AppColors.currentHealth,
-                        borderRadius: BorderRadius.only(
-                          topLeft: const Radius.circular(5),
-                          bottomLeft: const Radius.circular(5),
-                          topRight: (currentHP == maxHP)
-                              ? const Radius.circular(5)
-                              : Radius.zero,
-                          bottomRight: (currentHP == maxHP)
-                              ? const Radius.circular(5)
-                              : Radius.zero,
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Text(
+                        '$currentHP',
+                        style: TextStyle(
+                          fontFamily: 'Cinzel',
+                          fontSize: 34,
+                          fontWeight: FontWeight.w700,
+                          height: 1.05,
+                          color: p.textPrimary,
                         ),
                       ),
-                    ),
-                  ),
-                  if (tempHP > 0)
-                    Positioned(
-                      left: 0,
-                      child: Container(
-                        height: 20,
-                        width: tempHPWidth,
-                        decoration: BoxDecoration(
-                          color: AppColors.tempHealth,
-                          borderRadius: BorderRadius.only(
-                            topLeft: const Radius.circular(5),
-                            bottomLeft: const Radius.circular(5),
-                            topRight: (tempHP == maxHP)
-                                ? const Radius.circular(5)
-                                : Radius.zero,
-                            bottomRight: (tempHP == maxHP)
-                                ? const Radius.circular(5)
-                                : Radius.zero,
+                      Padding(
+                        padding: const EdgeInsets.only(left: 6, bottom: 3),
+                        child: Text(
+                          '/ $maxHP',
+                          style: TextStyle(
+                            fontFamily: 'Cinzel',
+                            fontSize: 19,
+                            fontWeight: FontWeight.w600,
+                            color: p.textSecondary,
                           ),
                         ),
                       ),
-                    ),
-                ],
+                    ],
+                  ),
+                ),
               ),
+              _hpStepButton(
+                context,
+                icon: Icons.remove_rounded,
+                color: p.damage,
+                onTap: _decrementHP,
+                onLongPressStart: (_) => _startDecrementing(),
+                onLongPressEnd: (_) => _stopTimer(),
+              ),
+              const SizedBox(width: 8),
+              _hpStepButton(
+                context,
+                icon: Icons.add_rounded,
+                color: p.health,
+                onTap: _incrementHP,
+                onLongPressStart: (_) => _startIncrementing(),
+                onLongPressEnd: (_) => _stopTimer(),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: _showEditHpDialog,
+            child: LayoutBuilder(
+              builder: (context, c) {
+                final barWidth = c.maxWidth;
+                final ratio = maxHP > 0
+                    ? (currentHP / maxHP).clamp(0.0, 1.0).toDouble()
+                    : 0.0;
+                final tempoRatio = maxHP > 0
+                    ? (tempHP / maxHP).clamp(0.0, 1.0).toDouble()
+                    : 0.0;
+                return ClipRRect(
+                  borderRadius: BorderRadius.circular(7),
+                  child: SizedBox(
+                    height: 14,
+                    child: Stack(
+                      children: [
+                        Container(color: p.surfaceAlt),
+                        Positioned(
+                          left: 0,
+                          top: 0,
+                          bottom: 0,
+                          width: barWidth * ratio,
+                          child: DecoratedBox(
+                            decoration: BoxDecoration(
+                              gradient: LinearGradient(
+                                colors: [
+                                  p.health,
+                                  Color.lerp(p.health, p.gold, 0.22)!,
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                        if (tempHP > 0)
+                          Positioned(
+                            left: 0,
+                            top: 0,
+                            bottom: 0,
+                            width: barWidth * tempoRatio,
+                            child: DecoratedBox(
+                              decoration: BoxDecoration(
+                                color: p.tempHealth.withValues(alpha: 0.78),
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                );
+              },
             ),
+          ),
+        ],
+      ),
+    );
+  }
 
-            const SizedBox(height: 25),
+  @override
+  Widget build(BuildContext context) {
+    final loc = AppLocalizations.of(context)!;
+    final p = DndPalette.of(context);
 
-            // Stats Section
-            Text(
-              loc.statistic,
-              style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
-            ),
-            Divider(color: AppColors.textColorLight, thickness: 1.5),
-            const SizedBox(height: 8),
-            Column(
+    return SafeArea(
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final screenWidth = constraints.maxWidth;
+          final isCompact = screenWidth < 520;
+          final horizontal = isCompact ? 16.0 : 20.0;
+
+          return SingleChildScrollView(
+            padding: EdgeInsets.fromLTRB(horizontal, 16, horizontal, 32),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                _buildHpSection(context, loc, p),
+                const SizedBox(height: 24),
+                DndSectionHeader(
+                  title: loc.statistic,
+                  iconAsset: DndIcons.d20,
+                ),
+                const SizedBox(height: 12),
                 Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                   children: [
                     _buildStatCard(loc.ac, armor, Defines.statArmor,
                         isCount: true),
-                    _buildStatCard(
-                        loc.inspiration, inspiration, Defines.statInspiration,
+                    const SizedBox(width: 8),
+                    _buildStatCard(loc.inspiration, inspiration,
+                        Defines.statInspiration,
                         isCount: true),
+                    const SizedBox(width: 8),
                     _buildStatCard(loc.proficiencyBonus, proficiencyBonus,
                         Defines.statProficiencyBonus,
                         isCount: true, isClickable: false),
@@ -1302,319 +1417,263 @@ class MainStatsPageState extends State<MainStatsPage> {
                 ),
                 const SizedBox(height: 8),
                 Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                   children: [
                     _buildStatCard(
                         loc.initiative,
-                        (initiative + initiative_bonus),
+                        (initiative + initiativeBonus),
                         Defines.statInitiativeBonus,
                         isCount: true),
-                    _buildStatCard(
-                        loc.movement, movement, Defines.statMovement),
+                    const SizedBox(width: 8),
+                    _buildStatCard(loc.movement, movement, Defines.statMovement),
+                    const SizedBox(width: 8),
                     _buildEditHitDiceCard(),
                   ],
                 ),
-              ],
-            ),
-            const SizedBox(height: 25),
-
-            // Status Effects Section
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  loc.statuseffects,
-                  style: const TextStyle(
-                      fontSize: 24, fontWeight: FontWeight.bold),
+                const SizedBox(height: 24),
+                DndSectionHeader(
+                  title: loc.statuseffects,
+                  iconAsset: DndIcons.hazard,
+                  trailing: _sectionAddButton(context, _addCondition, tooltip: loc.addcondition),
                 ),
-                IconButton(
-                  icon: const Icon(Icons.add),
-                  onPressed: _addCondition,
-                ),
-              ],
-            ),
-            Divider(color: AppColors.textColorLight, thickness: 1.5),
-            Column(
-              children: [
-                for (int i = 0; i < statusEffects.length; i += itemsPerRow)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 8.0),
-                    child: SizedBox(
-                      width: MediaQuery.of(context).size.width,
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                        children: [
-                          for (int j = i;
-                              j < i + itemsPerRow && j < statusEffects.length;
-                              j++)
-                            SizedBox(
-                              width: itemWidth,
-                              child: GestureDetector(
-                                onTap: () {
-                                  _editCondition(statusEffects[j]);
-                                },
-                                onLongPress: () {
-                                  _showDeleteConfirmationDialogCondition(
-                                      statusEffects[j]);
-                                },
-                                child: Column(
-                                  children: [
-                                    SizedBox(
-                                      height: 50,
-                                      child: Card(
-                                        color: AppColors.cardColor,
-                                        elevation: 3,
-                                        shape: RoundedRectangleBorder(
-                                          borderRadius:
-                                              BorderRadius.circular(6),
-                                        ),
-                                        child: Padding(
-                                          padding: const EdgeInsets.all(8.0),
-                                          child: Center(
-                                            child: Text(
-                                              statusEffects[j].condition,
-                                              style: const TextStyle(
-                                                fontSize: 16,
-                                              ),
-                                            ),
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ),
-                        ],
-                      ),
-                    ),
-                  ),
-              ],
-            ),
-            const SizedBox(height: 25),
-
-            // Trackers Section
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  loc.tracker,
-                  style: const TextStyle(
-                      fontSize: 24, fontWeight: FontWeight.bold),
-                ),
-                IconButton(
-                  icon: const Icon(Icons.add),
-                  onPressed: _addNewTracker,
-                ),
-              ],
-            ),
-            Divider(color: AppColors.textColorLight, thickness: 1.5),
-            Column(
-              children: [
-                for (int i = 0; i < trackers.length; i += itemsPerRow)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 8.0),
-                    child: SizedBox(
-                      width: MediaQuery.of(context).size.width,
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                        children: [
-                          for (int j = i;
-                              j < i + itemsPerRow && j < trackers.length;
-                              j++)
-                            SizedBox(
-                              width: itemWidth,
-                              child: GestureDetector(
-                                onTap: () {
-                                  _editTracker(trackers[j]);
-                                },
-                                onLongPress: () {
-                                  _showDeleteConfirmationDialog(trackers[j]);
-                                },
-                                child: Column(
-                                  children: [
-                                    Text(
-                                      trackers[j].tracker,
-                                      style: const TextStyle(
-                                        fontSize: 10,
-                                        fontWeight: FontWeight.bold,
-                                      ),
-                                    ),
-                                    SizedBox(
-                                      width: itemWidth,
-                                      child: Card(
-                                        color: AppColors.cardColor,
-                                        elevation: 3,
-                                        shape: RoundedRectangleBorder(
-                                          borderRadius:
-                                              BorderRadius.circular(6),
-                                        ),
-                                        child: Padding(
-                                          padding: const EdgeInsets.all(8.0),
-                                          child: Column(
-                                            mainAxisAlignment:
-                                                MainAxisAlignment.center,
-                                            children: [
-                                              Text(
-                                                trackers[j].value.toString(),
-                                                style: const TextStyle(
-                                                  fontSize: 16,
-                                                ),
-                                              ),
-                                            ],
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ),
-                        ],
-                      ),
-                    ),
-                  ),
-              ],
-            ),
-
-            // Creatures Section
-            const SizedBox(height: 25),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  loc.companion,
-                  style: const TextStyle(
-                      fontSize: 24, fontWeight: FontWeight.bold),
-                ),
-                IconButton(
-                  icon: const Icon(Icons.add),
-                  onPressed: _addCreature,
-                ),
-              ],
-            ),
-            Divider(color: AppColors.textColorLight, thickness: 1.5),
-            Column(
-              children: [
-                for (int i = 0; i < creatures.length; i++)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 8.0),
-                    child: GestureDetector(
-                      onLongPress: () {
-                        _showDeleteConfirmationDialogC(creatures[i]);
-                      },
-                      onTap: () {
-                        _editCreature(creatures[i]);
-                      },
-                      child: Card(
-                        color: AppColors.cardColor,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(6),
-                        ),
-                        elevation: 3,
-                        child: Padding(
-                          padding: const EdgeInsets.all(8.0),
-                          child: Column(
+                const SizedBox(height: 12),
+                if (statusEffects.isEmpty)
+                  _emptyHint(p, loc.noConditionsYet)
+                else
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      for (final condition in statusEffects)
+                        DndCard(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 10, vertical: 8),
+                          onTap: () => _editCondition(condition),
+                          onLongPress: () =>
+                              _showDeleteConfirmationDialogCondition(condition),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
                             children: [
-                              Row(
-                                mainAxisAlignment:
-                                    MainAxisAlignment.spaceBetween,
-                                children: [
-                                  Expanded(
-                                    child: Text(
-                                      '${creatures[i].name} ${creatures[i].currentHP} / ${creatures[i].maxHP}',
-                                      style: const TextStyle(
-                                        fontSize: 15,
-                                        fontWeight: FontWeight.bold,
-                                      ),
-                                    ),
-                                  ),
-                                  Row(
-                                    children: [
-                                      GestureDetector(
-                                        onLongPressStart: (_) =>
-                                            _startDecrementingC(i),
-                                        onLongPressEnd: (_) => _stopTimer(),
-                                        child: IconButton(
-                                          icon: const Icon(Icons.remove),
-                                          onPressed: () {
-                                            _decrementCreatureHP(i);
-                                          },
-                                        ),
-                                      ),
-                                      GestureDetector(
-                                        onLongPressStart: (_) =>
-                                            _startIncrementingC(i),
-                                        onLongPressEnd: (_) => _stopTimer(),
-                                        child: IconButton(
-                                          icon: const Icon(Icons.add),
-                                          onPressed: () {
-                                            _incrementCreatureHP(i);
-                                          },
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ],
+                              DndIcon(
+                                DndIcons.conditionIcon(condition.condition),
+                                size: 16,
+                                color: p.accentOrange,
                               ),
-                              GestureDetector(
-                                onTap: () {
-                                  _showEditCreatureHPDialog(i);
-                                },
-                                child: LayoutBuilder(
-                                  builder: (context, constraints) {
-                                    double cardWidth = constraints.maxWidth;
-                                    double greenBarWidth = 0;
-
-                                    if (creatures[i].maxHP > 0) {
-                                      greenBarWidth = (creatures[i].currentHP /
-                                              creatures[i].maxHP) *
-                                          cardWidth;
-                                      greenBarWidth =
-                                          greenBarWidth.clamp(0.0, cardWidth);
-                                    }
-
-                                    return Stack(
-                                      children: [
-                                        Container(
-                                          height: 20,
-                                          decoration: BoxDecoration(
-                                            color: const Color(0xFF581B10),
-                                            borderRadius:
-                                                BorderRadius.circular(5),
-                                          ),
-                                        ),
-                                        Positioned(
-                                          left: 0,
-                                          child: Container(
-                                            height: 20,
-                                            width: greenBarWidth,
-                                            decoration: BoxDecoration(
-                                              color: const Color(0xFF1B6533),
-                                              borderRadius:
-                                                  BorderRadius.circular(5),
-                                            ),
-                                          ),
-                                        ),
-                                      ],
-                                    );
-                                  },
+                              const SizedBox(width: 7),
+                              Text(
+                                condition.condition,
+                                style: TextStyle(
+                                  fontFamily: 'Inter',
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.w500,
+                                  color: p.textPrimary,
                                 ),
                               ),
                             ],
                           ),
                         ),
+                    ],
+                  ),
+                const SizedBox(height: 24),
+                DndSectionHeader(
+                  title: loc.tracker,
+                  iconAsset: DndIcons.time,
+                  trailing: _sectionAddButton(context, _addNewTracker, tooltip: loc.addtracker),
+                ),
+                const SizedBox(height: 12),
+                if (trackers.isEmpty)
+                  _emptyHint(p, loc.noTrackersYet)
+                else
+                  LayoutBuilder(
+                    builder: (context, trackerConstraints) {
+                      final columns = trackerConstraints.maxWidth >= 640
+                          ? 4
+                          : (trackerConstraints.maxWidth >= 420 ? 3 : 2);
+                      const spacing = 10.0;
+                      final tileWidth = (trackerConstraints.maxWidth -
+                              spacing * (columns - 1)) /
+                          columns;
+                      return Wrap(
+                        spacing: spacing,
+                        runSpacing: spacing,
+                        children: [
+                          for (final tracker in trackers)
+                            SizedBox(
+                              width: tileWidth,
+                              child: DndCard(
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 12, vertical: 10),
+                                onTap: () => _editTracker(tracker),
+                                onLongPress: () =>
+                                    _showDeleteConfirmationDialog(tracker),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Text(
+                                      tracker.tracker,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        fontFamily: 'Inter',
+                                        fontSize: 11.5,
+                                        fontWeight: FontWeight.w500,
+                                        color: p.textSecondary,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 4),
+                                    Text(
+                                      '${tracker.value}',
+                                      style: TextStyle(
+                                        fontFamily: 'Cinzel',
+                                        fontSize: 22,
+                                        fontWeight: FontWeight.w700,
+                                        height: 1.1,
+                                        color: p.textPrimary,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                        ],
+                      );
+                    },
+                  ),
+                const SizedBox(height: 24),
+                DndSectionHeader(
+                  title: loc.companion,
+                  iconAsset: DndIcons.monster,
+                  trailing: _sectionAddButton(context, _addCreature, tooltip: loc.addcompanion),
+                ),
+                const SizedBox(height: 12),
+                if (creatures.isEmpty)
+                  _emptyHint(p, loc.noCompanionsYet)
+                else
+                  for (int i = 0; i < creatures.length; i++)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 10),
+                      child: DndCard(
+                        padding: const EdgeInsets.all(12),
+                        accentColor: p.accentPurple,
+                        onTap: () => _editCreature(creatures[i]),
+                        onLongPress: () =>
+                            _showDeleteConfirmationDialogC(creatures[i]),
+                        child: Column(
+                          children: [
+                            Row(
+                              children: [
+                                DndIconBadge(
+                                  asset: DndIcons.monsterTypeIcon(
+                                      creatures[i].type),
+                                  size: 38,
+                                  iconSize: 20,
+                                  color: p.accentPurple,
+                                ),
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Text(
+                                        creatures[i].name,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(
+                                          fontFamily: 'Cinzel',
+                                          fontSize: 15.5,
+                                          fontWeight: FontWeight.w600,
+                                          color: p.textPrimary,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 2),
+                                      Text(
+                                        '${creatures[i].currentHP} / ${creatures[i].maxHP} ${loc.hp}',
+                                        style: TextStyle(
+                                          fontFamily: 'Inter',
+                                          fontSize: 12,
+                                          color: p.textSecondary,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                _hpStepButton(
+                                  context,
+                                  icon: Icons.remove_rounded,
+                                  color: p.damage,
+                                  onTap: () => _decrementCreatureHP(i),
+                                  onLongPressStart: (_) =>
+                                      _startDecrementingC(i),
+                                  onLongPressEnd: (_) => _stopTimer(),
+                                ),
+                                const SizedBox(width: 6),
+                                _hpStepButton(
+                                  context,
+                                  icon: Icons.add_rounded,
+                                  color: p.health,
+                                  onTap: () => _incrementCreatureHP(i),
+                                  onLongPressStart: (_) =>
+                                      _startIncrementingC(i),
+                                  onLongPressEnd: (_) => _stopTimer(),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 10),
+                            GestureDetector(
+                              behavior: HitTestBehavior.opaque,
+                              onTap: () => _showEditCreatureHPDialog(i),
+                              child: LayoutBuilder(
+                                builder: (context, c) {
+                                  final barWidth = c.maxWidth;
+                                  final ratio = creatures[i].maxHP > 0
+                                      ? (creatures[i].currentHP /
+                                              creatures[i].maxHP)
+                                          .clamp(0.0, 1.0)
+                                          .toDouble()
+                                      : 0.0;
+                                  return ClipRRect(
+                                    borderRadius: BorderRadius.circular(6),
+                                    child: SizedBox(
+                                      height: 8,
+                                      child: Stack(
+                                        children: [
+                                          Container(color: p.surfaceAlt),
+                                          Positioned(
+                                            left: 0,
+                                            top: 0,
+                                            bottom: 0,
+                                            width: barWidth * ratio,
+                                            child: DecoratedBox(
+                                              decoration: BoxDecoration(
+                                                gradient: LinearGradient(
+                                                  colors: [
+                                                    p.health,
+                                                    Color.lerp(
+                                                        p.health, p.gold, 0.22)!,
+                                                  ],
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  );
+                                },
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
-                  ),
               ],
             ),
-
-            const SizedBox(height: 8),
-          ],
-        ),
-      );
-    }));
+          );
+        },
+      ),
+    );
   }
 
   Widget _buildStatCard(
@@ -1624,181 +1683,189 @@ class MainStatsPageState extends State<MainStatsPage> {
     bool isCount = false,
     bool isClickable = true,
   }) {
-    Widget cardContent = Column(
-      children: [
-        Text(
-          name,
-          style: const TextStyle(
-            fontSize: 10,
-            fontWeight: FontWeight.bold,
-          ),
-        ),
-        SizedBox(
-          height: 50,
-          child: Card(
-            color: AppColors.cardColor,
-            elevation: 3,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(6),
-            ),
-            child: Padding(
-              padding: const EdgeInsets.all(4.0),
-              child: Center(
-                child: Text(
-                  '$value',
-                  style: const TextStyle(
-                    fontSize: 16,
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-      ],
-    );
+    final p = DndPalette.of(context);
+    String iconAsset = DndIcons.bonus;
+    Color color = p.gold;
 
-    return Expanded(
-      child: isClickable
-          ? GestureDetector(
-              onTap: () {
-                if (statType == Defines.statInitiativeBonus)
-                  value = initiative_bonus;
-                _showEditStatDialog(name, statType, value, isCount: isCount);
-              },
-              child: cardContent,
-            )
-          : cardContent,
-    );
-  }
+    if (statType == Defines.statArmor) {
+      iconAsset = DndIcons.armorClass;
+      color = p.accentCyan;
+    } else if (statType == Defines.statInspiration) {
+      iconAsset = DndIcons.inspiration;
+      color = p.accentYellow;
+    } else if (statType == Defines.statProficiencyBonus) {
+      iconAsset = DndIcons.bonus;
+      color = p.accentTeal;
+    } else if (statType == Defines.statInitiativeBonus) {
+      iconAsset = DndIcons.initiative;
+      color = p.accentOrange;
+    } else if (statType == Defines.statMovement) {
+      iconAsset = DndIcons.walking;
+      color = p.accentTeal;
+    }
 
-  Widget _buildEditHitDiceCard() {
     final loc = AppLocalizations.of(context)!;
-    return Expanded(
-      child: GestureDetector(
-        onTap: _showEditHitDiceDialog,
+    final card = DndCard(
+      padding: const EdgeInsets.all(10),
+      accentColor: color,
+      onTap: isClickable
+          ? () {
+              dynamic displayValue = value;
+              if (statType == Defines.statInitiativeBonus) {
+                displayValue = initiativeBonus;
+              }
+              _showEditStatDialog(name, statType, displayValue,
+                  isCount: isCount);
+            }
+          : null,
+      child: SizedBox(
+        height: 84,
         child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Text(
-              '${loc.hitdice} $healFactor',
-              style: TextStyle(
-                fontSize: 10,
-                fontWeight: FontWeight.bold,
+            DndIcon(iconAsset, size: 18, color: color),
+            const SizedBox(height: 6),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                '$value',
+                style: TextStyle(
+                  fontFamily: 'Cinzel',
+                  fontSize: 22,
+                  fontWeight: FontWeight.w700,
+                  height: 1.1,
+                  color: p.textPrimary,
+                ),
               ),
             ),
-            SizedBox(
-              height: 50,
-              child: Card(
-                color: AppColors.cardColor,
-                elevation: 3,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(6),
-                ),
-                child: Padding(
-                  padding: const EdgeInsets.all(4.0),
-                  child: Center(
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Text(
-                          '$currentHitDice / $maxHitDice',
-                          style: const TextStyle(
-                            fontSize: 16,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
+            const SizedBox(height: 4),
+            Text(
+              name,
+              textAlign: TextAlign.center,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontFamily: 'Inter',
+                fontSize: 10.5,
+                fontWeight: FontWeight.w500,
+                height: 1.25,
+                color: p.textSecondary,
               ),
             ),
           ],
         ),
       ),
     );
-  }
 
-  void _showDeleteConfirmationDialog(Tracker tracker) {
-    final loc = AppLocalizations.of(context)!;
-    showDialog(
-      context: context,
-      builder: (BuildContext context) {
-        return AlertDialog(
-          title: Text(loc.deletetracker),
-          content: Text(loc.confirmItemDelete(tracker.tracker)),
-          actions: [
-            TextButton(
-              child: Text(loc.abort),
-              onPressed: () {
-                Navigator.of(context).pop();
-              },
-            ),
-            TextButton(
-              child: Text(loc.delete),
-              onPressed: () {
-                _removeTracker(tracker.uuid);
-                Navigator.of(context).pop();
-              },
-            ),
-          ],
-        );
-      },
+    return Expanded(
+      child: isClickable
+          ? Tooltip(
+              message: loc.tapToEdit,
+              child: Semantics(button: true, label: loc.tapToEdit, child: card),
+            )
+          : card,
     );
   }
 
-  void _showDeleteConfirmationDialogCondition(Condition condition) {
+  Widget _buildEditHitDiceCard() {
     final loc = AppLocalizations.of(context)!;
-    showDialog(
-      context: context,
-      builder: (BuildContext context) {
-        return AlertDialog(
-          title: Text(loc.deletestatuseffect),
-          content: Text(loc.confirmItemDelete(condition.condition)),
-          actions: [
-            TextButton(
-              child: Text(loc.abort),
-              onPressed: () {
-                Navigator.of(context).pop();
-              },
+    final p = DndPalette.of(context);
+    final card = DndCard(
+      padding: const EdgeInsets.all(10),
+      accentColor: p.accentPurple,
+      onTap: _showEditHitDiceDialog,
+      child: SizedBox(
+        height: 84,
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            DndIcon(DndIcons.d8, size: 18, color: p.accentPurple),
+            const SizedBox(height: 6),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                '$currentHitDice / $maxHitDice',
+                style: TextStyle(
+                  fontFamily: 'Cinzel',
+                  fontSize: 20,
+                  fontWeight: FontWeight.w700,
+                  height: 1.1,
+                  color: p.textPrimary,
+                ),
+              ),
             ),
-            TextButton(
-              child: Text(loc.delete),
-              onPressed: () {
-                _removeCondition(condition.uuid);
-                Navigator.of(context).pop();
-              },
+            const SizedBox(height: 4),
+            Text(
+              '${loc.hitdice} $healFactor',
+              textAlign: TextAlign.center,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontFamily: 'Inter',
+                fontSize: 10.5,
+                fontWeight: FontWeight.w500,
+                height: 1.25,
+                color: p.textSecondary,
+              ),
             ),
           ],
-        );
-      },
+        ),
+      ),
+    );
+    return Expanded(
+      child: Tooltip(
+        message: loc.tapToEdit,
+        child: Semantics(button: true, label: loc.tapToEdit, child: card),
+      ),
     );
   }
 
-  void _showDeleteConfirmationDialogC(Creature creature) {
+  Future<void> _showDeleteConfirmationDialog(Tracker tracker) async {
     final loc = AppLocalizations.of(context)!;
-    showDialog(
-      context: context,
-      builder: (BuildContext context) {
-        return AlertDialog(
-          title: Text(loc.deletecompanion),
-          content: Text(loc.confirmItemDelete(creature.name)),
-          actions: [
-            TextButton(
-              child: Text(loc.abort),
-              onPressed: () {
-                Navigator.of(context).pop();
-              },
-            ),
-            TextButton(
-              child: Text(loc.delete),
-              onPressed: () {
-                _removeCreature(creature.uuid);
-                Navigator.of(context).pop();
-              },
-            ),
-          ],
-        );
-      },
+    final confirmed = await showDndConfirmDialog(
+      context,
+      title: loc.deletetracker,
+      message: loc.confirmItemDelete(tracker.tracker),
+      confirmLabel: loc.delete,
+      cancelLabel: loc.abort,
+      iconAsset: DndIcons.time,
+      destructive: true,
     );
+    if (confirmed) {
+      _removeTracker(tracker.uuid);
+    }
+  }
+
+  Future<void> _showDeleteConfirmationDialogCondition(Condition condition) async {
+    final loc = AppLocalizations.of(context)!;
+    final confirmed = await showDndConfirmDialog(
+      context,
+      title: loc.deletestatuseffect,
+      message: loc.confirmItemDelete(condition.condition),
+      confirmLabel: loc.delete,
+      cancelLabel: loc.abort,
+      iconAsset: DndIcons.conditionIcon(condition.condition),
+      destructive: true,
+    );
+    if (confirmed) {
+      _removeCondition(condition.uuid);
+    }
+  }
+
+  Future<void> _showDeleteConfirmationDialogC(Creature creature) async {
+    final loc = AppLocalizations.of(context)!;
+    final confirmed = await showDndConfirmDialog(
+      context,
+      title: loc.deletecompanion,
+      message: loc.confirmItemDelete(creature.name),
+      confirmLabel: loc.delete,
+      cancelLabel: loc.abort,
+      iconAsset: DndIcons.monsterTypeIcon(creature.type),
+      destructive: true,
+    );
+    if (confirmed) {
+      _removeCreature(creature.uuid);
+    }
   }
 }
 

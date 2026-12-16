@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:dnd/widgets/dnd_components.dart';
+import 'package:dnd/widgets/dnd_icon.dart';
 import 'package:dnd/classes/wiki_classes.dart';
 import 'package:dnd/l10n/app_localizations.dart';
 import 'package:dnd/configs/colours.dart';
@@ -70,7 +72,7 @@ class AddItemPageState extends State<AddItemPage> {
   Future<void> _saveItem() async {
     if (_nameController.text.trim().isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please enter an item name')),
+        SnackBar(content: Text(AppLocalizations.of(context)!.itemNameRequired)),
       );
       return;
     }
@@ -137,8 +139,9 @@ class AddItemPageState extends State<AddItemPage> {
     final isEditing = widget.existingItem != null;
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text(isEditing ? loc.edititem : loc.additem),
+      appBar: DndAppBar(
+        title: isEditing ? loc.edititem : loc.additem,
+        iconAsset: DndIcons.loot,
         actions: [
           IconButton(
             icon: const Icon(Icons.save),
@@ -183,6 +186,7 @@ class AddItemPageState extends State<AddItemPage> {
                     ),
                     const SizedBox(height: 12),
                     DropdownButtonFormField<String>(
+                      // ignore: deprecated_member_use
                       value: _selectedTypeCode,
                       decoration: InputDecoration(
                         labelText: loc.type,

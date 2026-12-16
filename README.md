@@ -126,6 +126,18 @@ lib/
 
 ## Configuration
 
+### Foundry VTT Integration
+The Foundry VTT integration (`Join Foundry VTT` in the Session Lobby) is hidden by default. It is controlled by the compile-time `ENABLE_FOUNDRY_VTT` flag in `lib/configs/feature_flags.dart`.
+
+To enable it, pass `--dart-define=ENABLE_FOUNDRY_VTT=true` when running or building the app:
+
+```bash
+flutter run -d windows --dart-define=ENABLE_FOUNDRY_VTT=true
+flutter build windows --release --dart-define=ENABLE_FOUNDRY_VTT=true
+```
+
+The same flag works with the other platform run/build commands above. Omit it (or set it to `false`) to keep the integration hidden.
+
 ### App Icons
 The app uses `flutter_launcher_icons` for icon generation. Update `flutter_launcher_icons.yaml` to customize app icons.
 
@@ -143,6 +155,8 @@ The app uses SQLite for local data storage, managing:
 ## Contributing
 
 Contributions are welcome! Please feel free to submit pull requests or open issues for bugs and feature requests.
+
+See [docs/FUTURE_IMPROVEMENTS.md](docs/FUTURE_IMPROVEMENTS.md) for planned and potential follow-up improvements.
 
 ## License
 

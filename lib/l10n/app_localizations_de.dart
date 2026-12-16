@@ -1345,7 +1345,7 @@ class AppLocalizationsDe extends AppLocalizations {
   String get editName => 'Name bearbeiten';
 
   @override
-  String get editHp => 'HP bearbeiten';
+  String get editHp => 'Trefferpunkte bearbeiten';
 
   @override
   String get editAc => 'AC bearbeiten';
@@ -1679,4 +1679,227 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get foundrySenses => 'Sinne';
+
+  @override
+  String get appTagline => 'D&D Begleiter-Kompendium';
+
+  @override
+  String get homeHeroTitle => 'Halle der Helden';
+
+  @override
+  String get homeHeroSubtitle =>
+      'Verwalte deine Charaktere, dein Wissen und deine Spielrunden.';
+
+  @override
+  String get quickActions => 'Schnellzugriff';
+
+  @override
+  String get characters => 'Charaktere';
+
+  @override
+  String get searchCharacters => 'Charaktere durchsuchen...';
+
+  @override
+  String get openCharacter => 'Charakterbogen öffnen';
+
+  @override
+  String get moreActions => 'Weitere Aktionen';
+
+  @override
+  String get noCharactersMessage =>
+      'Erschaffe deinen ersten Helden oder importiere einen bestehenden Charakterbogen, um dein Abenteuer zu beginnen.';
+
+  @override
+  String get quickWikiSubtitle => 'Zauber, Gegenstände, Klassen & mehr';
+
+  @override
+  String get quickSessionSubtitle => 'Runde leiten oder beitreten';
+
+  @override
+  String get quickSettingsSubtitle => 'Darstellung, Sprache & Updates';
+
+  @override
+  String get creationCreatorHint => 'Schrittweise geführte Erstellung';
+
+  @override
+  String get creationBlankHint => 'Mit einem leeren Charakterbogen beginnen';
+
+  @override
+  String get appearance => 'Darstellung';
+
+  @override
+  String get appearanceSubtitle => 'Wähle, wie BonoDND aussieht';
+
+  @override
+  String get themeSubtitle => 'Dunkle Fantasie oder helles Pergament-Design';
+
+  @override
+  String get languageSubtitle => 'Sprache der Oberfläche';
+
+  @override
+  String get updates => 'Updates';
+
+  @override
+  String get updatesSubtitle => 'Nach einer neueren Version von BonoDND suchen';
+
+  @override
+  String get aboutSection => 'Über die App';
+
+  @override
+  String get creditsLicenses => 'Mitwirkende & Lizenzen';
+
+  @override
+  String get iconAttribution =>
+      'Icons: Intrinsical\'s D&D 5e Icon Set von David Kor Kian Wei, lizenziert unter CC BY-SA 4.0.';
+
+  @override
+  String get fontsAttribution =>
+      'Schriftarten: Cinzel und Inter, lizenziert unter der SIL Open Font License 1.1.';
+
+  @override
+  String get appDescription =>
+      'Ein Dungeons-&-Dragons-Begleiter für Charaktere, Kompendiumwissen und Spielrunden.';
+
+  @override
+  String get exportFormatHint => 'Wähle ein Exportformat';
+
+  @override
+  String get tabCombat => 'Kampf';
+
+  @override
+  String get tabStats => 'Werte';
+
+  @override
+  String get currency => 'Währung';
+
+  @override
+  String get noItemsYet =>
+      'Dein Gepäck ist leer. Füge einen Gegenstand hinzu, um zu beginnen.';
+
+  @override
+  String get noWeaponsYet =>
+      'Noch keine Waffen. Füge deinem Arsenal eine Waffe hinzu.';
+
+  @override
+  String get noSpellsYet =>
+      'Noch keine Zauber. Füge deinem Zauberbuch einen Zauber hinzu.';
+
+  @override
+  String get noNotesYet =>
+      'Noch keine Notizen. Füge eine Notiz hinzu und dokumentiere dein Abenteuer.';
+
+  @override
+  String get searchSpells => 'Zauber durchsuchen...';
+
+  @override
+  String get searchNotes => 'Notizen durchsuchen...';
+
+  @override
+  String get searchWeapons => 'Waffen durchsuchen...';
+
+  @override
+  String get spellbook => 'Zauberbuch';
+
+  @override
+  String get weaponsArsenal => 'Waffen';
+
+  @override
+  String get journal => 'Journal';
+
+  @override
+  String get itemsList => 'Gegenstände';
+
+  @override
+  String get spellcasting => 'Zauberwirken';
+
+  @override
+  String get lastPlayed => 'Zuletzt gespielt';
+
+  @override
+  String get characterDeleted => 'Charakter gelöscht';
+
+  @override
+  String get characterCreated => 'Charakter erstellt';
+
+  @override
+  String get saving => 'Speichern...';
+
+  @override
+  String get saved => 'Gespeichert';
+
+  @override
+  String get saveFailed => 'Speichern fehlgeschlagen';
+
+  @override
+  String get operationFailed =>
+      'Etwas ist schiefgelaufen. Bitte erneut versuchen.';
+
+  @override
+  String get deleted => 'Gelöscht';
+
+  @override
+  String get clearSearch => 'Suche löschen';
+
+  @override
+  String get searchItems => 'Gegenstände durchsuchen...';
+
+  @override
+  String get searchWiki => 'Wiki durchsuchen...';
+
+  @override
+  String get slotsUsed => 'Verbraucht';
+
+  @override
+  String get useSpellSlot => 'Slot als verbraucht markieren';
+
+  @override
+  String get restoreSpellSlot => 'Slot wiederherstellen';
+
+  @override
+  String get currentTurn => 'Aktueller Zug';
+
+  @override
+  String get rest => 'Rast';
+
+  @override
+  String get tapToEdit => 'Zum Bearbeiten tippen';
+
+  @override
+  String get noConditionsYet => 'Keine aktiven Zustände';
+
+  @override
+  String get noTrackersYet => 'Noch keine Tracker';
+
+  @override
+  String get noCompanionsYet => 'Noch keine Begleiter oder Beschwörungen';
+
+  @override
+  String get chooseitems => 'Gegenstände wählen';
+
+  @override
+  String get nameRequired => 'Bitte einen Charakternamen eingeben';
+
+  @override
+  String get itemNameRequired => 'Bitte einen Gegenstandsnamen eingeben';
+
+  @override
+  String get weaponNameRequired => 'Bitte einen Waffennamen eingeben';
+
+  @override
+  String get spellNameRequired => 'Bitte einen Zauberspruch-Namen eingeben';
+
+  @override
+  String get featNameRequired => 'Bitte einen Talentnamen eingeben';
+
+  @override
+  String get stepsComplete => 'Schritte abgeschlossen';
+
+  @override
+  String get wikiNotAvailable => 'Wiki nicht verfügbar';
+
+  @override
+  String get imported => 'importiert';
+
+  @override
+  String get noSearchResultsHint => 'Versuche einen anderen Suchbegriff.';
 }

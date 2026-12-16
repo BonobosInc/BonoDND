@@ -20,9 +20,11 @@ import 'package:dnd/views/wiki_view.dart';
 import 'package:dnd/configs/defines.dart';
 import 'package:dnd/configs/colours.dart';
 import 'spell_view.dart';
-import 'package:material_design_icons_flutter/material_design_icons_flutter.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:dnd/l10n/app_localizations.dart';
+import 'package:dnd/theme/dnd_palette.dart';
+import 'package:dnd/widgets/dnd_components.dart';
+import 'package:dnd/widgets/dnd_icon.dart';
 
 class CharacterView extends StatefulWidget {
   final ProfileManager profileManager;
@@ -118,7 +120,7 @@ class CharacterViewState extends State<CharacterView> {
       final maxHp = mainStatsPageKey.currentState?.maxHP;
       final tempHp = mainStatsPageKey.currentState?.tempHP;
       final ac = mainStatsPageKey.currentState?.armor;
-      print(
+      debugPrint(
           '📤 sendStatsToServer: HP=$hp, maxHP=$maxHp, tempHP=$tempHp, AC=$ac');
       if (hp != null && ac != null) {
         await _sessionManager.client!.sendStats({
@@ -569,9 +571,316 @@ class CharacterViewState extends State<CharacterView> {
     }
   }
 
+  void _openSpells() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => SpellManagementPage(
+          profileManager: widget.profileManager,
+          wikiParser: widget.wikiParser,
+        ),
+      ),
+    );
+  }
+
+  void _openWeapons() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => WeaponPage(profileManager: widget.profileManager),
+      ),
+    );
+  }
+
+  void _openNotes() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => NotesPage(
+          profileManager: widget.profileManager,
+          wikiParser: widget.wikiParser,
+        ),
+      ),
+    );
+  }
+
+  void _openEquipment() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => BagPage(
+          profileManager: widget.profileManager,
+          wikiParser: widget.wikiParser,
+        ),
+      ),
+    );
+  }
+
+  void _openWiki() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => WikiPage(wikiParser: widget.wikiParser),
+      ),
+    );
+  }
+
+  void _openSession() {
+    if (_sessionManager.isHosting) {
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => HostPage(
+            server: _sessionManager.server!,
+            sessionName: _sessionManager.server!.name,
+            wikiParser: widget.wikiParser,
+          ),
+        ),
+      );
+    } else if (_sessionManager.isConnected) {
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => ClientPage(
+            client: _sessionManager.client!,
+            playerName: _sessionManager.client!.playerName ?? 'Unknown Player',
+            isFromLobby: false,
+            profileManager: widget.profileManager,
+          ),
+        ),
+      );
+    } else {
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => LobbyPage(
+            server: _sessionManager.getOrCreateServer(),
+            client: _sessionManager.getOrCreateClient(),
+            profiles: widget.profileManager.profiles,
+            profileManager: widget.profileManager,
+            wikiParser: widget.wikiParser,
+          ),
+        ),
+      );
+    }
+  }
+
+  Widget _buildQuickAccessStrip(BuildContext context, AppLocalizations loc) {
+    final p = DndPalette.of(context);
+    final shortcuts = <Widget>[
+      DndSecondaryButton(
+        label: loc.spells,
+        iconAsset: DndIcons.spell,
+        onPressed: _openSpells,
+      ),
+      DndSecondaryButton(
+        label: loc.weapons,
+        iconAsset: DndIcons.weaponIcon('sword'),
+        onPressed: _openWeapons,
+      ),
+      DndSecondaryButton(
+        label: loc.equipments,
+        iconAsset: DndIcons.backpack,
+        onPressed: _openEquipment,
+      ),
+      DndSecondaryButton(
+        label: loc.notes,
+        iconAsset: DndIcons.note,
+        onPressed: _openNotes,
+      ),
+      DndSecondaryButton(
+        label: loc.wiki,
+        iconAsset: DndIcons.book,
+        onPressed: _openWiki,
+      ),
+      DndSecondaryButton(
+        label: loc.session,
+        iconAsset: DndIcons.party,
+        onPressed: _openSession,
+      ),
+    ];
+
+    return Container(
+      width: double.infinity,
+      decoration: BoxDecoration(
+        color: p.surface.withValues(alpha: p.isDark ? 0.55 : 0.35),
+        border: Border(bottom: BorderSide(color: p.divider)),
+      ),
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+        child: Row(
+          children: [
+            for (int i = 0; i < shortcuts.length; i++) ...[
+              shortcuts[i],
+              if (i != shortcuts.length - 1) const SizedBox(width: 8),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildEditableMeta(
+    BuildContext context, {
+    required String label,
+    required String tooltip,
+    required VoidCallback onTap,
+  }) {
+    final p = DndPalette.of(context);
+    return Tooltip(
+      message: tooltip,
+      child: Semantics(
+        button: true,
+        label: tooltip,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(4),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 2),
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontFamily: 'Inter',
+                fontSize: 11.5,
+                height: 1.3,
+                color: p.textSecondary,
+                decoration: TextDecoration.underline,
+                decorationStyle: TextDecorationStyle.dotted,
+                decorationColor: p.textMuted,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildRestMenu(AppLocalizations loc, DndPalette p) {
+    return PopupMenuButton<int>(
+      tooltip: loc.rest,
+      icon: DndIcon(DndIcons.rest, size: 22, color: p.gold),
+      onSelected: (value) async {
+        if (value == 1) {
+          await _longRest();
+        } else if (value == 2) {
+          await _shortRest();
+        }
+      },
+      itemBuilder: (context) => [
+        PopupMenuItem<int>(
+          value: 1,
+          child: Row(
+            children: [
+              DndIcon(DndIcons.rest, size: 17, color: p.textSecondary),
+              const SizedBox(width: 10),
+              Text(loc.longrest),
+            ],
+          ),
+        ),
+        PopupMenuItem<int>(
+          value: 2,
+          child: Row(
+            children: [
+              DndIcon(DndIcons.time, size: 17, color: p.textSecondary),
+              const SizedBox(width: 10),
+              Text(loc.shortrest),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _drawerNavItem(
+    BuildContext context, {
+    required String iconAsset,
+    required String label,
+    required Color accent,
+    required VoidCallback onTap,
+  }) {
+    final p = DndPalette.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 4),
+      child: ListTile(
+        contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 0),
+        visualDensity: VisualDensity.compact,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(DndRadius.md),
+        ),
+        leading: DndIconBadge(
+          asset: iconAsset,
+          size: 36,
+          iconSize: 19,
+          color: accent,
+        ),
+        title: Text(
+          label,
+          style: TextStyle(
+            fontFamily: 'Inter',
+            fontSize: 14,
+            fontWeight: FontWeight.w500,
+            color: p.textPrimary,
+          ),
+        ),
+        trailing: Icon(Icons.chevron_right_rounded, size: 20, color: p.textMuted),
+        onTap: onTap,
+      ),
+    );
+  }
+
+  Widget _buildAvatar(BuildContext context) {
+    final p = DndPalette.of(context);
+    const fallback = AssetImage('assets/images/default.png');
+    return GestureDetector(
+      onTap: () => _showProfileImageDialog(context),
+      child: Container(
+        width: 40,
+        height: 40,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          border: Border.all(color: p.gold.withValues(alpha: 0.65), width: 1.4),
+          boxShadow: [
+            BoxShadow(
+              color: p.gold.withValues(alpha: p.isDark ? 0.18 : 0.12),
+              blurRadius: 10,
+              spreadRadius: 1,
+            ),
+          ],
+        ),
+        child: ClipOval(
+          child: _profileImagePath is AssetImage
+              ? Image(
+                  image: _profileImagePath as AssetImage,
+                  width: 40,
+                  height: 40,
+                  fit: BoxFit.cover,
+                )
+              : Image.file(
+                  _profileImagePath as File,
+                  width: 40,
+                  height: 40,
+                  fit: BoxFit.cover,
+                  errorBuilder: (_, __, ___) => Image(
+                    image: fallback,
+                    width: 40,
+                    height: 40,
+                    fit: BoxFit.cover,
+                  ),
+                ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final loc = AppLocalizations.of(context)!;
+    final p = DndPalette.of(context);
+    final theme = Theme.of(context);
+
     return PopScope(
       onPopInvokedWithResult: (bool didPop, Object? result) {
         if (didPop) {
@@ -583,73 +892,168 @@ class CharacterViewState extends State<CharacterView> {
         length: 2,
         child: Scaffold(
           appBar: AppBar(
+            backgroundColor: Colors.transparent,
+            surfaceTintColor: Colors.transparent,
+            elevation: 0,
+            scrolledUnderElevation: 0,
+            titleSpacing: 0,
+            flexibleSpace: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [
+                    Color.alphaBlend(
+                      p.gold.withValues(alpha: p.isDark ? 0.05 : 0.08),
+                      p.surface,
+                    ),
+                    p.surface,
+                  ],
+                ),
+                border: Border(
+                  bottom: BorderSide(color: p.border.withValues(alpha: 0.7)),
+                ),
+              ),
+            ),
             title: Row(
               children: [
-                GestureDetector(
-                  onTap: () {
-                    _showProfileImageDialog(context);
-                  },
-                  child: ClipOval(
-                    child: _profileImagePath is AssetImage
-                        ? Image(
-                            image: _profileImagePath as AssetImage,
-                            width: 30,
-                            height: 30,
-                            fit: BoxFit.cover,
-                          )
-                        : Image.file(
-                            _profileImagePath as File,
-                            width: 30,
-                            height: 30,
-                            fit: BoxFit.cover,
+                _buildAvatar(context),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontFamily: 'Cinzel',
+                          fontSize: 19,
+                          fontWeight: FontWeight.w600,
+                          letterSpacing: 0.3,
+                          color: p.textPrimary,
+                        ),
+                      ),
+                      if (level > 0 || xp > 0)
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              _buildEditableMeta(
+                                context,
+                                label: '${loc.level} $level',
+                                tooltip: '${loc.edit} ${loc.level}',
+                                onTap: _showLevelDialog,
+                              ),
+                              Padding(
+                                padding:
+                                    const EdgeInsets.symmetric(horizontal: 4),
+                                child: Text(
+                                  '·',
+                                  style: TextStyle(
+                                    fontFamily: 'Inter',
+                                    fontSize: 11.5,
+                                    color: p.textMuted,
+                                  ),
+                                ),
+                              ),
+                              _buildEditableMeta(
+                                context,
+                                label: '${loc.xp} $xp',
+                                tooltip: '${loc.edit} ${loc.xp}',
+                                onTap: _showXPDialog,
+                              ),
+                            ],
                           ),
+                        ),
+                    ],
                   ),
                 ),
-                SizedBox(width: 10),
-                Text(name),
+                const SizedBox(width: 8),
               ],
             ),
-            backgroundColor: AppColors.appBarColor,
+            actions: [
+              _buildRestMenu(loc, p),
+              Builder(
+                builder: (menuContext) => IconButton(
+                  tooltip: loc.moreActions,
+                  icon: Icon(Icons.menu_rounded, color: p.gold),
+                  onPressed: () => Scaffold.of(menuContext).openEndDrawer(),
+                ),
+              ),
+            ],
             bottom: PreferredSize(
-              preferredSize: Size.fromHeight(48.0),
+              preferredSize: const Size.fromHeight(46),
               child: LayoutBuilder(
                 builder: (context, constraints) {
-                  if (constraints.maxWidth < 600) {
+                  if (constraints.maxWidth < 820) {
                     return TabBar(
+                      indicatorSize: TabBarIndicatorSize.tab,
                       tabs: [
-                        Tab(icon: Icon(MdiIcons.swordCross)),
-                        Tab(icon: Icon(Icons.list)),
+                        Tab(
+                          height: 42,
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              DndIcon(DndIcons.gameCombat, size: 17),
+                              const SizedBox(width: 6),
+                              Text(loc.tabCombat),
+                            ],
+                          ),
+                        ),
+                        Tab(
+                          height: 42,
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              DndIcon(DndIcons.character, size: 17),
+                              const SizedBox(width: 6),
+                              Text(loc.tabStats),
+                            ],
+                          ),
+                        ),
                       ],
                     );
-                  } else {
-                    return SizedBox.shrink();
                   }
+                  return const SizedBox.shrink();
                 },
               ),
             ),
           ),
-          body: LayoutBuilder(
-            builder: (context, constraints) {
-              bool isWideScreen = constraints.maxWidth >= 600;
-              if (isWideScreen) {
-                return Row(
-                  children: [
-                    Expanded(
-                      child: MainStatsPage(
-                        key: mainStatsPageKey,
-                        profileManager: widget.profileManager,
-                        wikiParser: widget.wikiParser,
-                        onStatsChanged: sendStatsToServer,
+          body: DndBackdrop(
+            child: Column(
+              children: [
+                _buildQuickAccessStrip(context, loc),
+                Expanded(
+                  child: LayoutBuilder(
+                    builder: (context, constraints) {
+                final isWideScreen = constraints.maxWidth >= 820;
+                if (isWideScreen) {
+                  return Row(
+                    children: [
+                      Expanded(
+                        flex: 11,
+                        child: MainStatsPage(
+                          key: mainStatsPageKey,
+                          profileManager: widget.profileManager,
+                          wikiParser: widget.wikiParser,
+                          onStatsChanged: sendStatsToServer,
+                        ),
                       ),
-                    ),
-                    Expanded(
-                      child: StatsPage(
-                        profileManager: widget.profileManager,
+                      Container(width: 1, color: p.divider),
+                      Expanded(
+                        flex: 10,
+                        child: StatsPage(
+                          profileManager: widget.profileManager,
+                        ),
                       ),
-                    ),
-                  ],
-                );
-              } else {
+                    ],
+                  );
+                }
                 return TabBarView(
                   children: [
                     MainStatsPage(
@@ -663,258 +1067,210 @@ class CharacterViewState extends State<CharacterView> {
                     ),
                   ],
                 );
-              }
-            },
+                    },
+                  ),
+                ),
+              ],
+            ),
           ),
           endDrawer: SizedBox(
-            width: 250,
+            width: 300,
             child: Drawer(
-              backgroundColor: AppColors.primaryColor,
               child: Column(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
+                  Container(
+                    width: double.infinity,
+                    padding: EdgeInsets.fromLTRB(
+                      16,
+                      MediaQuery.of(context).padding.top + 18,
+                      10,
+                      16,
+                    ),
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: [
+                          Color.alphaBlend(
+                            p.gold.withValues(alpha: p.isDark ? 0.12 : 0.10),
+                            p.surface,
+                          ),
+                          p.surface,
+                        ],
+                      ),
+                      border: Border(
+                        bottom: BorderSide(
+                          color: p.gold.withValues(alpha: 0.25),
+                        ),
+                      ),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            DndIconBadge(
+                              asset: DndIcons.character,
+                              size: 44,
+                              iconSize: 24,
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Text(
+                                name,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: theme.textTheme.titleLarge?.copyWith(
+                                  fontSize: 17,
+                                  color: p.textPrimary,
+                                ),
+                              ),
+                            ),
+                            PopupMenuButton<int>(
+                              tooltip: loc.settings,
+                              icon: DndIcon(
+                                DndIcons.settings,
+                                size: 20,
+                                color: p.textSecondary,
+                              ),
+                              onSelected: (value) async {
+                                if (value == 1) {
+                                  await _longRest();
+                                } else if (value == 2) {
+                                  await _shortRest();
+                                } else if (value == 3) {
+                                  Navigator.push(
+                                    context,
+                                    MaterialPageRoute(
+                                      builder: (context) =>
+                                          const SettingsPage(),
+                                    ),
+                                  );
+                                }
+                              },
+                              itemBuilder: (BuildContext context) {
+                                return [
+                                  PopupMenuItem<int>(
+                                    value: 1,
+                                    child: Text(loc.longrest),
+                                  ),
+                                  PopupMenuItem<int>(
+                                    value: 2,
+                                    child: Text(loc.shortrest),
+                                  ),
+                                  PopupMenuItem<int>(
+                                    value: 3,
+                                    child: Text(loc.settings),
+                                  ),
+                                ];
+                              },
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 12),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: [
+                            GestureDetector(
+                              onTap: _showLevelDialog,
+                              child: DndBadge(
+                                label: '${loc.level}: $level',
+                                iconAsset: DndIcons.star,
+                                color: p.gold,
+                              ),
+                            ),
+                            GestureDetector(
+                              onTap: _showXPDialog,
+                              child: DndBadge(
+                                label: '${loc.xp}: $xp',
+                                iconAsset: DndIcons.inspiration,
+                                color: p.accentPurple,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
                   Expanded(
                     child: ListView(
-                      padding: EdgeInsets.zero,
-                      children: <Widget>[
-                        SizedBox(
-                          height: 170,
-                          child: DrawerHeader(
-                            decoration: BoxDecoration(
-                              color: AppColors.appBarColor,
-                            ),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Row(
-                                  mainAxisAlignment:
-                                      MainAxisAlignment.spaceBetween,
-                                  children: [
-                                    GestureDetector(
-                                      onTap: _showLevelDialog,
-                                      child: Text(
-                                        '${loc.level}: $level',
-                                        style: TextStyle(
-                                          color: AppColors.textColorLight,
-                                          fontSize: 18,
-                                          fontWeight: FontWeight.bold,
-                                        ),
-                                      ),
-                                    ),
-                                    PopupMenuButton<int>(
-                                      tooltip: "",
-                                      icon: const Icon(Icons.settings),
-                                      color: AppColors.primaryColor,
-                                      iconSize: 28.0,
-                                      onSelected: (value) async {
-                                        if (value == 1) {
-                                          await _longRest();
-                                        } else if (value == 2) {
-                                          await _shortRest();
-                                        } else if (value == 3) {
-                                          Navigator.push(
-                                            context,
-                                            MaterialPageRoute(
-                                              builder: (context) =>
-                                                  const SettingsPage(),
-                                            ),
-                                          );
-                                        }
-                                      },
-                                      itemBuilder: (BuildContext context) {
-                                        return [
-                                          PopupMenuItem<int>(
-                                            value: 1,
-                                            child: Text(loc.longrest),
-                                          ),
-                                          PopupMenuItem<int>(
-                                            value: 2,
-                                            child: Text(loc.shortrest),
-                                          ),
-                                          PopupMenuItem<int>(
-                                            value: 3,
-                                            child: Text(loc.settings),
-                                          ),
-                                        ];
-                                      },
-                                    ),
-                                  ],
-                                ),
-                                GestureDetector(
-                                  onTap: _showXPDialog,
-                                  child: Text(
-                                    '${loc.xp}: $xp',
-                                    style: TextStyle(
-                                      color: AppColors.textColorLight,
-                                      fontSize: 18,
-                                      fontWeight: FontWeight.bold,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                        ListTile(
-                          leading: Icon(Icons.auto_fix_high, color: AppColors.accentPurple),
-                          title: Text(
-                            loc.spells,
-                            style: TextStyle(color: AppColors.textColorLight),
-                          ),
+                      padding: const EdgeInsets.fromLTRB(10, 12, 10, 8),
+                      children: [
+                        _drawerNavItem(
+                          context,
+                          iconAsset: DndIcons.spell,
+                          label: loc.spells,
+                          accent: p.accentPurple,
                           onTap: () {
                             Navigator.pop(context);
-                            Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (context) => SpellManagementPage(
-                                  profileManager: widget.profileManager,
-                                  wikiParser: widget.wikiParser,
-                                ),
-                              ),
-                            );
+                            _openSpells();
                           },
                         ),
-                        ListTile(
-                          leading: Icon(Icons.gavel, color: AppColors.accentOrange),
-                          title: Text(
-                            loc.weapons,
-                            style: TextStyle(color: AppColors.textColorLight),
-                          ),
+                        _drawerNavItem(
+                          context,
+                          iconAsset: DndIcons.weaponIcon('sword'),
+                          label: loc.weapons,
+                          accent: p.accentOrange,
                           onTap: () {
                             Navigator.pop(context);
-                            Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (context) => WeaponPage(
-                                  profileManager: widget.profileManager,
-                                ),
-                              ),
-                            );
+                            _openWeapons();
                           },
                         ),
-                        ListTile(
-                          leading: Icon(Icons.description, color: AppColors.accentCyan),
-                          title: Text(
-                            loc.notes,
-                            style: TextStyle(color: AppColors.textColorLight),
-                          ),
+                        _drawerNavItem(
+                          context,
+                          iconAsset: DndIcons.note,
+                          label: loc.notes,
+                          accent: p.accentCyan,
                           onTap: () {
                             Navigator.pop(context);
-                            Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (context) => NotesPage(
-                                  profileManager: widget.profileManager,
-                                  wikiParser: widget.wikiParser,
-                                ),
-                              ),
-                            );
+                            _openNotes();
                           },
                         ),
-                        ListTile(
-                          leading: Icon(Icons.backpack, color: AppColors.accentYellow),
-                          title: Text(
-                            loc.equipments,
-                            style: TextStyle(color: AppColors.textColorLight),
-                          ),
+                        _drawerNavItem(
+                          context,
+                          iconAsset: DndIcons.backpack,
+                          label: loc.equipments,
+                          accent: p.accentYellow,
                           onTap: () {
                             Navigator.pop(context);
-                            Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (context) => BagPage(
-                                  profileManager: widget.profileManager,
-                                  wikiParser: widget.wikiParser,
-                                ),
-                              ),
-                            );
+                            _openEquipment();
                           },
                         ),
-                        ListTile(
-                          leading: Icon(Icons.menu_book, color: AppColors.accentTeal),
-                          title: Text(
-                            loc.wiki,
-                            style: TextStyle(color: AppColors.textColorLight),
-                          ),
+                        _drawerNavItem(
+                          context,
+                          iconAsset: DndIcons.book,
+                          label: loc.wiki,
+                          accent: p.accentTeal,
                           onTap: () {
                             Navigator.pop(context);
-                            Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (context) => WikiPage(
-                                  wikiParser: widget.wikiParser,
-                                ),
-                              ),
-                            );
+                            _openWiki();
                           },
                         ),
-                        ListTile(
-                          leading: Icon(Icons.groups, color: AppColors.accentPink),
-                          title: Text(
-                            loc.session,
-                            style: TextStyle(color: AppColors.textColorLight),
-                          ),
+                        _drawerNavItem(
+                          context,
+                          iconAsset: DndIcons.party,
+                          label: loc.session,
+                          accent: p.accentPink,
                           onTap: () {
                             Navigator.pop(context);
-                            if (_sessionManager.isHosting) {
-                              Navigator.push(
-                                context,
-                                MaterialPageRoute(
-                                  builder: (context) => HostPage(
-                                    server: _sessionManager.server!,
-                                    sessionName: _sessionManager.server!.name,
-                                    wikiParser: widget.wikiParser,
-                                  ),
-                                ),
-                              );
-                            } else if (_sessionManager.isConnected) {
-                              Navigator.push(
-                                context,
-                                MaterialPageRoute(
-                                  builder: (context) => ClientPage(
-                                    client: _sessionManager.client!,
-                                    playerName:
-                                        _sessionManager.client!.playerName ??
-                                            'Unknown Player',
-                                    isFromLobby: false,
-                                    profileManager: widget.profileManager,
-                                  ),
-                                ),
-                              );
-                            } else {
-                              Navigator.push(
-                                context,
-                                MaterialPageRoute(
-                                  builder: (context) => LobbyPage(
-                                    server: _sessionManager.getOrCreateServer(),
-                                    client: _sessionManager.getOrCreateClient(),
-                                    profiles: widget.profileManager.profiles,
-                                    profileManager: widget.profileManager,
-                                    wikiParser: widget.wikiParser,
-                                  ),
-                                ),
-                              );
-                            }
+                            _openSession();
                           },
                         ),
                       ],
                     ),
                   ),
                   SafeArea(
-                    child: Align(
-                      alignment: Alignment.bottomRight,
-                      child: Padding(
-                        padding: const EdgeInsets.all(16.0),
-                        child: IconButton(
-                          icon: Icon(Icons.info_outline,
-                              color: AppColors.textColorLight),
-                          onPressed: () {
-                            showAppStatusDialog(context);
-                          },
-                          highlightColor: Colors.transparent,
-                          splashColor: Colors.transparent,
-                          hoverColor: Colors.transparent,
-                        ),
+                    top: false,
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(14, 0, 14, 12),
+                      child: DndSecondaryButton(
+                        label: 'BonoDND',
+                        iconAsset: DndIcons.inspiration,
+                        expand: true,
+                        onPressed: () {
+                          showAppStatusDialog(context);
+                        },
                       ),
                     ),
                   ),

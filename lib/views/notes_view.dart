@@ -4,8 +4,11 @@ import 'package:dnd/views/wiki_view.dart';
 import 'package:flutter/material.dart';
 import 'package:dnd/classes/character_data_source.dart';
 import 'package:dnd/configs/defines.dart';
-import 'package:dnd/configs/colours.dart';
 import 'package:dnd/l10n/app_localizations.dart';
+import 'package:dnd/theme/dnd_palette.dart';
+import 'package:dnd/widgets/dnd_components.dart';
+import 'package:dnd/widgets/dnd_icon.dart';
+import 'package:dnd/widgets/dnd_feedback.dart';
 
 class Feat {
   String name;
@@ -81,6 +84,7 @@ class NotesPageState extends State<NotesPage> {
   ];
 
   final ScrollController _scrollController = ScrollController();
+  final DndSaveController _saveController = DndSaveController();
 
   final List<Feat> feats = [];
 
@@ -164,12 +168,17 @@ class NotesPageState extends State<NotesPage> {
   }
 
   void _onFieldChanged(String field, String value) {
-    widget.profileManager.updateProfileInfo(field: field, value: value);
+    _saveController.save(
+      () => widget.profileManager.updateProfileInfo(field: field, value: value),
+    );
   }
 
   void _onFieldChangedProfs(String field, String value) {
     if (!_canEditExtras) return;
-    widget.profileManager.updateProficiencies(field: field, value: value);
+    _saveController.save(
+      () => widget.profileManager.updateProficiencies(
+          field: field, value: value),
+    );
   }
 
   @override
@@ -196,72 +205,119 @@ class NotesPageState extends State<NotesPage> {
     weaponProfController.dispose();
     toolsProfController.dispose();
     languageProfController.dispose();
+    _saveController.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     final loc = AppLocalizations.of(context)!;
+    final p = DndPalette.of(context);
+
     return Scaffold(
-        appBar: AppBar(
-          title: Text(loc.notes),
-          backgroundColor: AppColors.appBarColor,
-          actions: [
-            if (_canEditExtras)
-              PopupMenuButton<String>(
-                icon: Icon(Icons.add, color: AppColors.accentCyan),
-                onSelected: (String value) {
-                  if (value == 'addFeat') {
-                    _showAddFeatDialog();
-                  } else if (value == 'navigateToWiki') {
-                    _navigateToWiki();
-                  }
-                },
-                itemBuilder: (BuildContext context) {
-                  return featsData.isEmpty
-                      ? [
-                          PopupMenuItem<String>(
-                            value: 'addFeat',
-                            child: Text(loc.newFeat),
-                          )
-                        ]
-                      : [
-                          PopupMenuItem<String>(
-                            value: 'addFeat',
-                            child: Text(loc.newFeat),
-                          ),
-                          PopupMenuItem<String>(
-                            value: 'navigateToWiki',
-                            child: Text(loc.importfeatfromwiki),
-                          ),
-                        ];
-                },
-              ),
-          ],
-        ),
-        body: SingleChildScrollView(
+      appBar: DndAppBar(
+        title: loc.notes,
+        iconAsset: DndIcons.note,
+        actions: [
+          if (_canEditExtras)
+            PopupMenuButton<String>(
+              icon: Icon(Icons.add_rounded, color: p.gold),
+              tooltip: loc.add,
+              onSelected: (String value) {
+                if (value == 'addFeat') {
+                  _showAddFeatDialog();
+                } else if (value == 'navigateToWiki') {
+                  _navigateToWiki();
+                }
+              },
+              itemBuilder: (BuildContext context) {
+                final items = <PopupMenuEntry<String>>[
+                  PopupMenuItem<String>(
+                    value: 'addFeat',
+                    child: Row(
+                      children: [
+                        DndIcon(DndIcons.star, size: 17, color: p.textSecondary),
+                        const SizedBox(width: 10),
+                        Text(loc.newFeat),
+                      ],
+                    ),
+                  ),
+                ];
+                if (featsData.isNotEmpty) {
+                  items.add(
+                    PopupMenuItem<String>(
+                      value: 'navigateToWiki',
+                      child: Row(
+                        children: [
+                          DndIcon(DndIcons.book, size: 17, color: p.textSecondary),
+                          const SizedBox(width: 10),
+                          Text(loc.importfeatfromwiki),
+                        ],
+                      ),
+                    ),
+                  );
+                }
+                return items;
+              },
+            ),
+        ],
+      ),
+      body: DndBackdrop(
+        child: SingleChildScrollView(
           controller: _scrollController,
-          padding: const EdgeInsets.all(16.0),
-          child: Column(
-            children: [
-              const Divider(),
-              ExpansionTile(
-                shape: const Border(),
-                title: Text(
-                  loc.notes,
-                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
-                ),
+          padding: const EdgeInsets.fromLTRB(16, 20, 16, 36),
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 900),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const SizedBox(height: 16),
-                  ..._buildNotesFields(),
+                  DndCard(
+                    padding: EdgeInsets.zero,
+                    accentColor: p.gold,
+                    child: Theme(
+                      data: Theme.of(context)
+                          .copyWith(dividerColor: Colors.transparent),
+                      child: ExpansionTile(
+                        initiallyExpanded: true,
+                        tilePadding: const EdgeInsets.symmetric(
+                            horizontal: 14, vertical: 2),
+                        leading: DndIconBadge(
+                          asset: DndIcons.person,
+                          size: 36,
+                          iconSize: 19,
+                          color: p.accentCyan,
+                        ),
+                        title: Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                loc.notes,
+                                style: const TextStyle(
+                                  fontFamily: 'Cinzel',
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                            DndAutoSaveIndicator(controller: _saveController),
+                          ],
+                        ),
+                        childrenPadding:
+                            const EdgeInsets.fromLTRB(16, 4, 16, 18),
+                        children: _buildNotesFields(),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+                  _buildFeatsExpansionTiles(),
                 ],
               ),
-              const Divider(),
-              _buildFeatsExpansionTiles(),
-              const Divider(),
-            ],
+            ),
           ),
-        ));
+        ),
+      ),
+    );
   }
 
   void _navigateToWiki() async {
@@ -317,153 +373,163 @@ class NotesPageState extends State<NotesPage> {
 
   void _showFeatDialog(Feat feat, bool newFeat) {
     final loc = AppLocalizations.of(context)!;
-    TextEditingController descriptionController =
+    final TextEditingController nameController =
+        TextEditingController(text: feat.name);
+    final TextEditingController descriptionController =
         TextEditingController(text: feat.description);
-
     String? selectedType = feat.type;
 
     showDialog(
       context: context,
-      builder: (context) {
-        return AlertDialog(
-          title: Text(loc.editFeat),
-          content: SingleChildScrollView(
-            child: Column(
-              children: [
-                const SizedBox(height: 16),
-                _buildFeatDetailForm(feat, descriptionController),
-                const SizedBox(height: 16),
-                DropdownButtonFormField<String>(
-                  value: selectedType,
-                  items: [
-                    DropdownMenuItem(
-                        value: 'Klasse', child: Text(loc.classKey)),
-                    DropdownMenuItem(value: 'Rasse', child: Text(loc.race)),
-                    DropdownMenuItem(
-                        value: 'Hintergrund', child: Text(loc.background)),
-                    DropdownMenuItem(
-                        value: 'Fähigkeiten', child: Text(loc.abilities)),
-                    DropdownMenuItem(value: 'Sonstige', child: Text(loc.other)),
-                  ],
-                  decoration: InputDecoration(
-                    labelText: loc.type,
-                    border: OutlineInputBorder(),
+      builder: (dialogContext) {
+        String? nameError;
+        bool isSaving = false;
+        return StatefulBuilder(
+          builder: (context, setDialogState) {
+            Future<void> save() async {
+              final trimmedName = nameController.text.trim();
+              if (trimmedName.isEmpty) {
+                setDialogState(() => nameError = loc.featNameRequired);
+                return;
+              }
+              setDialogState(() {
+                nameError = null;
+                isSaving = true;
+              });
+              feat.name = trimmedName;
+              feat.type = selectedType;
+              try {
+                if (newFeat) {
+                  await _addFeat(feat, descriptionController.text);
+                } else {
+                  await _updateFeat(feat, descriptionController.text);
+                }
+                if (!mounted) return;
+                if (dialogContext.mounted) {
+                  Navigator.of(dialogContext).pop(true);
+                }
+                showDndSnackBar(this.context, loc.saved);
+              } catch (_) {
+                if (!mounted) return;
+                setDialogState(() => isSaving = false);
+                if (dialogContext.mounted) {
+                  showDndErrorSnackBar(dialogContext, loc.operationFailed);
+                }
+              }
+            }
+
+            return DndDialog(
+              title: loc.editFeat,
+              subtitle: newFeat ? null : feat.name,
+              iconAsset: DndIcons.star,
+              content: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  TextFormField(
+                    controller: nameController,
+                    autofocus: newFeat,
+                    textInputAction: TextInputAction.next,
+                    onChanged: (_) {
+                      if (nameError != null) {
+                        setDialogState(() => nameError = null);
+                      }
+                    },
+                    decoration: InputDecoration(
+                      labelText: loc.name,
+                      errorText: nameError,
+                    ),
                   ),
-                  onChanged: (value) {
-                    selectedType = value;
-                    feat.type = selectedType;
-                  },
+                  const SizedBox(height: 14),
+                  TextField(
+                    controller: descriptionController,
+                    maxLines: 6,
+                    decoration: InputDecoration(labelText: loc.description),
+                  ),
+                  const SizedBox(height: 14),
+                  DropdownButtonFormField<String>(
+                    dropdownColor: DndPalette.of(context).cardElevated,
+                    // ignore: deprecated_member_use
+                    value: selectedType,
+                    items: [
+                      DropdownMenuItem(
+                          value: 'Klasse', child: Text(loc.classKey)),
+                      DropdownMenuItem(value: 'Rasse', child: Text(loc.race)),
+                      DropdownMenuItem(
+                          value: 'Hintergrund', child: Text(loc.background)),
+                      DropdownMenuItem(
+                          value: 'F\u00e4higkeiten', child: Text(loc.abilities)),
+                      DropdownMenuItem(value: 'Sonstige', child: Text(loc.other)),
+                    ],
+                    decoration: InputDecoration(labelText: loc.type),
+                    onChanged: (value) {
+                      setDialogState(() => selectedType = value);
+                    },
+                  ),
+                ],
+              ),
+              actions: [
+                TextButton(
+                  onPressed:
+                      isSaving ? null : () => Navigator.of(context).pop(),
+                  child: Text(loc.abort),
+                ),
+                FilledButton(
+                  onPressed: isSaving ? null : save,
+                  child: isSaving
+                      ? SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: DndPalette.of(context).onGold,
+                          ),
+                        )
+                      : Text(loc.save),
                 ),
               ],
-            ),
-          ),
-          actions: [
-            SizedBox(
-              height: 36,
-              child: TextButton(
-                onPressed: () {
-                  Navigator.of(context).pop();
-                },
-                child: Text(loc.abort),
-              ),
-            ),
-            SizedBox(
-              height: 36,
-              child: TextButton(
-                onPressed: () {
-                  if (newFeat) {
-                    _addFeat(feat, descriptionController.text);
-                  } else {
-                    _updateFeat(feat, descriptionController.text);
-                  }
-                  Navigator.of(context).pop(true);
-                },
-                child: Text(loc.save),
-              ),
-            ),
-          ],
+            );
+          },
         );
       },
     );
   }
 
-  void _updateFeat(Feat feat, String description) {
+  Future<void> _updateFeat(Feat feat, String description) async {
     final loc = AppLocalizations.of(context)!;
     final finalDescription =
         description.isEmpty ? loc.nodescription : description;
 
-    widget.profileManager
-        .updateFeat(
+    await widget.profileManager.updateFeat(
       featName: feat.name,
       description: finalDescription,
       uuid: feat.uuid,
       type: feat.type,
-    )
-        .then((_) {
-      _fetchFeats();
-    });
+    );
+    await _fetchFeats();
   }
 
-  void _addFeat(Feat feat, String description) {
+  Future<void> _addFeat(Feat feat, String description) async {
     final loc = AppLocalizations.of(context)!;
     final finalDescription =
         description.isEmpty ? loc.nodescription : description;
 
-    widget.profileManager
-        .addFeat(
-            featName: feat.name, description: finalDescription, type: feat.type)
-        .then((_) {
-      _fetchFeats();
-    });
+    await widget.profileManager.addFeat(
+      featName: feat.name,
+      description: finalDescription,
+      type: feat.type,
+    );
+    await _fetchFeats();
   }
 
-  void _deleteFeat(dynamic uuid) async {
-    await widget.profileManager.removeFeat(uuid);
-    _fetchFeats();
-  }
-
-  Widget _buildFeatDetailForm(
-      Feat feat, TextEditingController descriptionController) {
+  Future<void> _deleteFeat(dynamic uuid) async {
     final loc = AppLocalizations.of(context)!;
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        _buildFeatTextField(
-          label: loc.name,
-          controller: TextEditingController(text: feat.name),
-          onChanged: (value) => feat.name = value,
-        ),
-        const SizedBox(height: 16),
-        _buildDescriptionTextField(descriptionController),
-      ],
-    );
-  }
-
-  Widget _buildFeatTextField({
-    required String label,
-    required TextEditingController controller,
-    required ValueChanged<String> onChanged,
-  }) {
-    return TextField(
-      controller: controller,
-      decoration: InputDecoration(
-        labelText: label,
-        border: const OutlineInputBorder(),
-      ),
-      onChanged: onChanged,
-    );
-  }
-
-  Widget _buildDescriptionTextField(TextEditingController controller) {
-    final loc = AppLocalizations.of(context)!;
-    return TextField(
-      controller: controller,
-      maxLines: 15,
-      decoration: InputDecoration(
-        labelText: loc.description,
-        border: OutlineInputBorder(),
-      ),
-    );
+    try {
+      await widget.profileManager.removeFeat(uuid);
+      await _fetchFeats();
+      if (mounted) showDndSnackBar(context, loc.deleted);
+    } catch (_) {
+      if (mounted) showDndErrorSnackBar(context, loc.operationFailed);
+    }
   }
 
   List<Widget> _buildNotesFields() {
@@ -567,6 +633,7 @@ class NotesPageState extends State<NotesPage> {
 
   Widget _buildFeatsExpansionTiles() {
     final loc = AppLocalizations.of(context)!;
+    final p = DndPalette.of(context);
     feats.sort((a, b) => a.uuid.toString().compareTo(b.uuid.toString()));
 
     String className =
@@ -608,84 +675,125 @@ class NotesPageState extends State<NotesPage> {
       groupedFeats[groupKey]!.add(feat);
     }
 
-    return ExpansionTile(
-      shape: const Border(),
-      title: Text(
-        loc.feats,
-        style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
-      ),
-      children: groupedFeats.entries.map((entry) {
-        String type = entry.key;
-        List<Feat> featsOfType = entry.value;
-
-        if (featsOfType.isEmpty) return const SizedBox.shrink();
-
-        return Column(
+    return DndCard(
+      padding: EdgeInsets.zero,
+      accentColor: p.accentYellow,
+      child: Theme(
+        data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+        child: ExpansionTile(
+          initiallyExpanded: true,
+          tilePadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
+          leading: DndIconBadge(
+            asset: DndIcons.star,
+            size: 36,
+            iconSize: 19,
+            color: p.accentYellow,
+          ),
+          title: Text(
+            loc.feats,
+            style: const TextStyle(
+              fontFamily: 'Cinzel',
+              fontSize: 18,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          childrenPadding: const EdgeInsets.only(bottom: 8),
           children: [
-            const SizedBox(height: 10),
-            ExpansionTile(
-              shape: const Border(),
-              title: Text(
-                type,
-                style:
-                    const TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
-              ),
-              children: featsOfType.map((feat) {
-                return Card(
-                  color: AppColors.cardColor,
-                  elevation: 4.0,
-                  margin: const EdgeInsets.symmetric(
-                      vertical: 8.0, horizontal: 16.0),
-                  child: ListTile(
-                    title: Text(
-                      feat.name,
-                      style: TextStyle(color: AppColors.textColorLight),
-                    ),
-                    onTap: () => _canEditExtras
-                        ? _showFeatDetails(feat)
-                        : _showFeatDetailsReadOnly(feat),
-                    trailing: _canEditExtras
-                        ? SizedBox(
-                            width: 35,
-                            height: 35,
-                            child: IconButton(
-                              icon: Icon(Icons.close,
-                                  color: AppColors.warningColor),
-                              iconSize: 20.0,
-                              padding: EdgeInsets.zero,
-                              onPressed: () {
-                                _showDeleteConfirmationDialog(feat);
-                              },
-                            ),
-                          )
-                        : null,
-                    tileColor: AppColors.cardColor,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12.0),
+            if (feats.isEmpty)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    '—',
+                    style: TextStyle(
+                      fontFamily: 'Inter',
+                      fontSize: 14,
+                      color: p.textMuted,
                     ),
                   ),
-                );
-              }).toList(),
-            ),
+                ),
+              )
+            else
+              for (final entry in groupedFeats.entries)
+                if (entry.value.isNotEmpty) ...[
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 2),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            entry.key.toUpperCase(),
+                            style: TextStyle(
+                              fontFamily: 'Inter',
+                              fontSize: 11,
+                              fontWeight: FontWeight.w600,
+                              letterSpacing: 0.6,
+                              color: p.textSecondary,
+                            ),
+                          ),
+                        ),
+                        DndBadge(
+                          label: '${entry.value.length}',
+                          color: p.accentYellow,
+                        ),
+                      ],
+                    ),
+                  ),
+                  for (final feat in entry.value)
+                    ListTile(
+                      contentPadding:
+                          const EdgeInsets.symmetric(horizontal: 16),
+                      leading: DndIcon(
+                        DndIcons.star,
+                        size: 18,
+                        color: p.gold,
+                      ),
+                      title: Text(
+                        feat.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      trailing: _canEditExtras
+                          ? IconButton(
+                              icon: Icon(Icons.close_rounded,
+                                  color: p.textSecondary, size: 19),
+                              tooltip: loc.delete,
+                              onPressed: () =>
+                                  _showDeleteConfirmationDialog(feat),
+                            )
+                          : null,
+                      onTap: () => _canEditExtras
+                          ? _showFeatDetails(feat)
+                          : _showFeatDetailsReadOnly(feat),
+                    ),
+                ],
           ],
-        );
-      }).toList(),
+        ),
+      ),
     );
   }
 
   void _showFeatDetailsReadOnly(Feat feat) {
     final loc = AppLocalizations.of(context)!;
+    final p = DndPalette.of(context);
     showDialog(
       context: context,
-      builder: (context) => AlertDialog(
-        title: Text(feat.name),
-        content: SingleChildScrollView(
-          child: Text(
-            feat.description.isNotEmpty ? feat.description : loc.nodescription,
+      builder: (context) => DndDialog(
+        title: feat.name,
+        subtitle: feat.type,
+        iconAsset: DndIcons.star,
+        content: Text(
+          feat.description.isNotEmpty ? feat.description : loc.nodescription,
+          style: TextStyle(
+            fontFamily: 'Inter',
+            fontSize: 14,
+            height: 1.5,
+            color: p.textSecondary,
           ),
         ),
         actions: [
-          TextButton(
+          FilledButton(
             onPressed: () => Navigator.of(context).pop(),
             child: Text(loc.close),
           ),
@@ -694,32 +802,20 @@ class NotesPageState extends State<NotesPage> {
     );
   }
 
-  void _showDeleteConfirmationDialog(Feat feat) {
+  Future<void> _showDeleteConfirmationDialog(Feat feat) async {
     final loc = AppLocalizations.of(context)!;
-    showDialog(
-      context: context,
-      builder: (context) {
-        return AlertDialog(
-          title: Text(loc.confirmdelete),
-          content: Text(loc.confirmItemDelete(feat.name)),
-          actions: [
-            TextButton(
-              onPressed: () {
-                Navigator.of(context).pop();
-              },
-              child: Text(loc.abort),
-            ),
-            TextButton(
-              onPressed: () {
-                _deleteFeat(feat.uuid!);
-                Navigator.of(context).pop(true);
-              },
-              child: Text(loc.delete),
-            ),
-          ],
-        );
-      },
+    final confirmed = await showDndConfirmDialog(
+      context,
+      title: loc.confirmdelete,
+      message: loc.confirmItemDelete(feat.name),
+      confirmLabel: loc.delete,
+      cancelLabel: loc.abort,
+      iconAsset: DndIcons.star,
+      destructive: true,
     );
+    if (confirmed) {
+      _deleteFeat(feat.uuid!);
+    }
   }
 
   Widget _buildTextField(
