@@ -149,3 +149,20 @@
 - `lib/configs/feature_flags.dart` is the central place for future hidden/temporary features.
 - Shared UX primitives (`DndSaveController`, `DndAutoSaveIndicator`, `showDndSnackBar`, `showDndDialog` helpers) should be reused for new screens.
 - Keep database schema compatibility in mind for any future feature; add migrations and verify backups/restores.
+
+---
+
+## 11. Rich notes: pictures and drawings
+
+**Why:** Character notes currently support only plain text. Players and DMs often want to capture handouts, maps, clue photos, sketches and in-character doodles alongside session notes.
+
+**Ideas**
+- Add image attachments to the full-screen note editor: pick from gallery/camera/file picker, optionally downscale/compress, and place images inline after the note text (or in an ordered attachment strip).
+- Add a simple drawing canvas (pen, color/width selection, eraser, clear, optional image background) that saves sketches as attachment images on the note.
+- Store attachment files in the app-support directory (never rely on temporary picker paths), with DB metadata such as note ID, type, file name, order and timestamps; include a schema migration and preserve existing notes/databases.
+- Show image/sketch thumbnails and an attachment count on note cards, with a full-screen/tap-to-zoom viewer and attachment deletion.
+- Clean up attachment files when an attachment, note or character profile is deleted; consider orphan cleanup on startup.
+- Extend XML export/import for attachments (e.g. base64 payloads or a bundled archive) while keeping legacy text-only XML imports working; keep Foundry notes read-only.
+- Integrate with the editor's debounced autosave/draft-discard flow so new notes with images/drawings aren't lost and empty drafts don't create orphan files.
+
+**Priority:** Medium
