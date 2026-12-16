@@ -350,7 +350,16 @@ class WikiSourceBadge extends StatelessWidget {
   final dynamic entry;
   final bool compact;
 
-  const WikiSourceBadge({super.key, required this.entry, this.compact = false});
+  /// When true renders a single truncated chip (source + edition combined)
+  /// instead of a wrap, for tight fixed-height cards.
+  final bool singleLine;
+
+  const WikiSourceBadge({
+    super.key,
+    required this.entry,
+    this.compact = false,
+    this.singleLine = false,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -388,6 +397,13 @@ class WikiSourceBadge extends StatelessWidget {
       );
     }
 
+    if (singleLine) {
+      final combined = showEdition ? '$sourceLabel · $edition' : sourceLabel;
+      return SizedBox(
+        width: double.infinity,
+        child: badge(combined),
+      );
+    }
     return Wrap(
       spacing: 6,
       runSpacing: 4,
@@ -600,7 +616,7 @@ class WikiSavedEntryCard extends StatelessWidget {
             ),
             if (wikiEntryMeta(entry) != null) ...[
               const SizedBox(height: 4),
-              WikiSourceBadge(entry: entry, compact: true),
+              WikiSourceBadge(entry: entry, compact: true, singleLine: true),
             ],
           ],
         ),

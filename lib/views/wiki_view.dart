@@ -1334,7 +1334,7 @@ class WikiPageState extends State<WikiPage> {
         DndSectionHeader(title: title, iconAsset: iconAsset),
         const SizedBox(height: 12),
         SizedBox(
-          height: 106,
+          height: 132,
           child: ListView.separated(
             scrollDirection: Axis.horizontal,
             itemCount: entries.length,

@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -225,6 +227,42 @@ void main() {
     await tester.tap(linked);
     await tester.pumpAndSettle();
     expect(find.text('A martial weapon.'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('saved entry cards with provenance do not overflow', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({
+      'wiki_favorite_entries': jsonEncode([
+        {
+          'category': 'spells',
+          'name': 'Fireball',
+          'timestamp': 1,
+          'sourceKey': 'xphb',
+        },
+      ]),
+      'wiki_recent_entries': jsonEncode([
+        {
+          'category': 'creatures',
+          'name': 'Goblin',
+          'timestamp': 2,
+          'sourceKey': 'mm',
+        },
+      ]),
+    });
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(_app(_MixedEditionParser()));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Continue Reading'), findsOneWidget);
+    expect(find.text('Favorites'), findsOneWidget);
+    expect(find.text('Goblin'), findsOneWidget);
+    expect(find.text('Fireball'), findsOneWidget);
+    expect(find.textContaining("Player's Handbook (2024)"), findsWidgets);
     expect(tester.takeException(), isNull);
   });
 }
