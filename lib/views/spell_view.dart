@@ -41,6 +41,7 @@ class SpellManagementPageState extends State<SpellManagementPage> {
   String _spellQuery = '';
 
   List<List<Spell>> spellLevels = List.generate(10, (index) => []);
+  List<Map<String, dynamic>> _spellSlots = [];
 
   @override
   void dispose() {
@@ -81,10 +82,13 @@ class SpellManagementPageState extends State<SpellManagementPage> {
   }
 
   Future<void> _fetchSpells() async {
-    spellLevels = List.generate(10, (index) => []);
-
-    List<Map<String, dynamic>> spellsWithLevels =
-        await widget.profileManager.getAllSpells();
+    final results = await Future.wait([
+      widget.profileManager.getAllSpells(),
+      widget.profileManager.getSpellSlots(),
+    ]);
+    final spellsWithLevels = results[0];
+    final slots = results[1];
+    final nextLevels = List.generate(10, (index) => <Spell>[]);
 
     final showAll = widget.profileManager.listAllSpells;
 
@@ -111,13 +115,17 @@ class SpellManagementPageState extends State<SpellManagementPage> {
           uuid: spell['ID'],
         );
 
-        if (level >= 0 && level < spellLevels.length) {
-          spellLevels[level].add(spellObj);
+        if (level >= 0 && level < nextLevels.length) {
+          nextLevels[level].add(spellObj);
         }
       }
     }
 
-    setState(() {});
+    if (!mounted) return;
+    setState(() {
+      spellLevels = nextLevels;
+      _spellSlots = slots;
+    });
   }
 
   @override
@@ -483,111 +491,83 @@ class SpellManagementPageState extends State<SpellManagementPage> {
     );
   }
 
+  (int, int) _spellSlotValues(int levelIndex) {
+    int totalSlots = 0;
+    int currentSlots = 0;
+    final spellSlotKey = _getSpellSlotKey(levelIndex);
+    for (final slot in _spellSlots) {
+      if (slot['spellslot'] == spellSlotKey) {
+        totalSlots = (slot['total'] as num?)?.toInt() ?? 0;
+        currentSlots = (slot['spent'] as num?)?.toInt() ?? 0;
+      }
+    }
+    return (totalSlots, currentSlots);
+  }
+
   Widget _buildDecrementButton(int levelIndex) {
     final p = DndPalette.of(context);
-    return FutureBuilder<List<Map<String, dynamic>>>(
-      future: widget.profileManager.getSpellSlots(),
-      builder: (context, snapshot) {
-        int totalSlots = 0;
-        int currentSlots = 0;
-        if (snapshot.hasData) {
-          String spellSlotKey = _getSpellSlotKey(levelIndex);
-
-          for (var slot in snapshot.data!) {
-            if (slot['spellslot'] == spellSlotKey) {
-              totalSlots = slot['total'] ?? 0;
-              currentSlots = slot['spent'] ?? 0;
-            }
-          }
+    final (totalSlots, currentSlots) = _spellSlotValues(levelIndex);
+    return IconButton(
+      tooltip: AppLocalizations.of(context)!.restoreSpellSlot,
+      constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
+      padding: const EdgeInsets.all(8),
+      visualDensity: VisualDensity.compact,
+      style: IconButton.styleFrom(
+        backgroundColor: Color.alphaBlend(
+          p.damage.withValues(alpha: p.isDark ? 0.14 : 0.10),
+          p.surface,
+        ),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(DndRadius.xs),
+        ),
+      ),
+      icon: Icon(Icons.remove_rounded, size: 18, color: p.damage),
+      onPressed: () {
+        if (currentSlots > 0) {
+          _updateCurrentSlots(levelIndex, currentSlots - 1, totalSlots);
         }
-
-        return IconButton(
-          tooltip: AppLocalizations.of(context)!.restoreSpellSlot,
-          constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
-          padding: const EdgeInsets.all(8),
-          visualDensity: VisualDensity.compact,
-          style: IconButton.styleFrom(
-            backgroundColor: Color.alphaBlend(
-              p.damage.withValues(alpha: p.isDark ? 0.14 : 0.10),
-              p.surface,
-            ),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(DndRadius.xs),
-            ),
-          ),
-          icon: Icon(Icons.remove_rounded, size: 18, color: p.damage),
-          onPressed: () {
-            if (currentSlots > 0) {
-              setState(() {
-                currentSlots--;
-              });
-              _updateCurrentSlots(levelIndex, currentSlots, totalSlots);
-            }
-          },
-        );
       },
     );
   }
 
   Widget _buildSpellSlotControls(int levelIndex) {
     final p = DndPalette.of(context);
-    return FutureBuilder<List<Map<String, dynamic>>>(
-      future: widget.profileManager.getSpellSlots(),
-      builder: (context, snapshot) {
-        int totalSlots = 0;
-        int currentSlots = 0;
-
-        if (snapshot.hasData) {
-          String spellSlotKey = _getSpellSlotKey(levelIndex);
-
-          for (var slot in snapshot.data!) {
-            if (slot['spellslot'] == spellSlotKey) {
-              totalSlots = slot['total'] ?? 0;
-              currentSlots = slot['spent'] ?? 0;
+    final loc = AppLocalizations.of(context)!;
+    final (totalSlots, currentSlots) = _spellSlotValues(levelIndex);
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          '${loc.slotsUsed} $currentSlots/$totalSlots',
+          style: TextStyle(
+            fontFamily: 'Inter',
+            fontSize: 11.5,
+            fontWeight: FontWeight.w500,
+            color: p.textSecondary,
+          ),
+        ),
+        IconButton(
+          tooltip: loc.useSpellSlot,
+          constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
+          padding: const EdgeInsets.all(8),
+          visualDensity: VisualDensity.compact,
+          style: IconButton.styleFrom(
+            backgroundColor: Color.alphaBlend(
+              p.health.withValues(alpha: p.isDark ? 0.14 : 0.10),
+              p.surface,
+            ),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(DndRadius.xs),
+            ),
+          ),
+          icon: Icon(Icons.add_rounded, size: 18, color: p.health),
+          onPressed: () {
+            if (currentSlots < totalSlots) {
+              _updateCurrentSlots(levelIndex, currentSlots + 1, totalSlots);
             }
-          }
-        }
-
-        final loc = AppLocalizations.of(context)!;
-        return Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              '${loc.slotsUsed} $currentSlots/$totalSlots',
-              style: TextStyle(
-                fontFamily: 'Inter',
-                fontSize: 11.5,
-                fontWeight: FontWeight.w500,
-                color: p.textSecondary,
-              ),
-            ),
-            IconButton(
-              tooltip: loc.useSpellSlot,
-              constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
-              padding: const EdgeInsets.all(8),
-              visualDensity: VisualDensity.compact,
-              style: IconButton.styleFrom(
-                backgroundColor: Color.alphaBlend(
-                  p.health.withValues(alpha: p.isDark ? 0.14 : 0.10),
-                  p.surface,
-                ),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(DndRadius.xs),
-                ),
-              ),
-              icon: Icon(Icons.add_rounded, size: 18, color: p.health),
-              onPressed: () {
-                if (currentSlots < totalSlots) {
-                  setState(() {
-                    currentSlots++;
-                  });
-                  _updateCurrentSlots(levelIndex, currentSlots, totalSlots);
-                }
-              },
-            ),
-          ],
-        );
-      },
+          },
+        ),
+      ],
     );
   }
 
@@ -602,11 +582,7 @@ class SpellManagementPageState extends State<SpellManagementPage> {
         total: totalSlots,
         spent: currentSlots,
       );
-      if (mounted) {
-        setState(() {
-          _fetchAndUpdateSlots();
-        });
-      }
+      await _fetchAndUpdateSlots();
     } catch (_) {
       if (mounted) showDndErrorSnackBar(context, loc.operationFailed);
     }
@@ -765,19 +741,8 @@ class SpellManagementPageState extends State<SpellManagementPage> {
 
   void _editSpellSlots(int levelIndex) async {
     final loc = AppLocalizations.of(context)!;
-    int totalSlots = 0;
-    int currentSlots = 0;
-
-    String spellSlotKey = _getSpellSlotKey(levelIndex);
-
-    var slots = await widget.profileManager.getSpellSlots();
-
-    for (var slot in slots) {
-      if (slot['spellslot'] == spellSlotKey) {
-        totalSlots = slot['total'] ?? 0;
-        currentSlots = slot['spent'] ?? 0;
-      }
-    }
+    final (totalSlots, currentSlots) = _spellSlotValues(levelIndex);
+    final spellSlotKey = _getSpellSlotKey(levelIndex);
 
     if (!mounted) return;
 
@@ -896,12 +861,7 @@ class SpellManagementPageState extends State<SpellManagementPage> {
                       total: newTotal,
                       spent: newCurrent,
                     );
-
-                    if (mounted) {
-                      setState(() {
-                        _fetchAndUpdateSlots();
-                      });
-                    }
+                    await _fetchAndUpdateSlots();
                     if (context.mounted) Navigator.of(context).pop();
                   },
                   child: Text(loc.save),
@@ -914,9 +874,11 @@ class SpellManagementPageState extends State<SpellManagementPage> {
     );
   }
 
-  void _fetchAndUpdateSlots() {
-    widget.profileManager.getSpellSlots().then((slots) {
-      setState(() {});
+  Future<void> _fetchAndUpdateSlots() async {
+    final slots = await widget.profileManager.getSpellSlots();
+    if (!mounted) return;
+    setState(() {
+      _spellSlots = slots;
     });
   }
 

@@ -60,6 +60,13 @@ void main() {
     });
   });
 
+  test('APK download requests identity encoding for Content-Length', () {
+    final request = buildApkDownloadRequest(
+      'https://dnd.bonodnd.de/4.3.0/BonoDND-4.3.0.apk',
+    );
+    expect(request.headers['Accept-Encoding'], 'identity');
+  });
+
   group('UpdateDownloadDialogContent', () {
     Widget wrap(Widget child, {Locale locale = const Locale('en')}) {
       return MaterialApp(

@@ -235,6 +235,15 @@ class UpdateDownloadDialogContent extends StatelessWidget {
   }
 }
 
+http.Request buildApkDownloadRequest(String url) {
+  final request = http.Request('GET', Uri.parse(url));
+  // The release site is fronted by Cloudflare and serves APKs as text/plain.
+  // Requesting identity avoids Brotli/gzip recompression and keeps Content-Length
+  // available so the updater can show determinate byte progress.
+  request.headers['Accept-Encoding'] = 'identity';
+  return request;
+}
+
 Future<void> _downloadAndInstallApk(BuildContext context, String url) async {
   final dir = await getExternalStorageDirectory();
   final filePath = '${dir!.path}/update.apk';
@@ -285,7 +294,7 @@ Future<void> _downloadAndInstallApk(BuildContext context, String url) async {
   IOSink? sink;
   var downloadCompleted = false;
   try {
-    final response = await client.send(http.Request('GET', Uri.parse(url)));
+    final response = await client.send(buildApkDownloadRequest(url));
     if (response.statusCode != 200) {
       await response.stream.drain<void>();
       throw HttpException('Download failed with status ${response.statusCode}');

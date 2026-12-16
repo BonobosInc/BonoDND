@@ -110,20 +110,22 @@ class StatsPageState extends State<StatsPage> {
   }
 
   Future<void> _loadCharacterData() async {
-    // Load character stats
-    List<Map<String, dynamic>> stats = await widget.profileManager.getStats();
+    // Load character data in parallel, then apply one rebuild.
+    final results = await Future.wait([
+      widget.profileManager.getStats(),
+      widget.profileManager.getSavingThrows(),
+      widget.profileManager.getSkills(),
+    ]);
+    final stats = results[0];
+    final saves = results[1];
+    final skills = results[2];
 
-    // Load saving throws
-    List<Map<String, dynamic>> saves =
-        await widget.profileManager.getSavingThrows();
+    if (!mounted) return;
 
-    // Load skills
-    List<Map<String, dynamic>> skills = await widget.profileManager.getSkills();
-
-    // Loading stats
-    if (stats.isNotEmpty) {
-      Map<String, dynamic> characterStats = stats.first;
-      setState(() {
+    setState(() {
+      // Loading stats
+      if (stats.isNotEmpty) {
+        Map<String, dynamic> characterStats = stats.first;
         strength = characterStats[Defines.statSTR] ?? 10;
         dexterity = characterStats[Defines.statDEX] ?? 10;
         constitution = characterStats[Defines.statCON] ?? 10;
@@ -131,159 +133,122 @@ class StatsPageState extends State<StatsPage> {
         wisdom = characterStats[Defines.statWIS] ?? 10;
         charisma = characterStats[Defines.statCHA] ?? 10;
         proficiencyBonus = characterStats[Defines.statProficiencyBonus] ?? 0;
-      });
-    }
+      }
 
-    // Loading saving throws
-    if (saves.isNotEmpty) {
-      Map<String, dynamic> characterStats = saves.first;
-      _sourceSaveBonuses.clear();
-      for (final entry in characterStats.entries) {
-        if (entry.value is Map) continue;
-        if (entry.value is int) {
-          if (entry.key.startsWith('saveBonus_')) {
-            _sourceSaveBonuses[entry.key.substring('saveBonus_'.length)] =
-                entry.value as int;
+      // Loading saving throws
+      if (saves.isNotEmpty) {
+        Map<String, dynamic> characterStats = saves.first;
+        _sourceSaveBonuses.clear();
+        for (final entry in characterStats.entries) {
+          if (entry.value is Map) continue;
+          if (entry.value is int) {
+            if (entry.key.startsWith('saveBonus_')) {
+              _sourceSaveBonuses[entry.key.substring('saveBonus_'.length)] =
+                  entry.value as int;
+            }
           }
         }
-      }
-      setState(() {
         saveStrProficiency = characterStats[Defines.saveStr] ?? 0;
         saveDexProficiency = characterStats[Defines.saveDex] ?? 0;
         saveConProficiency = characterStats[Defines.saveCon] ?? 0;
         saveIntProficiency = characterStats[Defines.saveInt] ?? 0;
         saveWisProficiency = characterStats[Defines.saveWis] ?? 0;
         saveChaProficiency = characterStats[Defines.saveCha] ?? 0;
-      });
-    }
+      }
 
-    // Loading skills and expertise
-    if (skills.isNotEmpty) {
-      for (var skill in skills) {
-        if (skill['skill'] is String) {
-          if (skill['total'] is int) {
-            _sourceSkillBonuses[skill['skill']] = skill['total'];
+      // Loading skills and expertise
+      if (skills.isNotEmpty) {
+        for (var skill in skills) {
+          if (skill['skill'] is String) {
+            if (skill['total'] is int) {
+              _sourceSkillBonuses[skill['skill']] = skill['total'];
+            }
+            if (skill['passive'] is int) {
+              _sourceSkillPassives[skill['skill']] = skill['passive'];
+            }
           }
-          if (skill['passive'] is int) {
-            _sourceSkillPassives[skill['skill']] = skill['passive'];
+          final proficiency = skill['proficiency'] ?? 0;
+          final expertise = skill['expertise'] ?? 0;
+          switch (skill['skill']) {
+            case Defines.skillAcrobatics:
+              skillProfAcro = proficiency;
+              skillExAcro = expertise;
+              break;
+            case Defines.skillAnimalHandling:
+              skillProfAnim = proficiency;
+              skillExAnim = expertise;
+              break;
+            case Defines.skillArcana:
+              skillProfArca = proficiency;
+              skillExArca = expertise;
+              break;
+            case Defines.skillAthletics:
+              skillProfAthl = proficiency;
+              skillExAthl = expertise;
+              break;
+            case Defines.skillDeception:
+              skillProfDece = proficiency;
+              skillExDece = expertise;
+              break;
+            case Defines.skillHistory:
+              skillProfHist = proficiency;
+              skillExHist = expertise;
+              break;
+            case Defines.skillInsight:
+              skillProfInsi = proficiency;
+              skillExInsi = expertise;
+              break;
+            case Defines.skillIntimidation:
+              skillProfInti = proficiency;
+              skillExInti = expertise;
+              break;
+            case Defines.skillInvestigation:
+              skillProfInve = proficiency;
+              skillExInve = expertise;
+              break;
+            case Defines.skillMedicine:
+              skillProfMedi = proficiency;
+              skillExMedi = expertise;
+              break;
+            case Defines.skillNature:
+              skillProfNatu = proficiency;
+              skillExNatu = expertise;
+              break;
+            case Defines.skillPerception:
+              skillProfPerc = proficiency;
+              skillExPerc = expertise;
+              break;
+            case Defines.skillPerformance:
+              skillProfPerf = proficiency;
+              skillExPerf = expertise;
+              break;
+            case Defines.skillPersuasion:
+              skillProfPers = proficiency;
+              skillExPers = expertise;
+              break;
+            case Defines.skillReligion:
+              skillProfReli = proficiency;
+              skillExReli = expertise;
+              break;
+            case Defines.skillSleightOfHand:
+              skillProfSlei = proficiency;
+              skillExSlei = expertise;
+              break;
+            case Defines.skillStealth:
+              skillProfStea = proficiency;
+              skillExStea = expertise;
+              break;
+            case Defines.skillSurvival:
+              skillProfSurv = proficiency;
+              skillExSurv = expertise;
+              break;
+            case Defines.skillJackofAllTrades:
+              skillJack = proficiency;
+              break;
           }
-        }
-        switch (skill['skill']) {
-          case Defines.skillAcrobatics:
-            setState(() {
-              skillProfAcro = skill['proficiency'] ?? 0;
-              skillExAcro = skill['expertise'] ?? 0;
-            });
-            break;
-          case Defines.skillAnimalHandling:
-            setState(() {
-              skillProfAnim = skill['proficiency'] ?? 0;
-              skillExAnim = skill['expertise'] ?? 0;
-            });
-            break;
-          case Defines.skillArcana:
-            setState(() {
-              skillProfArca = skill['proficiency'] ?? 0;
-              skillExArca = skill['expertise'] ?? 0;
-            });
-            break;
-          case Defines.skillAthletics:
-            setState(() {
-              skillProfAthl = skill['proficiency'] ?? 0;
-              skillExAthl = skill['expertise'] ?? 0;
-            });
-            break;
-          case Defines.skillDeception:
-            setState(() {
-              skillProfDece = skill['proficiency'] ?? 0;
-              skillExDece = skill['expertise'] ?? 0;
-            });
-            break;
-          case Defines.skillHistory:
-            setState(() {
-              skillProfHist = skill['proficiency'] ?? 0;
-              skillExHist = skill['expertise'] ?? 0;
-            });
-            break;
-          case Defines.skillInsight:
-            setState(() {
-              skillProfInsi = skill['proficiency'] ?? 0;
-              skillExInsi = skill['expertise'] ?? 0;
-            });
-            break;
-          case Defines.skillIntimidation:
-            setState(() {
-              skillProfInti = skill['proficiency'] ?? 0;
-              skillExInti = skill['expertise'] ?? 0;
-            });
-            break;
-          case Defines.skillInvestigation:
-            setState(() {
-              skillProfInve = skill['proficiency'] ?? 0;
-              skillExInve = skill['expertise'] ?? 0;
-            });
-            break;
-          case Defines.skillMedicine:
-            setState(() {
-              skillProfMedi = skill['proficiency'] ?? 0;
-              skillExMedi = skill['expertise'] ?? 0;
-            });
-            break;
-          case Defines.skillNature:
-            setState(() {
-              skillProfNatu = skill['proficiency'] ?? 0;
-              skillExNatu = skill['expertise'] ?? 0;
-            });
-            break;
-          case Defines.skillPerception:
-            setState(() {
-              skillProfPerc = skill['proficiency'] ?? 0;
-              skillExPerc = skill['expertise'] ?? 0;
-            });
-            break;
-          case Defines.skillPerformance:
-            setState(() {
-              skillProfPerf = skill['proficiency'] ?? 0;
-              skillExPerf = skill['expertise'] ?? 0;
-            });
-            break;
-          case Defines.skillPersuasion:
-            setState(() {
-              skillProfPers = skill['proficiency'] ?? 0;
-              skillExPers = skill['expertise'] ?? 0;
-            });
-            break;
-          case Defines.skillReligion:
-            setState(() {
-              skillProfReli = skill['proficiency'] ?? 0;
-              skillExReli = skill['expertise'] ?? 0;
-            });
-            break;
-          case Defines.skillSleightOfHand:
-            setState(() {
-              skillProfSlei = skill['proficiency'] ?? 0;
-              skillExSlei = skill['expertise'] ?? 0;
-            });
-            break;
-          case Defines.skillStealth:
-            setState(() {
-              skillProfStea = skill['proficiency'] ?? 0;
-              skillExStea = skill['expertise'] ?? 0;
-            });
-            break;
-          case Defines.skillSurvival:
-            setState(() {
-              skillProfSurv = skill['proficiency'] ?? 0;
-              skillExSurv = skill['expertise'] ?? 0;
-            });
-          case Defines.skillJackofAllTrades:
-            setState(() {
-              skillJack = skill['proficiency'] ?? 0;
-            });
-            break;
         }
       }
-    }
+    });
   }
 
   String _abilityIconForField(String field) {

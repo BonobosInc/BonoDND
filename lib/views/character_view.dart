@@ -90,6 +90,8 @@ class CharacterViewState extends State<CharacterView> {
   final List<GlobalKey<NavigatorState>> _tabNavigatorKeys =
       List.generate(_tabCount, (_) => GlobalKey<NavigatorState>());
   final List<bool> _tabBuilt = <bool>[false, false, true, false, false];
+  final List<Widget?> _tabWidgets =
+      List<Widget?>.filled(_tabCount, null, growable: false);
   final GlobalKey<StatsPageState> _statsPageKey = GlobalKey<StatsPageState>();
 
   @override
@@ -629,6 +631,7 @@ class CharacterViewState extends State<CharacterView> {
     setState(() {
       _selectedTabIndex = index;
       _tabBuilt[index] = true;
+      _tabWidgets[index] ??= _buildTabNavigator(index);
     });
     if (index == _characterTabIndex) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -911,8 +914,9 @@ class CharacterViewState extends State<CharacterView> {
           selectedIndex: _selectedTabIndex,
           children: List<Widget?>.generate(
             _tabCount,
-            (index) =>
-                _tabBuilt[index] ? _buildTabNavigator(index) : null,
+            (index) => _tabBuilt[index]
+                ? (_tabWidgets[index] ??= _buildTabNavigator(index))
+                : null,
           ),
         ),
         bottomNavigationBar: _buildBottomNavigation(context),
@@ -1349,13 +1353,15 @@ class _AnimatedTabSwitcherState extends State<_AnimatedTabSwitcher>
       offstage: !visible,
       child: AnimatedBuilder(
         animation: _controller,
-        child: TickerMode(
-          enabled: layer.isActive,
-          child: IgnorePointer(
-            ignoring: !layer.isActive,
-            child: ExcludeSemantics(
-              excluding: !layer.isActive,
-              child: layer.child,
+        child: RepaintBoundary(
+          child: TickerMode(
+            enabled: layer.isActive,
+            child: IgnorePointer(
+              ignoring: !layer.isActive,
+              child: ExcludeSemantics(
+                excluding: !layer.isActive,
+                child: layer.child,
+              ),
             ),
           ),
         ),
