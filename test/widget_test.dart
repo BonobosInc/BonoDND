@@ -720,15 +720,24 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byType(NavigationBar), findsOneWidget);
-      for (final label in [
-        'Character',
-        'Spells',
-        'Weapons',
-        'Equipment',
-        'More',
-      ]) {
+      const labels = ['Spells', 'Weapons', 'Character', 'Equipment', 'More'];
+      for (final label in labels) {
         expect(navLabel(label), findsOneWidget);
       }
+      expect(
+        find.byKey(const ValueKey('nav-character-medallion')),
+        findsOneWidget,
+      );
+      final centers = labels
+          .map((label) => tester.getCenter(navLabel(label)).dx)
+          .toList();
+      for (var i = 1; i < centers.length; i++) {
+        expect(centers[i], greaterThan(centers[i - 1]));
+      }
+      expect(
+        centers[2],
+        moreOrLessEquals(tester.getCenter(find.byType(NavigationBar)).dx, epsilon: 1),
+      );
       expect(
         tester.getSize(find.byType(NavigationBar)).width,
         lessThanOrEqualTo(360),

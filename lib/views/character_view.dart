@@ -80,9 +80,9 @@ class CharacterViewState extends State<CharacterView> {
   GlobalKey<MainStatsPageState> mainStatsPageKey =
       GlobalKey<MainStatsPageState>();
 
-  static const int _characterTabIndex = 0;
-  static const int _spellsTabIndex = 1;
-  static const int _weaponsTabIndex = 2;
+  static const int _spellsTabIndex = 0;
+  static const int _weaponsTabIndex = 1;
+  static const int _characterTabIndex = 2;
   static const int _equipmentTabIndex = 3;
   static const int _moreTabIndex = 4;
   static const int _tabCount = 5;
@@ -90,7 +90,7 @@ class CharacterViewState extends State<CharacterView> {
   int _selectedTabIndex = _characterTabIndex;
   final List<GlobalKey<NavigatorState>> _tabNavigatorKeys =
       List.generate(_tabCount, (_) => GlobalKey<NavigatorState>());
-  final List<bool> _tabBuilt = <bool>[true, false, false, false, false];
+  final List<bool> _tabBuilt = <bool>[false, false, true, false, false];
   final GlobalKey<StatsPageState> _statsPageKey = GlobalKey<StatsPageState>();
 
   @override
@@ -715,19 +715,6 @@ class CharacterViewState extends State<CharacterView> {
             destinations: [
               NavigationDestination(
                 icon: DndIcon(
-                  DndIcons.character,
-                  size: 23,
-                  color: p.textSecondary,
-                ),
-                selectedIcon: DndIcon(
-                  DndIcons.character,
-                  size: 23,
-                  color: p.gold,
-                ),
-                label: loc.navCharacter,
-              ),
-              NavigationDestination(
-                icon: DndIcon(
                   DndIcons.spell,
                   size: 23,
                   color: p.textSecondary,
@@ -751,6 +738,11 @@ class CharacterViewState extends State<CharacterView> {
                   color: p.gold,
                 ),
                 label: loc.navWeapons,
+              ),
+              NavigationDestination(
+                icon: const _CharacterNavMedallion(selected: false),
+                selectedIcon: const _CharacterNavMedallion(selected: true),
+                label: loc.navCharacter,
               ),
               NavigationDestination(
                 icon: DndIcon(
@@ -1255,6 +1247,49 @@ class CharacterViewState extends State<CharacterView> {
             ),
           ),
         ),
+    );
+  }
+}
+
+class _CharacterNavMedallion extends StatelessWidget {
+  final bool selected;
+
+  const _CharacterNavMedallion({required this.selected});
+
+  @override
+  Widget build(BuildContext context) {
+    final p = DndPalette.of(context);
+    return Container(
+      key: const ValueKey('nav-character-medallion'),
+      width: 32,
+      height: 32,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: p.gold.withValues(
+          alpha: selected
+              ? (p.isDark ? 0.24 : 0.20)
+              : (p.isDark ? 0.10 : 0.08),
+        ),
+        border: Border.all(
+          color: p.gold.withValues(alpha: selected ? 0.95 : 0.55),
+          width: selected ? 1.6 : 1.1,
+        ),
+        boxShadow: selected
+            ? [
+                BoxShadow(
+                  color: p.gold.withValues(alpha: p.isDark ? 0.30 : 0.20),
+                  blurRadius: 10,
+                  spreadRadius: 0.5,
+                ),
+              ]
+            : null,
+      ),
+      child: DndIcon(
+        DndIcons.character,
+        size: 22,
+        color: selected ? p.gold : p.gold.withValues(alpha: 0.85),
+      ),
     );
   }
 }
