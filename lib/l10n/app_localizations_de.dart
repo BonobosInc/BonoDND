@@ -2310,6 +2310,71 @@ class AppLocalizationsDe extends AppLocalizations {
   String get noteReplaceImage => 'Bild ersetzen';
 
   @override
+  String get noteReplaceAction => 'Ersetzen';
+
+  @override
+  String get noteReplaceAnnotatedImageConfirm =>
+      'Wenn du dieses Bild ersetzt, wird seine Annotation entfernt.';
+
+  @override
+  String get noteImageSourceTitle => 'Bild hinzufügen';
+
+  @override
+  String get noteChooseFromGallery => 'Aus Galerie wählen';
+
+  @override
+  String get noteTakePhoto => 'Foto aufnehmen';
+
+  @override
+  String get noteCameraPermissionDenied =>
+      'Für ein Foto wird Kamerazugriff benötigt.';
+
+  @override
+  String get noteCameraUnavailable =>
+      'Kamera ist auf diesem Gerät nicht verfügbar.';
+
+  @override
+  String get noteAnnotateTitle => 'Annotieren';
+
+  @override
+  String get noteAnnotateImage => 'Bild annotieren';
+
+  @override
+  String get noteEditAnnotation => 'Annotation bearbeiten';
+
+  @override
+  String get noteClearAnnotations => 'Annotationen löschen';
+
+  @override
+  String get noteAnnotationSaveFailed =>
+      'Annotation konnte nicht gespeichert werden.';
+
+  @override
+  String get noteAnnotationHintTouch =>
+      'Mit einem Finger zeichnen · Mit zwei Fingern zoomen und verschieben';
+
+  @override
+  String get noteAnnotationHintDesktop =>
+      'Ziehen zum Zeichnen · Scrollen zum Zoomen · Leertaste halten und ziehen zum Verschieben';
+
+  @override
+  String get noteRemoveAnnotation => 'Annotation entfernen';
+
+  @override
+  String get noteRemoveAnnotationTitle => 'Annotation entfernen?';
+
+  @override
+  String get noteRemoveAnnotationConfirm =>
+      'Die Zeichnung über dem Bild wird entfernt. Das Bild selbst bleibt unverändert.';
+
+  @override
+  String get noteRemoveAnnotatedImageTitle => 'Annotiertes Bild entfernen?';
+
+  @override
+  String get noteRemoveAnnotatedImageConfirm =>
+      'Das Bild und seine Annotation werden entfernt.';
+
+  @override
   String get noteRemoveBlock => 'Entfernen';
 
   @override

@@ -380,6 +380,27 @@ List<ParsedNoteData> parseNoteDocumentsFromXml(
             );
           }
           final ext = expectedExtensionForStorageKey(storageKey);
+          final annotationEls = attachmentEl.childElements
+              .where((c) => c.name.local == 'drawing')
+              .toList();
+          if (annotationEls.length > 1) {
+            throw ProfileArchiveFormatException(
+              'Image attachment $localId has duplicate annotations.',
+            );
+          }
+          NoteDrawingDocument? annotation;
+          if (annotationEls.isNotEmpty) {
+            try {
+              final parsed = NoteDrawingDocument.fromJsonString(
+                annotationEls.first.innerText,
+              );
+              if (!parsed.isEmpty) annotation = parsed;
+            } catch (error) {
+              throw ProfileArchiveFormatException(
+                'Image annotation for $localId is invalid: $error',
+              );
+            }
+          }
           attachments[localId] = ParsedNoteAttachment(
             localId: localId,
             kind: 'image',
@@ -393,6 +414,7 @@ List<ParsedNoteData> parseNoteDocumentsFromXml(
             storageKey: storageKey,
             fileName: fileName,
             imageBytes: bytes,
+            drawing: annotation,
           );
         } else if (kind == 'drawing') {
           final drawingEls = attachmentEl.childElements
@@ -658,7 +680,22 @@ void writeNoteXml(
             }
             if (attachment.isImage) {
               attrs['file'] = 'media/${attachment.storageKey}';
-              builder.element('attachment', attributes: attrs);
+              final annotation = attachment.drawing;
+              if (annotation != null && !annotation.isEmpty) {
+                builder.element(
+                  'attachment',
+                  attributes: attrs,
+                  nest: () {
+                    builder.element(
+                      'drawing',
+                      attributes: {'format': '${annotation.version}'},
+                      nest: annotation.toJsonString(),
+                    );
+                  },
+                );
+              } else {
+                builder.element('attachment', attributes: attrs);
+              }
             } else {
               final drawing = attachment.drawing;
               if (drawing == null) {

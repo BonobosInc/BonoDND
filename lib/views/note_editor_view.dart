@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:io';
-import 'dart:typed_data';
 
+import 'package:flutter/services.dart';
 import 'package:dnd/classes/character_data_source.dart';
 import 'package:dnd/classes/character_note.dart';
 import 'package:dnd/classes/note_document.dart';
@@ -12,17 +12,39 @@ import 'package:dnd/views/note_drawing_editor_view.dart';
 import 'package:dnd/widgets/dnd_components.dart';
 import 'package:dnd/widgets/dnd_feedback.dart';
 import 'package:dnd/widgets/note_drawing_view.dart';
+import 'package:dnd/widgets/note_image_view.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:permission_handler/permission_handler.dart';
+
+enum _NoteImagePickChoice { gallery, camera }
+
+class NoteCameraPermissionDeniedException implements Exception {
+  const NoteCameraPermissionDeniedException();
+}
+
+class NoteCameraUnavailableException implements Exception {
+  const NoteCameraUnavailableException();
+}
 
 class NoteEditorPage extends StatefulWidget {
   final CharacterDataSource profileManager;
   final CharacterNote? note;
 
-  /// Test/DI hook for selecting an image path. Defaults to image_picker on
-  /// mobile and file_picker on desktop.
+  /// Test/DI hook for selecting an image path from the gallery/file picker.
+  /// Defaults to image_picker on mobile and file_picker on desktop.
   final Future<String?> Function()? pickImagePath;
+
+  /// Test/DI hook for taking a photo. Defaults to the system camera through
+  /// image_picker after requesting camera permission.
+  final Future<String?> Function()? pickCameraPath;
+
+  /// Test/DI hook to force the mobile gallery/camera chooser sheet.
+  final bool? mobileImagePicker;
+
+  /// Test/DI hook for opening OS app settings after camera denial.
+  final Future<void> Function()? openSettings;
 
   /// Test/DI hook for image processing. Defaults to [processNoteImage].
   final Future<ProcessedNoteImage> Function(List<int> bytes)? imageProcessor;
@@ -35,6 +57,9 @@ class NoteEditorPage extends StatefulWidget {
     required this.profileManager,
     this.note,
     this.pickImagePath,
+    this.pickCameraPath,
+    this.mobileImagePicker,
+    this.openSettings,
     this.imageProcessor,
     this.readImagePathBytes,
   });
@@ -499,24 +524,187 @@ class _NoteEditorPageState extends State<NoteEditorPage>
     _onChanged();
   }
 
-  Future<String?> _defaultPickImagePath() async {
-    if (Platform.isAndroid || Platform.isIOS) {
-      final picked = await ImagePicker().pickImage(source: ImageSource.gallery);
-      return picked?.path;
-    }
+  bool get _usesMobileImageChooser =>
+      widget.mobileImagePicker ?? (Platform.isAndroid || Platform.isIOS);
+
+  Future<String?> _pickGalleryImagePath() async {
+    final picked = await ImagePicker().pickImage(source: ImageSource.gallery);
+    return picked?.path;
+  }
+
+  Future<String?> _pickDesktopImagePath() async {
     final picked = await FilePicker.pickFile(type: FileType.image);
     return picked?.path;
   }
 
+  Future<String?> _pickCameraImagePath() async {
+    try {
+      var status = await Permission.camera.status;
+      if (!status.isGranted) {
+        status = await Permission.camera.request();
+      }
+      if (!status.isGranted) {
+        throw const NoteCameraPermissionDeniedException();
+      }
+      final picked = await ImagePicker().pickImage(source: ImageSource.camera);
+      return picked?.path;
+    } on NoteCameraPermissionDeniedException {
+      rethrow;
+    } catch (error) {
+      if (error is PlatformException) {
+        final code = error.code.toLowerCase();
+        if (code.contains('permission') ||
+            code.contains('camera_access_denied') ||
+            code.contains('photo_access_denied')) {
+          throw const NoteCameraPermissionDeniedException();
+        }
+      }
+      throw const NoteCameraUnavailableException();
+    }
+  }
+
+  Future<_NoteImagePickChoice?> _showImageSourceSheet() {
+    return showModalBottomSheet<_NoteImagePickChoice>(
+      context: context,
+      showDragHandle: true,
+      builder: (sheetContext) {
+        final loc = AppLocalizations.of(sheetContext)!;
+        final p = DndPalette.of(sheetContext);
+        Widget option({
+          required IconData icon,
+          required String label,
+          required _NoteImagePickChoice choice,
+        }) {
+          return ListTile(
+            contentPadding: const EdgeInsets.symmetric(horizontal: 8),
+            leading: Container(
+              width: 42,
+              height: 42,
+              decoration: BoxDecoration(
+                color: p.gold.withValues(alpha: p.isDark ? 0.16 : 0.12),
+                borderRadius: BorderRadius.circular(DndRadius.md),
+              ),
+              child: Icon(icon, color: p.gold, size: 22),
+            ),
+            title: Text(
+              label,
+              style: TextStyle(
+                fontFamily: 'Inter',
+                fontSize: 15,
+                fontWeight: FontWeight.w600,
+                color: p.textPrimary,
+              ),
+            ),
+            onTap: () => Navigator.of(sheetContext).pop(choice),
+          );
+        }
+
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  loc.noteImageSourceTitle,
+                  style: TextStyle(
+                    fontFamily: 'Cinzel',
+                    fontSize: 18,
+                    fontWeight: FontWeight.w600,
+                    color: p.textPrimary,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                option(
+                  icon: Icons.photo_library_outlined,
+                  label: loc.noteChooseFromGallery,
+                  choice: _NoteImagePickChoice.gallery,
+                ),
+                const SizedBox(height: 4),
+                option(
+                  icon: Icons.photo_camera_outlined,
+                  label: loc.noteTakePhoto,
+                  choice: _NoteImagePickChoice.camera,
+                ),
+                const SizedBox(height: 6),
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: TextButton(
+                    onPressed: () => Navigator.of(sheetContext).pop(),
+                    child: Text(loc.abort),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Future<String?> _chooseImagePath() async {
+    if (!_usesMobileImageChooser) {
+      return await (widget.pickImagePath?.call() ?? _pickDesktopImagePath());
+    }
+    final choice = await _showImageSourceSheet();
+    if (!mounted || choice == null) return null;
+    switch (choice) {
+      case _NoteImagePickChoice.gallery:
+        return await (widget.pickImagePath?.call() ?? _pickGalleryImagePath());
+      case _NoteImagePickChoice.camera:
+        // The system camera backgrounds the app; make sure pending edits are
+        // on disk before handing off. A failed save aborts the capture.
+        final saved = await _saveNow();
+        if (!mounted) return null;
+        if (!saved) {
+          showDndErrorSnackBar(
+            context,
+            AppLocalizations.of(context)!.operationFailed,
+          );
+          return null;
+        }
+        return await (widget.pickCameraPath?.call() ?? _pickCameraImagePath());
+    }
+  }
+
+  Future<String?> _pickImagePathInteractively() async {
+    try {
+      return await _chooseImagePath();
+    } on NoteCameraPermissionDeniedException {
+      if (mounted) _showCameraIssue(permissionDenied: true);
+      return null;
+    } on NoteCameraUnavailableException {
+      if (mounted) _showCameraIssue(permissionDenied: false);
+      return null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  void _showCameraIssue({required bool permissionDenied}) {
+    final loc = AppLocalizations.of(context)!;
+    if (permissionDenied) {
+      showDndErrorSnackBar(
+        context,
+        loc.noteCameraPermissionDenied,
+        actionLabel: loc.openSettings,
+        onAction: () {
+          unawaited(widget.openSettings?.call() ?? openAppSettings());
+        },
+      );
+      return;
+    }
+    showDndErrorSnackBar(context, loc.noteCameraUnavailable);
+  }
+
+  bool _hasAnnotation(_BlockEntry entry) =>
+      entry.isImage && entry.attachment?.hasAnnotation == true;
+
   Future<void> _addImage() async {
     if (_readOnly) return;
     final point = _captureInsertionPoint();
-    String? path;
-    try {
-      path = await (widget.pickImagePath?.call() ?? _defaultPickImagePath());
-    } catch (_) {
-      path = null;
-    }
+    final path = await _pickImagePathInteractively();
     if (!mounted) return;
     if (path == null || path.isEmpty) {
       return;
@@ -614,12 +802,19 @@ class _NoteEditorPageState extends State<NoteEditorPage>
 
   Future<void> _replaceImage(_BlockEntry entry) async {
     if (_readOnly) return;
-    String? path;
-    try {
-      path = await (widget.pickImagePath?.call() ?? _defaultPickImagePath());
-    } catch (_) {
-      path = null;
+    if (_hasAnnotation(entry)) {
+      final loc = AppLocalizations.of(context)!;
+      final confirmed = await showDndConfirmDialog(
+        context,
+        title: loc.noteReplaceImage,
+        message: loc.noteReplaceAnnotatedImageConfirm,
+        confirmLabel: loc.noteReplaceAction,
+        cancelLabel: loc.abort,
+        destructive: true,
+      );
+      if (confirmed != true || !mounted) return;
     }
+    final path = await _pickImagePathInteractively();
     if (!mounted || path == null || path.isEmpty) return;
     Uint8List bytes;
     try {
@@ -746,6 +941,92 @@ class _NoteEditorPageState extends State<NoteEditorPage>
     }
   }
 
+  bool _canAnnotateImage(_BlockEntry entry) =>
+      entry.isImage &&
+      !entry.processing &&
+      !entry.imageFailed &&
+      entry.attachment?.id != null &&
+      entry.attachment?.localPath != null;
+
+  Future<void> _annotateImage(_BlockEntry entry) async {
+    if (_readOnly) return;
+    final noteId = _note?.id;
+    final attachment = entry.attachment;
+    final path = attachment?.localPath;
+    final attachmentId = attachment?.id;
+    if (noteId == null ||
+        attachment == null ||
+        attachmentId == null ||
+        path == null) {
+      return;
+    }
+    final result = await Navigator.of(context).push<NoteDrawingEditorResult?>(
+      MaterialPageRoute(
+        builder: (_) => NoteDrawingEditorPage(
+          profileManager: widget.profileManager,
+          noteId: noteId,
+          attachmentId: attachmentId,
+          initialDocument: attachment.drawing,
+          annotationImagePath: path,
+          annotationImageWidth: attachment.width,
+          annotationImageHeight: attachment.height,
+        ),
+      ),
+    );
+    if (!mounted || result?.attachment == null) return;
+    setState(() {
+      entry.attachment = result!.attachment;
+    });
+  }
+
+  Future<void> _removeImageAnnotation(_BlockEntry entry) async {
+    if (_readOnly || !_hasAnnotation(entry)) return;
+    final loc = AppLocalizations.of(context)!;
+    final confirmed = await showDndConfirmDialog(
+      context,
+      title: loc.noteRemoveAnnotationTitle,
+      message: loc.noteRemoveAnnotationConfirm,
+      confirmLabel: loc.noteRemoveAnnotation,
+      cancelLabel: loc.abort,
+      destructive: true,
+    );
+    if (confirmed != true || !mounted) return;
+    final noteId = _note?.id;
+    final attachmentId = entry.attachmentId;
+    if (noteId == null || attachmentId == null) return;
+    try {
+      final updated = await widget.profileManager.saveImageAnnotation(
+        noteId: noteId,
+        attachmentId: attachmentId,
+        document: null,
+      );
+      if (!mounted) return;
+      setState(() {
+        entry.attachment = updated;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      showDndErrorSnackBar(context, loc.operationFailed);
+    }
+  }
+
+  Future<void> _requestRemoveBlock(_BlockEntry entry) async {
+    if (_readOnly) return;
+    if (_hasAnnotation(entry)) {
+      final loc = AppLocalizations.of(context)!;
+      final confirmed = await showDndConfirmDialog(
+        context,
+        title: loc.noteRemoveAnnotatedImageTitle,
+        message: loc.noteRemoveAnnotatedImageConfirm,
+        confirmLabel: loc.noteRemoveBlock,
+        cancelLabel: loc.abort,
+        destructive: true,
+      );
+      if (confirmed != true || !mounted) return;
+    }
+    await _removeBlock(entry);
+  }
+
   Future<void> _removeBlock(_BlockEntry entry) async {
     if (_readOnly) return;
     final index = _blocks.indexOf(entry);
@@ -773,44 +1054,118 @@ class _NoteEditorPageState extends State<NoteEditorPage>
   }
 
   void _viewImage(_BlockEntry entry) {
-    final path = entry.attachment?.localPath;
-    if (path == null || !File(path).existsSync()) return;
+    final initialPath = entry.attachment?.localPath;
+    if (initialPath == null || !File(initialPath).existsSync()) return;
     showDialog<void>(
       context: context,
       barrierColor: Colors.black87,
       builder: (dialogContext) {
-        return GestureDetector(
-          onTap: () => Navigator.of(dialogContext).pop(),
-          child: Stack(
-            children: [
-              Positioned.fill(
-                child: InteractiveViewer(
-                  minScale: 0.8,
-                  maxScale: 5,
-                  child: Center(
-                    child: Image.file(
-                      File(path),
-                      fit: BoxFit.contain,
-                      errorBuilder: (_, _, _) => const Icon(
-                        Icons.broken_image_outlined,
-                        color: Colors.white70,
-                        size: 48,
+        return StatefulBuilder(
+          builder: (context, setDialogState) {
+            final loc = AppLocalizations.of(context)!;
+            final attachment = entry.attachment;
+            final path = attachment?.localPath ?? initialPath;
+            final width = attachment?.width ?? 0;
+            final height = attachment?.height ?? 0;
+            final aspect = width > 0 && height > 0
+                ? (width / height).clamp(0.2, 5.0).toDouble()
+                : 4 / 3;
+            final canAnnotate =
+                !_readOnly &&
+                attachment?.id != null &&
+                attachment?.localPath != null &&
+                File(path).existsSync() &&
+                !entry.processing &&
+                !entry.imageFailed;
+            final hasAnnotation = attachment?.hasAnnotation == true;
+            return GestureDetector(
+              onTap: () => Navigator.of(dialogContext).pop(),
+              child: Stack(
+                children: [
+                  Positioned.fill(
+                    child: InteractiveViewer(
+                      minScale: 0.8,
+                      maxScale: 5,
+                      child: Center(
+                        child: AspectRatio(
+                          aspectRatio: aspect,
+                          child: NoteImageView(
+                            path: path,
+                            annotation: attachment?.drawing,
+                            fit: BoxFit.contain,
+                            errorBuilder: (_, _, _) => const Center(
+                              child: Icon(
+                                Icons.broken_image_outlined,
+                                color: Colors.white70,
+                                size: 48,
+                              ),
+                            ),
+                          ),
+                        ),
                       ),
                     ),
                   ),
-                ),
+                  Positioned(
+                    top: 0,
+                    left: 0,
+                    right: 0,
+                    child: SafeArea(
+                      child: Padding(
+                        padding: const EdgeInsets.all(8),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.end,
+                          children: [
+                            if (canAnnotate)
+                              TextButton.icon(
+                                key: const ValueKey('note-viewer-annotate'),
+                                onPressed: () async {
+                                  await _annotateImage(entry);
+                                  if (context.mounted) {
+                                    setDialogState(() {});
+                                  }
+                                },
+                                icon: Icon(
+                                  hasAnnotation
+                                      ? Icons.edit_rounded
+                                      : Icons.brush_rounded,
+                                  size: 18,
+                                ),
+                                label: Text(
+                                  hasAnnotation
+                                      ? loc.noteEditAnnotation
+                                      : loc.noteAnnotateImage,
+                                ),
+                                style: TextButton.styleFrom(
+                                  foregroundColor: Colors.white,
+                                  backgroundColor: Colors.black45,
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 12,
+                                    vertical: 8,
+                                  ),
+                                ),
+                              ),
+                            const SizedBox(width: 4),
+                            IconButton(
+                              tooltip: loc.close,
+                              style: IconButton.styleFrom(
+                                backgroundColor: Colors.black45,
+                              ),
+                              icon: const Icon(
+                                Icons.close_rounded,
+                                color: Colors.white,
+                              ),
+                              onPressed: () =>
+                                  Navigator.of(dialogContext).pop(),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
               ),
-              Positioned(
-                top: 12,
-                right: 12,
-                child: IconButton(
-                  tooltip: AppLocalizations.of(dialogContext)!.close,
-                  icon: const Icon(Icons.close_rounded, color: Colors.white),
-                  onPressed: () => Navigator.of(dialogContext).pop(),
-                ),
-              ),
-            ],
-          ),
+            );
+          },
         );
       },
     );
@@ -1053,7 +1408,7 @@ class _NoteEditorPageState extends State<NoteEditorPage>
                     child: Text(loc.retry),
                   ),
                 TextButton(
-                  onPressed: () => unawaited(_removeBlock(entry)),
+                  onPressed: () => unawaited(_requestRemoveBlock(entry)),
                   child: Text(loc.noteRemoveBlock),
                 ),
               ],
@@ -1096,8 +1451,9 @@ class _NoteEditorPageState extends State<NoteEditorPage>
     return Stack(
       fit: StackFit.expand,
       children: [
-        Image.file(
-          File(path),
+        NoteImageView(
+          path: path,
+          annotation: entry.attachment?.drawing,
           fit: BoxFit.contain,
           errorBuilder: (_, _, _) => Container(
             color: p.surfaceAlt,
@@ -1198,6 +1554,15 @@ class _NoteEditorPageState extends State<NoteEditorPage>
                   icon: Icon(Icons.edit_rounded, size: 19, color: p.gold),
                   onPressed: () => unawaited(_editDrawing(entry)),
                 ),
+              if (entry.isImage &&
+                  attachment?.hasAnnotation == true &&
+                  _canAnnotateImage(entry))
+                IconButton(
+                  tooltip: loc.noteEditAnnotation,
+                  visualDensity: VisualDensity.compact,
+                  icon: Icon(Icons.edit_rounded, size: 19, color: p.gold),
+                  onPressed: () => unawaited(_annotateImage(entry)),
+                ),
               PopupMenuButton<String>(
                 padding: EdgeInsets.zero,
                 tooltip: loc.moreActions,
@@ -1209,8 +1574,12 @@ class _NoteEditorPageState extends State<NoteEditorPage>
                 onSelected: (value) {
                   if (value == 'replace') {
                     unawaited(_replaceImage(entry));
+                  } else if (value == 'annotate') {
+                    unawaited(_annotateImage(entry));
+                  } else if (value == 'remove_annotation') {
+                    unawaited(_removeImageAnnotation(entry));
                   } else if (value == 'remove') {
-                    unawaited(_removeBlock(entry));
+                    unawaited(_requestRemoveBlock(entry));
                   } else if (value == 'size_0.5') {
                     setState(() => entry.widthFactor = 0.5);
                     _onChanged();
@@ -1242,6 +1611,20 @@ class _NoteEditorPageState extends State<NoteEditorPage>
                       child: Text(loc.noteSizeFull),
                     ),
                     const PopupMenuDivider(),
+                    if (_canAnnotateImage(entry))
+                      PopupMenuItem(
+                        value: 'annotate',
+                        child: Text(
+                          attachment?.hasAnnotation == true
+                              ? loc.noteEditAnnotation
+                              : loc.noteAnnotateImage,
+                        ),
+                      ),
+                    if (_hasAnnotation(entry))
+                      PopupMenuItem(
+                        value: 'remove_annotation',
+                        child: Text(loc.noteRemoveAnnotation),
+                      ),
                     PopupMenuItem(
                       value: 'replace',
                       child: Text(loc.noteReplaceImage),

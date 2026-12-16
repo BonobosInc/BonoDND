@@ -3097,6 +3097,88 @@ class ProfileManager implements CharacterDataSource {
   }
 
   @override
+  Future<NoteAttachment> saveImageAnnotation({
+    required int noteId,
+    required int attachmentId,
+    required NoteDrawingDocument? document,
+  }) async {
+    final db = currentDb;
+    final charId = selectedID;
+    if (db == null || charId == null) {
+      throw StateError('No profile selected');
+    }
+    final annotation = document == null || document.isEmpty ? null : document;
+    final now = DateTime.now().toUtc();
+    late NoteAttachment attachment;
+    await db.transaction((txn) async {
+      final rows = await txn.query(
+        'note_attachments',
+        where: 'ID = ? AND noteId = ? AND charId = ? AND kind = ?',
+        whereArgs: [attachmentId, noteId, charId, 'image'],
+        limit: 1,
+      );
+      if (rows.isEmpty) {
+        throw StateError('Image attachment not found');
+      }
+      final row = Map<String, dynamic>.from(rows.first);
+      await txn.update(
+        'note_attachments',
+        {'updatedAt': now.toIso8601String()},
+        where: 'ID = ?',
+        whereArgs: [attachmentId],
+      );
+      if (annotation == null) {
+        await txn.delete(
+          'note_drawings',
+          where: 'attachmentId = ?',
+          whereArgs: [attachmentId],
+        );
+      } else {
+        final jsonText = annotation.toJsonString();
+        final existing = await txn.query(
+          'note_drawings',
+          columns: ['attachmentId'],
+          where: 'attachmentId = ?',
+          whereArgs: [attachmentId],
+          limit: 1,
+        );
+        final values = {
+          'noteId': noteId,
+          'charId': charId,
+          'version': annotation.version,
+          'canvasWidth': annotation.canvasWidth,
+          'canvasHeight': annotation.canvasHeight,
+          'documentJson': jsonText,
+          'updatedAt': now.toIso8601String(),
+        };
+        if (existing.isEmpty) {
+          await txn.insert('note_drawings', {
+            'attachmentId': attachmentId,
+            ...values,
+          });
+        } else {
+          await txn.update(
+            'note_drawings',
+            values,
+            where: 'attachmentId = ?',
+            whereArgs: [attachmentId],
+          );
+        }
+      }
+      row['updatedAt'] = now.toIso8601String();
+      attachment = NoteAttachment.fromMap(row, drawing: annotation);
+    });
+    final storageKey = attachment.storageKey;
+    if (storageKey.isNotEmpty) {
+      final file = await mediaStore.resolveFile(storageKey);
+      if (file != null) {
+        attachment = attachment.copyWith(localPath: file.path);
+      }
+    }
+    return attachment;
+  }
+
+  @override
   Future<void> deleteUnusedAttachment(int attachmentId) async {
     final db = currentDb;
     final charId = selectedID;
@@ -4520,6 +4602,19 @@ class ProfileManager implements CharacterDataSource {
                 'createdAt': attachmentTime.toIso8601String(),
                 'updatedAt': attachmentTime.toIso8601String(),
               });
+              final annotation = attachment.drawing;
+              if (annotation != null) {
+                await txn.insert('note_drawings', {
+                  'attachmentId': attachmentId,
+                  'noteId': noteId,
+                  'charId': charId,
+                  'version': annotation.version,
+                  'canvasWidth': annotation.canvasWidth,
+                  'canvasHeight': annotation.canvasHeight,
+                  'documentJson': annotation.toJsonString(),
+                  'updatedAt': attachmentTime.toIso8601String(),
+                });
+              }
             } else {
               final drawing = attachment.drawing!;
               attachmentId = await txn.insert('note_attachments', {

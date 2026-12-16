@@ -4451,6 +4451,120 @@ abstract class AppLocalizations {
   /// **'Bild ersetzen'**
   String get noteReplaceImage;
 
+  /// No description provided for @noteReplaceAction.
+  ///
+  /// In de, this message translates to:
+  /// **'Ersetzen'**
+  String get noteReplaceAction;
+
+  /// No description provided for @noteReplaceAnnotatedImageConfirm.
+  ///
+  /// In de, this message translates to:
+  /// **'Wenn du dieses Bild ersetzt, wird seine Annotation entfernt.'**
+  String get noteReplaceAnnotatedImageConfirm;
+
+  /// No description provided for @noteImageSourceTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Bild hinzufügen'**
+  String get noteImageSourceTitle;
+
+  /// No description provided for @noteChooseFromGallery.
+  ///
+  /// In de, this message translates to:
+  /// **'Aus Galerie wählen'**
+  String get noteChooseFromGallery;
+
+  /// No description provided for @noteTakePhoto.
+  ///
+  /// In de, this message translates to:
+  /// **'Foto aufnehmen'**
+  String get noteTakePhoto;
+
+  /// No description provided for @noteCameraPermissionDenied.
+  ///
+  /// In de, this message translates to:
+  /// **'Für ein Foto wird Kamerazugriff benötigt.'**
+  String get noteCameraPermissionDenied;
+
+  /// No description provided for @noteCameraUnavailable.
+  ///
+  /// In de, this message translates to:
+  /// **'Kamera ist auf diesem Gerät nicht verfügbar.'**
+  String get noteCameraUnavailable;
+
+  /// No description provided for @noteAnnotateTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Annotieren'**
+  String get noteAnnotateTitle;
+
+  /// No description provided for @noteAnnotateImage.
+  ///
+  /// In de, this message translates to:
+  /// **'Bild annotieren'**
+  String get noteAnnotateImage;
+
+  /// No description provided for @noteEditAnnotation.
+  ///
+  /// In de, this message translates to:
+  /// **'Annotation bearbeiten'**
+  String get noteEditAnnotation;
+
+  /// No description provided for @noteClearAnnotations.
+  ///
+  /// In de, this message translates to:
+  /// **'Annotationen löschen'**
+  String get noteClearAnnotations;
+
+  /// No description provided for @noteAnnotationSaveFailed.
+  ///
+  /// In de, this message translates to:
+  /// **'Annotation konnte nicht gespeichert werden.'**
+  String get noteAnnotationSaveFailed;
+
+  /// No description provided for @noteAnnotationHintTouch.
+  ///
+  /// In de, this message translates to:
+  /// **'Mit einem Finger zeichnen · Mit zwei Fingern zoomen und verschieben'**
+  String get noteAnnotationHintTouch;
+
+  /// No description provided for @noteAnnotationHintDesktop.
+  ///
+  /// In de, this message translates to:
+  /// **'Ziehen zum Zeichnen · Scrollen zum Zoomen · Leertaste halten und ziehen zum Verschieben'**
+  String get noteAnnotationHintDesktop;
+
+  /// No description provided for @noteRemoveAnnotation.
+  ///
+  /// In de, this message translates to:
+  /// **'Annotation entfernen'**
+  String get noteRemoveAnnotation;
+
+  /// No description provided for @noteRemoveAnnotationTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Annotation entfernen?'**
+  String get noteRemoveAnnotationTitle;
+
+  /// No description provided for @noteRemoveAnnotationConfirm.
+  ///
+  /// In de, this message translates to:
+  /// **'Die Zeichnung über dem Bild wird entfernt. Das Bild selbst bleibt unverändert.'**
+  String get noteRemoveAnnotationConfirm;
+
+  /// No description provided for @noteRemoveAnnotatedImageTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Annotiertes Bild entfernen?'**
+  String get noteRemoveAnnotatedImageTitle;
+
+  /// No description provided for @noteRemoveAnnotatedImageConfirm.
+  ///
+  /// In de, this message translates to:
+  /// **'Das Bild und seine Annotation werden entfernt.'**
+  String get noteRemoveAnnotatedImageConfirm;
+
   /// No description provided for @noteRemoveBlock.
   ///
   /// In de, this message translates to:

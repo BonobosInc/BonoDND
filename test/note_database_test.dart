@@ -335,6 +335,96 @@ void main() {
     },
   );
 
+  test(
+    'saves, updates and removes non-destructive image annotations',
+    () async {
+      final noteId = await manager.saveNoteDocument(
+        title: 'Annotated Map',
+        content: '',
+        blocks: const [],
+      );
+      final attachment = await manager.addImageAttachment(
+        noteId: noteId,
+        image: _image(),
+        fileName: 'map.png',
+      );
+      final imageBytes = File(attachment.localPath!).readAsBytesSync();
+      await manager.saveNoteDocument(
+        noteId: noteId,
+        title: 'Annotated Map',
+        content: '',
+        blocks: [
+          NoteBlock(
+            position: 0,
+            kind: NoteBlockKind.image,
+            attachmentId: attachment.id,
+          ),
+        ],
+      );
+      const annotation = NoteDrawingDocument(
+        canvasWidth: 24,
+        canvasHeight: 16,
+        strokes: [
+          NoteStroke(
+            width: 0.02,
+            color: 0xFFF7F1E3,
+            points: [NoteDrawingPoint(4, 4), NoteDrawingPoint(18, 12)],
+          ),
+        ],
+      );
+      final saved = await manager.saveImageAnnotation(
+        noteId: noteId,
+        attachmentId: attachment.id!,
+        document: annotation,
+      );
+      expect(saved.hasAnnotation, isTrue);
+      expect(saved.kind, 'image');
+      expect(saved.width, 24);
+
+      var doc = await manager.loadNoteDocument(
+        (await manager.getNotes()).single,
+      );
+      var loaded = doc.attachments[attachment.id]!;
+      expect(loaded.hasAnnotation, isTrue);
+      expect(loaded.drawing!.strokes.single.color, 0xFFF7F1E3);
+      expect(File(loaded.localPath!).readAsBytesSync(), imageBytes);
+
+      final cleared = await manager.saveImageAnnotation(
+        noteId: noteId,
+        attachmentId: attachment.id!,
+        document: null,
+      );
+      expect(cleared.hasAnnotation, isFalse);
+      doc = await manager.loadNoteDocument((await manager.getNotes()).single);
+      loaded = doc.attachments[attachment.id]!;
+      expect(loaded.drawing, isNull);
+      expect(loaded.hasAnnotation, isFalse);
+
+      await manager.saveImageAnnotation(
+        noteId: noteId,
+        attachmentId: attachment.id!,
+        document: annotation,
+      );
+      await manager.saveNoteDocument(
+        noteId: noteId,
+        title: 'Annotated Map',
+        content: '',
+        blocks: const [
+          NoteBlock(position: 0, kind: NoteBlockKind.text, text: ''),
+        ],
+      );
+      await manager.deleteUnusedAttachment(attachment.id!);
+      expect(
+        () => manager.saveImageAnnotation(
+          noteId: noteId,
+          attachmentId: attachment.id!,
+          document: annotation,
+        ),
+        throwsStateError,
+      );
+    },
+  );
+
   test('note editor helper data is scoped to selected character', () async {
     final id = await manager.saveNoteDocument(
       title: 'Scoped',

@@ -189,6 +189,7 @@ class NoteAttachment {
     DateTime? createdAt,
     DateTime? updatedAt,
     NoteDrawingDocument? drawing,
+    bool clearDrawing = false,
     String? localPath,
   }) {
     return NoteAttachment(
@@ -205,10 +206,12 @@ class NoteAttachment {
       fileName: fileName ?? this.fileName,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
-      drawing: drawing ?? this.drawing,
+      drawing: clearDrawing ? null : (drawing ?? this.drawing),
       localPath: localPath ?? this.localPath,
     );
   }
+
+  bool get hasAnnotation => isImage && drawing != null && !drawing!.isEmpty;
 }
 
 /// Loaded note content: ordered blocks plus referenced attachment metadata.

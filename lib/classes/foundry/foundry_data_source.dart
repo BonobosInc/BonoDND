@@ -799,6 +799,15 @@ class FoundryCharacterDataSource implements CharacterDataSource {
   }
 
   @override
+  Future<NoteAttachment> saveImageAnnotation({
+    required int noteId,
+    required int attachmentId,
+    required NoteDrawingDocument? document,
+  }) async {
+    throw UnsupportedError('Notes are read-only in Foundry mode');
+  }
+
+  @override
   Future<void> deleteUnusedAttachment(int attachmentId) async {}
 
   @override

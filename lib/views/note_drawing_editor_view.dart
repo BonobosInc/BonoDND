@@ -1,8 +1,11 @@
 import 'dart:async';
+import 'dart:io';
+import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:dnd/classes/character_data_source.dart';
 import 'package:flutter/gestures.dart';
+import 'package:flutter/services.dart';
 import 'package:dnd/classes/note_document.dart';
 import 'package:dnd/classes/note_drawing.dart';
 import 'package:dnd/l10n/app_localizations.dart';
@@ -12,6 +15,7 @@ import 'package:dnd/widgets/dnd_feedback.dart';
 import 'package:dnd/widgets/dnd_icon.dart';
 import 'package:dnd/widgets/note_drawing_view.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class NoteDrawingEditorResult {
   final NoteAttachment? attachment;
@@ -29,12 +33,20 @@ class NoteDrawingEditorPage extends StatefulWidget {
   final int? attachmentId;
   final NoteDrawingDocument? initialDocument;
 
+  /// When set, the editor annotates this image instead of a parchment drawing.
+  final String? annotationImagePath;
+  final int annotationImageWidth;
+  final int annotationImageHeight;
+
   const NoteDrawingEditorPage({
     super.key,
     required this.profileManager,
     required this.noteId,
     this.attachmentId,
     this.initialDocument,
+    this.annotationImagePath,
+    this.annotationImageWidth = 0,
+    this.annotationImageHeight = 0,
   });
 
   @override
@@ -54,9 +66,11 @@ const List<int> _drawingPalette = [
   0xFF3B6FB6, // blue
   0xFF7048A8, // purple
   0xFF8A5A3C, // brown
+  0xFFF7F1E3, // light cream / white
 ];
 
 const List<double> _penSizes = [0.004, 0.008, 0.016, 0.026];
+const String _annotationHintSeenKey = 'note_annotation_hint_seen_v1';
 
 class _NoteDrawingEditorPageState extends State<NoteDrawingEditorPage>
     with WidgetsBindingObserver {
@@ -77,6 +91,29 @@ class _NoteDrawingEditorPageState extends State<NoteDrawingEditorPage>
   bool _saveError = false;
   bool _hasSavedOnce = false;
 
+  // Annotation viewport transform and gestures.
+  double _zoom = 1.0;
+  Offset _pan = Offset.zero;
+  final Map<int, Offset> _touchPoints = {};
+  int? _pinchFirstId;
+  int? _pinchSecondId;
+  double _pinchStartDistance = 1;
+  double _pinchStartZoom = 1;
+  Offset _pinchStartPan = Offset.zero;
+  Offset _pinchStartFocal = Offset.zero;
+  bool _suppressTouchDrawing = false;
+  int? _panPointer;
+  Offset _lastPanLocal = Offset.zero;
+  int? _trackpadPointer;
+  double _trackpadLastScale = 1;
+  ui.PointerDeviceKind? _activePointerKind;
+
+  // First-run gesture hint.
+  bool _showHint = false;
+  Timer? _hintTimer;
+
+  bool get _isAnnotation => widget.annotationImagePath != null;
+
   @override
   void initState() {
     super.initState();
@@ -86,13 +123,38 @@ class _NoteDrawingEditorPageState extends State<NoteDrawingEditorPage>
     if (_document != null && _document!.strokes.isNotEmpty) {
       _hasSavedOnce = true;
     }
+    if (_isAnnotation) {
+      unawaited(_maybeShowAnnotationHint());
+    }
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _saveTimer?.cancel();
+    _hintTimer?.cancel();
     super.dispose();
+  }
+
+  Future<void> _maybeShowAnnotationHint() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      if (prefs.getBool(_annotationHintSeenKey) == true) return;
+      await prefs.setBool(_annotationHintSeenKey, true);
+      if (!mounted) return;
+      setState(() => _showHint = true);
+      _hintTimer = Timer(const Duration(seconds: 6), _dismissHint);
+    } catch (_) {
+      // Missing preferences storage should never prevent annotating.
+    }
+  }
+
+  void _dismissHint() {
+    _hintTimer?.cancel();
+    _hintTimer = null;
+    if (_showHint && mounted) {
+      setState(() => _showHint = false);
+    }
   }
 
   @override
@@ -123,12 +185,20 @@ class _NoteDrawingEditorPageState extends State<NoteDrawingEditorPage>
     }
     final doc = _document;
     if (doc == null) return true;
-    if (doc.isEmpty && _attachmentId == null) {
-      _dirty = false;
-      return true;
-    }
-    if (!_dirty && _attachmentId != null && _hasSavedOnce) {
-      return true;
+    if (_isAnnotation) {
+      if (doc.isEmpty && !_hasSavedOnce) {
+        _dirty = false;
+        return true;
+      }
+      if (!_dirty) return true;
+    } else {
+      if (doc.isEmpty && _attachmentId == null) {
+        _dirty = false;
+        return true;
+      }
+      if (!_dirty && _attachmentId != null && _hasSavedOnce) {
+        return true;
+      }
     }
     final future = _persistDocument(doc);
     _saveInFlight = future;
@@ -141,6 +211,24 @@ class _NoteDrawingEditorPageState extends State<NoteDrawingEditorPage>
 
   Future<bool> _persistDocument(NoteDrawingDocument doc) async {
     try {
+      if (_isAnnotation) {
+        final annotationId = _attachmentId;
+        if (annotationId == null) {
+          throw StateError('Image attachment missing');
+        }
+        final annotation = doc.isEmpty ? null : doc;
+        final attachment = await widget.profileManager.saveImageAnnotation(
+          noteId: widget.noteId,
+          attachmentId: annotationId,
+          document: annotation,
+        );
+        _lastSavedAttachment = attachment;
+        _hasSavedOnce = annotation != null;
+        _dirty = false;
+        _saveError = false;
+        if (mounted) setState(() {});
+        return true;
+      }
       final attachment = await widget.profileManager.saveDrawingAttachment(
         noteId: widget.noteId,
         attachmentId: _attachmentId,
@@ -167,13 +255,27 @@ class _NoteDrawingEditorPageState extends State<NoteDrawingEditorPage>
     if (!mounted) return;
     if (!ok) {
       _popping = false;
+      final loc = AppLocalizations.of(context)!;
       showDndErrorSnackBar(
         context,
-        AppLocalizations.of(context)!.noteDrawingSaveFailed,
+        _isAnnotation
+            ? loc.noteAnnotationSaveFailed
+            : loc.noteDrawingSaveFailed,
       );
       return;
     }
     final doc = _document;
+    if (_isAnnotation) {
+      final attachment = _lastSavedAttachment;
+      if (doc == null || attachment == null) {
+        Navigator.of(context).pop<NoteDrawingEditorResult?>(null);
+        return;
+      }
+      Navigator.of(context).pop<NoteDrawingEditorResult?>(
+        NoteDrawingEditorResult(attachment: attachment, document: doc),
+      );
+      return;
+    }
     if (doc == null) {
       Navigator.of(context).pop<NoteDrawingEditorResult?>(null);
       return;
@@ -189,6 +291,16 @@ class _NoteDrawingEditorPageState extends State<NoteDrawingEditorPage>
 
   void _ensureDocument(Size size) {
     if (_document != null) return;
+    if (_isAnnotation) {
+      final width = widget.annotationImageWidth > 0
+          ? widget.annotationImageWidth.toDouble()
+          : 1200.0;
+      final height = widget.annotationImageHeight > 0
+          ? widget.annotationImageHeight.toDouble()
+          : 900.0;
+      _document = NoteDrawingDocument(canvasWidth: width, canvasHeight: height);
+      return;
+    }
     _document = NoteDrawingDocument.forViewport(
       SizeLike(size.width, size.height),
     );
@@ -207,11 +319,80 @@ class _NoteDrawingEditorPageState extends State<NoteDrawingEditorPage>
     );
   }
 
+  Size _fitSize(Size viewport, NoteDrawingDocument doc) {
+    if (viewport.width <= 0 ||
+        viewport.height <= 0 ||
+        doc.canvasWidth <= 0 ||
+        doc.canvasHeight <= 0) {
+      return Size.zero;
+    }
+    final fit = math.min(
+      viewport.width / doc.canvasWidth,
+      viewport.height / doc.canvasHeight,
+    );
+    return Size(doc.canvasWidth * fit, doc.canvasHeight * fit);
+  }
+
+  Offset _clampAnnotationPan(
+    Size viewport,
+    NoteDrawingDocument doc,
+    double zoom,
+    Offset pan,
+  ) {
+    final fit = _fitSize(viewport, doc);
+    final maxX = math.max(0.0, (fit.width * zoom - viewport.width) / 2);
+    final maxY = math.max(0.0, (fit.height * zoom - viewport.height) / 2);
+    return Offset(
+      pan.dx.clamp(-maxX, maxX).toDouble(),
+      pan.dy.clamp(-maxY, maxY).toDouble(),
+    );
+  }
+
+  Rect _annotationCanvasRect(Size viewport, NoteDrawingDocument doc) {
+    final fit = _fitSize(viewport, doc);
+    final width = fit.width * _zoom;
+    final height = fit.height * _zoom;
+    final pan = _clampAnnotationPan(viewport, doc, _zoom, _pan);
+    final left = (viewport.width - width) / 2 + pan.dx;
+    final top = (viewport.height - height) / 2 + pan.dy;
+    return Rect.fromLTWH(left, top, width, height);
+  }
+
+  NoteDrawingPoint? _pointerDownPoint(
+    Offset local,
+    Size canvasSize,
+    NoteDrawingDocument doc, {
+    Size? viewport,
+  }) {
+    if (viewport != null) {
+      final rect = _annotationCanvasRect(viewport, doc);
+      if (rect.width <= 0 || rect.height <= 0 || !rect.contains(local)) {
+        return null;
+      }
+      return _toCanvasPoint(local - rect.topLeft, rect.size, doc);
+    }
+    return _toCanvasPoint(local, canvasSize, doc);
+  }
+
+  NoteDrawingPoint _pointerMovePoint(
+    Offset local,
+    Size canvasSize,
+    NoteDrawingDocument doc, {
+    Size? viewport,
+  }) {
+    if (viewport != null) {
+      final rect = _annotationCanvasRect(viewport, doc);
+      return _toCanvasPoint(local - rect.topLeft, rect.size, doc);
+    }
+    return _toCanvasPoint(local, canvasSize, doc);
+  }
+
   void _onPointerDown(
     PointerDownEvent event,
     Size canvasSize,
-    NoteDrawingDocument doc,
-  ) {
+    NoteDrawingDocument doc, {
+    Size? viewport,
+  }) {
     if (_activePointer != null) return;
     if (event.kind == ui.PointerDeviceKind.mouse &&
         event.buttons != kPrimaryMouseButton) {
@@ -220,9 +401,16 @@ class _NoteDrawingEditorPageState extends State<NoteDrawingEditorPage>
     if (_saveInFlight != null) {
       // Strokes stay in memory and are queued for the next autosave.
     }
-    final point = _toCanvasPoint(event.localPosition, canvasSize, doc);
+    final point = _pointerDownPoint(
+      event.localPosition,
+      canvasSize,
+      doc,
+      viewport: viewport,
+    );
+    if (point == null) return;
     setState(() {
       _activePointer = event.pointer;
+      _activePointerKind = event.kind;
       _activeStroke = NoteStroke(
         width: NoteDrawingDocument.clampWidth(_strokeWidth),
         color: _tool == _DrawingTool.eraser
@@ -237,10 +425,16 @@ class _NoteDrawingEditorPageState extends State<NoteDrawingEditorPage>
   void _onPointerMove(
     PointerMoveEvent event,
     Size canvasSize,
-    NoteDrawingDocument doc,
-  ) {
+    NoteDrawingDocument doc, {
+    Size? viewport,
+  }) {
     if (_activePointer != event.pointer || _activeStroke == null) return;
-    final point = _toCanvasPoint(event.localPosition, canvasSize, doc);
+    final point = _pointerMovePoint(
+      event.localPosition,
+      canvasSize,
+      doc,
+      viewport: viewport,
+    );
     final points = _activeStroke!.points;
     final last = points.last;
     final minDistance = doc.canvasWidth * 0.0015;
@@ -268,6 +462,7 @@ class _NoteDrawingEditorPageState extends State<NoteDrawingEditorPage>
     if (stroke == null || doc == null || stroke.points.isEmpty || !mounted) {
       setState(() {
         _activePointer = null;
+        _activePointerKind = null;
         _activeStroke = null;
       });
       return;
@@ -279,8 +474,286 @@ class _NoteDrawingEditorPageState extends State<NoteDrawingEditorPage>
       _document = doc.copyWith(strokes: [...doc.strokes, stroke]);
       _activeStroke = null;
       _activePointer = null;
+      _activePointerKind = null;
     });
     _markDirtyAndScheduleSave();
+  }
+
+  void _cancelActiveStroke() {
+    if (_activePointer == null && _activeStroke == null) return;
+    if (!mounted) return;
+    setState(() {
+      _activePointer = null;
+      _activePointerKind = null;
+      _activeStroke = null;
+    });
+  }
+
+  bool _isStylusKind(ui.PointerDeviceKind kind) =>
+      kind == ui.PointerDeviceKind.stylus ||
+      kind == ui.PointerDeviceKind.invertedStylus;
+
+  void _zoomAnnotationAt(
+    Offset focal,
+    double factor,
+    Size viewport,
+    NoteDrawingDocument doc,
+  ) {
+    final newZoom = (_zoom * factor).clamp(1.0, 5.0).toDouble();
+    if ((newZoom - _zoom).abs() < 0.0001) return;
+    final rect = _annotationCanvasRect(viewport, doc);
+    if (rect.width <= 0 || rect.height <= 0) return;
+    final nx = (focal.dx - rect.left) / rect.width;
+    final ny = (focal.dy - rect.top) / rect.height;
+    final fit = _fitSize(viewport, doc);
+    final newWidth = fit.width * newZoom;
+    final newHeight = fit.height * newZoom;
+    final desiredPan = Offset(
+      focal.dx - nx * newWidth - (viewport.width - newWidth) / 2,
+      focal.dy - ny * newHeight - (viewport.height - newHeight) / 2,
+    );
+    setState(() {
+      _zoom = newZoom;
+      _pan = _clampAnnotationPan(viewport, doc, newZoom, desiredPan);
+    });
+    _dismissHint();
+  }
+
+  void _panAnnotationBy(Offset delta, Size viewport, NoteDrawingDocument doc) {
+    if (delta == Offset.zero) return;
+    final next = _clampAnnotationPan(viewport, doc, _zoom, _pan + delta);
+    if (next == _pan) return;
+    setState(() => _pan = next);
+    _dismissHint();
+  }
+
+  void _beginPinch(Size viewport, NoteDrawingDocument doc) {
+    final ids = _touchPoints.keys.toList();
+    if (ids.length < 2) return;
+    final first = ids[0];
+    final second = ids[1];
+    final p1 = _touchPoints[first]!;
+    final p2 = _touchPoints[second]!;
+    _pinchFirstId = first;
+    _pinchSecondId = second;
+    _pinchStartDistance = math.max((p2 - p1).distance, 1e-3);
+    _pinchStartFocal = (p1 + p2) / 2;
+    _pinchStartZoom = _zoom;
+    _pinchStartPan = _pan;
+  }
+
+  void _updatePinch(Size viewport, NoteDrawingDocument doc) {
+    final first = _pinchFirstId;
+    final second = _pinchSecondId;
+    if (first == null || second == null) return;
+    final p1 = _touchPoints[first];
+    final p2 = _touchPoints[second];
+    if (p1 == null || p2 == null) return;
+    final distance = math.max((p2 - p1).distance, 1e-3);
+    final focal = (p1 + p2) / 2;
+    final newZoom = (_pinchStartZoom * distance / _pinchStartDistance)
+        .clamp(1.0, 5.0)
+        .toDouble();
+    final fit = _fitSize(viewport, doc);
+    if (fit.width <= 0 || fit.height <= 0) return;
+    final startWidth = fit.width * _pinchStartZoom;
+    final startHeight = fit.height * _pinchStartZoom;
+    final startLeft = (viewport.width - startWidth) / 2 + _pinchStartPan.dx;
+    final startTop = (viewport.height - startHeight) / 2 + _pinchStartPan.dy;
+    final nx = (_pinchStartFocal.dx - startLeft) / startWidth;
+    final ny = (_pinchStartFocal.dy - startTop) / startHeight;
+    final newWidth = fit.width * newZoom;
+    final newHeight = fit.height * newZoom;
+    final desiredPan = Offset(
+      focal.dx - nx * newWidth - (viewport.width - newWidth) / 2,
+      focal.dy - ny * newHeight - (viewport.height - newHeight) / 2,
+    );
+    setState(() {
+      _zoom = newZoom;
+      _pan = _clampAnnotationPan(viewport, doc, newZoom, desiredPan);
+    });
+    _dismissHint();
+  }
+
+  void _endPinch() {
+    _pinchFirstId = null;
+    _pinchSecondId = null;
+  }
+
+  void _startAnnotationStroke(
+    PointerDownEvent event,
+    Size viewport,
+    NoteDrawingDocument doc,
+  ) {
+    _dismissHint();
+    _onPointerDown(event, Size.zero, doc, viewport: viewport);
+  }
+
+  void _onAnnotationPointerDown(
+    PointerDownEvent event,
+    Size viewport,
+    NoteDrawingDocument doc,
+  ) {
+    final kind = event.kind;
+    if (kind == ui.PointerDeviceKind.touch) {
+      if (_activePointer != null &&
+          _activePointerKind != ui.PointerDeviceKind.touch) {
+        // Stylus/mouse drawing in progress: ignore touches for palm rejection.
+        return;
+      }
+      _touchPoints[event.pointer] = event.localPosition;
+      if (_touchPoints.length == 1) {
+        if (_suppressTouchDrawing || _panPointer != null) return;
+        _startAnnotationStroke(event, viewport, doc);
+      } else if (_touchPoints.length == 2) {
+        _cancelActiveStroke();
+        _beginPinch(viewport, doc);
+        _dismissHint();
+      }
+      return;
+    }
+    if (_isStylusKind(kind)) {
+      if (_panPointer != null) return;
+      if (_activePointer != null) {
+        if (_activePointerKind == ui.PointerDeviceKind.touch) {
+          // A palm touch arrived just before the stylus: discard its stroke.
+          _cancelActiveStroke();
+          _touchPoints.clear();
+          _endPinch();
+        } else {
+          return;
+        }
+      }
+      _startAnnotationStroke(event, viewport, doc);
+      return;
+    }
+    if (kind == ui.PointerDeviceKind.mouse) {
+      if (_activePointer != null || _panPointer != null) return;
+      final isPrimary = (event.buttons & kPrimaryMouseButton) != 0;
+      final isMiddle = (event.buttons & kMiddleMouseButton) != 0;
+      final spaceHeld = HardwareKeyboard.instance.logicalKeysPressed.contains(
+        LogicalKeyboardKey.space,
+      );
+      if (isMiddle || (isPrimary && spaceHeld)) {
+        _panPointer = event.pointer;
+        _lastPanLocal = event.localPosition;
+        _dismissHint();
+        return;
+      }
+      if (isPrimary) {
+        _startAnnotationStroke(event, viewport, doc);
+      }
+    }
+  }
+
+  void _onAnnotationPointerMove(
+    PointerMoveEvent event,
+    Size viewport,
+    NoteDrawingDocument doc,
+  ) {
+    final kind = event.kind;
+    if (kind == ui.PointerDeviceKind.touch) {
+      if (!_touchPoints.containsKey(event.pointer)) return;
+      _touchPoints[event.pointer] = event.localPosition;
+      if (_pinchFirstId != null && _pinchSecondId != null) {
+        _updatePinch(viewport, doc);
+        return;
+      }
+      if (_activePointer == event.pointer) {
+        _onPointerMove(event, Size.zero, doc, viewport: viewport);
+      }
+      return;
+    }
+    if (_panPointer == event.pointer) {
+      final delta = event.localPosition - _lastPanLocal;
+      _lastPanLocal = event.localPosition;
+      _panAnnotationBy(delta, viewport, doc);
+      return;
+    }
+    if (_activePointer == event.pointer) {
+      _onPointerMove(event, Size.zero, doc, viewport: viewport);
+    }
+  }
+
+  void _onAnnotationPointerUp(PointerUpEvent event) {
+    if (event.kind == ui.PointerDeviceKind.touch) {
+      _touchPoints.remove(event.pointer);
+      if (event.pointer == _pinchFirstId || event.pointer == _pinchSecondId) {
+        _endPinch();
+        _suppressTouchDrawing = _touchPoints.isNotEmpty;
+      }
+      if (_touchPoints.isEmpty) {
+        _endPinch();
+        _suppressTouchDrawing = false;
+      }
+      if (_activePointer == event.pointer) {
+        _finishStroke(event.pointer);
+      }
+      return;
+    }
+    if (_panPointer == event.pointer) {
+      _panPointer = null;
+      return;
+    }
+    if (_activePointer == event.pointer) {
+      _finishStroke(event.pointer);
+    }
+  }
+
+  void _onAnnotationPointerCancel(PointerCancelEvent event) {
+    if (event.kind == ui.PointerDeviceKind.touch) {
+      _touchPoints.remove(event.pointer);
+      if (event.pointer == _pinchFirstId || event.pointer == _pinchSecondId) {
+        _endPinch();
+      }
+      if (_touchPoints.isEmpty) {
+        _endPinch();
+        _suppressTouchDrawing = false;
+      }
+    }
+    if (_panPointer == event.pointer) _panPointer = null;
+    if (_activePointer == event.pointer) {
+      _finishStroke(event.pointer);
+    }
+  }
+
+  void _onAnnotationPointerSignal(
+    PointerSignalEvent event,
+    Size viewport,
+    NoteDrawingDocument doc,
+  ) {
+    if (event is PointerScrollEvent && event.scrollDelta.dy != 0) {
+      final factor = math.exp(-event.scrollDelta.dy * 0.0015);
+      _zoomAnnotationAt(event.localPosition, factor, viewport, doc);
+    }
+  }
+
+  void _onTrackpadStart(PointerPanZoomStartEvent event) {
+    _trackpadPointer = event.pointer;
+    _trackpadLastScale = 1;
+    _dismissHint();
+  }
+
+  void _onTrackpadUpdate(
+    PointerPanZoomUpdateEvent event,
+    Size viewport,
+    NoteDrawingDocument doc,
+  ) {
+    if (_trackpadPointer != event.pointer) return;
+    if (event.scale > 0 && (event.scale - _trackpadLastScale).abs() > 1e-4) {
+      final factor = event.scale / _trackpadLastScale;
+      _trackpadLastScale = event.scale;
+      _zoomAnnotationAt(event.localPosition, factor, viewport, doc);
+    }
+    if (event.panDelta != Offset.zero) {
+      _panAnnotationBy(event.panDelta, viewport, doc);
+    }
+  }
+
+  void _onTrackpadEnd(PointerPanZoomEndEvent event) {
+    if (_trackpadPointer == event.pointer) {
+      _trackpadPointer = null;
+    }
   }
 
   void _undo() {
@@ -292,6 +765,7 @@ class _NoteDrawingEditorPageState extends State<NoteDrawingEditorPage>
       _document = doc.copyWith(strokes: previous);
       _activeStroke = null;
       _activePointer = null;
+      _activePointerKind = null;
     });
     _markDirtyAndScheduleSave();
   }
@@ -305,6 +779,7 @@ class _NoteDrawingEditorPageState extends State<NoteDrawingEditorPage>
       _document = doc.copyWith(strokes: next);
       _activeStroke = null;
       _activePointer = null;
+      _activePointerKind = null;
     });
     _markDirtyAndScheduleSave();
   }
@@ -319,6 +794,7 @@ class _NoteDrawingEditorPageState extends State<NoteDrawingEditorPage>
       _document = doc.copyWith(strokes: const []);
       _activeStroke = null;
       _activePointer = null;
+      _activePointerKind = null;
     });
     _markDirtyAndScheduleSave();
   }
@@ -537,15 +1013,200 @@ class _NoteDrawingEditorPageState extends State<NoteDrawingEditorPage>
     );
   }
 
+  Widget _buildPaperCanvas(AppLocalizations loc, DndPalette p) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        _ensureDocument(constraints.biggest);
+        final currentDoc = _document!;
+        final activeStrokes = [...currentDoc.strokes, ?_activeStroke];
+        final previewDoc = currentDoc.copyWith(strokes: activeStrokes);
+        return Center(
+          child: AspectRatio(
+            aspectRatio: currentDoc.aspectRatio,
+            child: LayoutBuilder(
+              builder: (context, canvasConstraints) {
+                final canvasSize = canvasConstraints.biggest;
+                return DecoratedBox(
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(14),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withValues(alpha: 0.35),
+                        blurRadius: 14,
+                        offset: const Offset(0, 5),
+                      ),
+                    ],
+                  ),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(14),
+                    child: Listener(
+                      key: const ValueKey('note-drawing-canvas'),
+                      behavior: HitTestBehavior.opaque,
+                      onPointerDown: (event) =>
+                          _onPointerDown(event, canvasSize, currentDoc),
+                      onPointerMove: (event) =>
+                          _onPointerMove(event, canvasSize, currentDoc),
+                      onPointerUp: (event) => _finishStroke(event.pointer),
+                      onPointerCancel: (event) => _finishStroke(event.pointer),
+                      child: RepaintBoundary(
+                        child: CustomPaint(
+                          painter: NoteDrawingPainter(previewDoc),
+                          child: const SizedBox.expand(),
+                        ),
+                      ),
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildAnnotationCanvas(AppLocalizations loc, DndPalette p) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final viewport = constraints.biggest;
+        _ensureDocument(viewport);
+        final currentDoc = _document!;
+        final activeStrokes = [...currentDoc.strokes, ?_activeStroke];
+        final previewDoc = currentDoc.copyWith(strokes: activeStrokes);
+        final rect = _annotationCanvasRect(viewport, currentDoc);
+        final imagePath = widget.annotationImagePath!;
+        return ClipRect(
+          child: Listener(
+            key: const ValueKey('note-drawing-canvas'),
+            behavior: HitTestBehavior.opaque,
+            onPointerDown: (event) =>
+                _onAnnotationPointerDown(event, viewport, currentDoc),
+            onPointerMove: (event) =>
+                _onAnnotationPointerMove(event, viewport, currentDoc),
+            onPointerUp: _onAnnotationPointerUp,
+            onPointerCancel: _onAnnotationPointerCancel,
+            onPointerSignal: (event) =>
+                _onAnnotationPointerSignal(event, viewport, currentDoc),
+            onPointerPanZoomStart: _onTrackpadStart,
+            onPointerPanZoomUpdate: (event) =>
+                _onTrackpadUpdate(event, viewport, currentDoc),
+            onPointerPanZoomEnd: _onTrackpadEnd,
+            child: Stack(
+              children: [
+                Positioned.fromRect(
+                  rect: rect,
+                  child: DecoratedBox(
+                    key: const ValueKey('note-annotation-surface'),
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(14),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withValues(alpha: 0.4),
+                          blurRadius: 16,
+                          offset: const Offset(0, 6),
+                        ),
+                      ],
+                    ),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(14),
+                      child: Stack(
+                        fit: StackFit.expand,
+                        children: [
+                          Image.file(
+                            File(imagePath),
+                            fit: BoxFit.fill,
+                            errorBuilder: (_, _, _) => ColoredBox(
+                              color: p.surfaceAlt,
+                              child: Center(
+                                child: Icon(
+                                  Icons.broken_image_outlined,
+                                  color: p.textMuted,
+                                  size: 40,
+                                ),
+                              ),
+                            ),
+                          ),
+                          RepaintBoundary(
+                            child: CustomPaint(
+                              painter: NoteDrawingPainter(
+                                previewDoc,
+                                paintPaper: false,
+                              ),
+                              child: const SizedBox.expand(),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+                if (_showHint)
+                  Positioned(
+                    top: 8,
+                    left: 8,
+                    right: 8,
+                    child: Center(child: _buildAnnotationHint(loc, p)),
+                  ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildAnnotationHint(AppLocalizations loc, DndPalette p) {
+    final isMobile = Platform.isAndroid || Platform.isIOS;
+    return ConstrainedBox(
+      key: const ValueKey('note-annotation-hint'),
+      constraints: const BoxConstraints(maxWidth: 480),
+      child: Material(
+        color: p.cardElevated,
+        elevation: 4,
+        borderRadius: BorderRadius.circular(999),
+        child: Container(
+          padding: const EdgeInsets.only(left: 12, right: 2, top: 2, bottom: 2),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(999),
+            border: Border.all(color: p.border),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(Icons.gesture_rounded, size: 16, color: p.gold),
+              const SizedBox(width: 8),
+              Flexible(
+                child: Text(
+                  isMobile
+                      ? loc.noteAnnotationHintTouch
+                      : loc.noteAnnotationHintDesktop,
+                  style: TextStyle(
+                    fontFamily: 'Inter',
+                    fontSize: 12,
+                    height: 1.3,
+                    color: p.textPrimary,
+                  ),
+                ),
+              ),
+              IconButton(
+                tooltip: loc.close,
+                visualDensity: VisualDensity.compact,
+                iconSize: 16,
+                icon: Icon(Icons.close_rounded, color: p.textSecondary),
+                onPressed: _dismissHint,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final loc = AppLocalizations.of(context)!;
     final p = DndPalette.of(context);
     final doc = _document;
-    final activeStrokes = doc == null
-        ? const <NoteStroke>[]
-        : [...doc.strokes, ?_activeStroke];
-    final previewDoc = doc?.copyWith(strokes: activeStrokes);
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, _) {
@@ -554,7 +1215,7 @@ class _NoteDrawingEditorPageState extends State<NoteDrawingEditorPage>
       },
       child: Scaffold(
         appBar: DndAppBar(
-          title: loc.noteDrawingTitle,
+          title: _isAnnotation ? loc.noteAnnotateTitle : loc.noteDrawingTitle,
           iconAsset: DndIcons.map,
           leading: IconButton(
             tooltip: MaterialLocalizations.of(context).backButtonTooltip,
@@ -579,7 +1240,9 @@ class _NoteDrawingEditorPageState extends State<NoteDrawingEditorPage>
               ),
             ),
             IconButton(
-              tooltip: loc.noteDrawingClear,
+              tooltip: _isAnnotation
+                  ? loc.noteClearAnnotations
+                  : loc.noteDrawingClear,
               onPressed:
                   (doc == null || doc.strokes.isEmpty) && _activeStroke == null
                   ? null
@@ -621,7 +1284,9 @@ class _NoteDrawingEditorPageState extends State<NoteDrawingEditorPage>
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
-                          loc.noteDrawingSaveFailed,
+                          _isAnnotation
+                              ? loc.noteAnnotationSaveFailed
+                              : loc.noteDrawingSaveFailed,
                           style: TextStyle(
                             fontFamily: 'Inter',
                             fontSize: 12.5,
@@ -639,65 +1304,9 @@ class _NoteDrawingEditorPageState extends State<NoteDrawingEditorPage>
               Expanded(
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(12, 12, 12, 8),
-                  child: LayoutBuilder(
-                    builder: (context, constraints) {
-                      _ensureDocument(constraints.biggest);
-                      final currentDoc = _document!;
-                      return Center(
-                        child: AspectRatio(
-                          aspectRatio: currentDoc.aspectRatio,
-                          child: LayoutBuilder(
-                            builder: (context, canvasConstraints) {
-                              final canvasSize = canvasConstraints.biggest;
-                              return DecoratedBox(
-                                decoration: BoxDecoration(
-                                  borderRadius: BorderRadius.circular(14),
-                                  boxShadow: [
-                                    BoxShadow(
-                                      color: Colors.black.withValues(
-                                        alpha: 0.35,
-                                      ),
-                                      blurRadius: 14,
-                                      offset: const Offset(0, 5),
-                                    ),
-                                  ],
-                                ),
-                                child: ClipRRect(
-                                  borderRadius: BorderRadius.circular(14),
-                                  child: Listener(
-                                    key: const ValueKey('note-drawing-canvas'),
-                                    behavior: HitTestBehavior.opaque,
-                                    onPointerDown: (event) => _onPointerDown(
-                                      event,
-                                      canvasSize,
-                                      currentDoc,
-                                    ),
-                                    onPointerMove: (event) => _onPointerMove(
-                                      event,
-                                      canvasSize,
-                                      currentDoc,
-                                    ),
-                                    onPointerUp: (event) =>
-                                        _finishStroke(event.pointer),
-                                    onPointerCancel: (event) =>
-                                        _finishStroke(event.pointer),
-                                    child: RepaintBoundary(
-                                      child: CustomPaint(
-                                        painter: NoteDrawingPainter(
-                                          previewDoc ?? currentDoc,
-                                        ),
-                                        child: const SizedBox.expand(),
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              );
-                            },
-                          ),
-                        ),
-                      );
-                    },
-                  ),
+                  child: _isAnnotation
+                      ? _buildAnnotationCanvas(loc, p)
+                      : _buildPaperCanvas(loc, p),
                 ),
               ),
               Container(

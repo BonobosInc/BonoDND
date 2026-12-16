@@ -212,6 +212,11 @@ abstract class CharacterDataSource {
     int? attachmentId,
     required NoteDrawingDocument document,
   });
+  Future<NoteAttachment> saveImageAnnotation({
+    required int noteId,
+    required int attachmentId,
+    required NoteDrawingDocument? document,
+  });
   Future<void> deleteUnusedAttachment(int attachmentId);
   Future<void> cleanupNoteMedia();
 

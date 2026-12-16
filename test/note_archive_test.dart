@@ -440,6 +440,101 @@ void main() {
     );
   });
 
+  test(
+    'round-trips image annotations and rejects invalid annotations',
+    () async {
+      final dir = await Directory.systemTemp.createTemp('dnd_archive_annot');
+      final targetDir = await Directory.systemTemp.createTemp(
+        'dnd_archive_annot_target',
+      );
+      final source = await _newManagerWithHero(dir);
+      try {
+        final noteId = await source.saveNoteDocument(
+          title: 'Annotated Map',
+          content: '',
+          blocks: const [],
+        );
+        final image = _photo(30, 80, 160);
+        final attachment = await source.addImageAttachment(
+          noteId: noteId,
+          image: image,
+          fileName: 'map.png',
+        );
+        await source.saveNoteDocument(
+          noteId: noteId,
+          title: 'Annotated Map',
+          content: '',
+          blocks: [
+            NoteBlock(
+              position: 0,
+              kind: NoteBlockKind.image,
+              attachmentId: attachment.id,
+            ),
+          ],
+        );
+        const annotation = NoteDrawingDocument(
+          canvasWidth: 30,
+          canvasHeight: 20,
+          strokes: [
+            NoteStroke(
+              width: 0.02,
+              color: 0xFFF7F1E3,
+              points: [NoteDrawingPoint(2, 3), NoteDrawingPoint(25, 17)],
+            ),
+          ],
+        );
+        await source.saveImageAnnotation(
+          noteId: noteId,
+          attachmentId: attachment.id!,
+          document: annotation,
+        );
+        final profile = source.profiles.firstWhere((p) => p.name == 'Hero');
+        final bytes = await source.exportProfileArchive(profile);
+        final archiveFile = File(p.join(dir.path, 'hero.bdnd.zip'));
+        await archiveFile.writeAsBytes(bytes, flush: true);
+        final archive = ZipDecoder().decodeBytes(bytes, verify: true);
+        final xml = utf8.decode(
+          archive.files.firstWhere((f) => f.name == 'profile.xml').content,
+        );
+        expect(
+          RegExp(r'<attachment[^>]*kind="image"[^>]*>\s*<drawing')
+              .hasMatch(xml),
+          isTrue,
+        );
+        await source.closeDB();
+
+        final target = await _newManager(targetDir);
+        await target.createProfileFromXmlFile(archiveFile);
+        final imported = target.profiles.firstWhere((p) => p.name == 'Hero');
+        await target.selectProfile(imported);
+        final note = (await target.getNotes()).single;
+        final doc = await target.loadNoteDocument(note);
+        final importedAttachment = doc.attachments.values.single;
+        expect(importedAttachment.hasAnnotation, isTrue);
+        expect(importedAttachment.drawing!.strokes, hasLength(1));
+        expect(importedAttachment.drawing!.strokes.single.color, 0xFFF7F1E3);
+        expect(importedAttachment.drawing!.canvasWidth, 30);
+        await target.closeDB();
+
+        final mediaStore = NoteMediaStore(
+          rootOverride: p.join(targetDir.path, 'unused'),
+        );
+        expect(
+          () => parseNoteDocumentsFromXml(
+            xml.replaceFirst('"v":1', '"v":99'),
+            mediaStore: mediaStore,
+          ),
+          throwsA(isA<ProfileArchiveFormatException>()),
+        );
+      } finally {
+        await source.closeDB();
+        for (final d in [dir, targetDir]) {
+          if (await d.exists()) await d.delete(recursive: true);
+        }
+      }
+    },
+  );
+
   test('rolls back profile and staged media when DB import fails', () async {
     final dir = await Directory.systemTemp.createTemp('dnd_archive_fail');
     final targetDir = await Directory.systemTemp.createTemp(

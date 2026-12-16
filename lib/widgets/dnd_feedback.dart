@@ -92,9 +92,7 @@ class DndAutoSaveIndicator extends StatelessWidget {
         }
 
         return Tooltip(
-          message: state == DndSaveState.error
-              ? loc.operationFailed
-              : label,
+          message: state == DndSaveState.error ? loc.operationFailed : label,
           child: AnimatedSwitcher(
             duration: const Duration(milliseconds: 160),
             child: Row(
@@ -129,6 +127,8 @@ void showDndSnackBar(
   String message, {
   bool isError = false,
   String? iconAsset,
+  String? actionLabel,
+  VoidCallback? onAction,
 }) {
   final p = DndPalette.of(context);
   final messenger = ScaffoldMessenger.of(context);
@@ -141,6 +141,13 @@ void showDndSnackBar(
               p.cardElevated,
             )
           : p.cardElevated,
+      action: actionLabel != null && onAction != null
+          ? SnackBarAction(
+              label: actionLabel,
+              textColor: p.gold,
+              onPressed: onAction,
+            )
+          : null,
       content: Row(
         children: [
           DndIcon(
@@ -167,6 +174,17 @@ void showDndSnackBar(
   );
 }
 
-void showDndErrorSnackBar(BuildContext context, String message) {
-  showDndSnackBar(context, message, isError: true);
+void showDndErrorSnackBar(
+  BuildContext context,
+  String message, {
+  String? actionLabel,
+  VoidCallback? onAction,
+}) {
+  showDndSnackBar(
+    context,
+    message,
+    isError: true,
+    actionLabel: actionLabel,
+    onAction: onAction,
+  );
 }

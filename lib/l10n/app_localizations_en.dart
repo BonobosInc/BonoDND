@@ -2293,6 +2293,69 @@ class AppLocalizationsEn extends AppLocalizations {
   String get noteReplaceImage => 'Replace image';
 
   @override
+  String get noteReplaceAction => 'Replace';
+
+  @override
+  String get noteReplaceAnnotatedImageConfirm =>
+      'Replacing this image will remove its annotation.';
+
+  @override
+  String get noteImageSourceTitle => 'Add image';
+
+  @override
+  String get noteChooseFromGallery => 'Choose from gallery';
+
+  @override
+  String get noteTakePhoto => 'Take photo';
+
+  @override
+  String get noteCameraPermissionDenied =>
+      'Camera access is needed to take a photo.';
+
+  @override
+  String get noteCameraUnavailable => 'Camera is not available on this device.';
+
+  @override
+  String get noteAnnotateTitle => 'Annotate';
+
+  @override
+  String get noteAnnotateImage => 'Annotate image';
+
+  @override
+  String get noteEditAnnotation => 'Edit annotation';
+
+  @override
+  String get noteClearAnnotations => 'Clear annotations';
+
+  @override
+  String get noteAnnotationSaveFailed => 'Could not save annotation.';
+
+  @override
+  String get noteAnnotationHintTouch =>
+      'One finger draws · Pinch with two fingers to zoom and pan';
+
+  @override
+  String get noteAnnotationHintDesktop =>
+      'Drag to draw · Scroll to zoom · Hold Space and drag to pan';
+
+  @override
+  String get noteRemoveAnnotation => 'Remove annotation';
+
+  @override
+  String get noteRemoveAnnotationTitle => 'Remove annotation?';
+
+  @override
+  String get noteRemoveAnnotationConfirm =>
+      'The drawing over the image will be removed. The image itself stays unchanged.';
+
+  @override
+  String get noteRemoveAnnotatedImageTitle => 'Remove annotated image?';
+
+  @override
+  String get noteRemoveAnnotatedImageConfirm =>
+      'The image and its annotation will be removed.';
+
+  @override
   String get noteRemoveBlock => 'Remove';
 
   @override

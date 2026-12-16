@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'dart:typed_data';
+import 'dart:ui' as ui;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
@@ -18,6 +19,7 @@ import 'package:dnd/views/character_notes_view.dart';
 import 'package:dnd/views/note_drawing_editor_view.dart';
 import 'package:dnd/views/note_editor_view.dart';
 import 'package:dnd/widgets/note_drawing_view.dart';
+import 'package:dnd/widgets/note_image_view.dart';
 
 class _FakeNoteManager extends ProfileManager {
   final String mediaRoot;
@@ -157,6 +159,26 @@ class _FakeNoteManager extends ProfileManager {
   }
 
   @override
+  Future<NoteAttachment> saveImageAnnotation({
+    required int noteId,
+    required int attachmentId,
+    required NoteDrawingDocument? document,
+  }) async {
+    final existing = attachments[attachmentId];
+    if (existing == null || !existing.isImage) {
+      throw StateError('Image attachment not found');
+    }
+    final annotation = document == null || document.isEmpty ? null : document;
+    final updated = existing.copyWith(
+      updatedAt: DateTime.now().toUtc(),
+      drawing: annotation,
+      clearDrawing: annotation == null,
+    );
+    attachments[attachmentId] = updated;
+    return updated;
+  }
+
+  @override
   Future<void> deleteUnusedAttachment(int attachmentId) async {
     final referenced = documents.values.any(
       (doc) => doc.blocks.any((b) => b.attachmentId == attachmentId),
@@ -203,6 +225,59 @@ Uint8List _pngBytes() {
   final image = img.Image(width: 8, height: 8, numChannels: 3);
   img.fill(image, color: img.ColorRgb8(40, 120, 210));
   return img.encodePng(image);
+}
+
+Future<({CharacterNote note, NoteAttachment attachment})> _seedImageNote(
+  _FakeNoteManager manager, {
+  required Uint8List imageBytes,
+  bool annotated = false,
+  double widthFactor = 1.0,
+}) async {
+  Directory(manager.mediaRoot).createSync(recursive: true);
+  final processed = ProcessedNoteImage(
+    bytes: imageBytes,
+    extension: 'png',
+    mimeType: 'image/png',
+    width: 8,
+    height: 8,
+    sha256: 'a' * 64,
+  );
+  var attachment = await manager.addImageAttachment(
+    noteId: 1,
+    image: processed,
+    fileName: 'map.png',
+  );
+  if (annotated) {
+    attachment = await manager.saveImageAnnotation(
+      noteId: 1,
+      attachmentId: attachment.id!,
+      document: const NoteDrawingDocument(
+        canvasWidth: 8,
+        canvasHeight: 8,
+        strokes: [
+          NoteStroke(
+            width: 0.05,
+            color: 0xFFF7F1E3,
+            points: [NoteDrawingPoint(1, 1), NoteDrawingPoint(7, 7)],
+          ),
+        ],
+      ),
+    );
+  }
+  await manager.saveNoteDocument(
+    noteId: 1,
+    title: 'Map Note',
+    content: '',
+    blocks: [
+      NoteBlock(
+        position: 0,
+        kind: NoteBlockKind.image,
+        attachmentId: attachment.id,
+        widthFactor: widthFactor,
+      ),
+    ],
+  );
+  return (note: manager.notesMap[1]!, attachment: attachment);
 }
 
 void main() {
@@ -561,6 +636,589 @@ void main() {
     expect(find.text('Images and Sketches'), findsOneWidget);
     expect(find.text('2 images'), findsOneWidget);
     expect(find.text('1 drawing'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('mobile image action offers gallery/camera and captures photos', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(420, 900);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    final tempDir = Directory.systemTemp.createTempSync('dnd_note_camera');
+    addTearDown(() {
+      try {
+        tempDir.deleteSync(recursive: true);
+      } catch (_) {}
+    });
+    final imageBytes = _pngBytes();
+    final imagePath = p.join(tempDir.path, 'capture.png');
+    File(imagePath).writeAsBytesSync(imageBytes, flush: true);
+    final manager = _FakeNoteManager(p.join(tempDir.path, 'media'));
+    Directory(manager.mediaRoot).createSync(recursive: true);
+    var galleryCalls = 0;
+    var cameraCalls = 0;
+    var savedBeforeCamera = false;
+
+    await tester.pumpWidget(
+      _app(
+        NoteEditorPage(
+          profileManager: manager,
+          mobileImagePicker: true,
+          pickImagePath: () async {
+            galleryCalls++;
+            return imagePath;
+          },
+          pickCameraPath: () async {
+            cameraCalls++;
+            savedBeforeCamera =
+                manager.notesMap.isNotEmpty &&
+                manager.notesMap.values.single.title == 'Camera Note';
+            return imagePath;
+          },
+          readImagePathBytes: (path) async => imageBytes,
+          imageProcessor: (input) async => ProcessedNoteImage(
+            bytes: Uint8List.fromList(input),
+            extension: 'png',
+            mimeType: 'image/png',
+            width: 8,
+            height: 8,
+            sha256: 'b' * 64,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const ValueKey('note-title-field')),
+      'Camera Note',
+    );
+    await tester.pump();
+
+    await tester.tap(find.text('Image'));
+    await tester.pumpAndSettle();
+    expect(find.text('Add image'), findsOneWidget);
+    expect(find.text('Choose from gallery'), findsOneWidget);
+    expect(find.text('Take photo'), findsOneWidget);
+
+    await tester.tap(find.text('Take photo'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.pumpAndSettle();
+
+    expect(cameraCalls, 1);
+    expect(galleryCalls, 0);
+    expect(savedBeforeCamera, isTrue);
+    expect(manager.attachments, hasLength(1));
+    expect(
+      manager.documents.values.single.blocks.any(
+        (block) => block.kind == NoteBlockKind.image,
+      ),
+      isTrue,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('canceling the image source sheet changes nothing', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(420, 900);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    final tempDir = Directory.systemTemp.createTempSync('dnd_note_cancel_pick');
+    addTearDown(() {
+      try {
+        tempDir.deleteSync(recursive: true);
+      } catch (_) {}
+    });
+    final manager = _FakeNoteManager(p.join(tempDir.path, 'media'));
+    var pickerCalls = 0;
+    await tester.pumpWidget(
+      _app(
+        NoteEditorPage(
+          profileManager: manager,
+          mobileImagePicker: true,
+          pickImagePath: () async {
+            pickerCalls++;
+            return null;
+          },
+          pickCameraPath: () async {
+            pickerCalls++;
+            return null;
+          },
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Image'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(pickerCalls, 0);
+    expect(manager.notesMap, isEmpty);
+    expect(manager.attachments, isEmpty);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('camera permission denial offers Open Settings', (tester) async {
+    tester.view.physicalSize = const Size(420, 900);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    final tempDir = Directory.systemTemp.createTempSync('dnd_note_perm');
+    addTearDown(() {
+      try {
+        tempDir.deleteSync(recursive: true);
+      } catch (_) {}
+    });
+    final manager = _FakeNoteManager(p.join(tempDir.path, 'media'));
+    var openedSettings = false;
+    await tester.pumpWidget(
+      _app(
+        NoteEditorPage(
+          profileManager: manager,
+          mobileImagePicker: true,
+          pickCameraPath: () async =>
+              throw const NoteCameraPermissionDeniedException(),
+          openSettings: () async {
+            openedSettings = true;
+          },
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Image'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Take photo'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Camera access is needed to take a photo.'),
+      findsOneWidget,
+    );
+    expect(find.text('Open Settings'), findsOneWidget);
+    await tester.tap(find.text('Open Settings'));
+    await tester.pump();
+    expect(openedSettings, isTrue);
+    expect(manager.notesMap, isEmpty);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('camera unavailable shows an error without settings action', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(420, 900);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    final tempDir = Directory.systemTemp.createTempSync('dnd_note_nocam');
+    addTearDown(() {
+      try {
+        tempDir.deleteSync(recursive: true);
+      } catch (_) {}
+    });
+    final manager = _FakeNoteManager(p.join(tempDir.path, 'media'));
+    await tester.pumpWidget(
+      _app(
+        NoteEditorPage(
+          profileManager: manager,
+          mobileImagePicker: true,
+          pickCameraPath: () async =>
+              throw const NoteCameraUnavailableException(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Image'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Take photo'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Camera is not available on this device.'),
+      findsOneWidget,
+    );
+    expect(find.text('Open Settings'), findsNothing);
+    expect(manager.notesMap, isEmpty);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('replacing an annotated image confirms before picking', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(420, 900);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    final tempDir = Directory.systemTemp.createTempSync('dnd_note_annot_rep');
+    addTearDown(() {
+      try {
+        tempDir.deleteSync(recursive: true);
+      } catch (_) {}
+    });
+    final manager = _FakeNoteManager(p.join(tempDir.path, 'media'));
+    final seeded = await _seedImageNote(
+      manager,
+      imageBytes: _pngBytes(),
+      annotated: true,
+      widthFactor: 0.5,
+    );
+    final newBytes = _pngBytes();
+    final newPath = p.join(tempDir.path, 'new.png');
+    File(newPath).writeAsBytesSync(newBytes, flush: true);
+    var pickerCalls = 0;
+
+    await tester.pumpWidget(
+      _app(
+        NoteEditorPage(
+          profileManager: manager,
+          note: seeded.note,
+          pickImagePath: () async {
+            pickerCalls++;
+            return newPath;
+          },
+          readImagePathBytes: (path) async => newBytes,
+          imageProcessor: (input) async => ProcessedNoteImage(
+            bytes: Uint8List.fromList(input),
+            extension: 'png',
+            mimeType: 'image/png',
+            width: 8,
+            height: 8,
+            sha256: 'e' * 64,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    Finder blockMenu() =>
+        find.byWidgetPredicate((widget) => widget is PopupMenuButton<String>);
+    await tester.tap(blockMenu());
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Replace image'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Replacing this image will remove its annotation.'),
+      findsOneWidget,
+    );
+    expect(pickerCalls, 0);
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(pickerCalls, 0);
+    expect(manager.attachments[seeded.attachment.id]!.hasAnnotation, isTrue);
+
+    await tester.tap(blockMenu());
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Replace image'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Replace'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.pumpAndSettle();
+
+    expect(pickerCalls, 1);
+    final doc = manager.documents[1]!;
+    expect(doc.blocks.single.kind, NoteBlockKind.image);
+    expect(doc.blocks.single.widthFactor, 0.5);
+    expect(doc.blocks.single.attachmentId, isNot(seeded.attachment.id));
+    expect(manager.attachments.containsKey(seeded.attachment.id), isFalse);
+    expect(manager.attachments.values.single.hasAnnotation, isFalse);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('removing an annotated image asks for confirmation', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(420, 900);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    final tempDir = Directory.systemTemp.createTempSync('dnd_note_annot_rm');
+    addTearDown(() {
+      try {
+        tempDir.deleteSync(recursive: true);
+      } catch (_) {}
+    });
+    final manager = _FakeNoteManager(p.join(tempDir.path, 'media'));
+    final seeded = await _seedImageNote(
+      manager,
+      imageBytes: _pngBytes(),
+      annotated: true,
+    );
+    await tester.pumpWidget(
+      _app(NoteEditorPage(profileManager: manager, note: seeded.note)),
+    );
+    await tester.pumpAndSettle();
+    Finder blockMenu() =>
+        find.byWidgetPredicate((widget) => widget is PopupMenuButton<String>);
+
+    await tester.tap(blockMenu());
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Remove'));
+    await tester.pumpAndSettle();
+    expect(find.text('Remove annotated image?'), findsOneWidget);
+    expect(
+      find.text('The image and its annotation will be removed.'),
+      findsOneWidget,
+    );
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(manager.attachments.containsKey(seeded.attachment.id), isTrue);
+
+    await tester.tap(blockMenu());
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Remove'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Remove'));
+    await tester.pumpAndSettle();
+    expect(manager.attachments, isEmpty);
+    expect(
+      manager.documents[1]!.blocks.any((b) => b.kind == NoteBlockKind.image),
+      isFalse,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+    'annotates an image, saves vector strokes and removes annotation',
+    (tester) async {
+      tester.view.physicalSize = const Size(430, 900);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+      final tempDir = Directory.systemTemp.createTempSync('dnd_note_annotate');
+      addTearDown(() {
+        try {
+          tempDir.deleteSync(recursive: true);
+        } catch (_) {}
+      });
+      final manager = _FakeNoteManager(p.join(tempDir.path, 'media'));
+      final seeded = await _seedImageNote(manager, imageBytes: _pngBytes());
+      await tester.pumpWidget(
+        _app(NoteEditorPage(profileManager: manager, note: seeded.note)),
+      );
+      await tester.pumpAndSettle();
+
+      Finder blockMenu() =>
+          find.byWidgetPredicate((widget) => widget is PopupMenuButton<String>);
+      await tester.tap(blockMenu());
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Annotate image'));
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey('note-annotation-surface')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey('note-annotation-hint')),
+        findsOneWidget,
+      );
+
+      final surface = find.byKey(const ValueKey('note-annotation-surface'));
+      final rect = tester.getRect(surface);
+      final gesture = await tester.startGesture(
+        rect.center - const Offset(20, 10),
+      );
+      await gesture.moveBy(const Offset(15, 8));
+      await tester.pump();
+      await gesture.moveBy(const Offset(15, 8));
+      await tester.pump();
+      await gesture.up();
+      await tester.pump(const Duration(milliseconds: 600));
+      await tester.pumpAndSettle();
+
+      var attachment = manager.attachments[seeded.attachment.id]!;
+      expect(attachment.hasAnnotation, isTrue);
+      expect(attachment.drawing!.strokes, hasLength(1));
+      expect(attachment.drawing!.canvasWidth, 8);
+
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.byTooltip('Edit annotation'), findsOneWidget);
+
+      await tester.tap(blockMenu());
+      await tester.pumpAndSettle();
+      expect(find.text('Edit annotation'), findsWidgets);
+      await tester.tap(find.text('Remove annotation'));
+      await tester.pumpAndSettle();
+      expect(find.text('Remove annotation?'), findsOneWidget);
+      await tester.tap(find.text('Remove annotation'));
+      await tester.pumpAndSettle();
+      expect(manager.attachments[seeded.attachment.id]!.hasAnnotation, isFalse);
+      expect(find.byTooltip('Edit annotation'), findsNothing);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets('viewer annotate returns to the refreshed viewer', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(430, 900);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    final tempDir = Directory.systemTemp.createTempSync(
+      'dnd_note_viewer_annot',
+    );
+    addTearDown(() {
+      try {
+        tempDir.deleteSync(recursive: true);
+      } catch (_) {}
+    });
+    final manager = _FakeNoteManager(p.join(tempDir.path, 'media'));
+    final seeded = await _seedImageNote(manager, imageBytes: _pngBytes());
+    await tester.pumpWidget(
+      _app(NoteEditorPage(profileManager: manager, note: seeded.note)),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byType(NoteImageView));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('note-viewer-annotate')), findsOneWidget);
+    expect(find.text('Annotate image'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('note-viewer-annotate')));
+    await tester.pumpAndSettle();
+    final surface = find.byKey(const ValueKey('note-annotation-surface'));
+    final rect = tester.getRect(surface);
+    final gesture = await tester.startGesture(
+      rect.center - const Offset(20, 5),
+    );
+    await gesture.moveBy(const Offset(20, 10));
+    await tester.pump();
+    await gesture.up();
+    await tester.pump(const Duration(milliseconds: 600));
+    await tester.pumpAndSettle();
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const ValueKey('note-viewer-annotate')), findsOneWidget);
+    expect(find.text('Edit annotation'), findsOneWidget);
+    expect(manager.attachments[seeded.attachment.id]!.hasAnnotation, isTrue);
+
+    await tester.tap(find.byTooltip('Close'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('note-viewer-annotate')), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+    'annotation pinch zooms, cancels stroke, draws and remembers hint',
+    (tester) async {
+      tester.view.physicalSize = const Size(430, 900);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+      final tempDir = Directory.systemTemp.createTempSync(
+        'dnd_note_annot_gest',
+      );
+      addTearDown(() {
+        try {
+          tempDir.deleteSync(recursive: true);
+        } catch (_) {}
+      });
+      final manager = _FakeNoteManager(p.join(tempDir.path, 'media'));
+      final seeded = await _seedImageNote(manager, imageBytes: _pngBytes());
+      final attachment = seeded.attachment;
+      Widget editor() => _app(
+        NoteDrawingEditorPage(
+          profileManager: manager,
+          noteId: 1,
+          attachmentId: attachment.id,
+          initialDocument: attachment.drawing,
+          annotationImagePath: attachment.localPath!,
+          annotationImageWidth: attachment.width,
+          annotationImageHeight: attachment.height,
+        ),
+      );
+
+      await tester.pumpWidget(editor());
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey('note-annotation-hint')),
+        findsOneWidget,
+      );
+      final surface = find.byKey(const ValueKey('note-annotation-surface'));
+      final before = tester.getRect(surface);
+      final center = before.center;
+
+      final first = await tester.startGesture(
+        center - const Offset(25, 0),
+        pointer: 1,
+      );
+      await tester.pump();
+      await first.moveBy(const Offset(10, 0));
+      await tester.pump();
+      final second = await tester.startGesture(
+        center + const Offset(25, 0),
+        pointer: 2,
+      );
+      await tester.pump();
+      expect(find.byKey(const ValueKey('note-annotation-hint')), findsNothing);
+      await first.moveBy(const Offset(-35, 0));
+      await second.moveBy(const Offset(35, 0));
+      await tester.pump();
+      await first.up();
+      await second.up();
+      await tester.pump();
+      final after = tester.getRect(surface);
+      expect(after.width, greaterThan(before.width));
+      await tester.pump(const Duration(milliseconds: 600));
+      await tester.pumpAndSettle();
+      expect(manager.attachments[attachment.id]!.hasAnnotation, isFalse);
+
+      final draw = await tester.startGesture(
+        tester.getRect(surface).center - const Offset(20, 5),
+        pointer: 3,
+      );
+      await draw.moveBy(const Offset(25, 12));
+      await tester.pump();
+      await draw.up();
+      await tester.pump(const Duration(milliseconds: 600));
+      await tester.pumpAndSettle();
+      expect(manager.attachments[attachment.id]!.hasAnnotation, isTrue);
+
+      await tester.tap(find.byTooltip('Clear annotations'));
+      await tester.pump(const Duration(milliseconds: 600));
+      await tester.pumpAndSettle();
+      expect(manager.attachments[attachment.id]!.hasAnnotation, isFalse);
+
+      await tester.pumpWidget(editor());
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('note-annotation-hint')), findsNothing);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets('mouse wheel zooms the annotation canvas around the pointer', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(900, 700);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    final tempDir = Directory.systemTemp.createTempSync('dnd_note_annot_wheel');
+    addTearDown(() {
+      try {
+        tempDir.deleteSync(recursive: true);
+      } catch (_) {}
+    });
+    final manager = _FakeNoteManager(p.join(tempDir.path, 'media'));
+    final seeded = await _seedImageNote(manager, imageBytes: _pngBytes());
+    await tester.pumpWidget(
+      _app(
+        NoteDrawingEditorPage(
+          profileManager: manager,
+          noteId: 1,
+          attachmentId: seeded.attachment.id,
+          annotationImagePath: seeded.attachment.localPath!,
+          annotationImageWidth: seeded.attachment.width,
+          annotationImageHeight: seeded.attachment.height,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final surface = find.byKey(const ValueKey('note-annotation-surface'));
+    final before = tester.getRect(surface);
+    final mouse = TestPointer(7, ui.PointerDeviceKind.mouse);
+    await tester.sendEventToBinding(mouse.hover(before.center));
+    await tester.sendEventToBinding(mouse.scroll(const Offset(0, -180)));
+    await tester.pump();
+    final after = tester.getRect(surface);
+    expect(after.width, greaterThan(before.width));
+    expect(after.height, greaterThan(before.height));
+    expect(after.center.dx, closeTo(before.center.dx, 1));
+    expect(manager.attachments[seeded.attachment.id]!.hasAnnotation, isFalse);
     expect(tester.takeException(), isNull);
   });
 
