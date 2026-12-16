@@ -57,26 +57,24 @@ class PDFBuilder {
       if (Platform.isAndroid || Platform.isIOS) {
         final shareFile = XFile(filledPdfPath);
 
-        await Share.shareXFiles([shareFile],
-            text: 'Hier ist das ausgefüllte Charaktersheet: $name.pdf');
+        await SharePlus.instance.share(ShareParams(
+          files: [shareFile],
+          text: 'Hier ist das ausgefüllte Charaktersheet: $name.pdf',
+        ));
 
         if (kDebugMode) {
           print("PDF shared");
         }
       } else {
-        final savePath = await FilePicker.platform.saveFile(
+        final saveUri = await FilePicker.saveFile(
           dialogTitle: "Speichere PDF Charaktersheet",
           fileName: "$name.pdf",
-          type: FileType.custom,
-          allowedExtensions: ['pdf'],
           bytes: File(filledPdfPath).readAsBytesSync(),
         );
 
-        if (savePath != null) {
-          final filledPdf = File(filledPdfPath);
-          await filledPdf.copy(savePath);
+        if (saveUri != null) {
           if (kDebugMode) {
-            print("PDF saved at: $savePath");
+            print("PDF saved at: $saveUri");
           }
         } else {
           if (kDebugMode) {

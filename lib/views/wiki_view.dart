@@ -16,7 +16,7 @@ import 'package:dnd/views/wiki/wiki_editor/feat_editor_view.dart';
 import 'package:dnd/views/wiki/wiki_editor/spell_editor_view.dart';
 import 'package:dnd/views/wiki/wiki_editor/creature_editor_view.dart';
 import 'package:dnd/views/wiki/wiki_editor/item_editor_view.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:dnd/classes/wiki_classes.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:path_provider/path_provider.dart';
@@ -449,11 +449,10 @@ class WikiPageState extends State<WikiPage> {
       print('📂 Opening file picker for wiki import...');
     }
 
-    String? filePath = await FilePicker.platform
-        .pickFiles(
-          type: FileType.any,
-        )
-        .then((result) => result?.files.single.path);
+    final pickedFile = await FilePicker.pickFile(
+      type: FileType.any,
+    );
+    String? filePath = pickedFile?.path;
 
     if (kDebugMode) {
       print('Selected file: $filePath');

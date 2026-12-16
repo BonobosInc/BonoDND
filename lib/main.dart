@@ -2,7 +2,7 @@ import 'dart:io';
 import 'package:dnd/classes/wiki_parser.dart';
 import 'package:dnd/configs/auto_updater.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'views/profile_home_screen.dart';
 import 'configs/colours.dart';
@@ -10,9 +10,11 @@ import 'theme/dnd_theme.dart';
 import 'widgets/dnd_components.dart';
 import 'package:flutter/services.dart';
 import 'package:window_size/window_size.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:dnd/l10n/app_localizations.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:flutter_localizations/flutter_localizations.dart'
+    show GlobalWidgetsLocalizations;
 
 ValueNotifier<bool> isDarkMode = ValueNotifier(true);
 ValueNotifier<Locale> appLocale = ValueNotifier(const Locale('de'));

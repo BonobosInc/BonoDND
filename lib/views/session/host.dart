@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:dnd/configs/colours.dart';
 import 'package:dnd/classes/server.dart';
 import 'package:dnd/classes/wiki_parser.dart';

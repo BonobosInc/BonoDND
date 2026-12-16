@@ -2,6 +2,8 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
+
 class DnDMulticastServer {
   final int port;
   HttpServer? _server;
@@ -37,19 +39,27 @@ class DnDMulticastServer {
   Future<void> start() async {
     // Don't start if already running
     if (_server != null) {
-      print('⚠️ Server already running on port $port');
+      if (kDebugMode) {
+        print('⚠️ Server already running on port $port');
+      }
       return;
     }
 
     try {
       _server = await HttpServer.bind(InternetAddress.anyIPv4, port);
     } catch (e) {
-      print('⚠️ Failed to bind to port $port: $e');
-      print('💡 Try stopping any existing servers first');
+      if (kDebugMode) {
+        print('⚠️ Failed to bind to port $port: $e');
+      }
+      if (kDebugMode) {
+        print('💡 Try stopping any existing servers first');
+      }
       rethrow;
     }
     localIp = await _getLocalIp();
-    print('🧙 DM REST API running at $localIp:$port');
+    if (kDebugMode) {
+      print('🧙 DM REST API running at $localIp:$port');
+    }
     _sessionSettings['sessionName'] = name;
 
     await _startMulticastBroadcast();
@@ -93,7 +103,9 @@ class DnDMulticastServer {
           ..write(jsonEncode({'status': 'joined', 'player': data['name']}))
           ..close();
 
-        print('🎲 Player joined: ${data['name']}');
+        if (kDebugMode) {
+          print('🎲 Player joined: ${data['name']}');
+        }
       } else if (req.method == 'GET' && req.uri.path == '/settings') {
         req.response
           ..statusCode = HttpStatus.ok
@@ -109,7 +121,9 @@ class DnDMulticastServer {
           _players.removeWhere((p) => p['name'] == name);
           _broadcastCombatants();
 
-          print('👋 Player left: $name');
+          if (kDebugMode) {
+            print('👋 Player left: $name');
+          }
         }
 
         req.response
@@ -146,10 +160,14 @@ class DnDMulticastServer {
           // Broadcast update to all clients
           _broadcastCombatants();
 
-          print(
+          if (kDebugMode) {
+            print(
               '📊 Stats updated for: $playerName (HP: ${data['HP']}/${data['maxHP']} (+${data['tempHP']}), AC: ${data['AC']})');
+          }
         } else {
-          print('⚠️ Player $playerName not found in players list');
+          if (kDebugMode) {
+            print('⚠️ Player $playerName not found in players list');
+          }
         }
 
         req.response
@@ -173,7 +191,9 @@ class DnDMulticastServer {
             ..headers.contentType = ContentType.json
             ..write(jsonEncode({'status': 'updated'}))
             ..close();
-          print('🎲 Initiative updated for ${playerName}: $initiative');
+          if (kDebugMode) {
+            print('🎲 Initiative updated for $playerName: $initiative');
+          }
         } else {
           req.response
             ..statusCode = HttpStatus.notFound
@@ -191,13 +211,17 @@ class DnDMulticastServer {
 
   void _handleWebSocket(WebSocket socket) {
     _connectedClients.add(socket);
-    print('🔗 Client connected (${_connectedClients.length})');
+    if (kDebugMode) {
+      print('🔗 Client connected (${_connectedClients.length})');
+    }
 
     String? playerName;
 
     socket.listen((message) {
       final data = jsonDecode(message);
-      print('📩 From client: $data');
+      if (kDebugMode) {
+        print('📩 From client: $data');
+      }
 
       // Track which player this socket belongs to
       if (data['type'] == 'join' && data['name'] != null) {
@@ -205,12 +229,16 @@ class DnDMulticastServer {
       }
     }, onDone: () {
       _connectedClients.remove(socket);
-      print('❌ Client disconnected');
+      if (kDebugMode) {
+        print('❌ Client disconnected');
+      }
 
       // Remove the player from the session if we know their name
       if (playerName != null) {
         _players.removeWhere((p) => p['name'] == playerName);
-        print('👋 Player $playerName removed from session');
+        if (kDebugMode) {
+          print('👋 Player $playerName removed from session');
+        }
         _broadcastCombatants();
         _broadcastToClients({
           'type': 'player_left',
@@ -233,19 +261,27 @@ class DnDMulticastServer {
 
   void _broadcastToClients(Map<String, dynamic> data) {
     final jsonData = jsonEncode(data);
-    print(
+    if (kDebugMode) {
+      print(
         '📡 [Server] Broadcasting ${data['type']} to ${_connectedClients.length} clients');
-    print('📡 [Server] Message: $jsonData');
+    }
+    if (kDebugMode) {
+      print('📡 [Server] Message: $jsonData');
+    }
     int sent = 0;
     for (final client in List<WebSocket>.from(_connectedClients)) {
       try {
         client.add(jsonData);
         sent++;
       } catch (e) {
-        print('⚠️ Failed to send to client: $e');
+        if (kDebugMode) {
+          print('⚠️ Failed to send to client: $e');
+        }
       }
     }
-    print('📡 [Server] Successfully sent to $sent clients');
+    if (kDebugMode) {
+      print('📡 [Server] Successfully sent to $sent clients');
+    }
   }
 
   Future<void> _startMulticastBroadcast() async {
@@ -263,7 +299,9 @@ class DnDMulticastServer {
         InternetAddress(multicastGroup),
         multicastPort,
       );
-      print("📡 Broadcasting server: $ip:$port");
+      if (kDebugMode) {
+        print("📡 Broadcasting server: $ip:$port");
+      }
     });
   }
 
@@ -281,7 +319,9 @@ class DnDMulticastServer {
   void addMonster(Map<String, dynamic> monster) {
     _monsters.add(monster);
     _broadcastCombatants();
-    print('👾 Monster added: ${monster['name']}');
+    if (kDebugMode) {
+      print('👾 Monster added: ${monster['name']}');
+    }
   }
 
   void removeMonster(String monsterName) {
@@ -295,12 +335,14 @@ class DnDMulticastServer {
       // Create a new map to trigger stream updates
       _monsters[monsterIndex] = {
         ..._monsters[monsterIndex],
-        if (hp != null) 'hp': hp,
-        if (maxHp != null) 'maxHp': maxHp,
-        if (ac != null) 'ac': ac,
+        'hp': ?hp,
+        'maxHp': ?maxHp,
+        'ac': ?ac,
       };
       _broadcastCombatants();
-      print('📊 Monster stats updated for: $monsterName (HP: ${_monsters[monsterIndex]['hp']}/${_monsters[monsterIndex]['maxHp']}, AC: ${_monsters[monsterIndex]['ac']})');
+      if (kDebugMode) {
+        print('📊 Monster stats updated for: $monsterName (HP: ${_monsters[monsterIndex]['hp']}/${_monsters[monsterIndex]['maxHp']}, AC: ${_monsters[monsterIndex]['ac']})');
+      }
     }
   }
 
@@ -309,7 +351,9 @@ class DnDMulticastServer {
     if (monsterIndex != -1) {
       _monsters[monsterIndex]['name'] = newName;
       _broadcastCombatants();
-      print('📝 Monster name updated: $oldName -> $newName');
+      if (kDebugMode) {
+        print('📝 Monster name updated: $oldName -> $newName');
+      }
     }
   }
 
@@ -318,7 +362,9 @@ class DnDMulticastServer {
     if (totalCombatants > 0) {
       _currentTurnIndex = (_currentTurnIndex + 1) % totalCombatants;
       _broadcastCombatants();
-      print('➡️ Turn advanced to index: $_currentTurnIndex');
+      if (kDebugMode) {
+        print('➡️ Turn advanced to index: $_currentTurnIndex');
+      }
     }
   }
 
@@ -336,8 +382,10 @@ class DnDMulticastServer {
       _currentTurnIndex = 0;
     }
 
-    print(
+    if (kDebugMode) {
+      print(
         '📊 Broadcasting combatants: ${_players.length} players, ${_monsters.length} monsters');
+    }
 
     _playerStreamController.add(allCombatants);
     _broadcastToClients({
@@ -354,7 +402,9 @@ class DnDMulticastServer {
     if (playerIndex != -1) {
       _players[playerIndex]['initiative'] = initiative;
       _broadcastCombatants();
-      print('🎲 Initiative updated for player $name: $initiative');
+      if (kDebugMode) {
+        print('🎲 Initiative updated for player $name: $initiative');
+      }
       return;
     }
 
@@ -363,11 +413,15 @@ class DnDMulticastServer {
     if (monsterIndex != -1) {
       _monsters[monsterIndex]['initiative'] = initiative;
       _broadcastCombatants();
-      print('🎲 Initiative updated for monster $name: $initiative');
+      if (kDebugMode) {
+        print('🎲 Initiative updated for monster $name: $initiative');
+      }
       return;
     }
 
-    print('⚠️ Combatant $name not found for initiative update');
+    if (kDebugMode) {
+      print('⚠️ Combatant $name not found for initiative update');
+    }
   }
 
   Future<void> stop() async {
@@ -377,20 +431,26 @@ class DnDMulticastServer {
       try {
         client.close();
       } catch (e) {
-        print('Error closing client: $e');
+        if (kDebugMode) {
+          print('Error closing client: $e');
+        }
       }
     }
     _connectedClients.clear();
     try {
       await _server?.close(force: true);
     } catch (e) {
-      print('Error closing server: $e');
+      if (kDebugMode) {
+        print('Error closing server: $e');
+      }
     }
     _server = null;
     if (!_playerStreamController.isClosed) {
       await _playerStreamController.close();
     }
-    print('🛑 Server stopped.');
+    if (kDebugMode) {
+      print('🛑 Server stopped.');
+    }
   }
 }
 

@@ -4,7 +4,7 @@ import 'package:dnd/classes/wiki_parser.dart';
 import 'package:dnd/views/session/client_view.dart';
 import 'package:dnd/views/session/host.dart';
 import 'package:dnd/views/foundry/foundry_connect_view.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:dnd/classes/server.dart';
 import 'package:dnd/classes/client.dart';
 import 'package:dnd/l10n/app_localizations.dart';
@@ -23,13 +23,12 @@ class LobbyPage extends StatefulWidget {
 
   LobbyPage({
     super.key,
-    required DnDMulticastServer server,
-    required DnDClient client,
+    required DnDMulticastServer this._server,
+    required DnDClient this._client,
     required this.profiles,
     required this.profileManager,
     this.wikiParser,
-  })  : _server = server,
-        _client = client;
+  });
 
   @override
   State<LobbyPage> createState() => _LobbyPageState();

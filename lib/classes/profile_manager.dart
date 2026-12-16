@@ -946,10 +946,14 @@ class ProfileManager implements CharacterDataSource {
     }
 
     // Set spellcasting info if class has spellcasting
-    print(
+    if (kDebugMode) {
+      print(
         'DEBUG: Class: ${classData.name}, spellAbility: "${classData.spellAbility}"');
+    }
     if (classData.spellAbility.isNotEmpty) {
-      print('DEBUG: Setting spell info for ${classData.name}');
+      if (kDebugMode) {
+        print('DEBUG: Setting spell info for ${classData.name}');
+      }
       await updateProfileInfo(
         field: Defines.infoSpellcastingAbility,
         value: classData.spellAbility,
@@ -1335,6 +1339,7 @@ class ProfileManager implements CharacterDataSource {
     }
   }
 
+  @override
   Future<void> updateStats({
     required String field,
     required dynamic value,
@@ -1353,6 +1358,7 @@ class ProfileManager implements CharacterDataSource {
     );
   }
 
+  @override
   Future<void> updateSavingThrows({
     required String field,
     required dynamic value,
@@ -1371,6 +1377,7 @@ class ProfileManager implements CharacterDataSource {
     );
   }
 
+  @override
   Future<void> updateSkills({
     required String skill,
     int? proficiency,
@@ -1402,6 +1409,7 @@ class ProfileManager implements CharacterDataSource {
     );
   }
 
+  @override
   Future<void> updateBag({
     required String field,
     required dynamic value,
@@ -1420,6 +1428,7 @@ class ProfileManager implements CharacterDataSource {
     );
   }
 
+  @override
   Future<void> updateProfileInfo({
     required String field,
     required dynamic value,
@@ -1438,6 +1447,7 @@ class ProfileManager implements CharacterDataSource {
     );
   }
 
+  @override
   Future<void> updateProficiencies({
     required String field,
     required dynamic value,
@@ -1456,6 +1466,7 @@ class ProfileManager implements CharacterDataSource {
     );
   }
 
+  @override
   Future<void> updateSpellSlots({
     required String spellslot,
     int? total,
@@ -1487,6 +1498,7 @@ class ProfileManager implements CharacterDataSource {
     );
   }
 
+  @override
   Future<void> updateWeapons({
     required uuid,
     String? weapon,
@@ -1540,6 +1552,7 @@ class ProfileManager implements CharacterDataSource {
     }
   }
 
+  @override
   Future<void> addWeapon({
     required String weapon,
     String? attribute,
@@ -1577,6 +1590,7 @@ class ProfileManager implements CharacterDataSource {
     }
   }
 
+  @override
   Future<void> removeweapon(dynamic uuid) async {
     if (currentDb == null) return;
 
@@ -1587,6 +1601,7 @@ class ProfileManager implements CharacterDataSource {
     );
   }
 
+  @override
   Future<void> updateSpell({
     required uuid,
     String? spellName,
@@ -1635,6 +1650,7 @@ class ProfileManager implements CharacterDataSource {
     }
   }
 
+  @override
   Future<void> addSpell({
     required String spellName,
     String? status,
@@ -1668,6 +1684,7 @@ class ProfileManager implements CharacterDataSource {
     }
   }
 
+  @override
   Future<void> removeSpell(dynamic uuid) async {
     if (currentDb == null) return;
 
@@ -1678,6 +1695,7 @@ class ProfileManager implements CharacterDataSource {
     );
   }
 
+  @override
   Future<void> updateFeat({
     required uuid,
     String? featName,
@@ -1720,6 +1738,7 @@ class ProfileManager implements CharacterDataSource {
     }
   }
 
+  @override
   Future<void> addFeat({
     required String featName,
     String? description,
@@ -1747,6 +1766,7 @@ class ProfileManager implements CharacterDataSource {
     }
   }
 
+  @override
   Future<void> removeFeat(dynamic uuid) async {
     if (currentDb == null) return;
 
@@ -1757,6 +1777,7 @@ class ProfileManager implements CharacterDataSource {
     );
   }
 
+  @override
   Future<void> updateItem({
     required uuid,
     String? itemname,
@@ -1803,6 +1824,7 @@ class ProfileManager implements CharacterDataSource {
     }
   }
 
+  @override
   Future<void> addItem({
     required String itemname,
     String? description,
@@ -1836,6 +1858,7 @@ class ProfileManager implements CharacterDataSource {
     }
   }
 
+  @override
   Future<void> removeItem(dynamic uuid) async {
     if (currentDb == null) return;
 
@@ -1847,6 +1870,7 @@ class ProfileManager implements CharacterDataSource {
   }
 
   // Custom Item Types Management
+  @override
   Future<void> addItemType({required String typeName}) async {
     if (currentDb == null) return;
 
@@ -1869,6 +1893,7 @@ class ProfileManager implements CharacterDataSource {
     }
   }
 
+  @override
   Future<void> removeItemType(dynamic typeId) async {
     if (currentDb == null) return;
 
@@ -1879,6 +1904,7 @@ class ProfileManager implements CharacterDataSource {
     );
   }
 
+  @override
   Future<List<Map<String, dynamic>>> getItemTypes() async {
     if (currentDb == null) return [];
 
@@ -1918,6 +1944,7 @@ class ProfileManager implements CharacterDataSource {
     }
   }
 
+  @override
   Future<void> updateTracker({
     required uuid,
     String? tracker,
@@ -1963,6 +1990,7 @@ class ProfileManager implements CharacterDataSource {
     }
   }
 
+  @override
   Future<void> addTracker({
     required String tracker,
     int? value,
@@ -1992,6 +2020,7 @@ class ProfileManager implements CharacterDataSource {
     }
   }
 
+  @override
   Future<void> removeTracker(int uuid) async {
     if (currentDb == null) return;
 
@@ -2002,6 +2031,7 @@ class ProfileManager implements CharacterDataSource {
     );
   }
 
+  @override
   Future<void> updateCondition({
     required uuid,
     String? condition,
@@ -2042,6 +2072,7 @@ class ProfileManager implements CharacterDataSource {
     }
   }
 
+  @override
   Future<void> addCondition({
     required String condition,
   }) async {
@@ -2065,6 +2096,7 @@ class ProfileManager implements CharacterDataSource {
     }
   }
 
+  @override
   Future<void> removeCondition(int uuid) async {
     if (currentDb == null) return;
 
@@ -2075,6 +2107,7 @@ class ProfileManager implements CharacterDataSource {
     );
   }
 
+  @override
   Future<void> addCreature(Creature creature) async {
     if (currentDb == null) return;
 
@@ -2156,6 +2189,7 @@ class ProfileManager implements CharacterDataSource {
     }
   }
 
+  @override
   Future<void> updateCreature(
     Creature creature,
   ) async {
@@ -2254,6 +2288,7 @@ class ProfileManager implements CharacterDataSource {
     }
   }
 
+  @override
   Future<void> removeCreature(int uuid) async {
     if (currentDb == null) return;
 
@@ -2285,6 +2320,7 @@ class ProfileManager implements CharacterDataSource {
     }
   }
 
+  @override
   Future<List<Creature>> getCreatures() async {
     if (currentDb == null) return [];
 
@@ -2372,6 +2408,7 @@ class ProfileManager implements CharacterDataSource {
     return creatures;
   }
 
+  @override
   Future<List<Map<String, dynamic>>> getTracker() async {
     if (currentDb == null) return [];
 
@@ -2384,6 +2421,7 @@ class ProfileManager implements CharacterDataSource {
     return result;
   }
 
+  @override
   Future<List<Map<String, dynamic>>> getConditions() async {
     if (currentDb == null) return [];
 
@@ -2396,6 +2434,7 @@ class ProfileManager implements CharacterDataSource {
     return result;
   }
 
+  @override
   Future<List<Map<String, dynamic>>> getStats() async {
     if (currentDb == null) return [];
 
@@ -2408,6 +2447,7 @@ class ProfileManager implements CharacterDataSource {
     return result;
   }
 
+  @override
   Future<List<Map<String, dynamic>>> getProfileInfo() async {
     if (currentDb == null) return [];
 
@@ -2420,6 +2460,7 @@ class ProfileManager implements CharacterDataSource {
     return result;
   }
 
+  @override
   Future<List<Map<String, dynamic>>> getWeapons() async {
     if (currentDb == null) return [];
 
@@ -2432,6 +2473,7 @@ class ProfileManager implements CharacterDataSource {
     return result;
   }
 
+  @override
   Future<List<Map<String, dynamic>>> getProficiencies() async {
     if (currentDb == null) return [];
 
@@ -2444,6 +2486,7 @@ class ProfileManager implements CharacterDataSource {
     return result;
   }
 
+  @override
   Future<List<Map<String, dynamic>>> getSkills() async {
     if (currentDb == null) return [];
 
@@ -2456,6 +2499,7 @@ class ProfileManager implements CharacterDataSource {
     return result;
   }
 
+  @override
   Future<List<Map<String, dynamic>>> getSpellSlots() async {
     if (currentDb == null) return [];
 
@@ -2468,6 +2512,7 @@ class ProfileManager implements CharacterDataSource {
     return result;
   }
 
+  @override
   Future<List<Map<String, dynamic>>> getBagItems() async {
     if (currentDb == null) return [];
 
@@ -2480,6 +2525,7 @@ class ProfileManager implements CharacterDataSource {
     return result;
   }
 
+  @override
   Future<List<Map<String, dynamic>>> getItems() async {
     if (currentDb == null) return [];
 
@@ -2492,6 +2538,7 @@ class ProfileManager implements CharacterDataSource {
     return result;
   }
 
+  @override
   Future<List<Map<String, dynamic>>> getFeats() async {
     if (currentDb == null) return [];
 
@@ -2504,6 +2551,7 @@ class ProfileManager implements CharacterDataSource {
     return result;
   }
 
+  @override
   Future<List<Map<String, dynamic>>> getSavingThrows() async {
     if (currentDb == null) return [];
 
@@ -2516,6 +2564,7 @@ class ProfileManager implements CharacterDataSource {
     return result;
   }
 
+  @override
   Future<List<Map<String, dynamic>>> getAllSpells() async {
     if (currentDb == null) return [];
 
@@ -2537,6 +2586,7 @@ class ProfileManager implements CharacterDataSource {
     return result;
   }
 
+  @override
   Future<Map<String, dynamic>> getSpell(dynamic uuid) async {
     if (currentDb == null) {
       return {'description': 'keine Beschreibung', 'reach': '', 'duration': ''};
@@ -2566,6 +2616,7 @@ class ProfileManager implements CharacterDataSource {
     return profiles;
   }
 
+  @override
   Future<void> closeDB() async {
     if (currentDb != null) {
       await currentDb!.close();
@@ -3187,7 +3238,7 @@ class ProfileManager implements CharacterDataSource {
 
       items.add({
         'name': name,
-        if (detailElement != null) 'detail': detailElement,
+        'detail': ?detailElement,
         'type': typeElement,
         'amount': amountElement,
         'attunement': attunementElement,

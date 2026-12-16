@@ -6,7 +6,7 @@ stages:
   - deploy
 
 variables:
-  FLUTTER_VERSION: "3.41.7"
+  FLUTTER_VERSION: "3.50.3"
   APP_NAME: "BonoDND"
   RELEASES_DIR: "../dnd-releases"
 

@@ -1,11 +1,10 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io' show HttpClient, HttpHeaders, Cookie;
-import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
-import 'package:socket_io_client/socket_io_client.dart' as IO;
+import 'package:socket_io_client/socket_io_client.dart' as io;
 import 'package:uuid/uuid.dart';
 
 import 'package:dnd/classes/foundry/foundry_protocol.dart';
@@ -16,7 +15,7 @@ class FoundryClient {
   String? sessionCookie;
   String? userId;
 
-  IO.Socket? _socket;
+  io.Socket? _socket;
 
   bool get isConnected => _socket?.connected ?? false;
 
@@ -70,9 +69,9 @@ class FoundryClient {
       httpClient.close();
       if (kDebugMode) print('🔑 Got session: ${sessionCookieObj.value}');
 
-      final tempSocket = IO.io(
+      final tempSocket = io.io(
         foundryUrl!,
-        IO.OptionBuilder()
+        io.OptionBuilder()
             .setTransports(['websocket', 'polling'])
             .setQuery({'session': sessionCookieObj.value})
             .disableAutoConnect()
@@ -169,12 +168,13 @@ class FoundryClient {
         ? sessionCookie!.split('=').last
         : sessionCookie!;
 
-    if (kDebugMode)
+    if (kDebugMode) {
       print('🔗 Connecting Socket.IO to $foundryUrl with session=$sessionId');
+    }
 
-    _socket = IO.io(
+    _socket = io.io(
       foundryUrl!,
-      IO.OptionBuilder()
+      io.OptionBuilder()
           .setTransports(['websocket', 'polling'])
           .setQuery({'session': sessionId})
           .disableAutoConnect()
@@ -186,8 +186,9 @@ class FoundryClient {
     });
 
     _socket!.on('connect', (_) {
-      if (kDebugMode)
+      if (kDebugMode) {
         print('🔗 Connected to Foundry (socket id: ${_socket?.id})');
+      }
       if (!_connectionController.isClosed) {
         _connectionController.add(true);
       }

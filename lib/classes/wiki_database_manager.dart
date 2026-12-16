@@ -452,7 +452,7 @@ class WikiDatabaseManager {
         final slots = autolevel.slots!.slots;
         await txn.insert('wiki_class_slots', {
           'autolevelId': autolevelId,
-          'slot1': slots.length > 0 ? slots[0] : null,
+          'slot1': slots.isNotEmpty ? slots[0] : null,
           'slot2': slots.length > 1 ? slots[1] : null,
           'slot3': slots.length > 2 ? slots[2] : null,
           'slot4': slots.length > 3 ? slots[3] : null,
@@ -638,7 +638,7 @@ class WikiDatabaseManager {
           final slots = autolevel.slots!.slots;
           await txn.insert('wiki_class_slots', {
             'autolevelId': autolevelId,
-            'slot1': slots.length > 0 ? slots[0] : null,
+            'slot1': slots.isNotEmpty ? slots[0] : null,
             'slot2': slots.length > 1 ? slots[1] : null,
             'slot3': slots.length > 2 ? slots[2] : null,
             'slot4': slots.length > 3 ? slots[3] : null,

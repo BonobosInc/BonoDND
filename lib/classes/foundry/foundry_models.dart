@@ -177,7 +177,7 @@ class FoundryActor {
     }
 
     final itemsList = (json['items'] as List?)
-            ?.where((i) => i is Map)
+            ?.whereType<Map>()
             .map((i) => FoundryItem.fromJson(Map<String, dynamic>.from(i)))
             .toList() ??
         [];

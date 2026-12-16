@@ -16,9 +16,7 @@ class SessionManager {
   FoundryClient? _foundryClient;
 
   DnDMulticastServer getOrCreateServer() {
-    if (_server == null) {
-      _server = DnDMulticastServer();
-    }
+    _server ??= DnDMulticastServer();
     return _server!;
   }
 

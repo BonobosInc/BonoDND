@@ -19,7 +19,7 @@ publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 version: 4.0.0
 
 environment:
-  sdk: ^3.5.3
+  sdk: ^3.14.3
 
 # Dependencies specify other packages that your package needs in order to work.
 # To automatically upgrade your package dependencies to the latest versions
@@ -34,14 +34,14 @@ dependencies:
 
   # The following adds the Cupertino Icons font to your application.
   # Use with the CupertinoIcons class for iOS style icons.
-  cupertino_icons: ^1.0.8
-  file_picker: ^10.3.8
+  cupertino_icons: ^2.0.0
+  file_picker: ^13.6.3
   sqflite: ^2.3.3+2
   path: ^1.9.0
   sqflite_common_ffi: ^2.3.3+1
   path_provider: ^2.1.4
   flutter_launcher_icons: ^0.14.1
-  xml: ^6.5.0
+  xml: ^7.0.1
   material_design_icons_flutter: ^7.0.7296
   shared_preferences: ^2.5.5
   window_size:
@@ -49,13 +49,14 @@ dependencies:
       url: https://github.com/google/flutter-desktop-embedding
       path: plugins/window_size
   image_picker: ^1.1.2
-  syncfusion_flutter_pdf: ^33.2.3
-  share_plus: ^12.0.2
+  syncfusion_flutter_pdf: ^35.2.17
+  share_plus: ^13.3.1
   http: ^1.3.0
   socket_io_client: ^3.0.2
   uuid: ^4.5.1
-  permission_handler: ^12.0.0+1
-  app_installer: ^1.3.1
+  permission_handler: ^13.1.1
+  material_ui: ^1.14.0
+  cupertino_ui: ^1.1.8
   flutter_localizations:
     sdk: flutter
   intl: any

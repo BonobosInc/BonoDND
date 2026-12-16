@@ -10,7 +10,7 @@ import 'package:dnd/classes/server.dart';
 import 'package:dnd/classes/client.dart';
 import 'package:dnd/classes/session_manager.dart';
 import 'package:file_picker/file_picker.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:dnd/classes/profile_manager.dart';
 import 'package:dnd/classes/wiki_parser.dart';
 import 'package:dnd/views/bag_view.dart';
@@ -442,12 +442,12 @@ class CharacterViewState extends State<CharacterView> {
                   foregroundColor: Colors.white,
                 ),
                 onPressed: () async {
-                  final pickedFile = await FilePicker.platform.pickFiles(
+                  final pickedFile = await FilePicker.pickFile(
                     type: FileType.image,
                   );
 
-                  if (pickedFile != null) {
-                    File file = File(pickedFile.files.single.path!);
+                  if (pickedFile?.path != null) {
+                    File file = File(pickedFile!.path!);
                     File savedFilePath = await _uploadImage(file);
                     if (context.mounted) Navigator.of(context).pop();
                     setState(() {
@@ -863,7 +863,7 @@ class CharacterViewState extends State<CharacterView> {
                   width: 40,
                   height: 40,
                   fit: BoxFit.cover,
-                  errorBuilder: (_, __, ___) => Image(
+                  errorBuilder: (_, _, _) => Image(
                     image: fallback,
                     width: 40,
                     height: 40,

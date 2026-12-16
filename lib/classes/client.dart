@@ -38,8 +38,9 @@ class DnDClient {
   Future<void> listenForServers() async {
     // Don't start listening if already connected
     if (isConnected) {
-      if (kDebugMode)
+      if (kDebugMode) {
         print('⚠️ Already connected to a session, not listening for servers.');
+      }
       return;
     }
 

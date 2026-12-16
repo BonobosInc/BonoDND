@@ -1,11 +1,10 @@
 import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
-import 'package:app_installer/app_installer.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:dnd/configs/version.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -208,11 +207,13 @@ Future<void> _downloadAndInstallApk(BuildContext context, String url) async {
       Navigator.of(context).pop();
     }
 
-    await AppInstaller.installApk(filePath);
+    await _installerChannel.invokeMethod('installApk', {'apkPath': filePath});
   } catch (e) {
     if (context.mounted) {
       Navigator.of(context).pop();
     }
+
+    if (!context.mounted) return;
 
     final loc = AppLocalizations.of(context)!;
 

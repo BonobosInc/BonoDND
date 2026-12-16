@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:dnd/classes/foundry/foundry_client.dart';
 import 'package:dnd/classes/foundry/foundry_data_source.dart';
 import 'package:dnd/classes/foundry/foundry_models.dart';

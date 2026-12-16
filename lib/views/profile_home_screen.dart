@@ -12,7 +12,7 @@ import 'package:dnd/classes/wiki_parser.dart';
 import 'package:dnd/views/appstatus.dart';
 import 'package:dnd/views/settings_view.dart';
 import 'package:file_picker/file_picker.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:dnd/classes/profile_manager.dart';
 import 'character_view.dart';
 import 'package:dnd/l10n/app_localizations.dart';
@@ -577,18 +577,13 @@ class ProfileHomeScreenState extends State<ProfileHomeScreen> {
       String xmlString = await profileManager.exportFeatsToXml(profile);
 
       if (kIsWeb || Platform.isWindows) {
-        String? filePath = await FilePicker.platform.saveFile(
+        final savedUri = await FilePicker.saveFile(
           dialogTitle: loc.saveto,
           fileName: '${profile.name}.xml',
-          type: FileType.custom,
-          allowedExtensions: ['xml'],
           bytes: utf8.encode(xmlString),
         );
 
-        if (filePath != null) {
-          File file = File(filePath);
-          await file.writeAsString(xmlString);
-
+        if (savedUri != null) {
           if (mounted) {
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(content: Text(loc.exportgood)),
@@ -714,12 +709,12 @@ class ProfileHomeScreenState extends State<ProfileHomeScreen> {
     });
 
     try {
-      FilePickerResult? result = await FilePicker.platform.pickFiles(
+      final pickedFile = await FilePicker.pickFile(
         type: FileType.any,
       );
 
-      if (result != null && result.files.isNotEmpty) {
-        String filePath = result.files.single.path!;
+      if (pickedFile?.path != null) {
+        String filePath = pickedFile!.path!;
 
         if (!filePath.endsWith('.xml')) {
           if (mounted) {

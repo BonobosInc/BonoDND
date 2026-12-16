@@ -1,6 +1,6 @@
 import 'package:dnd/configs/defines.dart';
 import 'package:dnd/views/spell_editing_view.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:dnd/widgets/dnd_components.dart';
 import 'package:dnd/widgets/dnd_icon.dart';
 import 'package:dnd/classes/wiki_classes.dart';

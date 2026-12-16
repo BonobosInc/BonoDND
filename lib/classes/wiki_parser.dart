@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:isolate';
 import 'package:dnd/classes/wiki_database_manager.dart';
 import 'package:file_picker/file_picker.dart';
@@ -252,22 +253,24 @@ class WikiParser {
         await tempFile.writeAsString(xmlString);
 
         final shareFile = XFile(tempFile.path);
-        await Share.shareXFiles([shareFile], text: 'Exported Wiki');
+        await SharePlus.instance.share(ShareParams(
+          files: [shareFile],
+          text: 'Exported Wiki',
+        ));
 
         if (kDebugMode) {
           print("XML file shared.");
         }
       } else {
-        final destinationPath = await FilePicker.platform.saveFile(
+        final destinationUri = await FilePicker.saveFile(
           dialogTitle: 'Wiki speichern',
           fileName: 'wiki_export.xml',
+          bytes: utf8.encode(xmlString),
         );
 
-        if (destinationPath != null) {
-          final destinationFile = File(destinationPath);
-          await destinationFile.writeAsString(xmlString);
+        if (destinationUri != null) {
           if (kDebugMode) {
-            print("XML file saved at: $destinationPath");
+            print("XML file saved at: $destinationUri");
           }
         } else {
           throw Exception("Export abgebrochen.");
@@ -382,23 +385,31 @@ class WikiParser {
       builder.element('wis', nest: creature.wis.toString());
       builder.element('cha', nest: creature.cha.toString());
 
-      if (creature.saves.isNotEmpty)
+      if (creature.saves.isNotEmpty) {
         builder.element('save', nest: creature.saves);
-      if (creature.skills.isNotEmpty)
+      }
+      if (creature.skills.isNotEmpty) {
         builder.element('skill', nest: creature.skills);
-      if (creature.resistances.isNotEmpty)
+      }
+      if (creature.resistances.isNotEmpty) {
         builder.element('resist', nest: creature.resistances);
-      if (creature.vulnerabilities.isNotEmpty)
+      }
+      if (creature.vulnerabilities.isNotEmpty) {
         builder.element('vulnerable', nest: creature.vulnerabilities);
-      if (creature.immunities.isNotEmpty)
+      }
+      if (creature.immunities.isNotEmpty) {
         builder.element('immune', nest: creature.immunities);
-      if (creature.conditionImmunities.isNotEmpty)
+      }
+      if (creature.conditionImmunities.isNotEmpty) {
         builder.element('conditionImmune', nest: creature.conditionImmunities);
-      if (creature.senses.isNotEmpty)
+      }
+      if (creature.senses.isNotEmpty) {
         builder.element('senses', nest: creature.senses);
+      }
       builder.element('passive', nest: creature.passivePerception.toString());
-      if (creature.languages.isNotEmpty)
+      if (creature.languages.isNotEmpty) {
         builder.element('languages', nest: creature.languages);
+      }
       builder.element('cr', nest: creature.cr);
 
       for (final trait in creature.traits) {

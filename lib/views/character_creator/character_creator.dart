@@ -8,7 +8,7 @@ import 'package:dnd/widgets/dnd_components.dart';
 import 'package:dnd/widgets/dnd_icon.dart';
 import 'package:dnd/widgets/dnd_feedback.dart';
 import 'package:dnd/views/character_creator/creator_views.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class CharacterCreatorPage extends StatefulWidget {
   final WikiParser wikiParser;
