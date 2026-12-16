@@ -120,7 +120,7 @@ void _showUpdateDialog(BuildContext context, String latestVersion, String apkUrl
   showDialog(
     context: context,
     barrierDismissible: false,
-    builder: (_) => AlertDialog(
+    builder: (dialogContext) => AlertDialog(
       title: Text(loc.updateAvailableTitle),
       content: Text(
         loc.updateAvailableContent(latestVersion, appVersion),
@@ -128,13 +128,13 @@ void _showUpdateDialog(BuildContext context, String latestVersion, String apkUrl
       actions: [
         TextButton(
           onPressed: () {
-            Navigator.of(context).pop();
+            Navigator.of(dialogContext).pop();
           },
           child: Text(loc.skip),
         ),
         TextButton(
           onPressed: () {
-            Navigator.of(context).pop();
+            Navigator.of(dialogContext).pop();
             _downloadAndInstallApk(context, apkUrl);
           },
           child: Text(loc.update),
@@ -169,13 +169,100 @@ bool isNewerVersion(String latest, String current) {
   return false;
 }
 
+/// Snapshot of an in-progress APK download.
+@immutable
+class DownloadProgress {
+  final int receivedBytes;
+  final int? totalBytes;
+
+  const DownloadProgress({required this.receivedBytes, this.totalBytes});
+
+  /// Clamped 0..1 progress, or null when total size is unknown.
+  double? get fraction {
+    final total = totalBytes;
+    if (total == null || total <= 0) return null;
+    return (receivedBytes / total).clamp(0.0, 1.0).toDouble();
+  }
+
+  /// Whole-number percentage clamped 0..100, or null when total is unknown.
+  int? get percent {
+    final value = fraction;
+    if (value == null) return null;
+    return (value * 100).round().clamp(0, 100);
+  }
+}
+
+String formatDownloadSize(int bytes) {
+  const int kb = 1024;
+  const int mb = kb * 1024;
+  const int gb = mb * 1024;
+  if (bytes < kb) return '$bytes B';
+  if (bytes < mb) return '${(bytes / kb).toStringAsFixed(1)} KB';
+  if (bytes < gb) return '${(bytes / mb).toStringAsFixed(1)} MB';
+  return '${(bytes / gb).toStringAsFixed(1)} GB';
+}
+
+class UpdateDownloadDialogContent extends StatelessWidget {
+  final DownloadProgress progress;
+  final AppLocalizations loc;
+
+  const UpdateDownloadDialogContent({
+    super.key,
+    required this.progress,
+    required this.loc,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final fraction = progress.fraction;
+    final percent = progress.percent;
+    final received = formatDownloadSize(progress.receivedBytes);
+    final progressText = fraction == null || percent == null
+        ? loc.downloadProgressUnknown(received)
+        : loc.downloadProgress(
+            received,
+            formatDownloadSize(progress.totalBytes!),
+            percent.toString(),
+          );
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        LoadingIndicator(value: fraction),
+        const SizedBox(height: 16),
+        Text(progressText, textAlign: TextAlign.center),
+      ],
+    );
+  }
+}
+
 Future<void> _downloadAndInstallApk(BuildContext context, String url) async {
   final dir = await getExternalStorageDirectory();
   final filePath = '${dir!.path}/update.apk';
   final file = File(filePath);
 
+  var progress = const DownloadProgress(receivedBytes: 0);
+  StateSetter? setDialogState;
+  var dialogOpen = false;
+
+  void updateProgress(DownloadProgress next) {
+    progress = next;
+    if (dialogOpen && setDialogState != null) {
+      setDialogState!(() {});
+    }
+  }
+
+  void closeUpdateDialog() {
+    if (!dialogOpen) return;
+    dialogOpen = false;
+    setDialogState = null;
+    if (context.mounted) {
+      Navigator.of(context, rootNavigator: true).pop();
+    }
+  }
+
   if (context.mounted) {
     final loc = AppLocalizations.of(context)!;
+    dialogOpen = true;
     showDialog(
       context: context,
       barrierDismissible: false,
@@ -183,35 +270,64 @@ Future<void> _downloadAndInstallApk(BuildContext context, String url) async {
         canPop: false,
         child: AlertDialog(
           title: Text(loc.downloadingTitle),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const CircularProgressIndicator(),
-              const SizedBox(height: 16),
-              Text(loc.downloadingContent),
-            ],
+          content: StatefulBuilder(
+            builder: (_, setState) {
+              setDialogState = setState;
+              return UpdateDownloadDialogContent(progress: progress, loc: loc);
+            },
           ),
         ),
       ),
     );
   }
 
+  final client = http.Client();
+  IOSink? sink;
+  var downloadCompleted = false;
   try {
-    final response = await http.get(Uri.parse(url));
-    await file.writeAsBytes(response.bodyBytes);
+    final response = await client.send(http.Request('GET', Uri.parse(url)));
+    if (response.statusCode != 200) {
+      await response.stream.drain<void>();
+      throw HttpException('Download failed with status ${response.statusCode}');
+    }
+
+    final contentLength = response.contentLength;
+    final totalBytes =
+        contentLength != null && contentLength > 0 ? contentLength : null;
+    updateProgress(DownloadProgress(receivedBytes: 0, totalBytes: totalBytes));
+
+    var receivedBytes = 0;
+    sink = file.openWrite();
+    await for (final chunk in response.stream) {
+      sink.add(chunk);
+      receivedBytes += chunk.length;
+      updateProgress(
+        DownloadProgress(receivedBytes: receivedBytes, totalBytes: totalBytes),
+      );
+    }
+    await sink.flush();
+    await sink.close();
+    sink = null;
+    downloadCompleted = true;
 
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString('pending_apk_cleanup', filePath);
 
-    if (context.mounted) {
-      Navigator.of(context).pop();
-    }
+    closeUpdateDialog();
 
     await _installerChannel.invokeMethod('installApk', {'apkPath': filePath});
   } catch (e) {
-    if (context.mounted) {
-      Navigator.of(context).pop();
+    try {
+      await sink?.close();
+    } catch (_) {}
+    sink = null;
+    if (!downloadCompleted) {
+      try {
+        if (await file.exists()) await file.delete();
+      } catch (_) {}
     }
+
+    closeUpdateDialog();
 
     if (!context.mounted) return;
 
@@ -221,19 +337,19 @@ Future<void> _downloadAndInstallApk(BuildContext context, String url) async {
       if (context.mounted) {
         showDialog(
           context: context,
-          builder: (_) => AlertDialog(
+          builder: (dialogContext) => AlertDialog(
             title: Text(loc.installPermissionTitle),
             content: Text(loc.installPermissionContent),
             actions: [
               TextButton(
                 onPressed: () {
-                  Navigator.of(context).pop();
+                  Navigator.of(dialogContext).pop();
                   openAppSettings();
                 },
                 child: Text(loc.openSettings),
               ),
               TextButton(
-                onPressed: () => Navigator.of(context).pop(),
+                onPressed: () => Navigator.of(dialogContext).pop(),
                 child: Text(loc.cancel),
               ),
             ],
@@ -244,12 +360,12 @@ Future<void> _downloadAndInstallApk(BuildContext context, String url) async {
       if (context.mounted) {
         showDialog(
           context: context,
-          builder: (_) => AlertDialog(
+          builder: (dialogContext) => AlertDialog(
             title: Text(loc.updateFailedTitle),
             content: Text(loc.updateFailedContent),
             actions: [
               TextButton(
-                onPressed: () => Navigator.of(context).pop(),
+                onPressed: () => Navigator.of(dialogContext).pop(),
                 child: Text(loc.ok),
               )
             ],
@@ -257,6 +373,8 @@ Future<void> _downloadAndInstallApk(BuildContext context, String url) async {
         );
       }
     }
+  } finally {
+    client.close();
   }
 }
 
