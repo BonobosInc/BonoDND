@@ -1,42 +1,114 @@
 import 'dart:async';
+import 'dart:io';
+import 'dart:typed_data';
 
-import 'package:material_ui/material_ui.dart';
 import 'package:dnd/classes/character_data_source.dart';
 import 'package:dnd/classes/character_note.dart';
+import 'package:dnd/classes/note_document.dart';
+import 'package:dnd/classes/note_media_store.dart';
 import 'package:dnd/l10n/app_localizations.dart';
 import 'package:dnd/theme/dnd_palette.dart';
+import 'package:dnd/views/note_drawing_editor_view.dart';
 import 'package:dnd/widgets/dnd_components.dart';
 import 'package:dnd/widgets/dnd_feedback.dart';
+import 'package:dnd/widgets/note_drawing_view.dart';
+import 'package:file_picker/file_picker.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:material_ui/material_ui.dart';
 
 class NoteEditorPage extends StatefulWidget {
   final CharacterDataSource profileManager;
   final CharacterNote? note;
 
+  /// Test/DI hook for selecting an image path. Defaults to image_picker on
+  /// mobile and file_picker on desktop.
+  final Future<String?> Function()? pickImagePath;
+
+  /// Test/DI hook for image processing. Defaults to [processNoteImage].
+  final Future<ProcessedNoteImage> Function(List<int> bytes)? imageProcessor;
+
+  /// Test/DI hook for reading selected image bytes.
+  final Future<Uint8List> Function(String path)? readImagePathBytes;
+
   const NoteEditorPage({
     super.key,
     required this.profileManager,
     this.note,
+    this.pickImagePath,
+    this.imageProcessor,
+    this.readImagePathBytes,
   });
 
   @override
   State<NoteEditorPage> createState() => _NoteEditorPageState();
 }
 
+class _BlockEntry {
+  final String key;
+  NoteBlockKind kind;
+  String text;
+  int? attachmentId;
+  NoteAttachment? attachment;
+  double widthFactor;
+  TextEditingController? controller;
+  FocusNode? focusNode;
+  Uint8List? pendingBytes;
+  String? pendingFileName;
+  bool processing;
+  bool imageFailed = false;
+  bool replacing = false;
+
+  _BlockEntry({
+    required this.key,
+    required this.kind,
+    this.text = '',
+    this.attachmentId,
+    this.attachment,
+    this.widthFactor = 1.0,
+    this.controller,
+    this.focusNode,
+    this.pendingBytes,
+    this.pendingFileName,
+    this.processing = false,
+  });
+
+  bool get isText => kind == NoteBlockKind.text;
+  bool get isImage => kind == NoteBlockKind.image;
+  bool get isDrawing => kind == NoteBlockKind.drawing;
+
+  void dispose() {
+    controller?.dispose();
+    focusNode?.dispose();
+  }
+}
+
+class _InsertionPoint {
+  final String? textKey;
+  final int? offset;
+
+  const _InsertionPoint({this.textKey, this.offset});
+}
+
 class _NoteEditorPageState extends State<NoteEditorPage>
     with WidgetsBindingObserver {
   late final TextEditingController _titleController;
-  late final TextEditingController _contentController;
   final DndSaveController _saveController = DndSaveController();
+  final List<_BlockEntry> _blocks = [];
+  int _nextBlockKey = 1;
 
   CharacterNote? _note;
   bool _created = false;
   bool _deleted = false;
   bool _dirty = false;
   bool _popping = false;
+  bool _loadingDocument = false;
+  bool _noteCreatedForMedia = false;
   int _generation = 0;
   String? _category;
   bool _pinned = false;
   Timer? _debounce;
+  String? _activeTextKey;
+  int _activeTextOffset = 0;
 
   bool get _readOnly => widget.profileManager.isReadOnly;
 
@@ -47,10 +119,14 @@ class _NoteEditorPageState extends State<NoteEditorPage>
     _note = widget.note;
     _created = widget.note != null;
     _titleController = TextEditingController(text: widget.note?.title ?? '');
-    _contentController =
-        TextEditingController(text: widget.note?.content ?? '');
     _category = widget.note?.category ?? NoteCategories.general;
     _pinned = widget.note?.pinned ?? false;
+    if (widget.note != null) {
+      _loadingDocument = true;
+      _loadNoteDocument();
+    } else {
+      _blocks.add(_newTextBlock(''));
+    }
   }
 
   @override
@@ -58,8 +134,10 @@ class _NoteEditorPageState extends State<NoteEditorPage>
     WidgetsBinding.instance.removeObserver(this);
     _debounce?.cancel();
     _titleController.dispose();
-    _contentController.dispose();
     _saveController.dispose();
+    for (final block in _blocks) {
+      block.dispose();
+    }
     super.dispose();
   }
 
@@ -73,14 +151,139 @@ class _NoteEditorPageState extends State<NoteEditorPage>
     }
   }
 
+  Future<void> _loadNoteDocument() async {
+    final note = widget.note;
+    if (note == null) return;
+    try {
+      final document = await widget.profileManager.loadNoteDocument(note);
+      if (!mounted) return;
+      final entries = <_BlockEntry>[];
+      final sorted = [...document.blocks]
+        ..sort((a, b) => a.position.compareTo(b.position));
+      for (final block in sorted) {
+        if (block.kind == NoteBlockKind.text) {
+          entries.add(_newTextBlock(block.text));
+        } else {
+          final attachment = block.attachmentId == null
+              ? null
+              : document.attachments[block.attachmentId!];
+          entries.add(
+            _BlockEntry(
+              key: _nextKey(),
+              kind: block.kind,
+              attachmentId: block.attachmentId,
+              attachment: attachment,
+              widthFactor: block.widthFactor,
+            ),
+          );
+        }
+      }
+      if (entries.isEmpty) entries.add(_newTextBlock(note.content));
+      setState(() {
+        for (final block in _blocks) {
+          block.dispose();
+        }
+        _blocks
+          ..clear()
+          ..addAll(entries);
+        _loadingDocument = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _blocks.add(_newTextBlock(note.content));
+        _loadingDocument = false;
+      });
+    }
+  }
+
+  String _nextKey() => 'block_${_nextBlockKey++}';
+
+  _BlockEntry _newTextBlock(String text) {
+    final key = _nextKey();
+    final entry = _BlockEntry(
+      key: key,
+      kind: NoteBlockKind.text,
+      text: text,
+      controller: TextEditingController(text: text),
+      focusNode: FocusNode(),
+    );
+    entry.focusNode!.addListener(() {
+      if (entry.focusNode!.hasFocus) {
+        _activeTextKey = entry.key;
+        final sel = entry.controller!.selection;
+        _activeTextOffset = sel.isValid ? sel.extentOffset : entry.text.length;
+      }
+    });
+    entry.controller!.addListener(() {
+      if (entry.focusNode!.hasFocus) {
+        _activeTextKey = entry.key;
+        final sel = entry.controller!.selection;
+        _activeTextOffset = sel.isValid ? sel.extentOffset : entry.text.length;
+      }
+    });
+    return entry;
+  }
+
+  void _setTextController(_BlockEntry entry, String text) {
+    entry.text = text;
+    final controller = entry.controller;
+    if (controller == null) return;
+    if (controller.text == text) return;
+    controller.value = TextEditingValue(
+      text: text,
+      selection: TextSelection.collapsed(offset: text.length),
+    );
+  }
+
+  String _derivedPlainText() {
+    final blocks = <NoteBlock>[];
+    for (var i = 0; i < _blocks.length; i++) {
+      final block = _blocks[i];
+      if (!block.isText) continue;
+      blocks.add(
+        NoteBlock(position: i, kind: NoteBlockKind.text, text: block.text),
+      );
+    }
+    return deriveNotePlainText(blocks);
+  }
+
+  List<NoteBlock> _persistableBlocks() {
+    final result = <NoteBlock>[];
+    for (final entry in _blocks) {
+      if (entry.isText) {
+        result.add(
+          NoteBlock(
+            position: result.length,
+            kind: NoteBlockKind.text,
+            text: entry.text,
+          ),
+        );
+      } else if (entry.attachmentId != null) {
+        result.add(
+          NoteBlock(
+            position: result.length,
+            kind: entry.kind,
+            attachmentId: entry.attachmentId,
+            widthFactor: entry.widthFactor,
+          ),
+        );
+      }
+    }
+    return result;
+  }
+
   void _onChanged() {
     _generation++;
     _dirty = true;
     _debounce?.cancel();
-    if (!_created &&
-        _titleController.text.trim().isEmpty &&
-        _contentController.text.trim().isEmpty) {
+    final hasContent =
+        _titleController.text.trim().isNotEmpty ||
+        _derivedPlainText().trim().isNotEmpty ||
+        _blocks.any((block) => !block.isText);
+    if (!_created && !hasContent) {
       _saveController.reset();
+      if (mounted) setState(() {});
       return;
     }
     _debounce = Timer(const Duration(milliseconds: 550), () {
@@ -88,70 +291,63 @@ class _NoteEditorPageState extends State<NoteEditorPage>
         unawaited(_saveNow());
       }
     });
-    setState(() {});
+    if (mounted) setState(() {});
   }
 
-  Future<bool> _saveNow() async {
+  Future<bool> _saveNow({bool forceCreate = false}) async {
     _debounce?.cancel();
     _debounce = null;
     if (_deleted || _readOnly) return true;
+    if (_loadingDocument) return true;
 
     final loc = AppLocalizations.of(context)!;
     final rawTitle = _titleController.text;
-    final content = _contentController.text;
-    final hasContent = rawTitle.trim().isNotEmpty || content.trim().isNotEmpty;
-
-    if (!_created && !hasContent) {
+    final content = _derivedPlainText();
+    final hasMedia = _blocks.any((block) => !block.isText);
+    final hasContent =
+        rawTitle.trim().isNotEmpty || content.trim().isNotEmpty || hasMedia;
+    if (!_created && !hasContent && !forceCreate) {
       _saveController.reset();
       return true;
     }
 
     final savedGeneration = _generation;
-    final title =
-        rawTitle.trim().isEmpty ? loc.untitledNote : rawTitle.trim();
+    final title = rawTitle.trim().isEmpty ? loc.untitledNote : rawTitle.trim();
     bool failed = false;
 
     await _saveController.save(() async {
       try {
         final now = DateTime.now().toUtc();
-        if (!_created) {
-          final id = await widget.profileManager.addNote(
-            title: title,
-            content: content,
-            category: _category,
-            pinned: _pinned,
-            createdAt: now,
-            updatedAt: now,
-          );
-          if (id <= 0) {
-            throw StateError('Could not create note');
-          }
-          _note = CharacterNote(
-            id: id,
-            title: title,
-            content: content,
-            category: _category,
-            pinned: _pinned,
-            createdAt: now,
-            updatedAt: now,
-          );
-          _created = true;
-        } else if (_note?.id != null) {
-          await widget.profileManager.updateNote(
-            id: _note!.id!,
-            title: title,
-            content: content,
-            category: _category,
-            updatedAt: now,
-          );
-          _note = _note!.copyWith(
-            title: title,
-            content: content,
-            category: _category,
-            pinned: _pinned,
-            updatedAt: now,
-          );
+        final noteId = await widget.profileManager.saveNoteDocument(
+          noteId: _note?.id,
+          title: title,
+          content: content,
+          category: _category,
+          pinned: _pinned,
+          createdAt: _note?.createdAt ?? now,
+          updatedAt: now,
+          blocks: _persistableBlocks(),
+        );
+        if (noteId <= 0) {
+          throw StateError('Could not save note');
         }
+        _note = CharacterNote(
+          id: noteId,
+          charId: _note?.charId,
+          title: title,
+          content: content,
+          category: _category,
+          pinned: _pinned,
+          createdAt: _note?.createdAt ?? now,
+          updatedAt: now,
+          imageCount: _blocks
+              .where((b) => b.isImage && b.attachmentId != null)
+              .length,
+          drawingCount: _blocks
+              .where((b) => b.isDrawing && b.attachmentId != null)
+              .length,
+        );
+        _created = true;
       } catch (_) {
         failed = true;
         rethrow;
@@ -170,6 +366,465 @@ class _NoteEditorPageState extends State<NoteEditorPage>
     return !failed && _saveController.state != DndSaveState.error;
   }
 
+  bool _isEmptyForPlaceholderCleanup() {
+    if (_titleController.text.trim().isNotEmpty) return false;
+    if (_derivedPlainText().trim().isNotEmpty) return false;
+    for (final block in _blocks) {
+      if (block.isText) continue;
+      if (block.attachmentId != null) return false;
+    }
+    return true;
+  }
+
+  Future<void> _cleanupPlaceholderNoteIfEmpty() async {
+    if (!_noteCreatedForMedia) return;
+    if (!_isEmptyForPlaceholderCleanup()) return;
+    final id = _note?.id;
+    if (id == null) return;
+    try {
+      await widget.profileManager.deleteNote(id);
+    } catch (_) {}
+    if (!mounted) return;
+    setState(() {
+      _note = null;
+      _created = false;
+      _noteCreatedForMedia = false;
+      _dirty = false;
+      _saveController.reset();
+      if (_blocks.isEmpty) {
+        _blocks.add(_newTextBlock(''));
+      }
+    });
+  }
+
+  Future<bool> _ensureNoteForMedia() async {
+    if (_note?.id != null) return true;
+    final wasCreated = _created;
+    final ok = await _saveNow(forceCreate: true);
+    if (!ok || _note?.id == null) return false;
+    if (!wasCreated || !_created) {
+      // A note was created just to host the media.
+      _noteCreatedForMedia = true;
+    }
+    return true;
+  }
+
+  _InsertionPoint _captureInsertionPoint() {
+    final key = _activeTextKey;
+    if (key == null) return const _InsertionPoint();
+    final index = _blocks.indexWhere((b) => b.key == key);
+    if (index < 0 || !_blocks[index].isText) return const _InsertionPoint();
+    final entry = _blocks[index];
+    final offset = _activeTextOffset.clamp(0, entry.text.length);
+    return _InsertionPoint(textKey: key, offset: offset);
+  }
+
+  void _focusAfterFrame(FocusNode? node) {
+    if (node == null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) node.requestFocus();
+    });
+  }
+
+  void _insertMediaBlock(
+    _BlockEntry media,
+    _InsertionPoint point, {
+    bool focusTrailingText = true,
+  }) {
+    final trailing = _newTextBlock('');
+    int? focusIndex;
+    if (point.textKey != null) {
+      final index = _blocks.indexWhere((b) => b.key == point.textKey);
+      if (index >= 0 && _blocks[index].isText) {
+        final textEntry = _blocks[index];
+        final offset = (point.offset ?? textEntry.text.length).clamp(
+          0,
+          textEntry.text.length,
+        );
+        if (textEntry.text.isEmpty) {
+          _blocks.replaceRange(index, index + 1, [media, trailing]);
+          focusIndex = index + 1;
+          textEntry.dispose();
+        } else if (offset <= 0) {
+          _blocks.insert(index, media);
+        } else if (offset >= textEntry.text.length) {
+          _blocks.insertAll(index + 1, [media, trailing]);
+          focusIndex = index + 2;
+        } else {
+          final before = textEntry.text.substring(0, offset);
+          final after = textEntry.text.substring(offset);
+          _setTextController(textEntry, before);
+          final afterEntry = _newTextBlock(after);
+          _blocks.insertAll(index + 1, [media, afterEntry]);
+          focusIndex = index + 1;
+        }
+        if (focusIndex != null && focusTrailingText) {
+          final targetIndex = focusIndex;
+          setState(() {});
+          if (trailing.controller != null && targetIndex < _blocks.length) {
+            _focusAfterFrame(_blocks[targetIndex].focusNode);
+          }
+          return;
+        }
+        setState(() {});
+        return;
+      }
+    }
+    _blocks.add(media);
+    _blocks.add(trailing);
+    setState(() {});
+    if (focusTrailingText) {
+      _focusAfterFrame(trailing.focusNode);
+    } else {
+      trailing.dispose();
+      if (_blocks.remove(trailing)) {
+        // Keep the structure valid.
+      }
+    }
+  }
+
+  void _appendTextBlock() {
+    final entry = _newTextBlock('');
+    int insertAt = _blocks.length;
+    if (_activeTextKey != null) {
+      final activeIndex = _blocks.indexWhere((b) => b.key == _activeTextKey);
+      if (activeIndex >= 0) insertAt = activeIndex + 1;
+    }
+    setState(() {
+      _blocks.insert(insertAt, entry);
+    });
+    _activeTextKey = entry.key;
+    _activeTextOffset = 0;
+    _focusAfterFrame(entry.focusNode);
+    _onChanged();
+  }
+
+  Future<String?> _defaultPickImagePath() async {
+    if (Platform.isAndroid || Platform.isIOS) {
+      final picked = await ImagePicker().pickImage(source: ImageSource.gallery);
+      return picked?.path;
+    }
+    final picked = await FilePicker.pickFile(type: FileType.image);
+    return picked?.path;
+  }
+
+  Future<void> _addImage() async {
+    if (_readOnly) return;
+    final point = _captureInsertionPoint();
+    String? path;
+    try {
+      path = await (widget.pickImagePath?.call() ?? _defaultPickImagePath());
+    } catch (_) {
+      path = null;
+    }
+    if (!mounted) return;
+    if (path == null || path.isEmpty) {
+      return;
+    }
+    Uint8List bytes;
+    try {
+      bytes =
+          await (widget.readImagePathBytes?.call(path) ??
+              File(path).readAsBytes());
+    } catch (_) {
+      if (mounted) {
+        showDndErrorSnackBar(
+          context,
+          AppLocalizations.of(context)!.noteImageInsertFailed,
+        );
+      }
+      return;
+    }
+    if (!mounted) return;
+    final fileName = path.replaceAll('\\', '/').split('/').last;
+    final entry = _BlockEntry(
+      key: _nextKey(),
+      kind: NoteBlockKind.image,
+      widthFactor: 1.0,
+      pendingBytes: bytes,
+      pendingFileName: fileName,
+      processing: true,
+    );
+    _insertMediaBlock(entry, point);
+    final ok = await _ensureNoteForMedia();
+    if (!ok) {
+      if (!mounted) return;
+      setState(() {
+        entry.processing = false;
+        entry.imageFailed = true;
+      });
+      return;
+    }
+    unawaited(_processPendingImage(entry));
+  }
+
+  Future<void> _processPendingImage(_BlockEntry entry) async {
+    final bytes = entry.pendingBytes;
+    if (bytes == null) return;
+    if (mounted) {
+      setState(() {
+        entry.processing = true;
+        entry.imageFailed = false;
+      });
+    }
+    try {
+      final processed = await (widget.imageProcessor ?? processNoteImage)(
+        bytes,
+      );
+      if (!mounted) return;
+      if (!_blocks.contains(entry)) return;
+      final noteId = _note?.id;
+      if (noteId == null) {
+        throw StateError('Note missing');
+      }
+      final attachment = await widget.profileManager.addImageAttachment(
+        noteId: noteId,
+        image: processed,
+        fileName: entry.pendingFileName ?? '',
+      );
+      if (!mounted) return;
+      if (!_blocks.contains(entry)) {
+        if (attachment.id != null) {
+          await widget.profileManager.deleteUnusedAttachment(attachment.id!);
+        }
+        return;
+      }
+      setState(() {
+        entry.attachmentId = attachment.id;
+        entry.attachment = attachment;
+        entry.pendingBytes = null;
+        entry.pendingFileName = null;
+        entry.processing = false;
+        entry.imageFailed = false;
+        entry.replacing = false;
+      });
+      _onChanged();
+      await _saveNow();
+    } catch (_) {
+      if (!mounted) return;
+      if (_blocks.contains(entry)) {
+        setState(() {
+          entry.processing = false;
+          entry.imageFailed = true;
+          entry.replacing = false;
+        });
+      }
+    }
+  }
+
+  Future<void> _replaceImage(_BlockEntry entry) async {
+    if (_readOnly) return;
+    String? path;
+    try {
+      path = await (widget.pickImagePath?.call() ?? _defaultPickImagePath());
+    } catch (_) {
+      path = null;
+    }
+    if (!mounted || path == null || path.isEmpty) return;
+    Uint8List bytes;
+    try {
+      bytes =
+          await (widget.readImagePathBytes?.call(path) ??
+              File(path).readAsBytes());
+    } catch (_) {
+      if (mounted) {
+        showDndErrorSnackBar(
+          context,
+          AppLocalizations.of(context)!.noteImageInsertFailed,
+        );
+      }
+      return;
+    }
+    final oldAttachmentId = entry.attachmentId;
+    final fileName = path.replaceAll('\\', '/').split('/').last;
+    setState(() {
+      entry.replacing = true;
+      entry.processing = true;
+      entry.pendingBytes = bytes;
+      entry.pendingFileName = fileName;
+    });
+    try {
+      final processed = await (widget.imageProcessor ?? processNoteImage)(
+        bytes,
+      );
+      if (!mounted || !_blocks.contains(entry)) return;
+      final noteId = _note?.id;
+      if (noteId == null) throw StateError('Note missing');
+      final attachment = await widget.profileManager.addImageAttachment(
+        noteId: noteId,
+        image: processed,
+        fileName: fileName,
+      );
+      if (!mounted) return;
+      setState(() {
+        entry.attachmentId = attachment.id;
+        entry.attachment = attachment;
+        entry.widthFactor = entry.widthFactor.clamp(0.5, 1.0);
+        entry.pendingBytes = null;
+        entry.pendingFileName = null;
+        entry.processing = false;
+        entry.replacing = false;
+        entry.imageFailed = false;
+      });
+      _onChanged();
+      final saved = await _saveNow();
+      if (saved && oldAttachmentId != null) {
+        await widget.profileManager.deleteUnusedAttachment(oldAttachmentId);
+      }
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        entry.processing = false;
+        entry.replacing = false;
+        entry.pendingBytes = null;
+        entry.pendingFileName = null;
+      });
+      showDndErrorSnackBar(
+        context,
+        AppLocalizations.of(context)!.noteImageInsertFailed,
+      );
+    }
+  }
+
+  Future<void> _addDrawing() async {
+    if (_readOnly) return;
+    final point = _captureInsertionPoint();
+    final ok = await _ensureNoteForMedia();
+    if (!ok || !mounted) return;
+    final noteId = _note?.id;
+    if (noteId == null) return;
+    final result = await Navigator.of(context).push<NoteDrawingEditorResult?>(
+      MaterialPageRoute(
+        builder: (_) => NoteDrawingEditorPage(
+          profileManager: widget.profileManager,
+          noteId: noteId,
+        ),
+      ),
+    );
+    if (!mounted) return;
+    if (result == null || result.attachment == null) {
+      await _cleanupPlaceholderNoteIfEmpty();
+      return;
+    }
+    final entry = _BlockEntry(
+      key: _nextKey(),
+      kind: NoteBlockKind.drawing,
+      attachmentId: result.attachment!.id,
+      attachment: result.attachment,
+    );
+    _insertMediaBlock(entry, point);
+    _onChanged();
+    await _saveNow();
+  }
+
+  Future<void> _editDrawing(_BlockEntry entry) async {
+    if (_readOnly) return;
+    final noteId = _note?.id;
+    if (noteId == null) return;
+    final result = await Navigator.of(context).push<NoteDrawingEditorResult?>(
+      MaterialPageRoute(
+        builder: (_) => NoteDrawingEditorPage(
+          profileManager: widget.profileManager,
+          noteId: noteId,
+          attachmentId: entry.attachmentId,
+          initialDocument: entry.attachment?.drawing,
+        ),
+      ),
+    );
+    if (!mounted) return;
+    if (result != null && result.attachment != null) {
+      if (result.document.isEmpty) {
+        await _removeBlock(entry);
+        return;
+      }
+      setState(() {
+        entry.attachmentId = result.attachment!.id;
+        entry.attachment = result.attachment;
+      });
+      _onChanged();
+      await _saveNow();
+    }
+  }
+
+  Future<void> _removeBlock(_BlockEntry entry) async {
+    if (_readOnly) return;
+    final index = _blocks.indexOf(entry);
+    if (index < 0) return;
+    final attachmentId = entry.attachmentId;
+    final wasMedia = !entry.isText;
+    setState(() {
+      _blocks.removeAt(index);
+      if (_blocks.isEmpty) {
+        _blocks.add(_newTextBlock(''));
+      }
+    });
+    entry.dispose();
+    if (attachmentId != null) {
+      final saved = await _saveNow();
+      if (saved) {
+        await widget.profileManager.deleteUnusedAttachment(attachmentId);
+      }
+    } else {
+      _onChanged();
+      if (wasMedia) {
+        await _cleanupPlaceholderNoteIfEmpty();
+      }
+    }
+  }
+
+  void _viewImage(_BlockEntry entry) {
+    final path = entry.attachment?.localPath;
+    if (path == null || !File(path).existsSync()) return;
+    showDialog<void>(
+      context: context,
+      barrierColor: Colors.black87,
+      builder: (dialogContext) {
+        return GestureDetector(
+          onTap: () => Navigator.of(dialogContext).pop(),
+          child: Stack(
+            children: [
+              Positioned.fill(
+                child: InteractiveViewer(
+                  minScale: 0.8,
+                  maxScale: 5,
+                  child: Center(
+                    child: Image.file(
+                      File(path),
+                      fit: BoxFit.contain,
+                      errorBuilder: (_, _, _) => const Icon(
+                        Icons.broken_image_outlined,
+                        color: Colors.white70,
+                        size: 48,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              Positioned(
+                top: 12,
+                right: 12,
+                child: IconButton(
+                  tooltip: AppLocalizations.of(dialogContext)!.close,
+                  icon: const Icon(Icons.close_rounded, color: Colors.white),
+                  onPressed: () => Navigator.of(dialogContext).pop(),
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  void _onReorder(int oldIndex, int newIndex) {
+    if (_readOnly) return;
+    setState(() {
+      final entry = _blocks.removeAt(oldIndex);
+      _blocks.insert(newIndex, entry);
+    });
+    _onChanged();
+  }
+
   Future<void> _handleBack() async {
     if (_popping) return;
     _popping = true;
@@ -183,13 +838,20 @@ class _NoteEditorPageState extends State<NoteEditorPage>
       );
       return;
     }
-    Navigator.of(context).pop(_created);
+    if (_noteCreatedForMedia && _isEmptyForPlaceholderCleanup()) {
+      await _cleanupPlaceholderNoteIfEmpty();
+    }
+    if (!mounted) return;
+    Navigator.of(context).pop(_created && _note != null);
   }
 
   Future<void> _togglePin() async {
     final next = !_pinned;
     setState(() => _pinned = next);
-    if (!_created || _note?.id == null) return;
+    if (!_created || _note?.id == null) {
+      if (mounted) setState(() {});
+      return;
+    }
     try {
       await widget.profileManager.setNotePinned(id: _note!.id!, pinned: next);
       _note = _note!.copyWith(pinned: next);
@@ -204,7 +866,10 @@ class _NoteEditorPageState extends State<NoteEditorPage>
   }
 
   Future<void> _deleteNote() async {
-    if (!_created || _note?.id == null) return;
+    if (!_created || _note?.id == null) {
+      if (mounted) Navigator.of(context).pop(_created);
+      return;
+    }
     final loc = AppLocalizations.of(context)!;
     final confirmed = await showDndConfirmDialog(
       context,
@@ -228,21 +893,478 @@ class _NoteEditorPageState extends State<NoteEditorPage>
     }
   }
 
+  Widget _buildTextBlock(
+    BuildContext context,
+    _BlockEntry entry,
+    int index,
+    AppLocalizations loc,
+    DndPalette p, {
+    required bool isPrimary,
+  }) {
+    return Container(
+      decoration: BoxDecoration(
+        color: p.card,
+        borderRadius: BorderRadius.circular(DndRadius.md),
+        border: Border.all(color: p.border),
+      ),
+      child: Stack(
+        children: [
+          TextField(
+            key: ValueKey(
+              isPrimary
+                  ? 'note-content-field'
+                  : 'note-content-field-${entry.key}',
+            ),
+            controller: entry.controller,
+            focusNode: entry.focusNode,
+            enabled: !_readOnly,
+            onChanged: (value) {
+              entry.text = value;
+              _activeTextKey = entry.key;
+              _activeTextOffset =
+                  entry.controller?.selection.extentOffset ?? value.length;
+              _onChanged();
+            },
+            onTap: () {
+              _activeTextKey = entry.key;
+              final sel = entry.controller?.selection;
+              _activeTextOffset = sel != null && sel.isValid
+                  ? sel.extentOffset
+                  : entry.text.length;
+            },
+            maxLines: null,
+            minLines: 3,
+            keyboardType: TextInputType.multiline,
+            textAlignVertical: TextAlignVertical.top,
+            decoration: InputDecoration(
+              hintText: isPrimary ? loc.noteContentHint : null,
+              border: InputBorder.none,
+              contentPadding: const EdgeInsets.fromLTRB(12, 12, 64, 12),
+            ),
+          ),
+          Positioned(
+            top: 2,
+            right: 2,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                ReorderableDragStartListener(
+                  index: index,
+                  enabled: !_readOnly,
+                  child: Padding(
+                    padding: const EdgeInsets.all(8),
+                    child: Icon(
+                      Icons.drag_indicator_rounded,
+                      size: 18,
+                      color: p.textMuted,
+                    ),
+                  ),
+                ),
+                PopupMenuButton<String>(
+                  padding: EdgeInsets.zero,
+                  tooltip: loc.moreActions,
+                  icon: Icon(
+                    Icons.more_horiz_rounded,
+                    size: 19,
+                    color: p.textSecondary,
+                  ),
+                  onSelected: (value) {
+                    if (value == 'remove') {
+                      unawaited(_removeBlock(entry));
+                    }
+                  },
+                  itemBuilder: (context) => [
+                    PopupMenuItem(
+                      value: 'remove',
+                      child: Text(loc.noteRemoveBlock),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildImageContent(
+    BuildContext context,
+    _BlockEntry entry,
+    AppLocalizations loc,
+    DndPalette p,
+  ) {
+    if (entry.processing && entry.pendingBytes != null) {
+      return Stack(
+        fit: StackFit.expand,
+        children: [
+          Image.memory(entry.pendingBytes!, fit: BoxFit.contain),
+          ColoredBox(color: Colors.black.withValues(alpha: 0.35)),
+          Center(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const SizedBox(
+                  width: 24,
+                  height: 24,
+                  child: CircularProgressIndicator(strokeWidth: 2.4),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  loc.noteImageLoading,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontFamily: 'Inter',
+                    fontSize: 12,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      );
+    }
+    if (entry.imageFailed) {
+      return Container(
+        color: p.surfaceAlt,
+        padding: const EdgeInsets.all(12),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(Icons.broken_image_outlined, color: p.error, size: 28),
+            const SizedBox(height: 6),
+            Text(
+              loc.noteImageInsertFailed,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontFamily: 'Inter',
+                fontSize: 12.5,
+                color: p.textSecondary,
+              ),
+            ),
+            const SizedBox(height: 6),
+            Wrap(
+              spacing: 8,
+              alignment: WrapAlignment.center,
+              children: [
+                if (entry.pendingBytes != null)
+                  TextButton(
+                    onPressed: () => unawaited(_processPendingImage(entry)),
+                    child: Text(loc.retry),
+                  ),
+                TextButton(
+                  onPressed: () => unawaited(_removeBlock(entry)),
+                  child: Text(loc.noteRemoveBlock),
+                ),
+              ],
+            ),
+          ],
+        ),
+      );
+    }
+    final path = entry.attachment?.localPath;
+    if (path == null || !File(path).existsSync()) {
+      return Container(
+        color: p.surfaceAlt,
+        padding: const EdgeInsets.all(12),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(
+              Icons.image_not_supported_outlined,
+              color: p.textMuted,
+              size: 28,
+            ),
+            const SizedBox(height: 6),
+            Text(
+              loc.noteImageUnavailable,
+              style: TextStyle(
+                fontFamily: 'Inter',
+                fontSize: 12.5,
+                color: p.textSecondary,
+              ),
+            ),
+            const SizedBox(height: 4),
+            TextButton(
+              onPressed: () => unawaited(_replaceImage(entry)),
+              child: Text(loc.noteReplaceImage),
+            ),
+          ],
+        ),
+      );
+    }
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        Image.file(
+          File(path),
+          fit: BoxFit.contain,
+          errorBuilder: (_, _, _) => Container(
+            color: p.surfaceAlt,
+            child: Center(
+              child: Icon(
+                Icons.broken_image_outlined,
+                color: p.textMuted,
+                size: 28,
+              ),
+            ),
+          ),
+        ),
+        if (entry.processing)
+          ColoredBox(
+            color: Colors.black.withValues(alpha: 0.35),
+            child: const Center(
+              child: SizedBox(
+                width: 22,
+                height: 22,
+                child: CircularProgressIndicator(strokeWidth: 2.2),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+
+  Widget _buildMediaBlock(
+    BuildContext context,
+    _BlockEntry entry,
+    int index,
+    AppLocalizations loc,
+    DndPalette p,
+  ) {
+    final attachment = entry.attachment;
+    final aspect = entry.isImage
+        ? ((attachment?.width ?? 4) / (attachment?.height ?? 3)).clamp(0.2, 5.0)
+        : (attachment?.drawing?.aspectRatio ?? 4 / 3);
+    final preview = entry.isImage
+        ? _buildImageContent(context, entry, loc, p)
+        : (attachment?.drawing == null
+              ? Container(
+                  color: p.surfaceAlt,
+                  padding: const EdgeInsets.all(12),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(
+                        Icons.broken_image_outlined,
+                        color: p.textMuted,
+                        size: 28,
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        loc.noteDrawingUnavailable,
+                        style: TextStyle(
+                          fontFamily: 'Inter',
+                          fontSize: 12.5,
+                          color: p.textSecondary,
+                        ),
+                      ),
+                    ],
+                  ),
+                )
+              : NoteDrawingView(
+                  document: attachment!.drawing,
+                  showBorder: false,
+                ));
+    return Container(
+      decoration: BoxDecoration(
+        color: p.card,
+        borderRadius: BorderRadius.circular(DndRadius.md),
+        border: Border.all(color: p.border),
+      ),
+      padding: const EdgeInsets.fromLTRB(10, 4, 10, 10),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              ReorderableDragStartListener(
+                index: index,
+                enabled: !_readOnly,
+                child: Padding(
+                  padding: const EdgeInsets.all(6),
+                  child: Icon(
+                    Icons.drag_indicator_rounded,
+                    size: 18,
+                    color: p.textMuted,
+                  ),
+                ),
+              ),
+              const Spacer(),
+              if (entry.isDrawing && attachment?.drawing != null)
+                IconButton(
+                  tooltip: loc.noteEditDrawing,
+                  visualDensity: VisualDensity.compact,
+                  icon: Icon(Icons.edit_rounded, size: 19, color: p.gold),
+                  onPressed: () => unawaited(_editDrawing(entry)),
+                ),
+              PopupMenuButton<String>(
+                padding: EdgeInsets.zero,
+                tooltip: loc.moreActions,
+                icon: Icon(
+                  Icons.more_horiz_rounded,
+                  size: 20,
+                  color: p.textSecondary,
+                ),
+                onSelected: (value) {
+                  if (value == 'replace') {
+                    unawaited(_replaceImage(entry));
+                  } else if (value == 'remove') {
+                    unawaited(_removeBlock(entry));
+                  } else if (value == 'size_0.5') {
+                    setState(() => entry.widthFactor = 0.5);
+                    _onChanged();
+                  } else if (value == 'size_0.75') {
+                    setState(() => entry.widthFactor = 0.75);
+                    _onChanged();
+                  } else if (value == 'size_1.0') {
+                    setState(() => entry.widthFactor = 1.0);
+                    _onChanged();
+                  } else if (value == 'edit') {
+                    unawaited(_editDrawing(entry));
+                  }
+                },
+                itemBuilder: (context) => [
+                  if (entry.isImage) ...[
+                    CheckedPopupMenuItem(
+                      value: 'size_0.5',
+                      checked: (entry.widthFactor - 0.5).abs() < 0.01,
+                      child: Text(loc.noteSizeSmall),
+                    ),
+                    CheckedPopupMenuItem(
+                      value: 'size_0.75',
+                      checked: (entry.widthFactor - 0.75).abs() < 0.01,
+                      child: Text(loc.noteSizeMedium),
+                    ),
+                    CheckedPopupMenuItem(
+                      value: 'size_1.0',
+                      checked: (entry.widthFactor - 1.0).abs() < 0.01,
+                      child: Text(loc.noteSizeFull),
+                    ),
+                    const PopupMenuDivider(),
+                    PopupMenuItem(
+                      value: 'replace',
+                      child: Text(loc.noteReplaceImage),
+                    ),
+                  ],
+                  if (entry.isDrawing)
+                    PopupMenuItem(
+                      value: 'edit',
+                      child: Text(loc.noteEditDrawing),
+                    ),
+                  PopupMenuItem(
+                    value: 'remove',
+                    child: Text(
+                      loc.noteRemoveBlock,
+                      style: TextStyle(color: p.error),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final width = constraints.maxWidth * entry.widthFactor;
+              final child = ClipRRect(
+                borderRadius: BorderRadius.circular(8),
+                child: AspectRatio(aspectRatio: aspect, child: preview),
+              );
+              return Align(
+                alignment: Alignment.center,
+                child: SizedBox(
+                  width: width,
+                  child: GestureDetector(
+                    onTap: entry.isImage
+                        ? () => _viewImage(entry)
+                        : () => unawaited(_editDrawing(entry)),
+                    child: child,
+                  ),
+                ),
+              );
+            },
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildActionBar(
+    BuildContext context,
+    AppLocalizations loc,
+    DndPalette p,
+  ) {
+    Widget action({
+      required IconData icon,
+      required String label,
+      required VoidCallback? onTap,
+    }) {
+      return Expanded(
+        child: TextButton.icon(
+          onPressed: _readOnly ? null : onTap,
+          icon: Icon(icon, size: 18),
+          label: Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontFamily: 'Inter', fontSize: 12.5),
+          ),
+          style: TextButton.styleFrom(
+            foregroundColor: p.gold,
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 10),
+          ),
+        ),
+      );
+    }
+
+    return Container(
+      decoration: BoxDecoration(
+        color: p.surface,
+        border: Border(top: BorderSide(color: p.border)),
+      ),
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+          child: Row(
+            children: [
+              action(
+                icon: Icons.notes_rounded,
+                label: loc.noteAddText,
+                onTap: _appendTextBlock,
+              ),
+              action(
+                icon: Icons.image_outlined,
+                label: loc.noteAddImage,
+                onTap: () => unawaited(_addImage()),
+              ),
+              action(
+                icon: Icons.brush_rounded,
+                label: loc.noteAddDrawing,
+                onTap: () => unawaited(_addDrawing()),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final loc = AppLocalizations.of(context)!;
     final p = DndPalette.of(context);
     final items = <DropdownMenuItem<String>>[
-      DropdownMenuItem<String>(
-        value: '',
-        child: Text(loc.noCategory),
-      ),
+      DropdownMenuItem<String>(value: '', child: Text(loc.noCategory)),
       for (final category in NoteCategories.all)
         DropdownMenuItem<String>(
           value: category,
           child: Text(_categoryLabel(loc, category)),
         ),
     ];
+    final firstTextKey = _blocks.where((b) => b.isText).isNotEmpty
+        ? _blocks.firstWhere((b) => b.isText).key
+        : null;
 
     return PopScope(
       canPop: false,
@@ -277,10 +1399,7 @@ class _NoteEditorPageState extends State<NoteEditorPage>
             if (_created)
               IconButton(
                 tooltip: loc.deleteNote,
-                icon: Icon(
-                  Icons.delete_outline_rounded,
-                  color: p.error,
-                ),
+                icon: Icon(Icons.delete_outline_rounded, color: p.error),
                 onPressed: _readOnly ? null : _deleteNote,
               ),
           ],
@@ -289,11 +1408,11 @@ class _NoteEditorPageState extends State<NoteEditorPage>
           child: Center(
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 900),
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
-                child: Column(
-                  children: [
-                    TextField(
+              child: Column(
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
+                    child: TextField(
                       key: const ValueKey('note-title-field'),
                       controller: _titleController,
                       enabled: !_readOnly,
@@ -312,8 +1431,10 @@ class _NoteEditorPageState extends State<NoteEditorPage>
                         ),
                       ),
                     ),
-                    const SizedBox(height: 12),
-                    DropdownButtonFormField<String>(
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+                    child: DropdownButtonFormField<String>(
                       key: const ValueKey('note-category-field'),
                       initialValue: _category ?? '',
                       dropdownColor: p.cardElevated,
@@ -333,36 +1454,50 @@ class _NoteEditorPageState extends State<NoteEditorPage>
                           ? null
                           : (value) {
                               setState(() {
-                                _category =
-                                    value == null || value.isEmpty ? null : value;
+                                _category = value == null || value.isEmpty
+                                    ? null
+                                    : value;
                               });
                               _onChanged();
                             },
                     ),
-                    const SizedBox(height: 12),
-                    Expanded(
-                      child: TextField(
-                        key: const ValueKey('note-content-field'),
-                        controller: _contentController,
-                        enabled: !_readOnly,
-                        onChanged: (_) => _onChanged(),
-                        maxLines: null,
-                        minLines: null,
-                        expands: true,
-                        textAlignVertical: TextAlignVertical.top,
-                        keyboardType: TextInputType.multiline,
-                        decoration: InputDecoration(
-                          hintText: loc.noteContentHint,
-                          alignLabelWithHint: true,
-                          contentPadding: const EdgeInsets.all(14),
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(DndRadius.md),
+                  ),
+                  const SizedBox(height: 10),
+                  Expanded(
+                    child: _loadingDocument
+                        ? const DndLoadingState()
+                        : ReorderableListView.builder(
+                            padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+                            buildDefaultDragHandles: false,
+                            itemCount: _blocks.length,
+                            onReorderItem: _onReorder,
+                            itemBuilder: (context, index) {
+                              final entry = _blocks[index];
+                              return Padding(
+                                key: ValueKey(entry.key),
+                                padding: const EdgeInsets.only(bottom: 10),
+                                child: entry.isText
+                                    ? _buildTextBlock(
+                                        context,
+                                        entry,
+                                        index,
+                                        loc,
+                                        p,
+                                        isPrimary: entry.key == firstTextKey,
+                                      )
+                                    : _buildMediaBlock(
+                                        context,
+                                        entry,
+                                        index,
+                                        loc,
+                                        p,
+                                      ),
+                              );
+                            },
                           ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
+                  ),
+                  _buildActionBar(context, loc, p),
+                ],
               ),
             ),
           ),

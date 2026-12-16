@@ -225,14 +225,51 @@ class DatabaseSchema {
       'createdAt': 'TEXT NOT NULL',
       'updatedAt': 'TEXT NOT NULL',
     },
-    'migrations': {
-      'name': 'TEXT PRIMARY KEY',
-      'appliedAt': 'TEXT NOT NULL',
+    'migrations': {'name': 'TEXT PRIMARY KEY', 'appliedAt': 'TEXT NOT NULL'},
+    'note_blocks': {
+      'ID': 'INTEGER PRIMARY KEY AUTOINCREMENT',
+      'noteId': 'INTEGER NOT NULL',
+      'charId': 'INTEGER NOT NULL',
+      'position': 'INTEGER NOT NULL',
+      'blockType': 'TEXT NOT NULL',
+      'text': 'TEXT',
+      'attachmentId': 'INTEGER',
+      'widthFactor': 'REAL NOT NULL DEFAULT 1',
+    },
+    'note_attachments': {
+      'ID': 'INTEGER PRIMARY KEY AUTOINCREMENT',
+      'noteId': 'INTEGER NOT NULL',
+      'charId': 'INTEGER NOT NULL',
+      'kind': 'TEXT NOT NULL',
+      'mimeType': 'TEXT',
+      'width': 'INTEGER',
+      'height': 'INTEGER',
+      'byteSize': 'INTEGER',
+      'sha256': 'TEXT',
+      'storageKey': 'TEXT',
+      'fileName': 'TEXT',
+      'createdAt': 'TEXT NOT NULL',
+      'updatedAt': 'TEXT NOT NULL',
+    },
+    'note_drawings': {
+      'attachmentId': 'INTEGER PRIMARY KEY',
+      'noteId': 'INTEGER NOT NULL',
+      'charId': 'INTEGER NOT NULL',
+      'version': 'INTEGER NOT NULL',
+      'canvasWidth': 'REAL NOT NULL',
+      'canvasHeight': 'REAL NOT NULL',
+      'documentJson': 'TEXT NOT NULL',
+      'updatedAt': 'TEXT NOT NULL',
     },
   };
 
   static const List<String> indexes = [
     'CREATE INDEX IF NOT EXISTS idx_notes_charId ON notes(charId)',
+    'CREATE INDEX IF NOT EXISTS idx_note_blocks_note ON note_blocks(noteId, position)',
+    'CREATE INDEX IF NOT EXISTS idx_note_blocks_attachment ON note_blocks(attachmentId)',
+    'CREATE INDEX IF NOT EXISTS idx_note_attachments_note ON note_attachments(noteId)',
+    'CREATE INDEX IF NOT EXISTS idx_note_attachments_char ON note_attachments(charId)',
+    'CREATE INDEX IF NOT EXISTS idx_note_attachments_storage ON note_attachments(storageKey)',
   ];
 
   static String createTable(String tableName) {
@@ -252,14 +289,16 @@ class DatabaseSchema {
         tableName != 'creature_actions' &&
         tableName != 'creature_legendary_actions') {
       columnDefinitions.add(
-          'FOREIGN KEY (charId) REFERENCES info(charId) ON DELETE CASCADE');
+        'FOREIGN KEY (charId) REFERENCES info(charId) ON DELETE CASCADE',
+      );
     }
 
     if (tableName == 'creature_traits' ||
         tableName == 'creature_actions' ||
         tableName == 'creature_legendary_actions') {
       columnDefinitions.add(
-          'FOREIGN KEY (creature_id) REFERENCES creatures(ID) ON DELETE CASCADE');
+        'FOREIGN KEY (creature_id) REFERENCES creatures(ID) ON DELETE CASCADE',
+      );
     }
 
     return '''
@@ -279,10 +318,7 @@ class DatabaseSchema {
       List<Map<String, String>> columnList = [];
 
       columns.forEach((columnName, columnType) {
-        columnList.add({
-          'name': columnName,
-          'type': columnType,
-        });
+        columnList.add({'name': columnName, 'type': columnType});
       });
 
       allColumns[tableName] = columnList;

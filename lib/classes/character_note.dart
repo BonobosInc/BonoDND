@@ -34,6 +34,8 @@ class CharacterNote {
   final bool pinned;
   final DateTime createdAt;
   final DateTime updatedAt;
+  final int imageCount;
+  final int drawingCount;
 
   const CharacterNote({
     this.id,
@@ -44,20 +46,28 @@ class CharacterNote {
     this.pinned = false,
     required this.createdAt,
     required this.updatedAt,
+    this.imageCount = 0,
+    this.drawingCount = 0,
   });
+
+  bool get hasMedia => imageCount > 0 || drawingCount > 0;
 
   factory CharacterNote.fromMap(Map<String, dynamic> map) {
     final createdRaw = map['createdAt']?.toString();
     final updatedRaw = map['updatedAt']?.toString();
-    final created = DateTime.tryParse(createdRaw ?? '') ?? DateTime.now().toUtc();
+    final created =
+        DateTime.tryParse(createdRaw ?? '') ?? DateTime.now().toUtc();
     final updated = DateTime.tryParse(updatedRaw ?? '') ?? created;
     final pinnedRaw = map['pinned'];
-    final pinned = pinnedRaw == true ||
+    final pinned =
+        pinnedRaw == true ||
         pinnedRaw == 1 ||
         pinnedRaw?.toString() == '1' ||
         pinnedRaw?.toString().toLowerCase() == 'true';
     final categoryRaw = map['category']?.toString();
-    final category = categoryRaw == null || categoryRaw.isEmpty ? null : categoryRaw;
+    final category = categoryRaw == null || categoryRaw.isEmpty
+        ? null
+        : categoryRaw;
 
     return CharacterNote(
       id: map['ID'] is int ? map['ID'] as int : int.tryParse('${map['ID']}'),
@@ -70,19 +80,21 @@ class CharacterNote {
       pinned: pinned,
       createdAt: created.toUtc(),
       updatedAt: updated.toUtc(),
+      imageCount: int.tryParse('${map['imageCount'] ?? ''}') ?? 0,
+      drawingCount: int.tryParse('${map['drawingCount'] ?? ''}') ?? 0,
     );
   }
 
   Map<String, dynamic> toMap({int? overrideCharId}) => {
-        if (id != null) 'ID': id,
-        'charId': overrideCharId ?? charId,
-        'title': title,
-        'content': content,
-        'category': category,
-        'pinned': pinned ? 1 : 0,
-        'createdAt': createdAt.toUtc().toIso8601String(),
-        'updatedAt': updatedAt.toUtc().toIso8601String(),
-      };
+    if (id != null) 'ID': id,
+    'charId': overrideCharId ?? charId,
+    'title': title,
+    'content': content,
+    'category': category,
+    'pinned': pinned ? 1 : 0,
+    'createdAt': createdAt.toUtc().toIso8601String(),
+    'updatedAt': updatedAt.toUtc().toIso8601String(),
+  };
 
   CharacterNote copyWith({
     int? id,
@@ -94,6 +106,8 @@ class CharacterNote {
     bool? pinned,
     DateTime? createdAt,
     DateTime? updatedAt,
+    int? imageCount,
+    int? drawingCount,
   }) {
     return CharacterNote(
       id: id ?? this.id,
@@ -104,6 +118,8 @@ class CharacterNote {
       pinned: pinned ?? this.pinned,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
+      imageCount: imageCount ?? this.imageCount,
+      drawingCount: drawingCount ?? this.drawingCount,
     );
   }
 }

@@ -8,12 +8,7 @@ import 'package:dnd/widgets/dnd_components.dart';
 import 'package:dnd/widgets/dnd_feedback.dart';
 import 'package:dnd/widgets/dnd_icon.dart';
 
-enum _NoteSort {
-  modifiedNewest,
-  modifiedOldest,
-  createdNewest,
-  createdOldest,
-}
+enum _NoteSort { modifiedNewest, modifiedOldest, createdNewest, createdOldest }
 
 const String _noCategoryFilter = '__none__';
 
@@ -126,10 +121,8 @@ class _CharacterNotesTabState extends State<CharacterNotesTab>
   Future<void> _openEditor([CharacterNote? note]) async {
     final result = await Navigator.of(context, rootNavigator: true).push<bool>(
       MaterialPageRoute(
-        builder: (_) => NoteEditorPage(
-          profileManager: widget.profileManager,
-          note: note,
-        ),
+        builder: (_) =>
+            NoteEditorPage(profileManager: widget.profileManager, note: note),
       ),
     );
     if (!mounted) return;
@@ -226,12 +219,17 @@ class _CharacterNotesTabState extends State<CharacterNotesTab>
 
     final filtered = _filteredNotes;
     final hasFilters = _query.trim().isNotEmpty || _categoryFilter != null;
-    final filterOptions = <String?>[null, ...NoteCategories.all, _noCategoryFilter];
+    final filterOptions = <String?>[
+      null,
+      ...NoteCategories.all,
+      _noCategoryFilter,
+    ];
 
     return LayoutBuilder(
       builder: (context, constraints) {
-        final contentWidth =
-            constraints.maxWidth > 960 ? 960.0 : constraints.maxWidth;
+        final contentWidth = constraints.maxWidth > 960
+            ? 960.0
+            : constraints.maxWidth;
         final columns = contentWidth >= 720 ? 2 : 1;
         final horizontalPadding = contentWidth >= 960 ? 24.0 : 16.0;
 
@@ -280,8 +278,7 @@ class _CharacterNotesTabState extends State<CharacterNotesTab>
                                     },
                                   ),
                             border: OutlineInputBorder(
-                              borderRadius:
-                                  BorderRadius.circular(DndRadius.md),
+                              borderRadius: BorderRadius.circular(DndRadius.md),
                             ),
                           ),
                         ),
@@ -310,13 +307,12 @@ class _CharacterNotesTabState extends State<CharacterNotesTab>
                                     option == null
                                         ? loc.allCategories
                                         : option == _noCategoryFilter
-                                            ? loc.noCategory
-                                            : _categoryLabel(loc, option),
+                                        ? loc.noCategory
+                                        : _categoryLabel(loc, option),
                                   ),
                                   selected: _categoryFilter == option,
-                                  onSelected: (_) => setState(
-                                    () => _categoryFilter = option,
-                                  ),
+                                  onSelected: (_) =>
+                                      setState(() => _categoryFilter = option),
                                   visualDensity: VisualDensity.compact,
                                 ),
                                 const SizedBox(width: 6),
@@ -334,8 +330,7 @@ class _CharacterNotesTabState extends State<CharacterNotesTab>
                           size: 22,
                         ),
                         color: p.cardElevated,
-                        onSelected: (value) =>
-                            setState(() => _sort = value),
+                        onSelected: (value) => setState(() => _sort = value),
                         itemBuilder: (context) => [
                           for (final option in _NoteSort.values)
                             PopupMenuItem<_NoteSort>(
@@ -396,8 +391,8 @@ class _CharacterNotesTabState extends State<CharacterNotesTab>
                         final cardWidth = columns == 1
                             ? listConstraints.maxWidth
                             : (listConstraints.maxWidth -
-                                    spacing * (columns - 1)) /
-                                columns;
+                                      spacing * (columns - 1)) /
+                                  columns;
                         return Wrap(
                           spacing: spacing,
                           runSpacing: spacing,
@@ -420,16 +415,51 @@ class _CharacterNotesTabState extends State<CharacterNotesTab>
     );
   }
 
+  Widget _mediaIndicator(
+    BuildContext context,
+    DndPalette p,
+    IconData icon,
+    String label,
+  ) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+      decoration: BoxDecoration(
+        color: p.surfaceAlt,
+        borderRadius: BorderRadius.circular(DndRadius.sm),
+        border: Border.all(color: p.border),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 12, color: p.textMuted),
+          const SizedBox(width: 4),
+          Text(
+            label,
+            style: TextStyle(
+              fontFamily: 'Inter',
+              fontSize: 10.5,
+              fontWeight: FontWeight.w500,
+              color: p.textSecondary,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildNoteCard(
     BuildContext context,
     AppLocalizations loc,
     DndPalette p,
     CharacterNote note,
   ) {
-    final preview =
-        note.content.trim().isEmpty ? loc.noteNoContent : note.content.trim();
+    final hasText = note.content.trim().isNotEmpty;
+    final hasMedia = note.imageCount > 0 || note.drawingCount > 0;
+    final preview = hasText ? note.content.trim() : loc.noteNoContent;
     final category = note.category;
-    final accent = category == null ? p.textSecondary : _categoryColor(p, category);
+    final accent = category == null
+        ? p.textSecondary
+        : _categoryColor(p, category);
 
     return DndCard(
       onTap: () => _openEditor(note),
@@ -457,11 +487,7 @@ class _CharacterNotesTabState extends State<CharacterNotesTab>
               if (note.pinned)
                 Padding(
                   padding: const EdgeInsets.only(left: 6, top: 1),
-                  child: Icon(
-                    Icons.push_pin_rounded,
-                    size: 15,
-                    color: p.gold,
-                  ),
+                  child: Icon(Icons.push_pin_rounded, size: 15, color: p.gold),
                 ),
               PopupMenuButton<String>(
                 padding: EdgeInsets.zero,
@@ -529,25 +555,61 @@ class _CharacterNotesTabState extends State<CharacterNotesTab>
               ),
             ],
           ),
-          Padding(
-            padding: const EdgeInsets.only(right: 8, top: 2),
-            child: Text(
-              preview,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontFamily: 'Inter',
-                fontSize: 13,
-                height: 1.4,
-                fontStyle: note.content.trim().isEmpty
-                    ? FontStyle.italic
-                    : FontStyle.normal,
-                color: note.content.trim().isEmpty
-                    ? p.textMuted
-                    : p.textSecondary,
+          if (hasText)
+            Padding(
+              padding: const EdgeInsets.only(right: 8, top: 2),
+              child: Text(
+                preview,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontFamily: 'Inter',
+                  fontSize: 13,
+                  height: 1.4,
+                  color: p.textSecondary,
+                ),
+              ),
+            )
+          else if (!hasMedia)
+            Padding(
+              padding: const EdgeInsets.only(right: 8, top: 2),
+              child: Text(
+                preview,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontFamily: 'Inter',
+                  fontSize: 13,
+                  height: 1.4,
+                  fontStyle: FontStyle.italic,
+                  color: p.textMuted,
+                ),
               ),
             ),
-          ),
+          if (hasMedia)
+            Padding(
+              padding: const EdgeInsets.only(right: 8, top: 6),
+              child: Wrap(
+                spacing: 6,
+                runSpacing: 4,
+                children: [
+                  if (note.imageCount > 0)
+                    _mediaIndicator(
+                      context,
+                      p,
+                      Icons.image_outlined,
+                      '${note.imageCount} ${note.imageCount == 1 ? loc.noteImage : loc.noteImages}',
+                    ),
+                  if (note.drawingCount > 0)
+                    _mediaIndicator(
+                      context,
+                      p,
+                      Icons.brush_rounded,
+                      '${note.drawingCount} ${note.drawingCount == 1 ? loc.noteDrawing : loc.noteDrawings}',
+                    ),
+                ],
+              ),
+            ),
           const SizedBox(height: 12),
           Padding(
             padding: const EdgeInsets.only(right: 8),
@@ -562,18 +624,12 @@ class _CharacterNotesTabState extends State<CharacterNotesTab>
                     decoration: BoxDecoration(
                       color: accent.withValues(alpha: 0.12),
                       borderRadius: BorderRadius.circular(DndRadius.sm),
-                      border: Border.all(
-                        color: accent.withValues(alpha: 0.30),
-                      ),
+                      border: Border.all(color: accent.withValues(alpha: 0.30)),
                     ),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Icon(
-                          _categoryIcon(category),
-                          size: 12,
-                          color: accent,
-                        ),
+                        Icon(_categoryIcon(category), size: 12, color: accent),
                         const SizedBox(width: 4),
                         Text(
                           _categoryLabel(loc, category),

@@ -1,5 +1,5 @@
-import 'dart:convert';
 import 'dart:io';
+
 import 'package:dnd/views/character_creator/character_creator.dart';
 import 'package:dnd/classes/session_manager.dart';
 import 'package:dnd/views/session/client_view.dart';
@@ -14,13 +14,16 @@ import 'package:dnd/views/settings_view.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:dnd/classes/profile_manager.dart';
+
 import 'character_view.dart';
+
 import 'package:dnd/l10n/app_localizations.dart';
 import 'package:dnd/theme/dnd_palette.dart';
 import 'package:dnd/widgets/dnd_components.dart';
 import 'package:dnd/widgets/dnd_icon.dart';
 import 'package:dnd/widgets/dnd_feedback.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
 import 'wiki_view.dart';
 
 class ProfileHomeScreen extends StatefulWidget {
@@ -97,9 +100,8 @@ class ProfileHomeScreenState extends State<ProfileHomeScreen> {
 
   void _showNiceIfNeeded(String name) {
     if (!mounted || !name.contains('69')) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Nice!')),
-    );
+    ScaffoldMessenger.of(context)
+        .showSnackBar(const SnackBar(content: Text('Nice!')));
   }
 
   Future<void> _initializeProfiles() async {
@@ -202,9 +204,10 @@ class ProfileHomeScreenState extends State<ProfileHomeScreen> {
           context,
           MaterialPageRoute(
             builder: (context) => HostPage(
-                server: _sessionManager.server!,
-                sessionName: _sessionManager.server!.name,
-                wikiParser: widget.wikiParser),
+              server: _sessionManager.server!,
+              sessionName: _sessionManager.server!.name,
+              wikiParser: widget.wikiParser,
+            ),
           ),
         );
       }
@@ -222,14 +225,17 @@ class ProfileHomeScreenState extends State<ProfileHomeScreen> {
         if (!mounted) return;
 
         Navigator.push(
-            context,
-            MaterialPageRoute(
-              builder: (context) => ClientPage(
-                  client: _sessionManager.client!,
-                  playerName: _sessionManager.client!.playerName ?? 'Unknown Player',
-                  isFromLobby: false,
-                  profileManager: profileManager),
-            ));
+          context,
+          MaterialPageRoute(
+            builder: (context) => ClientPage(
+              client: _sessionManager.client!,
+              playerName:
+                  _sessionManager.client!.playerName ?? 'Unknown Player',
+              isFromLobby: false,
+              profileManager: profileManager,
+            ),
+          ),
+        );
       }
       return;
     } else {
@@ -237,11 +243,12 @@ class ProfileHomeScreenState extends State<ProfileHomeScreen> {
         context,
         MaterialPageRoute(
           builder: (context) => LobbyPage(
-              server: _sessionManager.getOrCreateServer(),
-              client: _sessionManager.getOrCreateClient(),
-              profiles: profileManager.profiles,
-              profileManager: profileManager,
-              wikiParser: widget.wikiParser),
+            server: _sessionManager.getOrCreateServer(),
+            client: _sessionManager.getOrCreateClient(),
+            profiles: profileManager.profiles,
+            profileManager: profileManager,
+            wikiParser: widget.wikiParser,
+          ),
         ),
       );
     }
@@ -312,7 +319,9 @@ class ProfileHomeScreenState extends State<ProfileHomeScreen> {
       context,
       MaterialPageRoute(
         builder: (context) => CharacterCreatorPage(
-            wikiParser: widget.wikiParser, profileManager: profileManager),
+          wikiParser: widget.wikiParser,
+          profileManager: profileManager,
+        ),
       ),
     );
 
@@ -574,50 +583,50 @@ class ProfileHomeScreenState extends State<ProfileHomeScreen> {
   Future<void> _exportFeatsToXml(Character profile) async {
     final loc = AppLocalizations.of(context)!;
     try {
-      String xmlString = await profileManager.exportFeatsToXml(profile);
+      final archiveBytes = await profileManager.exportProfileArchive(profile);
+      final archiveName = '${profile.name}.bdnd.zip';
 
       if (kIsWeb || Platform.isWindows) {
         final savedUri = await FilePicker.saveFile(
           dialogTitle: loc.saveto,
-          fileName: '${profile.name}.xml',
-          bytes: utf8.encode(xmlString),
+          fileName: archiveName,
+          bytes: archiveBytes,
         );
 
         if (savedUri != null) {
           if (mounted) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(content: Text(loc.exportgood)),
-            );
+            ScaffoldMessenger.of(context)
+                .showSnackBar(SnackBar(content: Text(loc.exportgood)));
           }
         } else {
           if (mounted) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(content: Text(loc.nosavelocation)),
-            );
+            ScaffoldMessenger.of(context)
+                .showSnackBar(SnackBar(content: Text(loc.nosavelocation)));
           }
         }
       } else if (Platform.isAndroid) {
         final directory = await getExternalStorageDirectory();
-        final file = File('${directory!.path}/${profile.name}.xml');
-        await file.writeAsString(xmlString);
+        final file = File('${directory!.path}/$archiveName');
+        await file.writeAsBytes(archiveBytes, flush: true);
 
         final shareFile = XFile(file.path);
 
-        await SharePlus.instance.share(ShareParams(
+        await SharePlus.instance.share(
+          ShareParams(
             files: [shareFile],
-            text: '${loc.exportedto}: ${profile.name}.xml'));
+            text: '${loc.exportedto}: $archiveName',
+          ),
+        );
 
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(loc.exportgood)),
-          );
+          ScaffoldMessenger.of(context)
+              .showSnackBar(SnackBar(content: Text(loc.exportgood)));
         }
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('${loc.exportbad}: $e')),
-        );
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('${loc.exportbad}: $e')));
       }
     } finally {
       await profileManager.closeDB();
@@ -658,8 +667,9 @@ class ProfileHomeScreenState extends State<ProfileHomeScreen> {
                           iconAsset: DndIcons.book,
                           onTap: () async {
                             setDialogState(() => isLoading = true);
-                            bool success =
-                                await profileManager.exportToPDF(profile);
+                            bool success = await profileManager.exportToPDF(
+                              profile,
+                            );
                             if (!context.mounted) return;
                             setDialogState(() => isLoading = false);
                             if (success) {
@@ -678,9 +688,9 @@ class ProfileHomeScreenState extends State<ProfileHomeScreen> {
                         ),
                         const SizedBox(height: 10),
                         DndActionTile(
-                          title: 'XML',
-                          subtitle: loc.exportformat,
-                          iconAsset: DndIcons.scroll,
+                          title: loc.archiveFormatTitle,
+                          subtitle: loc.archiveFormatSubtitle,
+                          iconAsset: DndIcons.trade,
                           onTap: () {
                             Navigator.of(context).pop();
                             _exportFeatsToXml(profile);
@@ -690,8 +700,9 @@ class ProfileHomeScreenState extends State<ProfileHomeScreen> {
                     ),
               actions: [
                 TextButton(
-                  onPressed:
-                      isLoading ? null : () => Navigator.of(context).pop(),
+                  onPressed: isLoading
+                      ? null
+                      : () => Navigator.of(context).pop(),
                   child: Text(loc.abort),
                 ),
               ],
@@ -709,18 +720,18 @@ class ProfileHomeScreenState extends State<ProfileHomeScreen> {
     });
 
     try {
-      final pickedFile = await FilePicker.pickFile(
-        type: FileType.any,
-      );
+      final pickedFile = await FilePicker.pickFile(type: FileType.any);
 
       if (pickedFile?.path != null) {
         String filePath = pickedFile!.path!;
 
-        if (!filePath.endsWith('.xml')) {
+        final lowerPath = filePath.toLowerCase();
+        if (!lowerPath.endsWith('.xml') &&
+            !lowerPath.endsWith('.zip') &&
+            !lowerPath.endsWith('.bdnd.zip')) {
           if (mounted) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(content: Text(loc.onlyxmlallowed)),
-            );
+            ScaffoldMessenger.of(context)
+                .showSnackBar(SnackBar(content: Text(loc.onlyxmlallowed)));
           }
           return;
         }
@@ -729,22 +740,19 @@ class ProfileHomeScreenState extends State<ProfileHomeScreen> {
         await profileManager.createProfileFromXmlFile(file);
 
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(loc.importgood)),
-          );
+          ScaffoldMessenger.of(context)
+              .showSnackBar(SnackBar(content: Text(loc.importgood)));
         }
       } else {
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(loc.noimportfiles)),
-          );
+          ScaffoldMessenger.of(context)
+              .showSnackBar(SnackBar(content: Text(loc.noimportfiles)));
         }
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('${loc.importbad}: $e')),
-        );
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('${loc.importbad}: $e')));
       }
     } finally {
       setState(() {
@@ -796,10 +804,8 @@ class ProfileHomeScreenState extends State<ProfileHomeScreen> {
       children: [
         Text(
           loc.homeHeroTitle,
-          style: Theme.of(context).textTheme.displaySmall?.copyWith(
-                fontSize: isWide ? 30 : 24,
-                color: p.textPrimary,
-              ),
+          style: Theme.of(context).textTheme.displaySmall
+              ?.copyWith(fontSize: isWide ? 30 : 24, color: p.textPrimary),
         ),
         const SizedBox(height: 6),
         Text(
@@ -840,11 +846,7 @@ class ProfileHomeScreenState extends State<ProfileHomeScreen> {
         ],
       ),
       alignment: Alignment.center,
-      child: DndIcon(
-        DndIcons.character,
-        size: isWide ? 36 : 30,
-        color: p.gold,
-      ),
+      child: DndIcon(DndIcons.character, size: isWide ? 36 : 30, color: p.gold),
     );
 
     final actions = Column(
@@ -897,7 +899,11 @@ class ProfileHomeScreenState extends State<ProfileHomeScreen> {
     );
   }
 
-  Widget _buildQuickActions(BuildContext context, AppLocalizations loc, bool isWide) {
+  Widget _buildQuickActions(
+    BuildContext context,
+    AppLocalizations loc,
+    bool isWide,
+  ) {
     final p = DndPalette.of(context);
     final tiles = [
       DndActionTile(
@@ -956,11 +962,7 @@ class ProfileHomeScreenState extends State<ProfileHomeScreen> {
       onTap: () => _openCharacter(profile),
       child: Row(
         children: [
-          DndIconBadge(
-            asset: DndIcons.character,
-            size: 50,
-            iconSize: 27,
-          ),
+          DndIconBadge(asset: DndIcons.character, size: 50, iconSize: 27),
           const SizedBox(width: 13),
           Expanded(
             child: Column(
@@ -972,10 +974,8 @@ class ProfileHomeScreenState extends State<ProfileHomeScreen> {
                   profile.name,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                        fontSize: 17.5,
-                        color: p.textPrimary,
-                      ),
+                  style: Theme.of(context).textTheme.titleLarge
+                      ?.copyWith(fontSize: 17.5, color: p.textPrimary),
                 ),
                 const SizedBox(height: 3),
                 Row(
@@ -994,8 +994,9 @@ class ProfileHomeScreenState extends State<ProfileHomeScreen> {
                         style: TextStyle(
                           fontFamily: 'Inter',
                           fontSize: 12,
-                          fontWeight:
-                              isLastPlayed ? FontWeight.w600 : FontWeight.w400,
+                          fontWeight: isLastPlayed
+                              ? FontWeight.w600
+                              : FontWeight.w400,
                           color: isLastPlayed ? p.gold : p.textSecondary,
                         ),
                       ),
@@ -1008,7 +1009,11 @@ class ProfileHomeScreenState extends State<ProfileHomeScreen> {
           PopupMenuButton<String>(
             tooltip: loc.moreActions,
             padding: EdgeInsets.zero,
-            icon: Icon(Icons.more_vert_rounded, color: p.textSecondary, size: 20),
+            icon: Icon(
+              Icons.more_vert_rounded,
+              color: p.textSecondary,
+              size: 20,
+            ),
             onSelected: (value) async {
               if (value == 'delete') {
                 await _deleteProfile(profile);
@@ -1023,7 +1028,13 @@ class ProfileHomeScreenState extends State<ProfileHomeScreen> {
                 _menuItem(context, loc.rename, DndIcons.build, 'rename'),
                 _menuItem(context, loc.export, DndIcons.trade, 'dump'),
                 const PopupMenuDivider(),
-                _menuItem(context, loc.deletechar, DndIcons.close, 'delete', color: p.error),
+                _menuItem(
+                  context,
+                  loc.deletechar,
+                  DndIcons.close,
+                  'delete',
+                  color: p.error,
+                ),
               ];
             },
           ),
@@ -1038,15 +1049,19 @@ class ProfileHomeScreenState extends State<ProfileHomeScreen> {
     final p = DndPalette.of(context);
     final profiles = profileManager.getProfiles();
     final query = _searchQuery.trim().toLowerCase();
-    final visibleProfiles = (query.isEmpty
-            ? profiles
-            : profiles
-                .where((profile) => profile.name.toLowerCase().contains(query))
-                .toList())
-        .toList();
+    final visibleProfiles =
+        (query.isEmpty
+                ? profiles
+                : profiles
+                      .where(
+                        (profile) => profile.name.toLowerCase().contains(query),
+                      )
+                      .toList())
+            .toList();
     if (_lastPlayedId != null) {
-      final lastIndex =
-          visibleProfiles.indexWhere((profile) => profile.id == _lastPlayedId);
+      final lastIndex = visibleProfiles.indexWhere(
+        (profile) => profile.id == _lastPlayedId,
+      );
       if (lastIndex > 0) {
         final lastPlayed = visibleProfiles.removeAt(lastIndex);
         visibleProfiles.insert(0, lastPlayed);
@@ -1084,7 +1099,13 @@ class ProfileHomeScreenState extends State<ProfileHomeScreen> {
             itemBuilder: (BuildContext context) {
               return [
                 _menuItem(context, loc.importchar, DndIcons.scroll, 'import'),
-                _menuItem(context, loc.cleardatabase, DndIcons.hazard, 'clear', color: p.error),
+                _menuItem(
+                  context,
+                  loc.cleardatabase,
+                  DndIcons.hazard,
+                  'clear',
+                  color: p.error,
+                ),
                 const PopupMenuDivider(),
                 _menuItem(context, loc.settings, DndIcons.settings, 'settings'),
                 _menuItem(context, loc.session, DndIcons.party, 'session'),
@@ -1102,8 +1123,9 @@ class ProfileHomeScreenState extends State<ProfileHomeScreen> {
                   final width = constraints.maxWidth;
                   final isCompact = width < DndBreakpoints.compact;
                   final isWide = width >= 900;
-                  final horizontalPadding =
-                      isCompact ? 16.0 : (width < 1200 ? 24.0 : 32.0);
+                  final horizontalPadding = isCompact
+                      ? 16.0
+                      : (width < 1200 ? 24.0 : 32.0);
 
                   return SingleChildScrollView(
                     padding: EdgeInsets.fromLTRB(
@@ -1154,8 +1176,9 @@ class ProfileHomeScreenState extends State<ProfileHomeScreen> {
                             else ...[
                               if (profiles.length > 3) ...[
                                 ConstrainedBox(
-                                  constraints:
-                                      const BoxConstraints(maxWidth: 380),
+                                  constraints: const BoxConstraints(
+                                    maxWidth: 380,
+                                  ),
                                   child: TextField(
                                     controller: _searchController,
                                     onChanged: (value) =>
@@ -1207,14 +1230,13 @@ class ProfileHomeScreenState extends State<ProfileHomeScreen> {
                               else
                                 LayoutBuilder(
                                   builder: (context, gridConstraints) {
-                                    final gridWidth =
-                                        gridConstraints.maxWidth;
+                                    final gridWidth = gridConstraints.maxWidth;
                                     final columns = gridWidth >= 980
                                         ? 3
                                         : (gridWidth >= 620 ? 2 : 1);
                                     const spacing = 14.0;
-                                    final cardWidth = (gridWidth -
-                                            spacing * (columns - 1)) /
+                                    final cardWidth =
+                                        (gridWidth - spacing * (columns - 1)) /
                                         columns;
                                     return Wrap(
                                       spacing: spacing,

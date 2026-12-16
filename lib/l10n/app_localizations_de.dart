@@ -420,7 +420,8 @@ class AppLocalizationsDe extends AppLocalizations {
       'Keine XML-Datei wurde zum Exportieren geladen.';
 
   @override
-  String get onlyxmlallowed => 'Nur XML-Dateien sind erlaubt';
+  String get onlyxmlallowed =>
+      'Nur Archiv- (.zip) oder XML-Dateien sind erlaubt';
 
   @override
   String get importgood => 'Import erfolgreich';
@@ -2240,4 +2241,96 @@ class AppLocalizationsDe extends AppLocalizations {
   String wikiImportBackup(String path) {
     return 'Sicherung: $path';
   }
+
+  @override
+  String get noteAddText => 'Text';
+
+  @override
+  String get noteAddImage => 'Bild';
+
+  @override
+  String get noteAddDrawing => 'Zeichnung';
+
+  @override
+  String get noteImage => 'Bild';
+
+  @override
+  String get noteImages => 'Bilder';
+
+  @override
+  String get noteDrawing => 'Zeichnung';
+
+  @override
+  String get noteDrawings => 'Zeichnungen';
+
+  @override
+  String get noteImageLoading => 'Bild wird verarbeitet...';
+
+  @override
+  String get noteImageUnavailable => 'Bild nicht verf?gbar';
+
+  @override
+  String get noteImageInsertFailed => 'Bild konnte nicht eingef?gt werden.';
+
+  @override
+  String get noteDrawingUnavailable => 'Zeichnung nicht verf?gbar';
+
+  @override
+  String get noteDrawingTitle => 'Zeichnen';
+
+  @override
+  String get noteDrawingToolPen => 'Stift';
+
+  @override
+  String get noteDrawingToolEraser => 'Radierer';
+
+  @override
+  String get noteDrawingColor => 'Farbe';
+
+  @override
+  String get noteDrawingCustomColor => 'Eigene Farbe';
+
+  @override
+  String get noteDrawingPenSize => 'Stiftgr??e';
+
+  @override
+  String get noteDrawingUndo => 'R?ckg?ngig';
+
+  @override
+  String get noteDrawingRedo => 'Wiederholen';
+
+  @override
+  String get noteDrawingClear => 'Leinwand leeren';
+
+  @override
+  String get noteDrawingSaveFailed =>
+      'Zeichnung konnte nicht gespeichert werden.';
+
+  @override
+  String get noteReplaceImage => 'Bild ersetzen';
+
+  @override
+  String get noteRemoveBlock => 'Entfernen';
+
+  @override
+  String get noteImageSize => 'Bildgr??e';
+
+  @override
+  String get noteSizeSmall => 'Klein';
+
+  @override
+  String get noteSizeMedium => 'Mittel';
+
+  @override
+  String get noteSizeFull => 'Volle Breite';
+
+  @override
+  String get noteEditDrawing => 'Zeichnung bearbeiten';
+
+  @override
+  String get archiveFormatTitle => 'BonoDND-Archiv';
+
+  @override
+  String get archiveFormatSubtitle =>
+      'Charakter, Notizen und Medien (.bdnd.zip)';
 }

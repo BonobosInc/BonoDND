@@ -1,4 +1,7 @@
 import 'package:dnd/classes/character_note.dart';
+import 'package:dnd/classes/note_document.dart';
+import 'package:dnd/classes/note_drawing.dart';
+import 'package:dnd/classes/note_media_store.dart';
 import 'package:dnd/classes/wiki_classes.dart';
 import 'package:dnd/configs/defines.dart';
 
@@ -46,21 +49,34 @@ abstract class CharacterDataSource {
   Future<List<Map<String, dynamic>>> getProficiencies();
 
   Future<void> updateStats({required String field, required dynamic value});
-  Future<void> updateSavingThrows(
-      {required String field, required dynamic value});
-  Future<void> updateSkills(
-      {required String skill, int? proficiency, int? expertise});
-  Future<void> updateSpellSlots(
-      {required String spellslot, int? total, int? spent});
+  Future<void> updateSavingThrows({
+    required String field,
+    required dynamic value,
+  });
+  Future<void> updateSkills({
+    required String skill,
+    int? proficiency,
+    int? expertise,
+  });
+  Future<void> updateSpellSlots({
+    required String spellslot,
+    int? total,
+    int? spent,
+  });
 
-  Future<void> addTracker(
-      {required String tracker, int? value, int? max, String? type});
-  Future<void> updateTracker(
-      {required dynamic uuid,
-      String? tracker,
-      int? value,
-      int? max,
-      String? type});
+  Future<void> addTracker({
+    required String tracker,
+    int? value,
+    int? max,
+    String? type,
+  });
+  Future<void> updateTracker({
+    required dynamic uuid,
+    String? tracker,
+    int? value,
+    int? max,
+    String? type,
+  });
   Future<void> removeTracker(int uuid);
 
   Future<void> addCondition({required String condition});
@@ -72,71 +88,85 @@ abstract class CharacterDataSource {
   Future<void> removeCreature(int uuid);
 
   Future<void> updateBag({required String field, required dynamic value});
-  Future<void> updateProfileInfo(
-      {required String field, required dynamic value});
-  Future<void> updateProficiencies(
-      {required String field, required dynamic value});
+  Future<void> updateProfileInfo({
+    required String field,
+    required dynamic value,
+  });
+  Future<void> updateProficiencies({
+    required String field,
+    required dynamic value,
+  });
 
-  Future<void> addWeapon(
-      {required String weapon,
-      String? attribute,
-      String? reach,
-      String? bonus,
-      String? damage,
-      String? damagetype,
-      String? description,
-      int? attunement});
-  Future<void> updateWeapons(
-      {required dynamic uuid,
-      String? weapon,
-      String? attribute,
-      String? reach,
-      String? bonus,
-      String? damage,
-      String? damagetype,
-      String? description,
-      int? attunement});
+  Future<void> addWeapon({
+    required String weapon,
+    String? attribute,
+    String? reach,
+    String? bonus,
+    String? damage,
+    String? damagetype,
+    String? description,
+    int? attunement,
+  });
+  Future<void> updateWeapons({
+    required dynamic uuid,
+    String? weapon,
+    String? attribute,
+    String? reach,
+    String? bonus,
+    String? damage,
+    String? damagetype,
+    String? description,
+    int? attunement,
+  });
   Future<void> removeweapon(dynamic uuid);
 
-  Future<void> addSpell(
-      {required String spellName,
-      String? status,
-      int? level,
-      String? description,
-      String? reach,
-      String? duration});
-  Future<void> updateSpell(
-      {required dynamic uuid,
-      String? spellName,
-      String? status,
-      int? level,
-      String? description,
-      String? reach,
-      String? duration});
+  Future<void> addSpell({
+    required String spellName,
+    String? status,
+    int? level,
+    String? description,
+    String? reach,
+    String? duration,
+  });
+  Future<void> updateSpell({
+    required dynamic uuid,
+    String? spellName,
+    String? status,
+    int? level,
+    String? description,
+    String? reach,
+    String? duration,
+  });
   Future<void> removeSpell(dynamic uuid);
 
-  Future<void> addFeat(
-      {required String featName, String? description, String? type});
-  Future<void> updateFeat(
-      {required dynamic uuid,
-      String? featName,
-      String? description,
-      String? type});
+  Future<void> addFeat({
+    required String featName,
+    String? description,
+    String? type,
+  });
+  Future<void> updateFeat({
+    required dynamic uuid,
+    String? featName,
+    String? description,
+    String? type,
+  });
   Future<void> removeFeat(dynamic uuid);
 
-  Future<void> addItem(
-      {required String itemname,
-      String? description,
-      String? type,
-      int? amount,
-      int? attunement});
-  Future<void> updateItem(
-      {required dynamic uuid,
-      String? itemname,
-      String? description,
-      String? type,
-      int? amount,
-      int? attunement});
+  Future<void> addItem({
+    required String itemname,
+    String? description,
+    String? type,
+    int? amount,
+    int? attunement,
+  });
+  Future<void> updateItem({
+    required dynamic uuid,
+    String? itemname,
+    String? description,
+    String? type,
+    int? amount,
+    int? attunement,
+  });
   Future<void> removeItem(dynamic uuid);
 
   Future<void> addItemType({required String typeName});
@@ -161,6 +191,29 @@ abstract class CharacterDataSource {
   });
   Future<void> setNotePinned({required int id, required bool pinned});
   Future<void> deleteNote(int id);
+  Future<NoteDocument> loadNoteDocument(CharacterNote note);
+  Future<int> saveNoteDocument({
+    int? noteId,
+    required String title,
+    required String content,
+    String? category,
+    bool pinned,
+    DateTime? createdAt,
+    DateTime? updatedAt,
+    required List<NoteBlock> blocks,
+  });
+  Future<NoteAttachment> addImageAttachment({
+    required int noteId,
+    required ProcessedNoteImage image,
+    String fileName,
+  });
+  Future<NoteAttachment> saveDrawingAttachment({
+    required int noteId,
+    int? attachmentId,
+    required NoteDrawingDocument document,
+  });
+  Future<void> deleteUnusedAttachment(int attachmentId);
+  Future<void> cleanupNoteMedia();
 
   bool get isReadOnly;
   Set<String> get supportedInfoFields;

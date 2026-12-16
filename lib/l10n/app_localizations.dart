@@ -896,7 +896,7 @@ abstract class AppLocalizations {
   /// No description provided for @onlyxmlallowed.
   ///
   /// In de, this message translates to:
-  /// **'Nur XML-Dateien sind erlaubt'**
+  /// **'Nur Archiv- (.zip) oder XML-Dateien sind erlaubt'**
   String get onlyxmlallowed;
 
   /// No description provided for @importgood.
@@ -4318,6 +4318,186 @@ abstract class AppLocalizations {
   /// In de, this message translates to:
   /// **'Sicherung: {path}'**
   String wikiImportBackup(String path);
+
+  /// No description provided for @noteAddText.
+  ///
+  /// In de, this message translates to:
+  /// **'Text'**
+  String get noteAddText;
+
+  /// No description provided for @noteAddImage.
+  ///
+  /// In de, this message translates to:
+  /// **'Bild'**
+  String get noteAddImage;
+
+  /// No description provided for @noteAddDrawing.
+  ///
+  /// In de, this message translates to:
+  /// **'Zeichnung'**
+  String get noteAddDrawing;
+
+  /// No description provided for @noteImage.
+  ///
+  /// In de, this message translates to:
+  /// **'Bild'**
+  String get noteImage;
+
+  /// No description provided for @noteImages.
+  ///
+  /// In de, this message translates to:
+  /// **'Bilder'**
+  String get noteImages;
+
+  /// No description provided for @noteDrawing.
+  ///
+  /// In de, this message translates to:
+  /// **'Zeichnung'**
+  String get noteDrawing;
+
+  /// No description provided for @noteDrawings.
+  ///
+  /// In de, this message translates to:
+  /// **'Zeichnungen'**
+  String get noteDrawings;
+
+  /// No description provided for @noteImageLoading.
+  ///
+  /// In de, this message translates to:
+  /// **'Bild wird verarbeitet...'**
+  String get noteImageLoading;
+
+  /// No description provided for @noteImageUnavailable.
+  ///
+  /// In de, this message translates to:
+  /// **'Bild nicht verf?gbar'**
+  String get noteImageUnavailable;
+
+  /// No description provided for @noteImageInsertFailed.
+  ///
+  /// In de, this message translates to:
+  /// **'Bild konnte nicht eingef?gt werden.'**
+  String get noteImageInsertFailed;
+
+  /// No description provided for @noteDrawingUnavailable.
+  ///
+  /// In de, this message translates to:
+  /// **'Zeichnung nicht verf?gbar'**
+  String get noteDrawingUnavailable;
+
+  /// No description provided for @noteDrawingTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Zeichnen'**
+  String get noteDrawingTitle;
+
+  /// No description provided for @noteDrawingToolPen.
+  ///
+  /// In de, this message translates to:
+  /// **'Stift'**
+  String get noteDrawingToolPen;
+
+  /// No description provided for @noteDrawingToolEraser.
+  ///
+  /// In de, this message translates to:
+  /// **'Radierer'**
+  String get noteDrawingToolEraser;
+
+  /// No description provided for @noteDrawingColor.
+  ///
+  /// In de, this message translates to:
+  /// **'Farbe'**
+  String get noteDrawingColor;
+
+  /// No description provided for @noteDrawingCustomColor.
+  ///
+  /// In de, this message translates to:
+  /// **'Eigene Farbe'**
+  String get noteDrawingCustomColor;
+
+  /// No description provided for @noteDrawingPenSize.
+  ///
+  /// In de, this message translates to:
+  /// **'Stiftgr??e'**
+  String get noteDrawingPenSize;
+
+  /// No description provided for @noteDrawingUndo.
+  ///
+  /// In de, this message translates to:
+  /// **'R?ckg?ngig'**
+  String get noteDrawingUndo;
+
+  /// No description provided for @noteDrawingRedo.
+  ///
+  /// In de, this message translates to:
+  /// **'Wiederholen'**
+  String get noteDrawingRedo;
+
+  /// No description provided for @noteDrawingClear.
+  ///
+  /// In de, this message translates to:
+  /// **'Leinwand leeren'**
+  String get noteDrawingClear;
+
+  /// No description provided for @noteDrawingSaveFailed.
+  ///
+  /// In de, this message translates to:
+  /// **'Zeichnung konnte nicht gespeichert werden.'**
+  String get noteDrawingSaveFailed;
+
+  /// No description provided for @noteReplaceImage.
+  ///
+  /// In de, this message translates to:
+  /// **'Bild ersetzen'**
+  String get noteReplaceImage;
+
+  /// No description provided for @noteRemoveBlock.
+  ///
+  /// In de, this message translates to:
+  /// **'Entfernen'**
+  String get noteRemoveBlock;
+
+  /// No description provided for @noteImageSize.
+  ///
+  /// In de, this message translates to:
+  /// **'Bildgr??e'**
+  String get noteImageSize;
+
+  /// No description provided for @noteSizeSmall.
+  ///
+  /// In de, this message translates to:
+  /// **'Klein'**
+  String get noteSizeSmall;
+
+  /// No description provided for @noteSizeMedium.
+  ///
+  /// In de, this message translates to:
+  /// **'Mittel'**
+  String get noteSizeMedium;
+
+  /// No description provided for @noteSizeFull.
+  ///
+  /// In de, this message translates to:
+  /// **'Volle Breite'**
+  String get noteSizeFull;
+
+  /// No description provided for @noteEditDrawing.
+  ///
+  /// In de, this message translates to:
+  /// **'Zeichnung bearbeiten'**
+  String get noteEditDrawing;
+
+  /// No description provided for @archiveFormatTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'BonoDND-Archiv'**
+  String get archiveFormatTitle;
+
+  /// No description provided for @archiveFormatSubtitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Charakter, Notizen und Medien (.bdnd.zip)'**
+  String get archiveFormatSubtitle;
 }
 
 class _AppLocalizationsDelegate

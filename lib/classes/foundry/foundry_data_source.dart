@@ -2,6 +2,9 @@ import 'package:dnd/classes/character_data_source.dart';
 import 'package:dnd/classes/character_note.dart';
 import 'package:dnd/classes/foundry/foundry_client.dart';
 import 'package:dnd/classes/foundry/foundry_models.dart';
+import 'package:dnd/classes/note_document.dart';
+import 'package:dnd/classes/note_drawing.dart';
+import 'package:dnd/classes/note_media_store.dart';
 import 'package:dnd/classes/wiki_classes.dart';
 import 'package:dnd/configs/defines.dart';
 
@@ -79,7 +82,7 @@ class FoundryCharacterDataSource implements CharacterDataSource {
             (actor.hitDice['sizes'] as List?)?.join('/') ?? '',
         Defines.statSpellSaveDC: actor.spellSaveDc ?? 0,
         Defines.statSpellAttackBonus: actor.spellAttackBonus ?? 0,
-      }
+      },
     ];
   }
 
@@ -109,7 +112,7 @@ class FoundryCharacterDataSource implements CharacterDataSource {
         Defines.infoAppearance: _plain(actor.appearance),
         Defines.infoSpellcastingClass: actor.characterClass,
         Defines.infoSpellcastingAbility: actor.spellcasting ?? '',
-      }
+      },
     ];
   }
 
@@ -121,24 +124,24 @@ class FoundryCharacterDataSource implements CharacterDataSource {
 
   @override
   Set<String> get supportedInfoFields => const {
-        Defines.infoRace,
-        Defines.infoBackground,
-        Defines.infoAlignment,
-        Defines.infoPersonalityTraits,
-        Defines.infoIdeals,
-        Defines.infoBonds,
-        Defines.infoFlaws,
-        Defines.infoBackstory,
-        Defines.infoAge,
-        Defines.infoSex,
-        Defines.infoHeight,
-        Defines.infoWeight,
-        Defines.infoEyeColour,
-        Defines.infoHairColour,
-        Defines.infoSkinColour,
-        Defines.infoGod,
-        Defines.infoAppearance,
-      };
+    Defines.infoRace,
+    Defines.infoBackground,
+    Defines.infoAlignment,
+    Defines.infoPersonalityTraits,
+    Defines.infoIdeals,
+    Defines.infoBonds,
+    Defines.infoFlaws,
+    Defines.infoBackstory,
+    Defines.infoAge,
+    Defines.infoSex,
+    Defines.infoHeight,
+    Defines.infoWeight,
+    Defines.infoEyeColour,
+    Defines.infoHairColour,
+    Defines.infoSkinColour,
+    Defines.infoGod,
+    Defines.infoAppearance,
+  };
 
   @override
   Future<List<Map<String, dynamic>>> getSavingThrows() async {
@@ -156,7 +159,7 @@ class FoundryCharacterDataSource implements CharacterDataSource {
         'saveBonus_${Defines.saveInt}': actor.abilities['int']?.save,
         'saveBonus_${Defines.saveWis}': actor.abilities['wis']?.save,
         'saveBonus_${Defines.saveCha}': actor.abilities['cha']?.save,
-      }
+      },
     ];
   }
 
@@ -174,21 +177,14 @@ class FoundryCharacterDataSource implements CharacterDataSource {
         'passive': entry.value.passive,
       });
     }
-    skills.add({
-      'skill': Defines.skillJackofAllTrades,
-      'proficiency': 0,
-    });
+    skills.add({'skill': Defines.skillJackofAllTrades, 'proficiency': 0});
     return skills;
   }
 
   @override
   Future<List<Map<String, dynamic>>> getSpellSlots() async {
     final slots = <Map<String, dynamic>>[];
-    slots.add({
-      'spellslot': Defines.slotZero,
-      'total': 0,
-      'spent': 0,
-    });
+    slots.add({'spellslot': Defines.slotZero, 'total': 0, 'spent': 0});
     for (final entry in _slotToFoundry.entries) {
       final foundrySlot = actor.spellSlots[entry.value];
       if (foundrySlot == null) {
@@ -221,8 +217,10 @@ class FoundryCharacterDataSource implements CharacterDataSource {
   };
 
   @override
-  Future<void> updateStats(
-      {required String field, required dynamic value}) async {
+  Future<void> updateStats({
+    required String field,
+    required dynamic value,
+  }) async {
     final path = _fieldToFoundryPath[field];
     if (path != null) {
       dynamic sendValue = value;
@@ -283,16 +281,24 @@ class FoundryCharacterDataSource implements CharacterDataSource {
   }
 
   @override
-  Future<void> updateSavingThrows(
-      {required String field, required dynamic value}) async {}
+  Future<void> updateSavingThrows({
+    required String field,
+    required dynamic value,
+  }) async {}
 
   @override
-  Future<void> updateSkills(
-      {required String skill, int? proficiency, int? expertise}) async {}
+  Future<void> updateSkills({
+    required String skill,
+    int? proficiency,
+    int? expertise,
+  }) async {}
 
   @override
-  Future<void> updateSpellSlots(
-      {required String spellslot, int? total, int? spent}) async {
+  Future<void> updateSpellSlots({
+    required String spellslot,
+    int? total,
+    int? spent,
+  }) async {
     final foundryKey = _slotToFoundry[spellslot];
     if (foundryKey == null) return;
     final currentSlot = actor.spellSlots[foundryKey];
@@ -304,16 +310,21 @@ class FoundryCharacterDataSource implements CharacterDataSource {
       max: maxVal,
       override: currentSlot.override,
     );
-    await client.updateActorField(
-        actor.id, {'system.spells.$foundryKey.value': available});
+    await client.updateActorField(actor.id, {
+      'system.spells.$foundryKey.value': available,
+    });
   }
 
   @override
   Future<List<Map<String, dynamic>>> getTracker() async => _trackers;
 
   @override
-  Future<void> addTracker(
-      {required String tracker, int? value, int? max, String? type}) async {
+  Future<void> addTracker({
+    required String tracker,
+    int? value,
+    int? max,
+    String? type,
+  }) async {
     _trackers.add({
       'ID': _nextId++,
       'trackername': tracker,
@@ -324,12 +335,13 @@ class FoundryCharacterDataSource implements CharacterDataSource {
   }
 
   @override
-  Future<void> updateTracker(
-      {required dynamic uuid,
-      String? tracker,
-      int? value,
-      int? max,
-      String? type}) async {
+  Future<void> updateTracker({
+    required dynamic uuid,
+    String? tracker,
+    int? value,
+    int? max,
+    String? type,
+  }) async {
     final idx = _trackers.indexWhere((t) => t['ID'] == uuid);
     if (idx == -1) return;
     final t = Map<String, dynamic>.from(_trackers[idx]);
@@ -354,8 +366,10 @@ class FoundryCharacterDataSource implements CharacterDataSource {
   }
 
   @override
-  Future<void> updateCondition(
-      {required dynamic uuid, String? condition}) async {
+  Future<void> updateCondition({
+    required dynamic uuid,
+    String? condition,
+  }) async {
     final idx = _conditions.indexWhere((c) => c['ID'] == uuid);
     if (idx == -1) return;
     if (condition != null) {
@@ -422,7 +436,7 @@ class FoundryCharacterDataSource implements CharacterDataSource {
         Defines.bagElectrum: actor.currency['ep'] ?? 0,
         Defines.bagSilver: actor.currency['sp'] ?? 0,
         Defines.bagCopper: actor.currency['cp'] ?? 0,
-      }
+      },
     ];
   }
 
@@ -474,8 +488,9 @@ class FoundryCharacterDataSource implements CharacterDataSource {
 
   @override
   Future<Map<String, dynamic>> getSpell(dynamic uuid) async {
-    final item =
-        actor.items.where((i) => i.type == 'spell' && i.id == uuid).firstOrNull;
+    final item = actor.items
+        .where((i) => i.type == 'spell' && i.id == uuid)
+        .firstOrNull;
     if (item == null) {
       return {'description': '', 'reach': '', 'duration': ''};
     }
@@ -506,7 +521,7 @@ class FoundryCharacterDataSource implements CharacterDataSource {
         Defines.profWeaponList: _formatTrait(actor.traits['weaponProf']),
         Defines.profTools: _formatTrait(actor.traits['toolProf']),
         Defines.profLanguages: _formatTrait(actor.traits['languages']),
-      }
+      },
     ];
   }
 
@@ -519,8 +534,10 @@ class FoundryCharacterDataSource implements CharacterDataSource {
   };
 
   @override
-  Future<void> updateBag(
-      {required String field, required dynamic value}) async {
+  Future<void> updateBag({
+    required String field,
+    required dynamic value,
+  }) async {
     final key = _currencyToFoundry[field];
     if (key == null) return;
     final amount = value is int
@@ -551,8 +568,10 @@ class FoundryCharacterDataSource implements CharacterDataSource {
   };
 
   @override
-  Future<void> updateProfileInfo(
-      {required String field, required dynamic value}) async {
+  Future<void> updateProfileInfo({
+    required String field,
+    required dynamic value,
+  }) async {
     final path = _infoToFoundryPath[field];
     if (path == null) return;
     final text = value?.toString() ?? '';
@@ -600,87 +619,99 @@ class FoundryCharacterDataSource implements CharacterDataSource {
   }
 
   @override
-  Future<void> updateProficiencies(
-      {required String field, required dynamic value}) async {}
+  Future<void> updateProficiencies({
+    required String field,
+    required dynamic value,
+  }) async {}
 
   @override
-  Future<void> addWeapon(
-      {required String weapon,
-      String? attribute,
-      String? reach,
-      String? bonus,
-      String? damage,
-      String? damagetype,
-      String? description,
-      int? attunement}) async {}
+  Future<void> addWeapon({
+    required String weapon,
+    String? attribute,
+    String? reach,
+    String? bonus,
+    String? damage,
+    String? damagetype,
+    String? description,
+    int? attunement,
+  }) async {}
 
   @override
-  Future<void> updateWeapons(
-      {required dynamic uuid,
-      String? weapon,
-      String? attribute,
-      String? reach,
-      String? bonus,
-      String? damage,
-      String? damagetype,
-      String? description,
-      int? attunement}) async {}
+  Future<void> updateWeapons({
+    required dynamic uuid,
+    String? weapon,
+    String? attribute,
+    String? reach,
+    String? bonus,
+    String? damage,
+    String? damagetype,
+    String? description,
+    int? attunement,
+  }) async {}
 
   @override
   Future<void> removeweapon(dynamic uuid) async {}
 
   @override
-  Future<void> addSpell(
-      {required String spellName,
-      String? status,
-      int? level,
-      String? description,
-      String? reach,
-      String? duration}) async {}
+  Future<void> addSpell({
+    required String spellName,
+    String? status,
+    int? level,
+    String? description,
+    String? reach,
+    String? duration,
+  }) async {}
 
   @override
-  Future<void> updateSpell(
-      {required dynamic uuid,
-      String? spellName,
-      String? status,
-      int? level,
-      String? description,
-      String? reach,
-      String? duration}) async {}
+  Future<void> updateSpell({
+    required dynamic uuid,
+    String? spellName,
+    String? status,
+    int? level,
+    String? description,
+    String? reach,
+    String? duration,
+  }) async {}
 
   @override
   Future<void> removeSpell(dynamic uuid) async {}
 
   @override
-  Future<void> addFeat(
-      {required String featName, String? description, String? type}) async {}
+  Future<void> addFeat({
+    required String featName,
+    String? description,
+    String? type,
+  }) async {}
 
   @override
-  Future<void> updateFeat(
-      {required dynamic uuid,
-      String? featName,
-      String? description,
-      String? type}) async {}
+  Future<void> updateFeat({
+    required dynamic uuid,
+    String? featName,
+    String? description,
+    String? type,
+  }) async {}
 
   @override
   Future<void> removeFeat(dynamic uuid) async {}
 
   @override
-  Future<void> addItem(
-      {required String itemname,
-      String? description,
-      String? type,
-      int? amount,
-      int? attunement}) async {}
+  Future<void> addItem({
+    required String itemname,
+    String? description,
+    String? type,
+    int? amount,
+    int? attunement,
+  }) async {}
 
   @override
-  Future<void> updateItem(
-      {required dynamic uuid,
-      String? itemname,
-      String? description,
-      String? type,
-      int? amount,
-      int? attunement}) async {}
+  Future<void> updateItem({
+    required dynamic uuid,
+    String? itemname,
+    String? description,
+    String? type,
+    int? amount,
+    int? attunement,
+  }) async {}
 
   @override
   Future<void> removeItem(dynamic uuid) async {}
@@ -729,6 +760,49 @@ class FoundryCharacterDataSource implements CharacterDataSource {
   Future<void> deleteNote(int id) async {
     throw UnsupportedError('Notes are read-only for Foundry characters');
   }
+
+  @override
+  Future<NoteDocument> loadNoteDocument(CharacterNote note) async {
+    return NoteDocument.legacy(note.content);
+  }
+
+  @override
+  Future<int> saveNoteDocument({
+    int? noteId,
+    required String title,
+    required String content,
+    String? category,
+    bool pinned = false,
+    DateTime? createdAt,
+    DateTime? updatedAt,
+    required List<NoteBlock> blocks,
+  }) async {
+    throw UnsupportedError('Notes are read-only for Foundry characters');
+  }
+
+  @override
+  Future<NoteAttachment> addImageAttachment({
+    required int noteId,
+    required ProcessedNoteImage image,
+    String fileName = '',
+  }) async {
+    throw UnsupportedError('Notes are read-only for Foundry characters');
+  }
+
+  @override
+  Future<NoteAttachment> saveDrawingAttachment({
+    required int noteId,
+    int? attachmentId,
+    required NoteDrawingDocument document,
+  }) async {
+    throw UnsupportedError('Notes are read-only for Foundry characters');
+  }
+
+  @override
+  Future<void> deleteUnusedAttachment(int attachmentId) async {}
+
+  @override
+  Future<void> cleanupNoteMedia() async {}
 
   String _itemBucket(String? type) {
     switch (type) {

@@ -1,10 +1,17 @@
+import 'dart:convert';
 import 'dart:io';
+
 import 'package:dnd/classes/character_data_source.dart';
 import 'package:dnd/classes/character_note.dart';
 import 'package:dnd/classes/database_migrations.dart';
 import 'package:dnd/classes/database_schema.dart';
+import 'package:dnd/classes/note_document.dart';
+import 'package:dnd/classes/note_drawing.dart';
+import 'package:dnd/classes/note_media_store.dart';
+import 'package:dnd/classes/profile_archive.dart';
 import 'package:dnd/classes/wiki_classes.dart';
 import 'package:dnd/configs/version.dart';
+import 'package:crypto/crypto.dart' as crypto;
 import 'package:flutter/foundation.dart';
 import 'package:path/path.dart';
 import 'package:path_provider/path_provider.dart';
@@ -12,6 +19,13 @@ import 'package:sqflite/sqflite.dart';
 import 'package:xml/xml.dart';
 import 'package:dnd/configs/defines.dart';
 import 'package:dnd/classes/pdf_editor.dart';
+
+class _NoteExportData {
+  final List<NoteBlock> blocks;
+  final Map<int, NoteAttachment> attachments;
+
+  const _NoteExportData({required this.blocks, required this.attachments});
+}
 
 class Character {
   final int id;
@@ -21,6 +35,12 @@ class Character {
 }
 
 class ProfileManager implements CharacterDataSource {
+  final String? databasePathOverride;
+  NoteMediaStore mediaStore;
+
+  ProfileManager({this.databasePathOverride, NoteMediaStore? mediaStore})
+    : mediaStore = mediaStore ?? NoteMediaStore();
+
   List<Character> profiles = [];
   String? selectedProfile;
   int? selectedID;
@@ -46,12 +66,20 @@ class ProfileManager implements CharacterDataSource {
 
     await updateDatabaseIfOutdated(db, dbPath: dbPath);
 
+    try {
+      await _cleanupNoteMediaWithDb(db);
+    } catch (_) {
+      // Cleanup is best-effort; it must not prevent startup.
+    }
+    await db.close();
+
     if (kDebugMode) {
       print('Database initialization completed.');
     }
   }
 
   Future<String> _getPath() async {
+    if (databasePathOverride != null) return databasePathOverride!;
     if (Platform.isAndroid ||
         (Platform.isWindows &&
             bool.fromEnvironment('dart.vm.product') == false)) {
@@ -105,8 +133,9 @@ class ProfileManager implements CharacterDataSource {
 
   Future<bool> isDatabaseVersionOutdated(Database db) async {
     try {
-      final versionResult =
-          await db.rawQuery('SELECT versionNumber FROM version WHERE ID = 1');
+      final versionResult = await db.rawQuery(
+        'SELECT versionNumber FROM version WHERE ID = 1',
+      );
 
       if (versionResult.isNotEmpty) {
         final dbVersion = versionResult.first['versionNumber'] as String;
@@ -149,7 +178,8 @@ class ProfileManager implements CharacterDataSource {
     await db.execute(DatabaseSchema.versionTable());
 
     final versionCount = Sqflite.firstIntValue(
-        await db.rawQuery('SELECT COUNT(*) FROM version'));
+      await db.rawQuery('SELECT COUNT(*) FROM version'),
+    );
     if (versionCount == 0) {
       await db.insert('version', {'versionNumber': 0});
     }
@@ -158,8 +188,9 @@ class ProfileManager implements CharacterDataSource {
 
     final isOutdated = await isDatabaseVersionOutdated(db);
     if (isOutdated) {
-      await db.rawUpdate(
-          'UPDATE version SET versionNumber = ? WHERE ID = 1', [appVersion]);
+      await db.rawUpdate('UPDATE version SET versionNumber = ? WHERE ID = 1', [
+        appVersion,
+      ]);
       if (kDebugMode) {
         print('Database schema updated to appVersion: $appVersion');
       }
@@ -213,114 +244,114 @@ class ProfileManager implements CharacterDataSource {
           'charId': insertedCharId,
           'skill': Defines.skillAcrobatics,
           'proficiency': 0,
-          'expertise': 0
+          'expertise': 0,
         },
         {
           'charId': insertedCharId,
           'skill': Defines.skillAnimalHandling,
           'proficiency': 0,
-          'expertise': 0
+          'expertise': 0,
         },
         {
           'charId': insertedCharId,
           'skill': Defines.skillArcana,
           'proficiency': 0,
-          'expertise': 0
+          'expertise': 0,
         },
         {
           'charId': insertedCharId,
           'skill': Defines.skillAthletics,
           'proficiency': 0,
-          'expertise': 0
+          'expertise': 0,
         },
         {
           'charId': insertedCharId,
           'skill': Defines.skillDeception,
           'proficiency': 0,
-          'expertise': 0
+          'expertise': 0,
         },
         {
           'charId': insertedCharId,
           'skill': Defines.skillHistory,
           'proficiency': 0,
-          'expertise': 0
+          'expertise': 0,
         },
         {
           'charId': insertedCharId,
           'skill': Defines.skillInsight,
           'proficiency': 0,
-          'expertise': 0
+          'expertise': 0,
         },
         {
           'charId': insertedCharId,
           'skill': Defines.skillIntimidation,
           'proficiency': 0,
-          'expertise': 0
+          'expertise': 0,
         },
         {
           'charId': insertedCharId,
           'skill': Defines.skillInvestigation,
           'proficiency': 0,
-          'expertise': 0
+          'expertise': 0,
         },
         {
           'charId': insertedCharId,
           'skill': Defines.skillMedicine,
           'proficiency': 0,
-          'expertise': 0
+          'expertise': 0,
         },
         {
           'charId': insertedCharId,
           'skill': Defines.skillNature,
           'proficiency': 0,
-          'expertise': 0
+          'expertise': 0,
         },
         {
           'charId': insertedCharId,
           'skill': Defines.skillPerception,
           'proficiency': 0,
-          'expertise': 0
+          'expertise': 0,
         },
         {
           'charId': insertedCharId,
           'skill': Defines.skillPerformance,
           'proficiency': 0,
-          'expertise': 0
+          'expertise': 0,
         },
         {
           'charId': insertedCharId,
           'skill': Defines.skillPersuasion,
           'proficiency': 0,
-          'expertise': 0
+          'expertise': 0,
         },
         {
           'charId': insertedCharId,
           'skill': Defines.skillReligion,
           'proficiency': 0,
-          'expertise': 0
+          'expertise': 0,
         },
         {
           'charId': insertedCharId,
           'skill': Defines.skillSleightOfHand,
           'proficiency': 0,
-          'expertise': 0
+          'expertise': 0,
         },
         {
           'charId': insertedCharId,
           'skill': Defines.skillStealth,
           'proficiency': 0,
-          'expertise': 0
+          'expertise': 0,
         },
         {
           'charId': insertedCharId,
           'skill': Defines.skillSurvival,
           'proficiency': 0,
-          'expertise': 0
+          'expertise': 0,
         },
         {
           'charId': insertedCharId,
           'skill': Defines.skillJackofAllTrades,
-          'proficiency': 0
+          'proficiency': 0,
         },
       ];
 
@@ -386,61 +417,61 @@ class ProfileManager implements CharacterDataSource {
           'charId': insertedCharId,
           'spellslot': Defines.slotZero,
           'total': 0,
-          'spent': 0
+          'spent': 0,
         },
         {
           'charId': insertedCharId,
           'spellslot': Defines.slotOne,
           'total': 0,
-          'spent': 0
+          'spent': 0,
         },
         {
           'charId': insertedCharId,
           'spellslot': Defines.slotTwo,
           'total': 0,
-          'spent': 0
+          'spent': 0,
         },
         {
           'charId': insertedCharId,
           'spellslot': Defines.slotThree,
           'total': 0,
-          'spent': 0
+          'spent': 0,
         },
         {
           'charId': insertedCharId,
           'spellslot': Defines.slotFour,
           'total': 0,
-          'spent': 0
+          'spent': 0,
         },
         {
           'charId': insertedCharId,
           'spellslot': Defines.slotFive,
           'total': 0,
-          'spent': 0
+          'spent': 0,
         },
         {
           'charId': insertedCharId,
           'spellslot': Defines.slotSix,
           'total': 0,
-          'spent': 0
+          'spent': 0,
         },
         {
           'charId': insertedCharId,
           'spellslot': Defines.slotSeven,
           'total': 0,
-          'spent': 0
+          'spent': 0,
         },
         {
           'charId': insertedCharId,
           'spellslot': Defines.slotEight,
           'total': 0,
-          'spent': 0
+          'spent': 0,
         },
         {
           'charId': insertedCharId,
           'spellslot': Defines.slotNine,
           'total': 0,
-          'spent': 0
+          'spent': 0,
         },
       ];
 
@@ -458,7 +489,8 @@ class ProfileManager implements CharacterDataSource {
     currentDb = await openDatabase(profileDbPath, version: 1);
 
     await currentDb!.execute(
-        'CREATE TABLE IF NOT EXISTS version (ID INTEGER PRIMARY KEY, versionNumber TEXT)');
+      'CREATE TABLE IF NOT EXISTS version (ID INTEGER PRIMARY KEY, versionNumber TEXT)',
+    );
 
     for (String query in DatabaseSchema.allTables) {
       await currentDb!.execute(query);
@@ -521,7 +553,9 @@ class ProfileManager implements CharacterDataSource {
     await updateProfileInfo(field: Defines.infoRace, value: race.name);
     await updateProfileInfo(field: Defines.infoClass, value: classData.name);
     await updateProfileInfo(
-        field: Defines.infoBackground, value: background.name);
+      field: Defines.infoBackground,
+      value: background.name,
+    );
     await updateProfileInfo(field: Defines.infoSize, value: race.size);
     await updateStats(field: Defines.statLevel, value: level);
     await updateStats(field: Defines.statMaxHP, value: hp);
@@ -531,62 +565,78 @@ class ProfileManager implements CharacterDataSource {
     await updateStats(field: Defines.statMaxHitDice, value: level);
     await updateStats(field: Defines.statCurrentHitDice, value: level);
     await updateStats(
-        field: Defines.statHitDiceFactor, value: 'd${classData.hd}');
+      field: Defines.statHitDiceFactor,
+      value: 'd${classData.hd}',
+    );
 
     // Set speed from race
     await updateStats(
-        field: Defines.statMovement, value: race.speed.toString());
+      field: Defines.statMovement,
+      value: race.speed.toString(),
+    );
 
     // Collect languages from race and background
     List<String> languages = [];
     if (race.proficiency.isNotEmpty) {
-      final raceProficiencies =
-          race.proficiency.split(',').map((s) => s.trim()).toList();
+      final raceProficiencies = race.proficiency
+          .split(',')
+          .map((s) => s.trim())
+          .toList();
       // Filter for languages (Common, Elvish, etc.) - assume anything not a skill is a language
-      languages.addAll(raceProficiencies.where((p) =>
-          !p.contains('Handling') &&
-          !p.contains('Acrobatics') &&
-          !p.contains('Animal') &&
-          !p.contains('Arcana') &&
-          !p.contains('Athletics') &&
-          !p.contains('Deception') &&
-          !p.contains('History') &&
-          !p.contains('Insight') &&
-          !p.contains('Intimidation') &&
-          !p.contains('Investigation') &&
-          !p.contains('Medicine') &&
-          !p.contains('Nature') &&
-          !p.contains('Perception') &&
-          !p.contains('Performance') &&
-          !p.contains('Persuasion') &&
-          !p.contains('Religion') &&
-          !p.contains('Sleight') &&
-          !p.contains('Stealth') &&
-          !p.contains('Survival')));
+      languages.addAll(
+        raceProficiencies.where(
+          (p) =>
+              !p.contains('Handling') &&
+              !p.contains('Acrobatics') &&
+              !p.contains('Animal') &&
+              !p.contains('Arcana') &&
+              !p.contains('Athletics') &&
+              !p.contains('Deception') &&
+              !p.contains('History') &&
+              !p.contains('Insight') &&
+              !p.contains('Intimidation') &&
+              !p.contains('Investigation') &&
+              !p.contains('Medicine') &&
+              !p.contains('Nature') &&
+              !p.contains('Perception') &&
+              !p.contains('Performance') &&
+              !p.contains('Persuasion') &&
+              !p.contains('Religion') &&
+              !p.contains('Sleight') &&
+              !p.contains('Stealth') &&
+              !p.contains('Survival'),
+        ),
+      );
     }
     if (background.proficiency.isNotEmpty) {
-      final bgProficiencies =
-          background.proficiency.split(',').map((s) => s.trim()).toList();
-      languages.addAll(bgProficiencies.where((p) =>
-          !p.contains('Handling') &&
-          !p.contains('Acrobatics') &&
-          !p.contains('Animal') &&
-          !p.contains('Arcana') &&
-          !p.contains('Athletics') &&
-          !p.contains('Deception') &&
-          !p.contains('History') &&
-          !p.contains('Insight') &&
-          !p.contains('Intimidation') &&
-          !p.contains('Investigation') &&
-          !p.contains('Medicine') &&
-          !p.contains('Nature') &&
-          !p.contains('Perception') &&
-          !p.contains('Performance') &&
-          !p.contains('Persuasion') &&
-          !p.contains('Religion') &&
-          !p.contains('Sleight') &&
-          !p.contains('Stealth') &&
-          !p.contains('Survival')));
+      final bgProficiencies = background.proficiency
+          .split(',')
+          .map((s) => s.trim())
+          .toList();
+      languages.addAll(
+        bgProficiencies.where(
+          (p) =>
+              !p.contains('Handling') &&
+              !p.contains('Acrobatics') &&
+              !p.contains('Animal') &&
+              !p.contains('Arcana') &&
+              !p.contains('Athletics') &&
+              !p.contains('Deception') &&
+              !p.contains('History') &&
+              !p.contains('Insight') &&
+              !p.contains('Intimidation') &&
+              !p.contains('Investigation') &&
+              !p.contains('Medicine') &&
+              !p.contains('Nature') &&
+              !p.contains('Perception') &&
+              !p.contains('Performance') &&
+              !p.contains('Persuasion') &&
+              !p.contains('Religion') &&
+              !p.contains('Sleight') &&
+              !p.contains('Stealth') &&
+              !p.contains('Survival'),
+        ),
+      );
     }
 
     // Build notes with class proficiencies and languages
@@ -791,11 +841,7 @@ class ProfileManager implements CharacterDataSource {
         }
 
         if (skillDefine != null) {
-          await updateSkills(
-            skill: skillDefine,
-            proficiency: 1,
-            expertise: 0,
-          );
+          await updateSkills(skill: skillDefine, proficiency: 1, expertise: 0);
         }
       }
     }
@@ -871,11 +917,7 @@ class ProfileManager implements CharacterDataSource {
         }
 
         if (skillDefine != null) {
-          await updateSkills(
-            skill: skillDefine,
-            proficiency: 1,
-            expertise: 0,
-          );
+          await updateSkills(skill: skillDefine, proficiency: 1, expertise: 0);
         }
       }
     }
@@ -883,7 +925,8 @@ class ProfileManager implements CharacterDataSource {
     // Set spellcasting info if class has spellcasting
     if (kDebugMode) {
       print(
-        'DEBUG: Class: ${classData.name}, spellAbility: "${classData.spellAbility}"');
+        'DEBUG: Class: ${classData.name}, spellAbility: "${classData.spellAbility}"',
+      );
     }
     if (classData.spellAbility.isNotEmpty) {
       if (kDebugMode) {
@@ -909,7 +952,9 @@ class ProfileManager implements CharacterDataSource {
       final spellSaveDC = 8 + proficiencyBonus + spellAbilityModifier;
 
       await updateStats(
-          field: Defines.statSpellAttackBonus, value: spellAttack);
+        field: Defines.statSpellAttackBonus,
+        value: spellAttack,
+      );
       await updateStats(field: Defines.statSpellSaveDC, value: spellSaveDC);
 
       // Set spell slots based on character level
@@ -999,7 +1044,10 @@ class ProfileManager implements CharacterDataSource {
           for (int i = 0; i < slots.length && i < slotFields.length; i++) {
             if (slots[i] > 0) {
               await updateSpellSlots(
-                  spellslot: slotFields[i], total: slots[i], spent: 0);
+                spellslot: slotFields[i],
+                total: slots[i],
+                spent: 0,
+              );
             }
           }
         }
@@ -1167,10 +1215,10 @@ class ProfileManager implements CharacterDataSource {
 
     final parsed = (proficiencyString?.isNotEmpty ?? false)
         ? proficiencyString!
-            .split(',')
-            .map((s) => s.trim())
-            .where((s) => s.isNotEmpty)
-            .toSet()
+              .split(',')
+              .map((s) => s.trim())
+              .where((s) => s.isNotEmpty)
+              .toSet()
         : <String>{};
 
     final result = <String, int>{};
@@ -1191,37 +1239,99 @@ class ProfileManager implements CharacterDataSource {
 
     int charId = profile.id;
 
+    final mediaKeys = <String>{};
+    try {
+      final attachmentRows = await currentDb!.query(
+        'note_attachments',
+        columns: ['storageKey'],
+        where: 'charId = ?',
+        whereArgs: [charId],
+      );
+      for (final row in attachmentRows) {
+        final key = row['storageKey']?.toString() ?? '';
+        if (key.isNotEmpty) mediaKeys.add(key);
+      }
+    } catch (_) {}
+    await currentDb!.delete(
+      'note_blocks',
+      where: 'charId = ?',
+      whereArgs: [charId],
+    );
+    await currentDb!.delete(
+      'note_drawings',
+      where: 'charId = ?',
+      whereArgs: [charId],
+    );
+    await currentDb!.delete(
+      'note_attachments',
+      where: 'charId = ?',
+      whereArgs: [charId],
+    );
     await currentDb!.delete('notes', where: 'charId = ?', whereArgs: [charId]);
     await currentDb!.delete('info', where: 'charId = ?', whereArgs: [charId]);
     await currentDb!.delete('Stats', where: 'charId = ?', whereArgs: [charId]);
-    await currentDb!
-        .delete('savingthrow', where: 'charId = ?', whereArgs: [charId]);
-    await currentDb!
-        .delete('proficiencies', where: 'charId = ?', whereArgs: [charId]);
+    await currentDb!.delete(
+      'savingthrow',
+      where: 'charId = ?',
+      whereArgs: [charId],
+    );
+    await currentDb!.delete(
+      'proficiencies',
+      where: 'charId = ?',
+      whereArgs: [charId],
+    );
     await currentDb!.delete('skills', where: 'charId = ?', whereArgs: [charId]);
-    await currentDb!
-        .delete('spellslots', where: 'charId = ?', whereArgs: [charId]);
+    await currentDb!.delete(
+      'spellslots',
+      where: 'charId = ?',
+      whereArgs: [charId],
+    );
     await currentDb!.delete('bag', where: 'charId = ?', whereArgs: [charId]);
     await currentDb!.delete('spells', where: 'charId = ?', whereArgs: [charId]);
-    await currentDb!
-        .delete('weapons', where: 'charId = ?', whereArgs: [charId]);
+    await currentDb!.delete(
+      'weapons',
+      where: 'charId = ?',
+      whereArgs: [charId],
+    );
     await currentDb!.delete('feats', where: 'charId = ?', whereArgs: [charId]);
     await currentDb!.delete('items', where: 'charId = ?', whereArgs: [charId]);
-    await currentDb!
-        .delete('item_types', where: 'charId = ?', whereArgs: [charId]);
-    await currentDb!
-        .delete('tracker', where: 'charId = ?', whereArgs: [charId]);
-    await currentDb!
-        .delete('conditions', where: 'charId = ?', whereArgs: [charId]);
-    await currentDb!
-        .delete('creatures', where: 'charId = ?', whereArgs: [charId]);
-    await currentDb!
-        .delete('creature_traits', where: 'charId = ?', whereArgs: [charId]);
-    await currentDb!
-        .delete('creature_actions', where: 'charId = ?', whereArgs: [charId]);
-    await currentDb!.delete('creature_legendary_actions',
-        where: 'charId = ?', whereArgs: [charId]);
+    await currentDb!.delete(
+      'item_types',
+      where: 'charId = ?',
+      whereArgs: [charId],
+    );
+    await currentDb!.delete(
+      'tracker',
+      where: 'charId = ?',
+      whereArgs: [charId],
+    );
+    await currentDb!.delete(
+      'conditions',
+      where: 'charId = ?',
+      whereArgs: [charId],
+    );
+    await currentDb!.delete(
+      'creatures',
+      where: 'charId = ?',
+      whereArgs: [charId],
+    );
+    await currentDb!.delete(
+      'creature_traits',
+      where: 'charId = ?',
+      whereArgs: [charId],
+    );
+    await currentDb!.delete(
+      'creature_actions',
+      where: 'charId = ?',
+      whereArgs: [charId],
+    );
+    await currentDb!.delete(
+      'creature_legendary_actions',
+      where: 'charId = ?',
+      whereArgs: [charId],
+    );
 
+    await _deleteUnreferencedStorageKeys(mediaKeys);
     await loadProfiles();
   }
 
@@ -1230,7 +1340,8 @@ class ProfileManager implements CharacterDataSource {
 
     if (profiles.any((profile) => profile.name == newName)) {
       throw Exception(
-          'Ein Charakter mit dem Namen "$newName" existiert bereits.');
+        'Ein Charakter mit dem Namen "$newName" existiert bereits.',
+      );
     }
 
     currentDb = await openDatabase(profileDbPath);
@@ -1244,8 +1355,9 @@ class ProfileManager implements CharacterDataSource {
       }
 
       await currentDb!.execute(
-          'UPDATE info SET ${Defines.infoName} = ? WHERE charId = ?',
-          [newName, profiles[index].id]);
+        'UPDATE info SET ${Defines.infoName} = ? WHERE charId = ?',
+        [newName, profiles[index].id],
+      );
     }
 
     await loadProfiles();
@@ -1282,9 +1394,7 @@ class ProfileManager implements CharacterDataSource {
   }) async {
     if (currentDb == null) return;
 
-    final Map<String, dynamic> updates = {
-      field: value,
-    };
+    final Map<String, dynamic> updates = {field: value};
 
     await currentDb!.update(
       'stats',
@@ -1301,9 +1411,7 @@ class ProfileManager implements CharacterDataSource {
   }) async {
     if (currentDb == null) return;
 
-    final Map<String, dynamic> updates = {
-      field: value,
-    };
+    final Map<String, dynamic> updates = {field: value};
 
     await currentDb!.update(
       'savingthrow',
@@ -1352,9 +1460,7 @@ class ProfileManager implements CharacterDataSource {
   }) async {
     if (currentDb == null) return;
 
-    final Map<String, dynamic> updates = {
-      field: value,
-    };
+    final Map<String, dynamic> updates = {field: value};
 
     await currentDb!.update(
       'bag',
@@ -1371,9 +1477,7 @@ class ProfileManager implements CharacterDataSource {
   }) async {
     if (currentDb == null) return;
 
-    final Map<String, dynamic> updates = {
-      field: value,
-    };
+    final Map<String, dynamic> updates = {field: value};
 
     await currentDb!.update(
       'info',
@@ -1390,9 +1494,7 @@ class ProfileManager implements CharacterDataSource {
   }) async {
     if (currentDb == null) return;
 
-    final Map<String, dynamic> updates = {
-      field: value,
-    };
+    final Map<String, dynamic> updates = {field: value};
 
     await currentDb!.update(
       'proficiencies',
@@ -1448,12 +1550,12 @@ class ProfileManager implements CharacterDataSource {
   }) async {
     if (currentDb == null) return;
 
-    final List<Map<String, dynamic>> existingWeaponList =
-        await currentDb!.query(
-      'weapons',
-      where: 'charId = ? AND ID = ?',
-      whereArgs: [selectedID, uuid],
-    );
+    final List<Map<String, dynamic>> existingWeaponList = await currentDb!
+        .query(
+          'weapons',
+          where: 'charId = ? AND ID = ?',
+          whereArgs: [selectedID, uuid],
+        );
 
     final Map<String, dynamic> updates = {
       'weapon': weapon,
@@ -1867,15 +1969,11 @@ class ProfileManager implements CharacterDataSource {
       final defaultTypes = ['Gegenstände', 'Ausrüstung', 'Sonstige'];
 
       for (String type in defaultTypes) {
-        await currentDb!.insert(
-          'item_types',
-          {
-            'charId': selectedID,
-            'type_name': type,
-            'is_default': 1,
-          },
-          conflictAlgorithm: ConflictAlgorithm.ignore,
-        );
+        await currentDb!.insert('item_types', {
+          'charId': selectedID,
+          'type_name': type,
+          'is_default': 1,
+        }, conflictAlgorithm: ConflictAlgorithm.ignore);
       }
     }
   }
@@ -1890,12 +1988,12 @@ class ProfileManager implements CharacterDataSource {
   }) async {
     if (currentDb == null) return;
 
-    final List<Map<String, dynamic>> existingTrackerList =
-        await currentDb!.query(
-      'tracker',
-      where: 'charId = ? AND ID = ?',
-      whereArgs: [selectedID, uuid],
-    );
+    final List<Map<String, dynamic>> existingTrackerList = await currentDb!
+        .query(
+          'tracker',
+          where: 'charId = ? AND ID = ?',
+          whereArgs: [selectedID, uuid],
+        );
 
     final Map<String, dynamic> updates = {
       'trackername': tracker,
@@ -1940,7 +2038,7 @@ class ProfileManager implements CharacterDataSource {
       'trackername': tracker,
       'value': value,
       'max': max,
-      'type': type
+      'type': type,
     };
 
     try {
@@ -1968,22 +2066,17 @@ class ProfileManager implements CharacterDataSource {
   }
 
   @override
-  Future<void> updateCondition({
-    required uuid,
-    String? condition,
-  }) async {
+  Future<void> updateCondition({required uuid, String? condition}) async {
     if (currentDb == null) return;
 
-    final List<Map<String, dynamic>> existingConditionList =
-        await currentDb!.query(
-      'conditions',
-      where: 'charId = ? AND ID = ?',
-      whereArgs: [selectedID, uuid],
-    );
+    final List<Map<String, dynamic>> existingConditionList = await currentDb!
+        .query(
+          'conditions',
+          where: 'charId = ? AND ID = ?',
+          whereArgs: [selectedID, uuid],
+        );
 
-    final Map<String, dynamic> updates = {
-      'condition': condition,
-    };
+    final Map<String, dynamic> updates = {'condition': condition};
 
     if (existingConditionList.isNotEmpty) {
       final Map<String, dynamic> existingCondition =
@@ -2009,9 +2102,7 @@ class ProfileManager implements CharacterDataSource {
   }
 
   @override
-  Future<void> addCondition({
-    required String condition,
-  }) async {
+  Future<void> addCondition({required String condition}) async {
     if (currentDb == null) return;
 
     final Map<String, dynamic> conditionData = {
@@ -2083,40 +2174,31 @@ class ProfileManager implements CharacterDataSource {
       );
 
       for (var trait in creature.traits) {
-        await currentDb!.insert(
-          'creature_traits',
-          {
-            'charId': selectedID,
-            'creature_id': creatureId,
-            'trait_name': trait.name,
-            'trait_description': trait.description,
-          },
-        );
+        await currentDb!.insert('creature_traits', {
+          'charId': selectedID,
+          'creature_id': creatureId,
+          'trait_name': trait.name,
+          'trait_description': trait.description,
+        });
       }
 
       for (var action in creature.actions) {
-        await currentDb!.insert(
-          'creature_actions',
-          {
-            'charId': selectedID,
-            'creature_id': creatureId,
-            'action_name': action.name,
-            'action': action.attack,
-            'action_description': action.description,
-          },
-        );
+        await currentDb!.insert('creature_actions', {
+          'charId': selectedID,
+          'creature_id': creatureId,
+          'action_name': action.name,
+          'action': action.attack,
+          'action_description': action.description,
+        });
       }
 
       for (var legendary in creature.legendaryActions) {
-        await currentDb!.insert(
-          'creature_legendary_actions',
-          {
-            'charId': selectedID,
-            'creature_id': creatureId,
-            'legendary_action_name': legendary.name,
-            'legendary_action_description': legendary.description,
-          },
-        );
+        await currentDb!.insert('creature_legendary_actions', {
+          'charId': selectedID,
+          'creature_id': creatureId,
+          'legendary_action_name': legendary.name,
+          'legendary_action_description': legendary.description,
+        });
       }
     } catch (e) {
       if (kDebugMode) {
@@ -2126,17 +2208,15 @@ class ProfileManager implements CharacterDataSource {
   }
 
   @override
-  Future<void> updateCreature(
-    Creature creature,
-  ) async {
+  Future<void> updateCreature(Creature creature) async {
     if (currentDb == null) return;
 
-    final List<Map<String, dynamic>> existingCreatureList =
-        await currentDb!.query(
-      'creatures',
-      where: 'charId = ? AND ID = ?',
-      whereArgs: [selectedID, creature.uuid],
-    );
+    final List<Map<String, dynamic>> existingCreatureList = await currentDb!
+        .query(
+          'creatures',
+          where: 'charId = ? AND ID = ?',
+          whereArgs: [selectedID, creature.uuid],
+        );
 
     final Map<String, dynamic> updates = {
       'name': creature.name,
@@ -2173,51 +2253,48 @@ class ProfileManager implements CharacterDataSource {
         whereArgs: [selectedID, creature.uuid],
       );
 
-      await currentDb!.delete('creature_traits',
-          where: 'charId = ? AND creature_id = ?',
-          whereArgs: [selectedID, creature.uuid]);
-      await currentDb!.delete('creature_actions',
-          where: 'charId = ? AND creature_id = ?',
-          whereArgs: [selectedID, creature.uuid]);
-      await currentDb!.delete('creature_legendary_actions',
-          where: 'charId = ? AND creature_id = ?',
-          whereArgs: [selectedID, creature.uuid]);
+      await currentDb!.delete(
+        'creature_traits',
+        where: 'charId = ? AND creature_id = ?',
+        whereArgs: [selectedID, creature.uuid],
+      );
+      await currentDb!.delete(
+        'creature_actions',
+        where: 'charId = ? AND creature_id = ?',
+        whereArgs: [selectedID, creature.uuid],
+      );
+      await currentDb!.delete(
+        'creature_legendary_actions',
+        where: 'charId = ? AND creature_id = ?',
+        whereArgs: [selectedID, creature.uuid],
+      );
 
       for (var trait in creature.traits) {
-        await currentDb!.insert(
-          'creature_traits',
-          {
-            'charId': selectedID,
-            'creature_id': creature.uuid,
-            'trait_name': trait.name,
-            'trait_description': trait.description,
-          },
-        );
+        await currentDb!.insert('creature_traits', {
+          'charId': selectedID,
+          'creature_id': creature.uuid,
+          'trait_name': trait.name,
+          'trait_description': trait.description,
+        });
       }
 
       for (var action in creature.actions) {
-        await currentDb!.insert(
-          'creature_actions',
-          {
-            'charId': selectedID,
-            'creature_id': creature.uuid,
-            'action_name': action.name,
-            'action': action.attack,
-            'action_description': action.description,
-          },
-        );
+        await currentDb!.insert('creature_actions', {
+          'charId': selectedID,
+          'creature_id': creature.uuid,
+          'action_name': action.name,
+          'action': action.attack,
+          'action_description': action.description,
+        });
       }
 
       for (var legendary in creature.legendaryActions) {
-        await currentDb!.insert(
-          'creature_legendary_actions',
-          {
-            'charId': selectedID,
-            'creature_id': creature.uuid,
-            'legendary_action_name': legendary.name,
-            'legendary_action_description': legendary.description,
-          },
-        );
+        await currentDb!.insert('creature_legendary_actions', {
+          'charId': selectedID,
+          'creature_id': creature.uuid,
+          'legendary_action_name': legendary.name,
+          'legendary_action_description': legendary.description,
+        });
       }
     } else {
       await addCreature(creature);
@@ -2277,10 +2354,12 @@ class ProfileManager implements CharacterDataSource {
         whereArgs: [selectedID, creatureId],
       );
       List<Trait> traits = traitsData
-          .map((trait) => Trait(
-                name: trait['trait_name'],
-                description: trait['trait_description'],
-              ))
+          .map(
+            (trait) => Trait(
+              name: trait['trait_name'],
+              description: trait['trait_description'],
+            ),
+          )
           .toList();
 
       final List<Map<String, dynamic>> actionsData = await currentDb!.query(
@@ -2289,56 +2368,62 @@ class ProfileManager implements CharacterDataSource {
         whereArgs: [selectedID, creatureId],
       );
       List<CAction> actions = actionsData
-          .map((action) => CAction(
-                name: action['action_name'],
-                description: action['action_description'],
-                attack: action['action'],
-              ))
+          .map(
+            (action) => CAction(
+              name: action['action_name'],
+              description: action['action_description'],
+              attack: action['action'],
+            ),
+          )
           .toList();
 
-      final List<Map<String, dynamic>> legendaryActionsData =
-          await currentDb!.query(
-        'creature_legendary_actions',
-        where: 'charId = ? AND creature_id = ?',
-        whereArgs: [selectedID, creatureId],
-      );
+      final List<Map<String, dynamic>> legendaryActionsData = await currentDb!
+          .query(
+            'creature_legendary_actions',
+            where: 'charId = ? AND creature_id = ?',
+            whereArgs: [selectedID, creatureId],
+          );
       List<Legendary> legendaryActions = legendaryActionsData
-          .map((legendary) => Legendary(
-                name: legendary['legendary_action_name'],
-                description: legendary['legendary_action_description'],
-              ))
+          .map(
+            (legendary) => Legendary(
+              name: legendary['legendary_action_name'],
+              description: legendary['legendary_action_description'],
+            ),
+          )
           .toList();
 
-      creatures.add(Creature(
-        uuid: creatureId,
-        name: creatureData['name'],
-        size: creatureData['size'],
-        type: creatureData['type'],
-        alignment: creatureData['alignment'],
-        ac: creatureData['ac'],
-        currentHP: creatureData['currentHP'],
-        maxHP: creatureData['maxHP'],
-        speed: creatureData['speed'],
-        str: creatureData['str'],
-        dex: creatureData['dex'],
-        con: creatureData['con'],
-        intScore: creatureData['intScore'],
-        wis: creatureData['wis'],
-        cha: creatureData['cha'],
-        saves: creatureData['saves'],
-        skills: creatureData['skills'],
-        resistances: creatureData['resistances'],
-        vulnerabilities: creatureData['vulnerabilities'],
-        immunities: creatureData['immunities'],
-        conditionImmunities: creatureData['conditionImmunities'],
-        senses: creatureData['senses'],
-        passivePerception: creatureData['passivePerception'],
-        languages: creatureData['languages'],
-        cr: creatureData['cr'],
-        traits: traits,
-        actions: actions,
-        legendaryActions: legendaryActions,
-      ));
+      creatures.add(
+        Creature(
+          uuid: creatureId,
+          name: creatureData['name'],
+          size: creatureData['size'],
+          type: creatureData['type'],
+          alignment: creatureData['alignment'],
+          ac: creatureData['ac'],
+          currentHP: creatureData['currentHP'],
+          maxHP: creatureData['maxHP'],
+          speed: creatureData['speed'],
+          str: creatureData['str'],
+          dex: creatureData['dex'],
+          con: creatureData['con'],
+          intScore: creatureData['intScore'],
+          wis: creatureData['wis'],
+          cha: creatureData['cha'],
+          saves: creatureData['saves'],
+          skills: creatureData['skills'],
+          resistances: creatureData['resistances'],
+          vulnerabilities: creatureData['vulnerabilities'],
+          immunities: creatureData['immunities'],
+          conditionImmunities: creatureData['conditionImmunities'],
+          senses: creatureData['senses'],
+          passivePerception: creatureData['passivePerception'],
+          languages: creatureData['languages'],
+          cr: creatureData['cr'],
+          traits: traits,
+          actions: actions,
+          legendaryActions: legendaryActions,
+        ),
+      );
     }
 
     return creatures;
@@ -2496,7 +2581,37 @@ class ProfileManager implements CharacterDataSource {
       whereArgs: [selectedID],
       orderBy: 'pinned DESC, updatedAt DESC',
     );
-    return rows.map(CharacterNote.fromMap).toList();
+    if (rows.isEmpty) return [];
+    final imageCounts = <int, int>{};
+    final drawingCounts = <int, int>{};
+    try {
+      final countRows = await currentDb!.rawQuery(
+        'SELECT noteId, kind, COUNT(*) AS total FROM note_attachments '
+        'WHERE charId = ? GROUP BY noteId, kind',
+        [selectedID],
+      );
+      for (final row in countRows) {
+        final noteId = int.tryParse('${row['noteId'] ?? ''}');
+        if (noteId == null) continue;
+        final total = int.tryParse('${row['total'] ?? ''}') ?? 0;
+        if (row['kind'] == 'image') {
+          imageCounts[noteId] = total;
+        } else if (row['kind'] == 'drawing') {
+          drawingCounts[noteId] = total;
+        }
+      }
+    } catch (_) {
+      // Older databases without attachment tables should still show notes.
+    }
+    return rows.map((row) {
+      final note = CharacterNote.fromMap(row);
+      final id = note.id;
+      if (id == null) return note;
+      return note.copyWith(
+        imageCount: imageCounts[id] ?? 0,
+        drawingCount: drawingCounts[id] ?? 0,
+      );
+    }).toList();
   }
 
   @override
@@ -2574,12 +2689,504 @@ class ProfileManager implements CharacterDataSource {
 
   @override
   Future<void> deleteNote(int id) async {
-    if (currentDb == null || selectedID == null) return;
-    await currentDb!.delete(
-      'notes',
-      where: 'ID = ? AND charId = ?',
-      whereArgs: [id, selectedID],
+    final db = currentDb;
+    final charId = selectedID;
+    if (db == null || charId == null) return;
+    final storageKeys = <String>{};
+    await db.transaction((txn) async {
+      final attachments = await txn.query(
+        'note_attachments',
+        columns: ['ID', 'storageKey'],
+        where: 'noteId = ? AND charId = ?',
+        whereArgs: [id, charId],
+      );
+      final attachmentIds = <int>[];
+      for (final row in attachments) {
+        final attachmentId = int.tryParse('${row['ID'] ?? ''}');
+        if (attachmentId != null) attachmentIds.add(attachmentId);
+        final key = row['storageKey']?.toString() ?? '';
+        if (key.isNotEmpty) storageKeys.add(key);
+      }
+      await txn.delete(
+        'note_blocks',
+        where: 'noteId = ? AND charId = ?',
+        whereArgs: [id, charId],
+      );
+      for (final attachmentId in attachmentIds) {
+        await txn.delete(
+          'note_drawings',
+          where: 'attachmentId = ?',
+          whereArgs: [attachmentId],
+        );
+      }
+      await txn.delete(
+        'note_attachments',
+        where: 'noteId = ? AND charId = ?',
+        whereArgs: [id, charId],
+      );
+      await txn.delete(
+        'notes',
+        where: 'ID = ? AND charId = ?',
+        whereArgs: [id, charId],
+      );
+    });
+    await _deleteUnreferencedStorageKeys(storageKeys);
+  }
+
+  Future<void> _deleteUnreferencedStorageKeys(Set<String> keys) async {
+    if (keys.isEmpty || currentDb == null) return;
+    for (final key in keys) {
+      final remaining =
+          Sqflite.firstIntValue(
+            await currentDb!.rawQuery(
+              'SELECT COUNT(*) FROM note_attachments WHERE storageKey = ?',
+              [key],
+            ),
+          ) ??
+          0;
+      if (remaining == 0) {
+        await mediaStore.deleteKey(key);
+      }
+    }
+  }
+
+  @override
+  Future<NoteDocument> loadNoteDocument(CharacterNote note) async {
+    final db = currentDb;
+    final charId = selectedID;
+    if (db == null || charId == null || note.id == null) {
+      return NoteDocument.legacy(note.content);
+    }
+    final noteId = note.id!;
+    final blockRows = await db.query(
+      'note_blocks',
+      where: 'noteId = ? AND charId = ?',
+      whereArgs: [noteId, charId],
+      orderBy: 'position ASC, ID ASC',
     );
+    final attachmentRows = await db.query(
+      'note_attachments',
+      where: 'noteId = ? AND charId = ?',
+      whereArgs: [noteId, charId],
+      orderBy: 'ID ASC',
+    );
+    final drawingRows = await db.rawQuery(
+      'SELECT d.* FROM note_drawings d '
+      'INNER JOIN note_attachments a ON a.ID = d.attachmentId '
+      'WHERE a.noteId = ? AND a.charId = ?',
+      [noteId, charId],
+    );
+    final drawingsByAttachment = <int, NoteDrawingDocument>{};
+    for (final row in drawingRows) {
+      final attachmentId = int.tryParse('${row['attachmentId'] ?? ''}');
+      final jsonText = row['documentJson']?.toString() ?? '';
+      if (attachmentId == null) continue;
+      try {
+        drawingsByAttachment[attachmentId] = NoteDrawingDocument.fromJsonString(
+          jsonText,
+        );
+      } catch (_) {
+        // Corrupted local drawing should not prevent note loading.
+      }
+    }
+
+    final attachments = <int, NoteAttachment>{};
+    for (final row in attachmentRows) {
+      final attachmentId = int.tryParse('${row['ID'] ?? ''}');
+      if (attachmentId == null) continue;
+      final storageKey = row['storageKey']?.toString() ?? '';
+      String? localPath;
+      if (storageKey.isNotEmpty) {
+        final file = await mediaStore.resolveFile(storageKey);
+        localPath = file?.path;
+      }
+      attachments[attachmentId] = NoteAttachment.fromMap(
+        row,
+        drawing: drawingsByAttachment[attachmentId],
+        localPath: localPath,
+      );
+    }
+
+    final blocks = blockRows.map(NoteBlock.fromMap).toList();
+    if (blocks.isEmpty) {
+      return NoteDocument(
+        blocks: [
+          NoteBlock(position: 0, kind: NoteBlockKind.text, text: note.content),
+        ],
+        attachments: attachments,
+      );
+    }
+    return NoteDocument(blocks: blocks, attachments: attachments);
+  }
+
+  @override
+  Future<int> saveNoteDocument({
+    int? noteId,
+    required String title,
+    required String content,
+    String? category,
+    bool pinned = false,
+    DateTime? createdAt,
+    DateTime? updatedAt,
+    required List<NoteBlock> blocks,
+  }) async {
+    final db = currentDb;
+    final charId = selectedID;
+    if (db == null || charId == null) {
+      // Compatibility path for in-memory fake managers used in tests.
+      final now = DateTime.now().toUtc();
+      if (noteId == null) {
+        return addNote(
+          title: title,
+          content: content,
+          category: category,
+          pinned: pinned,
+          createdAt: createdAt ?? now,
+          updatedAt: updatedAt ?? now,
+        );
+      }
+      await updateNote(
+        id: noteId,
+        title: title,
+        content: content,
+        category: category,
+        updatedAt: updatedAt ?? now,
+      );
+      return noteId;
+    }
+    final now = DateTime.now().toUtc();
+    final created = (createdAt ?? now).toUtc();
+    final updated = (updatedAt ?? now).toUtc();
+    return db.transaction((txn) async {
+      int id;
+      if (noteId == null) {
+        id = await txn.insert('notes', {
+          'charId': charId,
+          'title': title,
+          'content': content,
+          'category': category,
+          'pinned': pinned ? 1 : 0,
+          'createdAt': created.toIso8601String(),
+          'updatedAt': updated.toIso8601String(),
+        });
+      } else {
+        id = noteId;
+        await txn.update(
+          'notes',
+          {
+            'title': title,
+            'content': content,
+            'category': category,
+            'updatedAt': updated.toIso8601String(),
+          },
+          where: 'ID = ? AND charId = ?',
+          whereArgs: [id, charId],
+        );
+      }
+      await txn.delete(
+        'note_blocks',
+        where: 'noteId = ? AND charId = ?',
+        whereArgs: [id, charId],
+      );
+      for (var index = 0; index < blocks.length; index++) {
+        final block = blocks[index];
+        if (block.kind == NoteBlockKind.text) {
+          await txn.insert('note_blocks', {
+            'noteId': id,
+            'charId': charId,
+            'position': index,
+            'blockType': 'text',
+            'text': block.text,
+            'attachmentId': null,
+            'widthFactor': 1.0,
+          });
+        } else {
+          final attachmentId = block.attachmentId;
+          if (attachmentId == null) continue;
+          final exists = await txn.query(
+            'note_attachments',
+            columns: ['ID'],
+            where: 'ID = ? AND noteId = ? AND charId = ?',
+            whereArgs: [attachmentId, id, charId],
+            limit: 1,
+          );
+          if (exists.isEmpty) continue;
+          await txn.insert('note_blocks', {
+            'noteId': id,
+            'charId': charId,
+            'position': index,
+            'blockType': block.kind.name,
+            'text': null,
+            'attachmentId': attachmentId,
+            'widthFactor': block.widthFactor.clamp(0.25, 1.0),
+          });
+        }
+      }
+      return id;
+    });
+  }
+
+  @override
+  Future<NoteAttachment> addImageAttachment({
+    required int noteId,
+    required ProcessedNoteImage image,
+    String fileName = '',
+  }) async {
+    final db = currentDb;
+    final charId = selectedID;
+    if (db == null || charId == null) {
+      throw StateError('No profile selected');
+    }
+    final noteRows = await db.query(
+      'notes',
+      columns: ['ID'],
+      where: 'ID = ? AND charId = ?',
+      whereArgs: [noteId, charId],
+      limit: 1,
+    );
+    if (noteRows.isEmpty) {
+      throw StateError('Note not found');
+    }
+    final storageKey = await mediaStore.writeBytes(
+      bytes: image.bytes,
+      extension: image.extension,
+      sha256: image.sha256,
+    );
+    final now = DateTime.now().toUtc();
+    try {
+      final id = await db.insert('note_attachments', {
+        'noteId': noteId,
+        'charId': charId,
+        'kind': 'image',
+        'mimeType': image.mimeType,
+        'width': image.width,
+        'height': image.height,
+        'byteSize': image.bytes.length,
+        'sha256': image.sha256,
+        'storageKey': storageKey,
+        'fileName': fileName,
+        'createdAt': now.toIso8601String(),
+        'updatedAt': now.toIso8601String(),
+      });
+      final file = await mediaStore.resolveFile(storageKey);
+      return NoteAttachment(
+        id: id,
+        noteId: noteId,
+        charId: charId,
+        kind: 'image',
+        mimeType: image.mimeType,
+        width: image.width,
+        height: image.height,
+        byteSize: image.bytes.length,
+        sha256: image.sha256,
+        storageKey: storageKey,
+        fileName: fileName,
+        createdAt: now,
+        updatedAt: now,
+        localPath: file?.path,
+      );
+    } catch (_) {
+      await _deleteUnreferencedStorageKeys({storageKey});
+      rethrow;
+    }
+  }
+
+  @override
+  Future<NoteAttachment> saveDrawingAttachment({
+    required int noteId,
+    int? attachmentId,
+    required NoteDrawingDocument document,
+  }) async {
+    final db = currentDb;
+    final charId = selectedID;
+    if (db == null || charId == null) {
+      throw StateError('No profile selected');
+    }
+    final jsonText = document.toJsonString();
+    final bytes = utf8.encode(jsonText);
+    final digest = crypto.sha256.convert(bytes).toString();
+    final now = DateTime.now().toUtc();
+    final width = document.canvasWidth.round();
+    final height = document.canvasHeight.round();
+    return db.transaction((txn) async {
+      int id;
+      DateTime created = now;
+      if (attachmentId == null) {
+        id = await txn.insert('note_attachments', {
+          'noteId': noteId,
+          'charId': charId,
+          'kind': 'drawing',
+          'mimeType': 'application/json',
+          'width': width,
+          'height': height,
+          'byteSize': bytes.length,
+          'sha256': digest,
+          'storageKey': '',
+          'fileName': '',
+          'createdAt': now.toIso8601String(),
+          'updatedAt': now.toIso8601String(),
+        });
+      } else {
+        final rows = await txn.query(
+          'note_attachments',
+          where: 'ID = ? AND noteId = ? AND charId = ? AND kind = ?',
+          whereArgs: [attachmentId, noteId, charId, 'drawing'],
+          limit: 1,
+        );
+        if (rows.isEmpty) {
+          throw StateError('Drawing attachment not found');
+        }
+        id = attachmentId;
+        created =
+            DateTime.tryParse(rows.first['createdAt']?.toString() ?? '') ?? now;
+        await txn.update(
+          'note_attachments',
+          {
+            'mimeType': 'application/json',
+            'width': width,
+            'height': height,
+            'byteSize': bytes.length,
+            'sha256': digest,
+            'updatedAt': now.toIso8601String(),
+          },
+          where: 'ID = ?',
+          whereArgs: [id],
+        );
+      }
+      final existingDrawing = await txn.query(
+        'note_drawings',
+        columns: ['attachmentId'],
+        where: 'attachmentId = ?',
+        whereArgs: [id],
+        limit: 1,
+      );
+      final values = {
+        'noteId': noteId,
+        'charId': charId,
+        'version': document.version,
+        'canvasWidth': document.canvasWidth,
+        'canvasHeight': document.canvasHeight,
+        'documentJson': jsonText,
+        'updatedAt': now.toIso8601String(),
+      };
+      if (existingDrawing.isEmpty) {
+        await txn.insert('note_drawings', {'attachmentId': id, ...values});
+      } else {
+        await txn.update(
+          'note_drawings',
+          values,
+          where: 'attachmentId = ?',
+          whereArgs: [id],
+        );
+      }
+      return NoteAttachment(
+        id: id,
+        noteId: noteId,
+        charId: charId,
+        kind: 'drawing',
+        mimeType: 'application/json',
+        width: width,
+        height: height,
+        byteSize: bytes.length,
+        sha256: digest,
+        createdAt: created,
+        updatedAt: now,
+        drawing: document,
+      );
+    });
+  }
+
+  @override
+  Future<void> deleteUnusedAttachment(int attachmentId) async {
+    final db = currentDb;
+    final charId = selectedID;
+    if (db == null || charId == null) return;
+    String? storageKey;
+    await db.transaction((txn) async {
+      final rows = await txn.query(
+        'note_attachments',
+        columns: ['ID', 'storageKey', 'charId'],
+        where: 'ID = ? AND charId = ?',
+        whereArgs: [attachmentId, charId],
+        limit: 1,
+      );
+      if (rows.isEmpty) return;
+      final refs =
+          Sqflite.firstIntValue(
+            await txn.rawQuery(
+              'SELECT COUNT(*) FROM note_blocks WHERE attachmentId = ?',
+              [attachmentId],
+            ),
+          ) ??
+          0;
+      if (refs > 0) return;
+      storageKey = rows.first['storageKey']?.toString();
+      await txn.delete(
+        'note_drawings',
+        where: 'attachmentId = ?',
+        whereArgs: [attachmentId],
+      );
+      await txn.delete(
+        'note_attachments',
+        where: 'ID = ?',
+        whereArgs: [attachmentId],
+      );
+    });
+    final key = storageKey;
+    if (key != null && key.isNotEmpty) {
+      await _deleteUnreferencedStorageKeys({key});
+    }
+  }
+
+  @override
+  Future<void> cleanupNoteMedia() async {
+    final existing = currentDb;
+    if (existing != null) {
+      await _cleanupNoteMediaWithDb(existing);
+      return;
+    }
+    final path = await _getPath();
+    if (!await File(path).exists()) return;
+    final db = await openDatabase(path);
+    try {
+      await _cleanupNoteMediaWithDb(db);
+    } finally {
+      await db.close();
+    }
+  }
+
+  Future<void> _cleanupNoteMediaWithDb(Database db) async {
+    final orphanStorageKeys = <String>{};
+    await db.transaction((txn) async {
+      final orphanAttachments = await txn.rawQuery(
+        'SELECT a.ID, a.storageKey FROM note_attachments a '
+        'WHERE NOT EXISTS (SELECT 1 FROM note_blocks b WHERE b.attachmentId = a.ID)',
+      );
+      for (final row in orphanAttachments) {
+        final id = int.tryParse('${row['ID'] ?? ''}');
+        if (id == null) continue;
+        final key = row['storageKey']?.toString() ?? '';
+        if (key.isNotEmpty) orphanStorageKeys.add(key);
+        await txn.delete(
+          'note_drawings',
+          where: 'attachmentId = ?',
+          whereArgs: [id],
+        );
+        await txn.delete('note_attachments', where: 'ID = ?', whereArgs: [id]);
+      }
+    });
+    if (orphanStorageKeys.isNotEmpty) {
+      await _deleteUnreferencedStorageKeys(orphanStorageKeys);
+    }
+    final rows = await db.rawQuery(
+      'SELECT DISTINCT storageKey FROM note_attachments '
+      "WHERE storageKey IS NOT NULL AND storageKey != ''",
+    );
+    final referencedKeys = rows
+        .map((row) => row['storageKey']?.toString() ?? '')
+        .where((key) => key.isNotEmpty)
+        .toSet();
+    await mediaStore.sweep(referencedKeys);
   }
 
   @override
@@ -2608,7 +3215,7 @@ class ProfileManager implements CharacterDataSource {
         'description',
         'ID',
         'reach',
-        'duration'
+        'duration',
       ],
       where: 'charId = ?',
       whereArgs: [selectedID],
@@ -2634,7 +3241,7 @@ class ProfileManager implements CharacterDataSource {
         ? {
             'description': result.first['description'] ?? 'keine Beschreibung',
             'reach': result.first['reach'] ?? '',
-            'duration': result.first['duration'] ?? ''
+            'duration': result.first['duration'] ?? '',
           }
         : {'description': 'keine Beschreibung', 'reach': '', 'duration': ''};
   }
@@ -2650,7 +3257,9 @@ class ProfileManager implements CharacterDataSource {
   @override
   Future<void> closeDB() async {
     if (currentDb != null) {
-      await currentDb!.close();
+      final db = currentDb!;
+      currentDb = null;
+      await db.close();
       if (kDebugMode) {
         print('Closing profile database');
       }
@@ -2671,11 +3280,9 @@ class ProfileManager implements CharacterDataSource {
             ? feat.findElements('type').first.innerText
             : (defaultType ?? 'Sonstige');
 
-        features.add(FeatureData(
-          name: name,
-          description: description,
-          type: type,
-        ));
+        features.add(
+          FeatureData(name: name, description: description, type: type),
+        );
       }
     }
 
@@ -2733,11 +3340,9 @@ class ProfileManager implements CharacterDataSource {
             ? feat.findElements('type').first.innerText
             : 'Sonstige';
 
-        features.add(FeatureData(
-          name: name,
-          description: description,
-          type: type,
-        ));
+        features.add(
+          FeatureData(name: name, description: description, type: type),
+        );
       }
     }
 
@@ -2747,8 +3352,10 @@ class ProfileManager implements CharacterDataSource {
   dynamic parseStatsData(String xmlString) {
     final document = XmlDocument.parse(xmlString);
 
-    final abilitiesString =
-        document.findAllElements('abilities').first.innerText;
+    final abilitiesString = document
+        .findAllElements('abilities')
+        .first
+        .innerText;
     final abilitiesList = abilitiesString
         .split(',')
         .where((value) => value.trim().isNotEmpty)
@@ -2828,8 +3435,9 @@ class ProfileManager implements CharacterDataSource {
     final document = XmlDocument.parse(xmlString);
 
     if (document.findAllElements('proficiencies').isNotEmpty) {
-      final proficienciesElement =
-          document.findAllElements('proficiencies').first;
+      final proficienciesElement = document
+          .findAllElements('proficiencies')
+          .first;
       final armor = proficienciesElement.findElements('armor').isNotEmpty
           ? proficienciesElement.findElements('armor').first.innerText
           : '';
@@ -2909,8 +3517,10 @@ class ProfileManager implements CharacterDataSource {
       Defines.infoClass: getTextFromInfoOrFallback('class'),
       Defines.infoBackground: getTextFromInfoOrFallback('background'),
       Defines.infoOrigin: getText('info', Defines.infoOrigin),
-      Defines.infoPersonalityTraits:
-          getText('info', Defines.infoPersonalityTraits),
+      Defines.infoPersonalityTraits: getText(
+        'info',
+        Defines.infoPersonalityTraits,
+      ),
       Defines.infoIdeals: getText('info', Defines.infoIdeals),
       Defines.infoBonds: getText('info', Defines.infoBonds),
       Defines.infoFlaws: getText('info', Defines.infoFlaws),
@@ -2943,8 +3553,8 @@ class ProfileManager implements CharacterDataSource {
       final description = spellElement.findElements('text').isNotEmpty
           ? spellElement.findElements('text').first.innerText
           : spellElement.findElements('description').isNotEmpty
-              ? spellElement.findElements('description').first.innerText
-              : "";
+          ? spellElement.findElements('description').first.innerText
+          : "";
 
       final levelElement = spellElement.findElements('level').isNotEmpty
           ? int.parse(spellElement.findElements('level').first.innerText)
@@ -2992,8 +3602,8 @@ class ProfileManager implements CharacterDataSource {
       final maxElement = trackerElement.findElements('formula').isNotEmpty
           ? trackerElement.findElements('formula').first
           : trackerElement.findElements('max').isNotEmpty
-              ? trackerElement.findElements('max').first
-              : null;
+          ? trackerElement.findElements('max').first
+          : null;
 
       final max = maxElement != null ? int.parse(maxElement.innerText) : 0;
 
@@ -3001,12 +3611,7 @@ class ProfileManager implements CharacterDataSource {
           ? trackerElement.findElements('type').first.innerText
           : 'never';
 
-      trackers.add({
-        'name': name,
-        'value': value,
-        'max': max,
-        'type': type,
-      });
+      trackers.add({'name': name, 'value': value, 'max': max, 'type': type});
     }
 
     return trackers;
@@ -3027,8 +3632,8 @@ class ProfileManager implements CharacterDataSource {
           : '';
       slotsCurrentString =
           spellSlotsElement.findElements('slotsCurrent').isNotEmpty
-              ? spellSlotsElement.findElements('slotsCurrent').first.innerText
-              : '';
+          ? spellSlotsElement.findElements('slotsCurrent').first.innerText
+          : '';
     } else if (document.findAllElements('character').isNotEmpty) {
       final characterElement = document.findAllElements('character').first;
       slotsString = characterElement.findElements('slots').isNotEmpty
@@ -3036,8 +3641,8 @@ class ProfileManager implements CharacterDataSource {
           : '';
       slotsCurrentString =
           characterElement.findElements('slotsCurrent').isNotEmpty
-              ? characterElement.findElements('slotsCurrent').first.innerText
-              : '';
+          ? characterElement.findElements('slotsCurrent').first.innerText
+          : '';
     } else {
       slotsString = document.findElements('slots').isNotEmpty
           ? document.findElements('slots').first.innerText
@@ -3049,23 +3654,24 @@ class ProfileManager implements CharacterDataSource {
 
     final slotsList = slotsString.isNotEmpty
         ? slotsString
-            .split(',')
-            .where((value) => value.trim().isNotEmpty)
-            .map((value) => int.parse(value.trim()))
-            .toList()
+              .split(',')
+              .where((value) => value.trim().isNotEmpty)
+              .map((value) => int.parse(value.trim()))
+              .toList()
         : List.generate(10, (index) => 0);
 
     final slotsCurrentList = slotsCurrentString.isNotEmpty
         ? slotsCurrentString
-            .split(',')
-            .where((value) => value.trim().isNotEmpty)
-            .map((value) => int.parse(value.trim()))
-            .toList()
+              .split(',')
+              .where((value) => value.trim().isNotEmpty)
+              .map((value) => int.parse(value.trim()))
+              .toList()
         : List.generate(10, (index) => 0);
 
     if (slotsList.length != slotsCurrentList.length) {
       throw Exception(
-          'Mismatch between total spell slots and current spell slots.');
+        'Mismatch between total spell slots and current spell slots.',
+      );
     }
 
     Map<String, Map<String, int>> spellSlotsMap = {};
@@ -3217,10 +3823,7 @@ class ProfileManager implements CharacterDataSource {
           ? typeElement.findElements('isDefault').first.innerText
           : '0';
 
-      itemTypes.add({
-        'name': name,
-        'isDefault': isDefault,
-      });
+      itemTypes.add({'name': name, 'isDefault': isDefault});
     }
 
     return itemTypes;
@@ -3232,11 +3835,15 @@ class ProfileManager implements CharacterDataSource {
     Iterable<XmlElement> itemElements;
 
     if (document.findAllElements('items').isNotEmpty) {
-      itemElements =
-          document.findAllElements('items').first.findAllElements('item');
+      itemElements = document
+          .findAllElements('items')
+          .first
+          .findAllElements('item');
     } else if (document.findAllElements('character').isNotEmpty) {
-      itemElements =
-          document.findAllElements('character').first.findAllElements('item');
+      itemElements = document
+          .findAllElements('character')
+          .first
+          .findAllElements('item');
     } else {
       itemElements = document.findAllElements('item');
     }
@@ -3264,8 +3871,8 @@ class ProfileManager implements CharacterDataSource {
 
       final attunementElement =
           itemElement.findElements('attunement').isNotEmpty
-              ? itemElement.findElements('attunement').first.innerText
-              : '';
+          ? itemElement.findElements('attunement').first.innerText
+          : '';
 
       items.add({
         'name': name,
@@ -3284,8 +3891,8 @@ class ProfileManager implements CharacterDataSource {
     final Map<String, int> savingThrows = {};
     final savingthrowsElement =
         document.findAllElements('savingthrows').isNotEmpty
-            ? document.findAllElements('savingthrows').first
-            : null;
+        ? document.findAllElements('savingthrows').first
+        : null;
 
     final saveKeys = [
       Defines.saveStr,
@@ -3297,8 +3904,10 @@ class ProfileManager implements CharacterDataSource {
     ];
 
     for (final key in saveKeys) {
-      final value =
-          savingthrowsElement?.findElements(key).firstOrNull?.innerText;
+      final value = savingthrowsElement
+          ?.findElements(key)
+          .firstOrNull
+          ?.innerText;
       savingThrows[key] = int.tryParse(value ?? '0') ?? 0;
     }
 
@@ -3324,25 +3933,29 @@ class ProfileManager implements CharacterDataSource {
     } else {
       final platin = bagElement.findAllElements(Defines.bagPlatin).isNotEmpty
           ? int.parse(
-              bagElement.findAllElements(Defines.bagPlatin).first.innerText)
+              bagElement.findAllElements(Defines.bagPlatin).first.innerText,
+            )
           : 0;
       final gold = bagElement.findAllElements(Defines.bagGold).isNotEmpty
           ? int.parse(
-              bagElement.findAllElements(Defines.bagGold).first.innerText)
+              bagElement.findAllElements(Defines.bagGold).first.innerText,
+            )
           : 0;
-      final electrum = bagElement
-              .findAllElements(Defines.bagElectrum)
-              .isNotEmpty
+      final electrum =
+          bagElement.findAllElements(Defines.bagElectrum).isNotEmpty
           ? int.parse(
-              bagElement.findAllElements(Defines.bagElectrum).first.innerText)
+              bagElement.findAllElements(Defines.bagElectrum).first.innerText,
+            )
           : 0;
       final silver = bagElement.findAllElements(Defines.bagSilver).isNotEmpty
           ? int.parse(
-              bagElement.findAllElements(Defines.bagSilver).first.innerText)
+              bagElement.findAllElements(Defines.bagSilver).first.innerText,
+            )
           : 0;
       final copper = bagElement.findAllElements(Defines.bagCopper).isNotEmpty
           ? int.parse(
-              bagElement.findAllElements(Defines.bagCopper).first.innerText)
+              bagElement.findAllElements(Defines.bagCopper).first.innerText,
+            )
           : 0;
 
       bagItems.add({
@@ -3384,12 +3997,14 @@ class ProfileManager implements CharacterDataSource {
 
       final proficiency = skillElement.findAllElements('proficiency').isNotEmpty
           ? int.parse(
-              skillElement.findAllElements('proficiency').first.innerText)
+              skillElement.findAllElements('proficiency').first.innerText,
+            )
           : 0;
 
       final expertise = skillElement.findAllElements('expertise').isNotEmpty
           ? safeParseInt(
-              skillElement.findAllElements('expertise').first.innerText)
+              skillElement.findAllElements('expertise').first.innerText,
+            )
           : 0;
 
       skills.add({
@@ -3413,18 +4028,20 @@ class ProfileManager implements CharacterDataSource {
           ? noteEl.findElements(tag).first.innerText
           : '';
       final categoryText = text('category');
-      final created = DateTime.tryParse(text('createdAt')) ??
-          DateTime.now().toUtc();
+      final created =
+          DateTime.tryParse(text('createdAt')) ?? DateTime.now().toUtc();
       final updated = DateTime.tryParse(text('updatedAt')) ?? created;
       final pinnedText = text('pinned').toLowerCase();
-      notes.add(CharacterNote(
-        title: text('title'),
-        content: text('content'),
-        category: categoryText.isEmpty ? null : categoryText,
-        pinned: pinnedText == '1' || pinnedText == 'true',
-        createdAt: created.toUtc(),
-        updatedAt: updated.toUtc(),
-      ));
+      notes.add(
+        CharacterNote(
+          title: text('title'),
+          content: text('content'),
+          category: categoryText.isEmpty ? null : categoryText,
+          pinned: pinnedText == '1' || pinnedText == 'true',
+          createdAt: created.toUtc(),
+          updatedAt: updated.toUtc(),
+        ),
+      );
     }
     return notes;
   }
@@ -3452,8 +4069,8 @@ class ProfileManager implements CharacterDataSource {
     for (final creatureElement in creaturesElement) {
       String extractText(String tag) =>
           creatureElement.findElements(tag).isNotEmpty
-              ? creatureElement.findElements(tag).first.innerText
-              : '';
+          ? creatureElement.findElements(tag).first.innerText
+          : '';
 
       int extractInt(String tag) => safeParseInt(extractText(tag));
 
@@ -3477,14 +4094,17 @@ class ProfileManager implements CharacterDataSource {
       }
 
       List<Legendary> parseLegendaryActions(
-          XmlElement legendaryActionsElement) {
-        return legendaryActionsElement
-            .findAllElements('legendaryAction')
-            .map((legendaryElement) {
+        XmlElement legendaryActionsElement,
+      ) {
+        return legendaryActionsElement.findAllElements('legendaryAction').map((
+          legendaryElement,
+        ) {
           return Legendary(
             name: extractTextFromElement(legendaryElement, 'name'),
-            description:
-                extractTextFromElement(legendaryElement, 'description'),
+            description: extractTextFromElement(
+              legendaryElement,
+              'description',
+            ),
           );
         }).toList();
       }
@@ -3522,9 +4142,10 @@ class ProfileManager implements CharacterDataSource {
             : [],
         legendaryActions:
             creatureElement.findElements('legendaryActions').isNotEmpty
-                ? parseLegendaryActions(
-                    creatureElement.findElements('legendaryActions').first)
-                : [],
+            ? parseLegendaryActions(
+                creatureElement.findElements('legendaryActions').first,
+              )
+            : [],
       );
 
       creatures.add(creature);
@@ -3534,13 +4155,22 @@ class ProfileManager implements CharacterDataSource {
   }
 
   Future<void> createProfileFromXmlFile(File file) async {
-    String xmlString = await file.readAsString();
+    final bytes = await file.readAsBytes();
+    final archive = parseProfileArchiveBytes(bytes, mediaStore: mediaStore);
+    final xmlString = archive.xmlString;
+    final parsedNoteDocuments = parseNoteDocumentsFromXml(
+      xmlString,
+      archiveMedia: archive.mediaFiles,
+      mediaStore: mediaStore,
+    );
 
     final parsedStats = parseStatsData(xmlString);
     final parsedInfos = parseInfos(xmlString);
     final parsedProf = parseProficiencies(xmlString);
-    final parsedFeats =
-        parseFeatureData(xmlString, parsedStats[Defines.statLevel]);
+    final parsedFeats = parseFeatureData(
+      xmlString,
+      parsedStats[Defines.statLevel],
+    );
     final parsedSpells = parseSpells(xmlString);
     final parsedSlots = parseSpellSlots(xmlString);
     final parsedWeapons = parseWeapons(xmlString);
@@ -3551,7 +4181,6 @@ class ProfileManager implements CharacterDataSource {
     final parsedBagItems = parseBagItems(xmlString);
     final parsedSkills = parseSkills(xmlString);
     final parsedCreatures = parseCreatures(xmlString);
-    final parsedNotes = parseNotes(xmlString);
 
     String characterName = parsedInfos[Defines.infoName];
     String uniqueName = await _getUniqueName(characterName);
@@ -3560,21 +4189,35 @@ class ProfileManager implements CharacterDataSource {
     Character profile = profiles.firstWhere((p) => p.name == uniqueName);
     await selectProfile(profile);
 
-    await _importStats(parsedStats);
-    await _importProfileInfo(parsedInfos);
-    await _importProfs(parsedProf);
-    await _importSpells(parsedSpells);
-    await _importFeats(parsedFeats);
-    await _importWeapons(parsedWeapons);
-    await _importTrackers(parsedTrackers);
-    await _importItemTypes(parsedItemTypes);
-    await _importItems(parsedItems);
-    await _importSavingThrows(parsedSavingThrows);
-    await _importBagItems(parsedBagItems);
-    await _importSkills(parsedSkills);
-    await _importSpellSlots(parsedSlots);
-    await _importCreatures(parsedCreatures);
-    await _importNotes(parsedNotes, parsedInfos[Defines.infoNotes]?.toString());
+    try {
+      await _importStats(parsedStats);
+      await _importProfileInfo(parsedInfos);
+      await _importProfs(parsedProf);
+      await _importSpells(parsedSpells);
+      await _importFeats(parsedFeats);
+      await _importWeapons(parsedWeapons);
+      await _importTrackers(parsedTrackers);
+      await _importItemTypes(parsedItemTypes);
+      await _importItems(parsedItems);
+      await _importSavingThrows(parsedSavingThrows);
+      await _importBagItems(parsedBagItems);
+      await _importSkills(parsedSkills);
+      await _importSpellSlots(parsedSlots);
+      await _importCreatures(parsedCreatures);
+      await _importParsedNotes(
+        parsedNoteDocuments,
+        parsedInfos[Defines.infoNotes]?.toString(),
+      );
+    } catch (_) {
+      // Import failed after profile creation: remove the partially created
+      // profile and any media it added so the database stays consistent.
+      try {
+        await deleteProfile(profile);
+        await cleanupNoteMedia();
+        await closeDB();
+      } catch (_) {}
+      rethrow;
+    }
 
     await closeDB();
 
@@ -3595,155 +4238,349 @@ class ProfileManager implements CharacterDataSource {
 
   Future<void> _importStats(Map<String, dynamic> parsedStats) async {
     await updateStats(
-        field: Defines.statSTR, value: parsedStats[Defines.statSTR]);
+      field: Defines.statSTR,
+      value: parsedStats[Defines.statSTR],
+    );
     await updateStats(
-        field: Defines.statDEX, value: parsedStats[Defines.statDEX]);
+      field: Defines.statDEX,
+      value: parsedStats[Defines.statDEX],
+    );
     await updateStats(
-        field: Defines.statCON, value: parsedStats[Defines.statCON]);
+      field: Defines.statCON,
+      value: parsedStats[Defines.statCON],
+    );
     await updateStats(
-        field: Defines.statINT, value: parsedStats[Defines.statINT]);
+      field: Defines.statINT,
+      value: parsedStats[Defines.statINT],
+    );
     await updateStats(
-        field: Defines.statWIS, value: parsedStats[Defines.statWIS]);
+      field: Defines.statWIS,
+      value: parsedStats[Defines.statWIS],
+    );
     await updateStats(
-        field: Defines.statCHA, value: parsedStats[Defines.statCHA]);
+      field: Defines.statCHA,
+      value: parsedStats[Defines.statCHA],
+    );
 
     await updateStats(
-        field: Defines.statMaxHP, value: parsedStats[Defines.statMaxHP]);
+      field: Defines.statMaxHP,
+      value: parsedStats[Defines.statMaxHP],
+    );
     await updateStats(
-        field: Defines.statCurrentHP,
-        value: parsedStats[Defines.statCurrentHP]);
+      field: Defines.statCurrentHP,
+      value: parsedStats[Defines.statCurrentHP],
+    );
     await updateStats(
-        field: Defines.statTempHP, value: parsedStats[Defines.statTempHP]);
+      field: Defines.statTempHP,
+      value: parsedStats[Defines.statTempHP],
+    );
     await updateStats(
-        field: Defines.statXP, value: parsedStats[Defines.statXP]);
+      field: Defines.statXP,
+      value: parsedStats[Defines.statXP],
+    );
     await updateStats(
-        field: Defines.statArmor, value: parsedStats[Defines.statArmor]);
+      field: Defines.statArmor,
+      value: parsedStats[Defines.statArmor],
+    );
     await updateStats(
-        field: Defines.statInspiration,
-        value: parsedStats[Defines.statInspiration]);
+      field: Defines.statInspiration,
+      value: parsedStats[Defines.statInspiration],
+    );
     await updateStats(
-        field: Defines.statProficiencyBonus,
-        value: parsedStats[Defines.statProficiencyBonus]);
+      field: Defines.statProficiencyBonus,
+      value: parsedStats[Defines.statProficiencyBonus],
+    );
     await updateStats(
-        field: Defines.statInitiative,
-        value: parsedStats[Defines.statInitiative]);
+      field: Defines.statInitiative,
+      value: parsedStats[Defines.statInitiative],
+    );
     await updateStats(
-        field: Defines.statSpellSaveDC,
-        value: parsedStats[Defines.statSpellSaveDC]);
+      field: Defines.statSpellSaveDC,
+      value: parsedStats[Defines.statSpellSaveDC],
+    );
     await updateStats(
-        field: Defines.statSpellAttackBonus,
-        value: parsedStats[Defines.statSpellAttackBonus]);
+      field: Defines.statSpellAttackBonus,
+      value: parsedStats[Defines.statSpellAttackBonus],
+    );
 
     await updateStats(
-        field: Defines.statLevel, value: parsedStats[Defines.statLevel]);
+      field: Defines.statLevel,
+      value: parsedStats[Defines.statLevel],
+    );
     await updateStats(
-        field: Defines.statMaxHitDice,
-        value: parsedStats[Defines.statMaxHitDice]);
+      field: Defines.statMaxHitDice,
+      value: parsedStats[Defines.statMaxHitDice],
+    );
     await updateStats(
-        field: Defines.statCurrentHitDice,
-        value: parsedStats[Defines.statCurrentHitDice]);
+      field: Defines.statCurrentHitDice,
+      value: parsedStats[Defines.statCurrentHitDice],
+    );
     await updateStats(
-        field: Defines.statMovement, value: parsedStats[Defines.statMovement]);
+      field: Defines.statMovement,
+      value: parsedStats[Defines.statMovement],
+    );
     await updateStats(
-        field: Defines.statAttunmentCount,
-        value: parsedStats[Defines.statAttunmentCount] ?? 0);
+      field: Defines.statAttunmentCount,
+      value: parsedStats[Defines.statAttunmentCount] ?? 0,
+    );
   }
 
   Future<void> _importProfileInfo(Map<String, dynamic> parsedInfos) async {
     await updateProfileInfo(
-        field: Defines.infoRace, value: parsedInfos[Defines.infoRace]);
+      field: Defines.infoRace,
+      value: parsedInfos[Defines.infoRace],
+    );
     await updateProfileInfo(
-        field: Defines.infoClass, value: parsedInfos[Defines.infoClass]);
+      field: Defines.infoClass,
+      value: parsedInfos[Defines.infoClass],
+    );
     await updateProfileInfo(
-        field: Defines.infoBackground,
-        value: parsedInfos[Defines.infoBackground]);
+      field: Defines.infoBackground,
+      value: parsedInfos[Defines.infoBackground],
+    );
     await updateProfileInfo(
-        field: Defines.infoOrigin, value: parsedInfos[Defines.infoOrigin]);
+      field: Defines.infoOrigin,
+      value: parsedInfos[Defines.infoOrigin],
+    );
     await updateProfileInfo(
-        field: Defines.infoPersonalityTraits,
-        value: parsedInfos[Defines.infoPersonalityTraits]);
+      field: Defines.infoPersonalityTraits,
+      value: parsedInfos[Defines.infoPersonalityTraits],
+    );
     await updateProfileInfo(
-        field: Defines.infoIdeals, value: parsedInfos[Defines.infoIdeals]);
+      field: Defines.infoIdeals,
+      value: parsedInfos[Defines.infoIdeals],
+    );
     await updateProfileInfo(
-        field: Defines.infoBonds, value: parsedInfos[Defines.infoBonds]);
+      field: Defines.infoBonds,
+      value: parsedInfos[Defines.infoBonds],
+    );
     await updateProfileInfo(
-        field: Defines.infoFlaws, value: parsedInfos[Defines.infoFlaws]);
+      field: Defines.infoFlaws,
+      value: parsedInfos[Defines.infoFlaws],
+    );
     await updateProfileInfo(
-        field: Defines.infoAge, value: parsedInfos[Defines.infoAge]);
+      field: Defines.infoAge,
+      value: parsedInfos[Defines.infoAge],
+    );
     await updateProfileInfo(
-        field: Defines.infoGod, value: parsedInfos[Defines.infoGod]);
+      field: Defines.infoGod,
+      value: parsedInfos[Defines.infoGod],
+    );
     await updateProfileInfo(
-        field: Defines.infoSize, value: parsedInfos[Defines.infoSize]);
+      field: Defines.infoSize,
+      value: parsedInfos[Defines.infoSize],
+    );
     await updateProfileInfo(
-        field: Defines.infoHeight, value: parsedInfos[Defines.infoHeight]);
+      field: Defines.infoHeight,
+      value: parsedInfos[Defines.infoHeight],
+    );
     await updateProfileInfo(
-        field: Defines.infoWeight, value: parsedInfos[Defines.infoWeight]);
+      field: Defines.infoWeight,
+      value: parsedInfos[Defines.infoWeight],
+    );
     await updateProfileInfo(
-        field: Defines.infoSex, value: parsedInfos[Defines.infoSex]);
+      field: Defines.infoSex,
+      value: parsedInfos[Defines.infoSex],
+    );
     await updateProfileInfo(
-        field: Defines.infoAlignment,
-        value: parsedInfos[Defines.infoAlignment]);
+      field: Defines.infoAlignment,
+      value: parsedInfos[Defines.infoAlignment],
+    );
     await updateProfileInfo(
-        field: Defines.infoEyeColour,
-        value: parsedInfos[Defines.infoEyeColour]);
+      field: Defines.infoEyeColour,
+      value: parsedInfos[Defines.infoEyeColour],
+    );
     await updateProfileInfo(
-        field: Defines.infoHairColour,
-        value: parsedInfos[Defines.infoHairColour]);
+      field: Defines.infoHairColour,
+      value: parsedInfos[Defines.infoHairColour],
+    );
     await updateProfileInfo(
-        field: Defines.infoSkinColour,
-        value: parsedInfos[Defines.infoSkinColour]);
+      field: Defines.infoSkinColour,
+      value: parsedInfos[Defines.infoSkinColour],
+    );
     await updateProfileInfo(
-        field: Defines.infoAppearance,
-        value: parsedInfos[Defines.infoAppearance]);
+      field: Defines.infoAppearance,
+      value: parsedInfos[Defines.infoAppearance],
+    );
     await updateProfileInfo(
-        field: Defines.infoBackstory,
-        value: parsedInfos[Defines.infoBackstory]);
+      field: Defines.infoBackstory,
+      value: parsedInfos[Defines.infoBackstory],
+    );
     await updateProfileInfo(
-        field: Defines.infoSpellcastingClass,
-        value: parsedInfos[Defines.infoSpellcastingClass]);
+      field: Defines.infoSpellcastingClass,
+      value: parsedInfos[Defines.infoSpellcastingClass],
+    );
     await updateProfileInfo(
-        field: Defines.infoSpellcastingAbility,
-        value: parsedInfos[Defines.infoSpellcastingAbility]);
+      field: Defines.infoSpellcastingAbility,
+      value: parsedInfos[Defines.infoSpellcastingAbility],
+    );
   }
 
-  Future<void> _importNotes(
-    List<CharacterNote> parsedNotes,
+  Future<void> _importParsedNotes(
+    List<ParsedNoteData> parsedNotes,
     String? legacyNotes,
   ) async {
-    if (parsedNotes.isNotEmpty) {
-      for (final note in parsedNotes) {
+    final db = currentDb;
+    final charId = selectedID;
+    if (db == null || charId == null) {
+      throw StateError('No profile selected');
+    }
+    if (parsedNotes.isEmpty) {
+      if (legacyNotes != null && legacyNotes.trim().isNotEmpty) {
         await addNote(
-          title: note.title,
-          content: note.content,
-          category:
-              NoteCategories.isValid(note.category) ? note.category : null,
-          pinned: note.pinned,
-          createdAt: note.createdAt,
-          updatedAt: note.updatedAt,
+          title: 'Previous Notes',
+          content: legacyNotes,
+          category: NoteCategories.general,
         );
       }
       return;
     }
-    if (legacyNotes != null && legacyNotes.trim().isNotEmpty) {
-      await addNote(
-        title: 'Previous Notes',
-        content: legacyNotes,
-        category: NoteCategories.general,
-      );
+
+    for (final parsed in parsedNotes) {
+      final note = parsed.note;
+      final referencedLocalIds = <String>{};
+      for (final block in parsed.blocks) {
+        if (block.kind == NoteBlockKind.text) continue;
+        final localId = block.attachmentLocalId;
+        if (localId == null) {
+          throw const ProfileArchiveFormatException(
+            'Note media block is missing an attachment reference.',
+          );
+        }
+        final attachment = parsed.attachments[localId];
+        if (attachment == null) {
+          throw const ProfileArchiveFormatException(
+            'Note media block references a missing attachment.',
+          );
+        }
+        referencedLocalIds.add(localId);
+        if (attachment.kind == 'image') {
+          final bytes = attachment.imageBytes;
+          if (bytes == null) {
+            throw const ProfileArchiveFormatException(
+              'Imported image attachment has no data.',
+            );
+          }
+          final extension = expectedExtensionForStorageKey(
+            attachment.storageKey,
+          );
+          await mediaStore.writeBytes(
+            bytes: bytes,
+            extension: extension,
+            sha256: attachment.sha256,
+          );
+        }
+      }
+
+      final now = DateTime.now().toUtc();
+      await db.transaction((txn) async {
+        final noteId = await txn.insert('notes', {
+          'charId': charId,
+          'title': note.title,
+          'content': note.content,
+          'category': NoteCategories.isValid(note.category)
+              ? note.category
+              : null,
+          'pinned': note.pinned ? 1 : 0,
+          'createdAt': note.createdAt.toUtc().toIso8601String(),
+          'updatedAt': note.updatedAt.toUtc().toIso8601String(),
+        });
+        final localToAttachmentId = <String, int>{};
+        for (var index = 0; index < parsed.blocks.length; index++) {
+          final block = parsed.blocks[index];
+          if (block.kind == NoteBlockKind.text) {
+            await txn.insert('note_blocks', {
+              'noteId': noteId,
+              'charId': charId,
+              'position': index,
+              'blockType': 'text',
+              'text': block.text,
+              'attachmentId': null,
+              'widthFactor': 1.0,
+            });
+            continue;
+          }
+          final localId = block.attachmentLocalId!;
+          final attachment = parsed.attachments[localId]!;
+          var attachmentId = localToAttachmentId[localId];
+          if (attachmentId == null) {
+            final attachmentTime = now;
+            if (attachment.kind == 'image') {
+              attachmentId = await txn.insert('note_attachments', {
+                'noteId': noteId,
+                'charId': charId,
+                'kind': 'image',
+                'mimeType': attachment.mimeType,
+                'width': attachment.width,
+                'height': attachment.height,
+                'byteSize': attachment.byteSize,
+                'sha256': attachment.sha256,
+                'storageKey': attachment.storageKey,
+                'fileName': attachment.fileName,
+                'createdAt': attachmentTime.toIso8601String(),
+                'updatedAt': attachmentTime.toIso8601String(),
+              });
+            } else {
+              final drawing = attachment.drawing!;
+              attachmentId = await txn.insert('note_attachments', {
+                'noteId': noteId,
+                'charId': charId,
+                'kind': 'drawing',
+                'mimeType': 'application/json',
+                'width': attachment.width,
+                'height': attachment.height,
+                'byteSize': attachment.byteSize,
+                'sha256': attachment.sha256,
+                'storageKey': '',
+                'fileName': attachment.fileName,
+                'createdAt': attachmentTime.toIso8601String(),
+                'updatedAt': attachmentTime.toIso8601String(),
+              });
+              final rawJson = drawing.toJsonString();
+              await txn.insert('note_drawings', {
+                'attachmentId': attachmentId,
+                'noteId': noteId,
+                'charId': charId,
+                'version': drawing.version,
+                'canvasWidth': drawing.canvasWidth,
+                'canvasHeight': drawing.canvasHeight,
+                'documentJson': rawJson,
+                'updatedAt': attachmentTime.toIso8601String(),
+              });
+            }
+            localToAttachmentId[localId] = attachmentId;
+          }
+          await txn.insert('note_blocks', {
+            'noteId': noteId,
+            'charId': charId,
+            'position': index,
+            'blockType': block.kind.name,
+            'text': null,
+            'attachmentId': attachmentId,
+            'widthFactor': block.widthFactor.clamp(0.25, 1.0),
+          });
+        }
+      });
     }
   }
 
   Future<void> _importProfs(Map<String, dynamic> parsedProfs) async {
     await updateProficiencies(
-        field: Defines.profArmor, value: parsedProfs[Defines.profArmor]);
+      field: Defines.profArmor,
+      value: parsedProfs[Defines.profArmor],
+    );
     await updateProficiencies(
-        field: Defines.profWeaponList,
-        value: parsedProfs[Defines.profWeaponList]);
+      field: Defines.profWeaponList,
+      value: parsedProfs[Defines.profWeaponList],
+    );
     await updateProficiencies(
-        field: Defines.profTools, value: parsedProfs[Defines.profTools]);
+      field: Defines.profTools,
+      value: parsedProfs[Defines.profTools],
+    );
     await updateProficiencies(
-        field: Defines.profLanguages,
-        value: parsedProfs[Defines.profLanguages]);
+      field: Defines.profLanguages,
+      value: parsedProfs[Defines.profLanguages],
+    );
   }
 
   Future<void> _importSpells(List<Map<String, dynamic>> parsedSpells) async {
@@ -3787,7 +4624,8 @@ class ProfileManager implements CharacterDataSource {
   }
 
   Future<void> _importTrackers(
-      List<Map<String, dynamic>> parsedTrackers) async {
+    List<Map<String, dynamic>> parsedTrackers,
+  ) async {
     for (final tracker in parsedTrackers) {
       await addTracker(
         tracker: tracker['name']!,
@@ -3799,7 +4637,8 @@ class ProfileManager implements CharacterDataSource {
   }
 
   Future<void> _importItemTypes(
-      List<Map<String, dynamic>> parsedItemTypes) async {
+    List<Map<String, dynamic>> parsedItemTypes,
+  ) async {
     for (final itemType in parsedItemTypes) {
       final isDefault = itemType['isDefault'] != null
           ? int.tryParse(itemType['isDefault'].toString()) ?? 0
@@ -3831,32 +4670,54 @@ class ProfileManager implements CharacterDataSource {
   }
 
   Future<void> _importSavingThrows(
-      Map<String, dynamic> parsedSavingThrows) async {
+    Map<String, dynamic> parsedSavingThrows,
+  ) async {
     await updateSavingThrows(
-        field: Defines.saveStr, value: parsedSavingThrows[Defines.saveStr]);
+      field: Defines.saveStr,
+      value: parsedSavingThrows[Defines.saveStr],
+    );
     await updateSavingThrows(
-        field: Defines.saveDex, value: parsedSavingThrows[Defines.saveDex]);
+      field: Defines.saveDex,
+      value: parsedSavingThrows[Defines.saveDex],
+    );
     await updateSavingThrows(
-        field: Defines.saveCon, value: parsedSavingThrows[Defines.saveCon]);
+      field: Defines.saveCon,
+      value: parsedSavingThrows[Defines.saveCon],
+    );
     await updateSavingThrows(
-        field: Defines.saveInt, value: parsedSavingThrows[Defines.saveInt]);
+      field: Defines.saveInt,
+      value: parsedSavingThrows[Defines.saveInt],
+    );
     await updateSavingThrows(
-        field: Defines.saveWis, value: parsedSavingThrows[Defines.saveWis]);
+      field: Defines.saveWis,
+      value: parsedSavingThrows[Defines.saveWis],
+    );
     await updateSavingThrows(
-        field: Defines.saveCha, value: parsedSavingThrows[Defines.saveCha]);
+      field: Defines.saveCha,
+      value: parsedSavingThrows[Defines.saveCha],
+    );
   }
 
   Future<void> _importBagItems(
-      List<Map<String, dynamic>> parsedBagItems) async {
+    List<Map<String, dynamic>> parsedBagItems,
+  ) async {
     await updateBag(
-        field: Defines.bagPlatin, value: parsedBagItems[0]['platin']);
+      field: Defines.bagPlatin,
+      value: parsedBagItems[0]['platin'],
+    );
     await updateBag(field: Defines.bagGold, value: parsedBagItems[0]['gold']);
     await updateBag(
-        field: Defines.bagElectrum, value: parsedBagItems[0]['electrum']);
+      field: Defines.bagElectrum,
+      value: parsedBagItems[0]['electrum'],
+    );
     await updateBag(
-        field: Defines.bagSilver, value: parsedBagItems[0]['silver']);
+      field: Defines.bagSilver,
+      value: parsedBagItems[0]['silver'],
+    );
     await updateBag(
-        field: Defines.bagCopper, value: parsedBagItems[0]['copper']);
+      field: Defines.bagCopper,
+      value: parsedBagItems[0]['copper'],
+    );
   }
 
   Future<void> _importSkills(List<Map<String, dynamic>> parsedSkills) async {
@@ -3876,17 +4737,14 @@ class ProfileManager implements CharacterDataSource {
   }
 
   Future<void> _importSpellSlots(
-      Map<String, Map<String, int>> parsedSpellSlots) async {
+    Map<String, Map<String, int>> parsedSpellSlots,
+  ) async {
     for (final entry in parsedSpellSlots.entries) {
       final spellslot = entry.key;
       final total = entry.value['total'];
       final spent = entry.value['spent'];
 
-      await updateSpellSlots(
-        spellslot: spellslot,
-        total: total,
-        spent: spent,
-      );
+      await updateSpellSlots(spellslot: spellslot, total: total, spent: spent);
     }
   }
 
@@ -3896,11 +4754,94 @@ class ProfileManager implements CharacterDataSource {
     }
   }
 
+  Future<Map<int, _NoteExportData>> _loadNoteExportData(int charId) async {
+    final db = currentDb;
+    if (db == null) return {};
+    final result = <int, _NoteExportData>{};
+    final blockRows = await db.query(
+      'note_blocks',
+      where: 'charId = ?',
+      whereArgs: [charId],
+      orderBy: 'noteId ASC, position ASC, ID ASC',
+    );
+    final attachmentRows = await db.query(
+      'note_attachments',
+      where: 'charId = ?',
+      whereArgs: [charId],
+      orderBy: 'ID ASC',
+    );
+    final drawingRows = await db.query(
+      'note_drawings',
+      where: 'charId = ?',
+      whereArgs: [charId],
+    );
+    final drawings = <int, NoteDrawingDocument>{};
+    for (final row in drawingRows) {
+      final attachmentId = int.tryParse('${row['attachmentId'] ?? ''}');
+      final raw = row['documentJson']?.toString() ?? '';
+      if (attachmentId == null) continue;
+      drawings[attachmentId] = NoteDrawingDocument.fromJsonString(raw);
+    }
+    final attachmentsByNote = <int, Map<int, NoteAttachment>>{};
+    for (final row in attachmentRows) {
+      final attachment = NoteAttachment.fromMap(
+        row,
+        drawing: drawings[int.tryParse('${row['ID'] ?? ''}')],
+      );
+      final noteId = attachment.noteId;
+      final id = attachment.id;
+      if (noteId == null || id == null) continue;
+      attachmentsByNote.putIfAbsent(noteId, () => {})[id] = attachment;
+    }
+    final blocksByNote = <int, List<NoteBlock>>{};
+    for (final row in blockRows) {
+      final block = NoteBlock.fromMap(row);
+      final noteId = block.noteId;
+      if (noteId == null) continue;
+      blocksByNote.putIfAbsent(noteId, () => []).add(block);
+    }
+    final noteIds = {...blocksByNote.keys, ...attachmentsByNote.keys};
+    for (final noteId in noteIds) {
+      result[noteId] = _NoteExportData(
+        blocks: blocksByNote[noteId] ?? const [],
+        attachments: attachmentsByNote[noteId] ?? const {},
+      );
+    }
+    return result;
+  }
+
+  /// Builds a self-contained `.bdnd.zip` archive: `profile.xml` plus
+  /// content-addressed note media files.
+  Future<Uint8List> exportProfileArchive(Character profile) async {
+    final xmlString = await exportFeatsToXml(profile);
+    final document = XmlDocument.parse(xmlString);
+    final storageKeys = <String>{};
+    for (final attachment in document.findAllElements('attachment')) {
+      final file = attachment.getAttribute('file') ?? '';
+      if (!file.startsWith('media/')) continue;
+      final key = file.substring('media/'.length);
+      if (!mediaStore.isSafeStorageKey(key)) {
+        throw StateError('Invalid media key in export: $key');
+      }
+      storageKeys.add(key);
+    }
+    final mediaFiles = <String, Uint8List>{};
+    for (final key in storageKeys) {
+      final file = await mediaStore.resolveFile(key);
+      if (file == null) {
+        throw StateError('Missing media file for export: $key');
+      }
+      mediaFiles[key] = await file.readAsBytes();
+    }
+    return buildProfileArchiveZip(xmlString: xmlString, mediaFiles: mediaFiles);
+  }
+
   Future<String> exportFeatsToXml(Character profile) async {
     await selectProfile(profile);
 
     final feats = await getFeats();
     final notes = await getNotes();
+    final noteExportData = await _loadNoteExportData(profile.id);
     final statsList = await getStats();
     final proficienciesList = await getProficiencies();
     final profileInfoList = await getProfileInfo();
@@ -3918,351 +4859,503 @@ class ProfileManager implements CharacterDataSource {
     final builder = XmlBuilder();
     builder.processing('xml', 'version="1.0" encoding="UTF-8"');
 
-    builder.element('character', nest: () {
-      builder.element('feats', nest: () {
-        for (final feat in feats) {
-          builder.element('feat', nest: () {
-            builder.element('name', nest: feat['featname']);
-            builder.element('description', nest: feat['description']);
-            builder.element('type', nest: feat['type']);
-          });
-        }
-      });
-
-      builder.element('stats', nest: () {
-        if (statsList.isNotEmpty) {
-          final stats = statsList.first;
-          void addStatElement(String tagName, dynamic value) {
-            if (value != null) {
-              builder.element(tagName, nest: value.toString());
+    builder.element(
+      'character',
+      nest: () {
+        builder.element(
+          'feats',
+          nest: () {
+            for (final feat in feats) {
+              builder.element(
+                'feat',
+                nest: () {
+                  builder.element('name', nest: feat['featname']);
+                  builder.element('description', nest: feat['description']);
+                  builder.element('type', nest: feat['type']);
+                },
+              );
             }
-          }
+          },
+        );
 
-          addStatElement(
-              'abilities',
-              [
-                stats[Defines.statSTR],
-                stats[Defines.statDEX],
-                stats[Defines.statCON],
-                stats[Defines.statINT],
-                stats[Defines.statWIS],
-                stats[Defines.statCHA]
-              ].join(", "));
-
-          addStatElement('hpMax', stats[Defines.statMaxHP]);
-          addStatElement('hpCurrent', stats[Defines.statCurrentHP]);
-          addStatElement('hpTemp', stats[Defines.statTempHP]);
-          addStatElement('xp', stats[Defines.statXP]);
-          addStatElement('armorclass', stats[Defines.statArmor]);
-          addStatElement('inspiration', stats[Defines.statInspiration]);
-          addStatElement(
-              'proficiencyBonus', stats[Defines.statProficiencyBonus]);
-          addStatElement('initiative', stats[Defines.statInitiative]);
-          addStatElement('spellSaveDC', stats[Defines.statSpellSaveDC]);
-          addStatElement(
-              'spellAttackBonus', stats[Defines.statSpellAttackBonus]);
-          addStatElement('level', stats[Defines.statLevel]);
-          addStatElement('hdCurrent', stats[Defines.statCurrentHitDice]);
-          addStatElement('hd', stats[Defines.statMaxHitDice]);
-          addStatElement('movement', stats[Defines.statMovement]);
-          addStatElement('attunementCount', stats[Defines.statAttunmentCount]);
-        }
-      });
-
-      builder.element('proficiencies', nest: () {
-        if (proficienciesList.isNotEmpty) {
-          final proficiencies = proficienciesList.first;
-
-          void addProficiencyElement(String tagName, dynamic value) {
-            if (value != null) {
-              builder.element(tagName, nest: value.toString());
-            }
-          }
-
-          addProficiencyElement('armor', proficiencies[Defines.profArmor]);
-          addProficiencyElement(
-              'weapons', proficiencies[Defines.profWeaponList]);
-          addProficiencyElement('tools', proficiencies[Defines.profTools]);
-          addProficiencyElement(
-              'language', proficiencies[Defines.profLanguages]);
-        }
-      });
-
-      builder.element('info', nest: () {
-        if (profileInfoList.isNotEmpty) {
-          final profileInfo = profileInfoList.first;
-
-          void addInfoElement(String tagName, dynamic value) {
-            if (value != null && value.toString().isNotEmpty) {
-              builder.element(tagName, nest: value.toString());
-            }
-          }
-
-          addInfoElement('name', profileInfo[Defines.infoName]);
-          addInfoElement('race', profileInfo[Defines.infoRace]);
-          addInfoElement('class', profileInfo[Defines.infoClass]);
-          addInfoElement('background', profileInfo[Defines.infoBackground]);
-          addInfoElement('origin', profileInfo[Defines.infoOrigin]);
-          addInfoElement(
-              'personalityTraits', profileInfo[Defines.infoPersonalityTraits]);
-          addInfoElement('ideals', profileInfo[Defines.infoIdeals]);
-          addInfoElement('bonds', profileInfo[Defines.infoBonds]);
-          addInfoElement('flaws', profileInfo[Defines.infoFlaws]);
-          addInfoElement('age', profileInfo[Defines.infoAge]);
-          addInfoElement('god', profileInfo[Defines.infoGod]);
-          addInfoElement('size', profileInfo[Defines.infoSize]);
-          addInfoElement('height', profileInfo[Defines.infoHeight]);
-          addInfoElement('weight', profileInfo[Defines.infoWeight]);
-          addInfoElement('sex', profileInfo[Defines.infoSex]);
-          addInfoElement('alignment', profileInfo[Defines.infoAlignment]);
-          addInfoElement('eyeColour', profileInfo[Defines.infoEyeColour]);
-          addInfoElement('hairColour', profileInfo[Defines.infoHairColour]);
-          addInfoElement('skinColour', profileInfo[Defines.infoSkinColour]);
-          addInfoElement('appearance', profileInfo[Defines.infoAppearance]);
-          addInfoElement('backstory', profileInfo[Defines.infoBackstory]);
-          addInfoElement(
-              'spellcastingClass', profileInfo[Defines.infoSpellcastingClass]);
-          addInfoElement('spellcastingAbility',
-              profileInfo[Defines.infoSpellcastingAbility]);
-        }
-      });
-
-      builder.element('characterNotes', nest: () {
-        for (final note in notes) {
-          builder.element('note', nest: () {
-            builder.element('title', nest: note.title);
-            builder.element('content', nest: note.content);
-            if (note.category != null && note.category!.isNotEmpty) {
-              builder.element('category', nest: note.category);
-            }
-            builder.element('pinned', nest: note.pinned ? '1' : '0');
-            builder.element('createdAt',
-                nest: note.createdAt.toUtc().toIso8601String());
-            builder.element('updatedAt',
-                nest: note.updatedAt.toUtc().toIso8601String());
-          });
-        }
-      });
-
-      builder.element('spells', nest: () {
-        for (final spell in spells) {
-          builder.element('spell', nest: () {
-            builder.element('name', nest: spell['spellname']);
-            builder.element('description', nest: spell['description']);
-            builder.element('level', nest: spell['level'].toString());
-            builder.element('status', nest: spell['status']);
-            builder.element('reach', nest: spell['reach']);
-            builder.element('duration', nest: spell['duration']);
-          });
-        }
-      });
-
-      builder.element('trackers', nest: () {
-        for (final tracker in trackers) {
-          builder.element('tracker', nest: () {
-            builder.element('label', nest: tracker['trackername']);
-            builder.element('value', nest: tracker['value'].toString());
-            builder.element('max', nest: tracker['max'].toString());
-            builder.element('type',
-                nest: tracker['type']?.toString().isNotEmpty == true
-                    ? tracker['type'].toString()
-                    : 'never');
-          });
-        }
-      });
-
-      builder.element('spellSlots', nest: () {
-        final slotsList = [];
-        final slotsCurrentList = [];
-
-        for (int i = 0; i < spellSlots.length; i++) {
-          slotsList.add(spellSlots[i]['total'].toString());
-          slotsCurrentList.add(spellSlots[i]['spent'].toString());
-        }
-
-        builder.element('slots', nest: '${slotsList.join(',')},');
-        builder.element('slotsCurrent', nest: '${slotsCurrentList.join(',')},');
-      });
-
-      builder.element('weapons', nest: () {
-        for (final weapon in weapons) {
-          builder.element('weapon', nest: () {
-            builder.element('name', nest: weapon['weapon']);
-            if (weapon['attribute'] != null &&
-                weapon['attribute']!.isNotEmpty) {
-              builder.element('attribute', nest: weapon['attribute']);
-            }
-            if (weapon['reach'] != null && weapon['reach']!.isNotEmpty) {
-              builder.element('reach', nest: weapon['reach']);
-            }
-            if (weapon['bonus'] != null && weapon['bonus']!.isNotEmpty) {
-              builder.element('attackBonus', nest: weapon['bonus']);
-            }
-            if (weapon['damage'] != null && weapon['damage']!.isNotEmpty) {
-              builder.element('damage', nest: weapon['damage']);
-            }
-            if (weapon['damagetype'] != null &&
-                weapon['damagetype']!.isNotEmpty) {
-              builder.element('damageType', nest: weapon['damagetype']);
-            }
-            if (weapon['description'] != null &&
-                weapon['description']!.isNotEmpty) {
-              builder.element('description', nest: weapon['description']);
-            }
-            if (weapon['attunement'] != null) {
-              builder.element('attunement', nest: weapon['attunement']);
-            }
-          });
-        }
-      });
-
-      builder.element('items', nest: () {
-        for (final item in items) {
-          builder.element('item', nest: () {
-            builder.element('name', nest: item['itemname']);
-
-            if (item['description'] != null &&
-                item['description']!.isNotEmpty) {
-              builder.element('detail', nest: item['description']);
-            }
-
-            String type = item['type'] ?? '';
-            if (type.isNotEmpty && int.tryParse(type) != null) {
-              type = 'Sonstige';
-            }
-
-            if (type.isNotEmpty) {
-              builder.element('type', nest: type);
-            }
-
-            final amount = item['amount'] ?? 1;
-            builder.element('quantity', nest: amount.toString());
-
-            final attunement = item['attunement'] ?? '';
-            if (attunement != null) {
-              builder.element('attunement', nest: attunement);
-            } else {
-              builder.element('attunement', nest: 0);
-            }
-          });
-        }
-      });
-
-      builder.element('itemTypes', nest: () {
-        for (final itemType in itemTypes) {
-          builder.element('itemType', nest: () {
-            builder.element('name', nest: itemType['type_name']);
-            builder.element('isDefault', nest: itemType['is_default']);
-          });
-        }
-      });
-
-      builder.element('savingthrows', nest: () {
-        final allowedKeys = ['STR', 'DEX', 'CON', 'INT', 'WIS', 'CHA'];
-
-        for (final entry in savingThrows.first.entries) {
-          final key = entry.key;
-          final value = entry.value;
-
-          if (allowedKeys.contains(key) && value != null) {
-            builder.element(key, nest: value.toString());
-          }
-        }
-      });
-
-      builder.element('bag', nest: () {
-        for (final item in bagItems) {
-          if (item['platin'] != null) {
-            builder.element(Defines.bagPlatin, nest: item['platin'].toString());
-          }
-          if (item['gold'] != null) {
-            builder.element(Defines.bagGold, nest: item['gold'].toString());
-          }
-          if (item['electrum'] != null) {
-            builder.element(Defines.bagElectrum,
-                nest: item['electrum'].toString());
-          }
-          if (item['silver'] != null) {
-            builder.element(Defines.bagSilver, nest: item['silver'].toString());
-          }
-          if (item['copper'] != null) {
-            builder.element(Defines.bagCopper, nest: item['copper'].toString());
-          }
-        }
-      });
-
-      builder.element('skills', nest: () {
-        for (final skill in skills) {
-          builder.element('skill', nest: () {
-            builder.element('name', nest: skill['skill']);
-            builder.element('proficiency',
-                nest: skill['proficiency'].toString());
-            builder.element('expertise', nest: skill['expertise'].toString());
-          });
-        }
-      });
-
-      builder.element('creatures', nest: () {
-        for (final creature in creatures) {
-          builder.element('creature', nest: () {
-            builder.element('name', nest: creature.name);
-            builder.element('size', nest: creature.size);
-            builder.element('type', nest: creature.type);
-            builder.element('alignment', nest: creature.alignment);
-            builder.element('ac', nest: creature.ac.toString());
-            builder.element('currentHP', nest: creature.currentHP.toString());
-            builder.element('maxHP', nest: creature.maxHP.toString());
-            builder.element('speed', nest: creature.speed);
-            builder.element('str', nest: creature.str.toString());
-            builder.element('dex', nest: creature.dex.toString());
-            builder.element('con', nest: creature.con.toString());
-            builder.element('intScore', nest: creature.intScore.toString());
-            builder.element('wis', nest: creature.wis.toString());
-            builder.element('cha', nest: creature.cha.toString());
-            builder.element('saves', nest: creature.saves);
-            builder.element('skills', nest: creature.skills);
-            builder.element('resistances', nest: creature.resistances);
-            builder.element('vulnerabilities', nest: creature.vulnerabilities);
-            builder.element('immunities', nest: creature.immunities);
-            builder.element('conditionImmunities',
-                nest: creature.conditionImmunities);
-            builder.element('senses', nest: creature.senses);
-            builder.element('passivePerception',
-                nest: creature.passivePerception.toString());
-            builder.element('languages', nest: creature.languages);
-            builder.element('cr', nest: creature.cr);
-
-            builder.element('traits', nest: () {
-              for (final trait in creature.traits) {
-                builder.element('trait', nest: () {
-                  builder.element('name', nest: trait.name);
-                  builder.element('description', nest: trait.description);
-                });
+        builder.element(
+          'stats',
+          nest: () {
+            if (statsList.isNotEmpty) {
+              final stats = statsList.first;
+              void addStatElement(String tagName, dynamic value) {
+                if (value != null) {
+                  builder.element(tagName, nest: value.toString());
+                }
               }
-            });
 
-            builder.element('actions', nest: () {
-              for (final action in creature.actions) {
-                builder.element('action', nest: () {
-                  builder.element('name', nest: action.name);
-                  builder.element('description', nest: action.description);
-                  builder.element('actionDetails', nest: action.attack);
-                });
-              }
-            });
+              addStatElement(
+                'abilities',
+                [
+                  stats[Defines.statSTR],
+                  stats[Defines.statDEX],
+                  stats[Defines.statCON],
+                  stats[Defines.statINT],
+                  stats[Defines.statWIS],
+                  stats[Defines.statCHA],
+                ].join(", "),
+              );
 
-            builder.element('legendaryActions', nest: () {
-              for (final legendary in creature.legendaryActions) {
-                builder.element('legendaryAction', nest: () {
-                  builder.element('name', nest: legendary.name);
-                  builder.element('description', nest: legendary.description);
-                });
+              addStatElement('hpMax', stats[Defines.statMaxHP]);
+              addStatElement('hpCurrent', stats[Defines.statCurrentHP]);
+              addStatElement('hpTemp', stats[Defines.statTempHP]);
+              addStatElement('xp', stats[Defines.statXP]);
+              addStatElement('armorclass', stats[Defines.statArmor]);
+              addStatElement('inspiration', stats[Defines.statInspiration]);
+              addStatElement(
+                'proficiencyBonus',
+                stats[Defines.statProficiencyBonus],
+              );
+              addStatElement('initiative', stats[Defines.statInitiative]);
+              addStatElement('spellSaveDC', stats[Defines.statSpellSaveDC]);
+              addStatElement(
+                'spellAttackBonus',
+                stats[Defines.statSpellAttackBonus],
+              );
+              addStatElement('level', stats[Defines.statLevel]);
+              addStatElement('hdCurrent', stats[Defines.statCurrentHitDice]);
+              addStatElement('hd', stats[Defines.statMaxHitDice]);
+              addStatElement('movement', stats[Defines.statMovement]);
+              addStatElement(
+                'attunementCount',
+                stats[Defines.statAttunmentCount],
+              );
+            }
+          },
+        );
+
+        builder.element(
+          'proficiencies',
+          nest: () {
+            if (proficienciesList.isNotEmpty) {
+              final proficiencies = proficienciesList.first;
+
+              void addProficiencyElement(String tagName, dynamic value) {
+                if (value != null) {
+                  builder.element(tagName, nest: value.toString());
+                }
               }
-            });
-          });
-        }
-      });
-    });
+
+              addProficiencyElement('armor', proficiencies[Defines.profArmor]);
+              addProficiencyElement(
+                'weapons',
+                proficiencies[Defines.profWeaponList],
+              );
+              addProficiencyElement('tools', proficiencies[Defines.profTools]);
+              addProficiencyElement(
+                'language',
+                proficiencies[Defines.profLanguages],
+              );
+            }
+          },
+        );
+
+        builder.element(
+          'info',
+          nest: () {
+            if (profileInfoList.isNotEmpty) {
+              final profileInfo = profileInfoList.first;
+
+              void addInfoElement(String tagName, dynamic value) {
+                if (value != null && value.toString().isNotEmpty) {
+                  builder.element(tagName, nest: value.toString());
+                }
+              }
+
+              addInfoElement('name', profileInfo[Defines.infoName]);
+              addInfoElement('race', profileInfo[Defines.infoRace]);
+              addInfoElement('class', profileInfo[Defines.infoClass]);
+              addInfoElement('background', profileInfo[Defines.infoBackground]);
+              addInfoElement('origin', profileInfo[Defines.infoOrigin]);
+              addInfoElement(
+                'personalityTraits',
+                profileInfo[Defines.infoPersonalityTraits],
+              );
+              addInfoElement('ideals', profileInfo[Defines.infoIdeals]);
+              addInfoElement('bonds', profileInfo[Defines.infoBonds]);
+              addInfoElement('flaws', profileInfo[Defines.infoFlaws]);
+              addInfoElement('age', profileInfo[Defines.infoAge]);
+              addInfoElement('god', profileInfo[Defines.infoGod]);
+              addInfoElement('size', profileInfo[Defines.infoSize]);
+              addInfoElement('height', profileInfo[Defines.infoHeight]);
+              addInfoElement('weight', profileInfo[Defines.infoWeight]);
+              addInfoElement('sex', profileInfo[Defines.infoSex]);
+              addInfoElement('alignment', profileInfo[Defines.infoAlignment]);
+              addInfoElement('eyeColour', profileInfo[Defines.infoEyeColour]);
+              addInfoElement('hairColour', profileInfo[Defines.infoHairColour]);
+              addInfoElement('skinColour', profileInfo[Defines.infoSkinColour]);
+              addInfoElement('appearance', profileInfo[Defines.infoAppearance]);
+              addInfoElement('backstory', profileInfo[Defines.infoBackstory]);
+              addInfoElement(
+                'spellcastingClass',
+                profileInfo[Defines.infoSpellcastingClass],
+              );
+              addInfoElement(
+                'spellcastingAbility',
+                profileInfo[Defines.infoSpellcastingAbility],
+              );
+            }
+          },
+        );
+
+        builder.element(
+          'characterNotes',
+          nest: () {
+            final referencedMediaKeys = <String>{};
+            for (final note in notes) {
+              final data = note.id == null ? null : noteExportData[note.id!];
+              writeNoteXml(
+                builder,
+                note,
+                data?.blocks ?? const [],
+                data?.attachments ?? const {},
+                referencedMediaKeys,
+              );
+            }
+          },
+        );
+
+        builder.element(
+          'spells',
+          nest: () {
+            for (final spell in spells) {
+              builder.element(
+                'spell',
+                nest: () {
+                  builder.element('name', nest: spell['spellname']);
+                  builder.element('description', nest: spell['description']);
+                  builder.element('level', nest: spell['level'].toString());
+                  builder.element('status', nest: spell['status']);
+                  builder.element('reach', nest: spell['reach']);
+                  builder.element('duration', nest: spell['duration']);
+                },
+              );
+            }
+          },
+        );
+
+        builder.element(
+          'trackers',
+          nest: () {
+            for (final tracker in trackers) {
+              builder.element(
+                'tracker',
+                nest: () {
+                  builder.element('label', nest: tracker['trackername']);
+                  builder.element('value', nest: tracker['value'].toString());
+                  builder.element('max', nest: tracker['max'].toString());
+                  builder.element(
+                    'type',
+                    nest: tracker['type']?.toString().isNotEmpty == true
+                        ? tracker['type'].toString()
+                        : 'never',
+                  );
+                },
+              );
+            }
+          },
+        );
+
+        builder.element(
+          'spellSlots',
+          nest: () {
+            final slotsList = [];
+            final slotsCurrentList = [];
+
+            for (int i = 0; i < spellSlots.length; i++) {
+              slotsList.add(spellSlots[i]['total'].toString());
+              slotsCurrentList.add(spellSlots[i]['spent'].toString());
+            }
+
+            builder.element('slots', nest: '${slotsList.join(',')},');
+            builder.element(
+              'slotsCurrent',
+              nest: '${slotsCurrentList.join(',')},',
+            );
+          },
+        );
+
+        builder.element(
+          'weapons',
+          nest: () {
+            for (final weapon in weapons) {
+              builder.element(
+                'weapon',
+                nest: () {
+                  builder.element('name', nest: weapon['weapon']);
+                  if (weapon['attribute'] != null &&
+                      weapon['attribute']!.isNotEmpty) {
+                    builder.element('attribute', nest: weapon['attribute']);
+                  }
+                  if (weapon['reach'] != null && weapon['reach']!.isNotEmpty) {
+                    builder.element('reach', nest: weapon['reach']);
+                  }
+                  if (weapon['bonus'] != null && weapon['bonus']!.isNotEmpty) {
+                    builder.element('attackBonus', nest: weapon['bonus']);
+                  }
+                  if (weapon['damage'] != null &&
+                      weapon['damage']!.isNotEmpty) {
+                    builder.element('damage', nest: weapon['damage']);
+                  }
+                  if (weapon['damagetype'] != null &&
+                      weapon['damagetype']!.isNotEmpty) {
+                    builder.element('damageType', nest: weapon['damagetype']);
+                  }
+                  if (weapon['description'] != null &&
+                      weapon['description']!.isNotEmpty) {
+                    builder.element('description', nest: weapon['description']);
+                  }
+                  if (weapon['attunement'] != null) {
+                    builder.element('attunement', nest: weapon['attunement']);
+                  }
+                },
+              );
+            }
+          },
+        );
+
+        builder.element(
+          'items',
+          nest: () {
+            for (final item in items) {
+              builder.element(
+                'item',
+                nest: () {
+                  builder.element('name', nest: item['itemname']);
+
+                  if (item['description'] != null &&
+                      item['description']!.isNotEmpty) {
+                    builder.element('detail', nest: item['description']);
+                  }
+
+                  String type = item['type'] ?? '';
+                  if (type.isNotEmpty && int.tryParse(type) != null) {
+                    type = 'Sonstige';
+                  }
+
+                  if (type.isNotEmpty) {
+                    builder.element('type', nest: type);
+                  }
+
+                  final amount = item['amount'] ?? 1;
+                  builder.element('quantity', nest: amount.toString());
+
+                  final attunement = item['attunement'] ?? '';
+                  if (attunement != null) {
+                    builder.element('attunement', nest: attunement);
+                  } else {
+                    builder.element('attunement', nest: 0);
+                  }
+                },
+              );
+            }
+          },
+        );
+
+        builder.element(
+          'itemTypes',
+          nest: () {
+            for (final itemType in itemTypes) {
+              builder.element(
+                'itemType',
+                nest: () {
+                  builder.element('name', nest: itemType['type_name']);
+                  builder.element('isDefault', nest: itemType['is_default']);
+                },
+              );
+            }
+          },
+        );
+
+        builder.element(
+          'savingthrows',
+          nest: () {
+            final allowedKeys = ['STR', 'DEX', 'CON', 'INT', 'WIS', 'CHA'];
+
+            for (final entry in savingThrows.first.entries) {
+              final key = entry.key;
+              final value = entry.value;
+
+              if (allowedKeys.contains(key) && value != null) {
+                builder.element(key, nest: value.toString());
+              }
+            }
+          },
+        );
+
+        builder.element(
+          'bag',
+          nest: () {
+            for (final item in bagItems) {
+              if (item['platin'] != null) {
+                builder.element(
+                  Defines.bagPlatin,
+                  nest: item['platin'].toString(),
+                );
+              }
+              if (item['gold'] != null) {
+                builder.element(Defines.bagGold, nest: item['gold'].toString());
+              }
+              if (item['electrum'] != null) {
+                builder.element(
+                  Defines.bagElectrum,
+                  nest: item['electrum'].toString(),
+                );
+              }
+              if (item['silver'] != null) {
+                builder.element(
+                  Defines.bagSilver,
+                  nest: item['silver'].toString(),
+                );
+              }
+              if (item['copper'] != null) {
+                builder.element(
+                  Defines.bagCopper,
+                  nest: item['copper'].toString(),
+                );
+              }
+            }
+          },
+        );
+
+        builder.element(
+          'skills',
+          nest: () {
+            for (final skill in skills) {
+              builder.element(
+                'skill',
+                nest: () {
+                  builder.element('name', nest: skill['skill']);
+                  builder.element(
+                    'proficiency',
+                    nest: skill['proficiency'].toString(),
+                  );
+                  builder.element(
+                    'expertise',
+                    nest: skill['expertise'].toString(),
+                  );
+                },
+              );
+            }
+          },
+        );
+
+        builder.element(
+          'creatures',
+          nest: () {
+            for (final creature in creatures) {
+              builder.element(
+                'creature',
+                nest: () {
+                  builder.element('name', nest: creature.name);
+                  builder.element('size', nest: creature.size);
+                  builder.element('type', nest: creature.type);
+                  builder.element('alignment', nest: creature.alignment);
+                  builder.element('ac', nest: creature.ac.toString());
+                  builder.element(
+                    'currentHP',
+                    nest: creature.currentHP.toString(),
+                  );
+                  builder.element('maxHP', nest: creature.maxHP.toString());
+                  builder.element('speed', nest: creature.speed);
+                  builder.element('str', nest: creature.str.toString());
+                  builder.element('dex', nest: creature.dex.toString());
+                  builder.element('con', nest: creature.con.toString());
+                  builder.element(
+                    'intScore',
+                    nest: creature.intScore.toString(),
+                  );
+                  builder.element('wis', nest: creature.wis.toString());
+                  builder.element('cha', nest: creature.cha.toString());
+                  builder.element('saves', nest: creature.saves);
+                  builder.element('skills', nest: creature.skills);
+                  builder.element('resistances', nest: creature.resistances);
+                  builder.element(
+                    'vulnerabilities',
+                    nest: creature.vulnerabilities,
+                  );
+                  builder.element('immunities', nest: creature.immunities);
+                  builder.element(
+                    'conditionImmunities',
+                    nest: creature.conditionImmunities,
+                  );
+                  builder.element('senses', nest: creature.senses);
+                  builder.element(
+                    'passivePerception',
+                    nest: creature.passivePerception.toString(),
+                  );
+                  builder.element('languages', nest: creature.languages);
+                  builder.element('cr', nest: creature.cr);
+
+                  builder.element(
+                    'traits',
+                    nest: () {
+                      for (final trait in creature.traits) {
+                        builder.element(
+                          'trait',
+                          nest: () {
+                            builder.element('name', nest: trait.name);
+                            builder.element(
+                              'description',
+                              nest: trait.description,
+                            );
+                          },
+                        );
+                      }
+                    },
+                  );
+
+                  builder.element(
+                    'actions',
+                    nest: () {
+                      for (final action in creature.actions) {
+                        builder.element(
+                          'action',
+                          nest: () {
+                            builder.element('name', nest: action.name);
+                            builder.element(
+                              'description',
+                              nest: action.description,
+                            );
+                            builder.element(
+                              'actionDetails',
+                              nest: action.attack,
+                            );
+                          },
+                        );
+                      }
+                    },
+                  );
+
+                  builder.element(
+                    'legendaryActions',
+                    nest: () {
+                      for (final legendary in creature.legendaryActions) {
+                        builder.element(
+                          'legendaryAction',
+                          nest: () {
+                            builder.element('name', nest: legendary.name);
+                            builder.element(
+                              'description',
+                              nest: legendary.description,
+                            );
+                          },
+                        );
+                      }
+                    },
+                  );
+                },
+              );
+            }
+          },
+        );
+      },
+    );
 
     final document = builder.buildDocument();
     return document.toXmlString(pretty: true, indent: '  ');
@@ -4287,8 +5380,9 @@ class ProfileManager implements CharacterDataSource {
       final feats = await getFeats();
 
       if (infos.isNotEmpty && stats.isNotEmpty) {
-        int proficiencyBonus =
-            int.parse(stats.first[Defines.statProficiencyBonus].toString());
+        int proficiencyBonus = int.parse(
+          stats.first[Defines.statProficiencyBonus].toString(),
+        );
 
         _updateInfoValues(filledValues, stats, infos);
 
@@ -4303,7 +5397,12 @@ class ProfileManager implements CharacterDataSource {
         _updateSkillValues(skills, filledValues, stats.first, proficiencyBonus);
 
         _updateSpellValues(
-            filledValues, spellslots, spells, stats.first, infos.first);
+          filledValues,
+          spellslots,
+          spells,
+          stats.first,
+          infos.first,
+        );
 
         _updateBagItemsValues(filledValues, bag, items);
 
@@ -4322,7 +5421,9 @@ class ProfileManager implements CharacterDataSource {
   }
 
   void _updateStatValues(
-      Map<String, String> filledValues, List<Map<String, dynamic>> stats) {
+    Map<String, String> filledValues,
+    List<Map<String, dynamic>> stats,
+  ) {
     /* Stats */
     int strAbilityModifier = ((stats.first[Defines.statSTR] - 10) / 2).floor();
     int dexAbilityModifier = ((stats.first[Defines.statDEX] - 10) / 2).floor();
@@ -4350,8 +5451,11 @@ class ProfileManager implements CharacterDataSource {
     filledValues["ChaMod"] = chaAbilityModifier.toString();
   }
 
-  void _updateInfoValues(Map<String, String> filledValues,
-      List<Map<String, dynamic>> stats, List<Map<String, dynamic>> infos) {
+  void _updateInfoValues(
+    Map<String, String> filledValues,
+    List<Map<String, dynamic>> stats,
+    List<Map<String, dynamic>> infos,
+  ) {
     /* Infos */
     filledValues["Charaktername_page1"] = infos.first[Defines.infoName];
     filledValues["Charaktername_page2"] = infos.first[Defines.infoName];
@@ -4360,24 +5464,26 @@ class ProfileManager implements CharacterDataSource {
     filledValues["Hintergrund"] = infos.first[Defines.infoBackground];
     filledValues["Volk"] = infos.first[Defines.infoRace];
     filledValues["Erfahrungspunkte"] = stats.first[Defines.statXP].toString();
-    filledValues["Inspiration"] =
-        stats.first[Defines.statInspiration] <= 1 ? "true" : "false";
-    filledValues["Übungsbonus"] =
-        stats.first[Defines.statProficiencyBonus].toString();
+    filledValues["Inspiration"] = stats.first[Defines.statInspiration] <= 1
+        ? "true"
+        : "false";
+    filledValues["Übungsbonus"] = stats.first[Defines.statProficiencyBonus]
+        .toString();
     filledValues["Rüstungsklasse"] = stats.first[Defines.statArmor].toString();
     filledValues["Initiative"] = stats.first[Defines.statInitiative].toString();
-    filledValues["Bewegungsrate"] =
-        stats.first[Defines.statMovement].toString();
-    filledValues["TrefferpunkteMaximum"] =
-        stats.first[Defines.statMaxHP].toString();
-    filledValues["AktTrefferpunkte"] =
-        stats.first[Defines.statCurrentHP].toString();
-    filledValues["TempTrefferpunkte"] =
-        stats.first[Defines.statTempHP].toString();
-    filledValues["GesamtTW"] = stats.first[Defines.statMaxHitDice].toString() +
+    filledValues["Bewegungsrate"] = stats.first[Defines.statMovement]
+        .toString();
+    filledValues["TrefferpunkteMaximum"] = stats.first[Defines.statMaxHP]
+        .toString();
+    filledValues["AktTrefferpunkte"] = stats.first[Defines.statCurrentHP]
+        .toString();
+    filledValues["TempTrefferpunkte"] = stats.first[Defines.statTempHP]
+        .toString();
+    filledValues["GesamtTW"] =
+        stats.first[Defines.statMaxHitDice].toString() +
         stats.first[Defines.statHitDiceFactor].toString();
-    filledValues["Trefferwürfel"] =
-        stats.first[Defines.statCurrentHitDice].toString();
+    filledValues["Trefferwürfel"] = stats.first[Defines.statCurrentHitDice]
+        .toString();
     filledValues["Alter"] = infos.first[Defines.infoAge].toString();
     filledValues["Glaube"] = infos.first[Defines.infoGod].toString();
     filledValues["Körpergrösse"] = infos.first[Defines.infoSize].toString();
@@ -4387,21 +5493,23 @@ class ProfileManager implements CharacterDataSource {
     filledValues["Augenfarbe"] = infos.first[Defines.infoEyeColour].toString();
     filledValues["Haarfarbe"] = infos.first[Defines.infoHairColour].toString();
     filledValues["Hautfarbe"] = infos.first[Defines.infoSkinColour].toString();
-    filledValues["Persönlichkeitsmerkmale"] =
-        infos.first[Defines.infoPersonalityTraits].toString();
+    filledValues["Persönlichkeitsmerkmale"] = infos
+        .first[Defines.infoPersonalityTraits]
+        .toString();
     filledValues["Ideale"] = infos.first[Defines.infoIdeals].toString();
     filledValues["Bindungen"] = infos.first[Defines.infoBonds].toString();
     filledValues["Makel"] = infos.first[Defines.infoFlaws].toString();
-    filledValues["Hintergrundgeschichte1"] =
-        infos.first[Defines.infoBackstory].toString();
+    filledValues["Hintergrundgeschichte1"] = infos.first[Defines.infoBackstory]
+        .toString();
     filledValues["Aussehen"] = infos.first[Defines.infoAppearance].toString();
   }
 
   void _updateSavesValues(
-      List<Map<String, dynamic>> saves,
-      Map<String, String> filledValues,
-      List<Map<String, dynamic>> stats,
-      int proficiencyBonus) {
+    List<Map<String, dynamic>> saves,
+    Map<String, String> filledValues,
+    List<Map<String, dynamic>> stats,
+    int proficiencyBonus,
+  ) {
     int strAbilityModifier = ((stats.first[Defines.statSTR] - 10) / 2).floor();
     int dexAbilityModifier = ((stats.first[Defines.statDEX] - 10) / 2).floor();
     int conAbilityModifier = ((stats.first[Defines.statCON] - 10) / 2).floor();
@@ -4413,37 +5521,37 @@ class ProfileManager implements CharacterDataSource {
         "save": Defines.saveStr,
         "profKey": "StrProf",
         "rwKey": "StrRW",
-        "modKey": strAbilityModifier
+        "modKey": strAbilityModifier,
       },
       {
         "save": Defines.saveDex,
         "profKey": "GesProf",
         "rwKey": "GesRW",
-        "modKey": dexAbilityModifier
+        "modKey": dexAbilityModifier,
       },
       {
         "save": Defines.saveCon,
         "profKey": "KonProf",
         "rwKey": "KonRW",
-        "modKey": conAbilityModifier
+        "modKey": conAbilityModifier,
       },
       {
         "save": Defines.saveInt,
         "profKey": "IntProf",
         "rwKey": "IntRW",
-        "modKey": intAbilityModifier
+        "modKey": intAbilityModifier,
       },
       {
         "save": Defines.saveWis,
         "profKey": "WeiProf",
         "rwKey": "WeiRW",
-        "modKey": wisAbilityModifier
+        "modKey": wisAbilityModifier,
       },
       {
         "save": Defines.saveCha,
         "profKey": "ChaProf",
         "rwKey": "ChaRW",
-        "modKey": chaAbilityModifier
+        "modKey": chaAbilityModifier,
       },
     ];
 
@@ -4452,8 +5560,9 @@ class ProfileManager implements CharacterDataSource {
 
       for (var ability in abilities) {
         final isProficient = saveData[ability['save']] == 1;
-        filledValues[ability['profKey'] as String] =
-            isProficient ? "true" : "false";
+        filledValues[ability['profKey'] as String] = isProficient
+            ? "true"
+            : "false";
 
         filledValues[ability['rwKey'] as String] = isProficient
             ? ((ability['modKey'] as int? ?? 0) + proficiencyBonus).toString()
@@ -4462,8 +5571,13 @@ class ProfileManager implements CharacterDataSource {
     }
   }
 
-  int _calculateSkillValue(Map<String, dynamic> skill, String skillName,
-      int abilityModifier, int proficiencyBonus, bool jack) {
+  int _calculateSkillValue(
+    Map<String, dynamic> skill,
+    String skillName,
+    int abilityModifier,
+    int proficiencyBonus,
+    bool jack,
+  ) {
     int skillValue = abilityModifier;
 
     if (skill['proficiency'] == 1) {
@@ -4485,14 +5599,17 @@ class ProfileManager implements CharacterDataSource {
   }
 
   void _updateSkillValues(
-      List<Map<String, dynamic>> skills,
-      Map<String, String> filledValues,
-      Map<String, dynamic> stats,
-      int proficiencyBonus) {
+    List<Map<String, dynamic>> skills,
+    Map<String, String> filledValues,
+    Map<String, dynamic> stats,
+    int proficiencyBonus,
+  ) {
     if (skills.isNotEmpty) {
-      final jack = skills.firstWhere(
-                  (element) => element['skill'] == Defines.skillJackofAllTrades,
-                  orElse: () => {})["proficiency"] ==
+      final jack =
+          skills.firstWhere(
+                (element) => element['skill'] == Defines.skillJackofAllTrades,
+                orElse: () => {},
+              )["proficiency"] ==
               1
           ? true
           : false;
@@ -4507,260 +5624,297 @@ class ProfileManager implements CharacterDataSource {
 
         switch (skillType) {
           case Defines.skillAcrobatics:
-            filledValues["AkrobatikProf"] =
-                skill['proficiency'] == 1 ? "true" : "false";
-            filledValues["AkrobatikExp"] =
-                skill['expertise'] == 1 ? "true" : "false";
+            filledValues["AkrobatikProf"] = skill['proficiency'] == 1
+                ? "true"
+                : "false";
+            filledValues["AkrobatikExp"] = skill['expertise'] == 1
+                ? "true"
+                : "false";
             filledValues["AkrobatikGes"] = _calculateSkillValue(
-                    skill,
-                    Defines.skillAcrobatics,
-                    dexAbilityModifier,
-                    proficiencyBonus,
-                    jack)
-                .toString();
+              skill,
+              Defines.skillAcrobatics,
+              dexAbilityModifier,
+              proficiencyBonus,
+              jack,
+            ).toString();
             break;
 
           case Defines.skillArcana:
-            filledValues["ArkaneKundeProf"] =
-                skill['proficiency'] == 1 ? "true" : "false";
-            filledValues["ArkaneKundeExp"] =
-                skill['expertise'] == 1 ? "true" : "false";
+            filledValues["ArkaneKundeProf"] = skill['proficiency'] == 1
+                ? "true"
+                : "false";
+            filledValues["ArkaneKundeExp"] = skill['expertise'] == 1
+                ? "true"
+                : "false";
             filledValues["ArkaneKundeInt"] = _calculateSkillValue(
-                    skill,
-                    Defines.skillArcana,
-                    intAbilityModifier,
-                    proficiencyBonus,
-                    jack)
-                .toString();
+              skill,
+              Defines.skillArcana,
+              intAbilityModifier,
+              proficiencyBonus,
+              jack,
+            ).toString();
             break;
 
           case Defines.skillAthletics:
-            filledValues["AthletikProf"] =
-                skill['proficiency'] == 1 ? "true" : "false";
-            filledValues["AthletikExp"] =
-                skill['expertise'] == 1 ? "true" : "false";
+            filledValues["AthletikProf"] = skill['proficiency'] == 1
+                ? "true"
+                : "false";
+            filledValues["AthletikExp"] = skill['expertise'] == 1
+                ? "true"
+                : "false";
             filledValues["AthletikStr"] = _calculateSkillValue(
-                    skill,
-                    Defines.skillAthletics,
-                    strAbilityModifier,
-                    proficiencyBonus,
-                    jack)
-                .toString();
+              skill,
+              Defines.skillAthletics,
+              strAbilityModifier,
+              proficiencyBonus,
+              jack,
+            ).toString();
             break;
 
           case Defines.skillPerformance:
-            filledValues["AuftretenProf"] =
-                skill['proficiency'] == 1 ? "true" : "false";
-            filledValues["AuftretenExp"] =
-                skill['expertise'] == 1 ? "true" : "false";
+            filledValues["AuftretenProf"] = skill['proficiency'] == 1
+                ? "true"
+                : "false";
+            filledValues["AuftretenExp"] = skill['expertise'] == 1
+                ? "true"
+                : "false";
             filledValues["AuftretenCha"] = _calculateSkillValue(
-                    skill,
-                    Defines.skillPerformance,
-                    chaAbilityModifier,
-                    proficiencyBonus,
-                    jack)
-                .toString();
+              skill,
+              Defines.skillPerformance,
+              chaAbilityModifier,
+              proficiencyBonus,
+              jack,
+            ).toString();
             break;
 
           case Defines.skillIntimidation:
-            filledValues["EinschüchternProf"] =
-                skill['proficiency'] == 1 ? "true" : "false";
-            filledValues["EinschüchternExp"] =
-                skill['expertise'] == 1 ? "true" : "false";
+            filledValues["EinschüchternProf"] = skill['proficiency'] == 1
+                ? "true"
+                : "false";
+            filledValues["EinschüchternExp"] = skill['expertise'] == 1
+                ? "true"
+                : "false";
             filledValues["EinschüchternCha"] = _calculateSkillValue(
-                    skill,
-                    Defines.skillIntimidation,
-                    chaAbilityModifier,
-                    proficiencyBonus,
-                    jack)
-                .toString();
+              skill,
+              Defines.skillIntimidation,
+              chaAbilityModifier,
+              proficiencyBonus,
+              jack,
+            ).toString();
             break;
 
           case Defines.skillSleightOfHand:
-            filledValues["FingerfertigkeitProf"] =
-                skill['proficiency'] == 1 ? "true" : "false";
-            filledValues["FingerfertigkeitExp"] =
-                skill['expertise'] == 1 ? "true" : "false";
+            filledValues["FingerfertigkeitProf"] = skill['proficiency'] == 1
+                ? "true"
+                : "false";
+            filledValues["FingerfertigkeitExp"] = skill['expertise'] == 1
+                ? "true"
+                : "false";
             filledValues["FingerfertigkeitGes"] = _calculateSkillValue(
-                    skill,
-                    Defines.skillSleightOfHand,
-                    dexAbilityModifier,
-                    proficiencyBonus,
-                    jack)
-                .toString();
+              skill,
+              Defines.skillSleightOfHand,
+              dexAbilityModifier,
+              proficiencyBonus,
+              jack,
+            ).toString();
             break;
 
           case Defines.skillHistory:
-            filledValues["GeschichteProf"] =
-                skill['proficiency'] == 1 ? "true" : "false";
-            filledValues["GeschichteExp"] =
-                skill['expertise'] == 1 ? "true" : "false";
+            filledValues["GeschichteProf"] = skill['proficiency'] == 1
+                ? "true"
+                : "false";
+            filledValues["GeschichteExp"] = skill['expertise'] == 1
+                ? "true"
+                : "false";
             filledValues["GeschichteInt"] = _calculateSkillValue(
-                    skill,
-                    Defines.skillHistory,
-                    intAbilityModifier,
-                    proficiencyBonus,
-                    jack)
-                .toString();
+              skill,
+              Defines.skillHistory,
+              intAbilityModifier,
+              proficiencyBonus,
+              jack,
+            ).toString();
             break;
 
           case Defines.skillMedicine:
-            filledValues["HeilkundeProf"] =
-                skill['proficiency'] == 1 ? "true" : "false";
-            filledValues["HeilkundeExp"] =
-                skill['expertise'] == 1 ? "true" : "false";
+            filledValues["HeilkundeProf"] = skill['proficiency'] == 1
+                ? "true"
+                : "false";
+            filledValues["HeilkundeExp"] = skill['expertise'] == 1
+                ? "true"
+                : "false";
             filledValues["HeilkundeWei"] = _calculateSkillValue(
-                    skill,
-                    Defines.skillMedicine,
-                    wisAbilityModifier,
-                    proficiencyBonus,
-                    jack)
-                .toString();
+              skill,
+              Defines.skillMedicine,
+              wisAbilityModifier,
+              proficiencyBonus,
+              jack,
+            ).toString();
             break;
 
           case Defines.skillStealth:
-            filledValues["HeimlichkeitProf"] =
-                skill['proficiency'] == 1 ? "true" : "false";
-            filledValues["HeimlichkeitExp"] =
-                skill['expertise'] == 1 ? "true" : "false";
+            filledValues["HeimlichkeitProf"] = skill['proficiency'] == 1
+                ? "true"
+                : "false";
+            filledValues["HeimlichkeitExp"] = skill['expertise'] == 1
+                ? "true"
+                : "false";
             filledValues["HeimlichkeitGes"] = _calculateSkillValue(
-                    skill,
-                    Defines.skillStealth,
-                    dexAbilityModifier,
-                    proficiencyBonus,
-                    jack)
-                .toString();
+              skill,
+              Defines.skillStealth,
+              dexAbilityModifier,
+              proficiencyBonus,
+              jack,
+            ).toString();
             break;
 
           case Defines.skillAnimalHandling:
-            filledValues["MitTierenUmgehenProf"] =
-                skill['proficiency'] == 1 ? "true" : "false";
-            filledValues["MitTierenUmgehenExp"] =
-                skill['expertise'] == 1 ? "true" : "false";
+            filledValues["MitTierenUmgehenProf"] = skill['proficiency'] == 1
+                ? "true"
+                : "false";
+            filledValues["MitTierenUmgehenExp"] = skill['expertise'] == 1
+                ? "true"
+                : "false";
             filledValues["MitTierenUmgehenWei"] = _calculateSkillValue(
-                    skill,
-                    Defines.skillAnimalHandling,
-                    wisAbilityModifier,
-                    proficiencyBonus,
-                    jack)
-                .toString();
+              skill,
+              Defines.skillAnimalHandling,
+              wisAbilityModifier,
+              proficiencyBonus,
+              jack,
+            ).toString();
             break;
 
           case Defines.skillInsight:
-            filledValues["MotivErkennenProf"] =
-                skill['proficiency'] == 1 ? "true" : "false";
-            filledValues["MotivErkennenExp"] =
-                skill['expertise'] == 1 ? "true" : "false";
+            filledValues["MotivErkennenProf"] = skill['proficiency'] == 1
+                ? "true"
+                : "false";
+            filledValues["MotivErkennenExp"] = skill['expertise'] == 1
+                ? "true"
+                : "false";
             filledValues["MotivErkennenWei"] = _calculateSkillValue(
-                    skill,
-                    Defines.skillInsight,
-                    wisAbilityModifier,
-                    proficiencyBonus,
-                    jack)
-                .toString();
+              skill,
+              Defines.skillInsight,
+              wisAbilityModifier,
+              proficiencyBonus,
+              jack,
+            ).toString();
             break;
 
           case Defines.skillInvestigation:
-            filledValues["NachforschungenProf"] =
-                skill['proficiency'] == 1 ? "true" : "false";
-            filledValues["NachforschungenExp"] =
-                skill['expertise'] == 1 ? "true" : "false";
+            filledValues["NachforschungenProf"] = skill['proficiency'] == 1
+                ? "true"
+                : "false";
+            filledValues["NachforschungenExp"] = skill['expertise'] == 1
+                ? "true"
+                : "false";
             filledValues["NachforschungenInt"] = _calculateSkillValue(
-                    skill,
-                    Defines.skillInvestigation,
-                    intAbilityModifier,
-                    proficiencyBonus,
-                    jack)
-                .toString();
+              skill,
+              Defines.skillInvestigation,
+              intAbilityModifier,
+              proficiencyBonus,
+              jack,
+            ).toString();
             break;
 
           case Defines.skillNature:
-            filledValues["NaturkundeProf"] =
-                skill['proficiency'] == 1 ? "true" : "false";
-            filledValues["NaturkundeExp"] =
-                skill['expertise'] == 1 ? "true" : "false";
+            filledValues["NaturkundeProf"] = skill['proficiency'] == 1
+                ? "true"
+                : "false";
+            filledValues["NaturkundeExp"] = skill['expertise'] == 1
+                ? "true"
+                : "false";
             filledValues["NaturkundeInt"] = _calculateSkillValue(
-                    skill,
-                    Defines.skillNature,
-                    intAbilityModifier,
-                    proficiencyBonus,
-                    jack)
-                .toString();
+              skill,
+              Defines.skillNature,
+              intAbilityModifier,
+              proficiencyBonus,
+              jack,
+            ).toString();
             break;
 
           case Defines.skillReligion:
-            filledValues["ReligionProf"] =
-                skill['proficiency'] == 1 ? "true" : "false";
-            filledValues["ReligionExp"] =
-                skill['expertise'] == 1 ? "true" : "false";
+            filledValues["ReligionProf"] = skill['proficiency'] == 1
+                ? "true"
+                : "false";
+            filledValues["ReligionExp"] = skill['expertise'] == 1
+                ? "true"
+                : "false";
             filledValues["ReligionInt"] = _calculateSkillValue(
-                    skill,
-                    Defines.skillReligion,
-                    intAbilityModifier,
-                    proficiencyBonus,
-                    jack)
-                .toString();
+              skill,
+              Defines.skillReligion,
+              intAbilityModifier,
+              proficiencyBonus,
+              jack,
+            ).toString();
             break;
 
           case Defines.skillDeception:
-            filledValues["TäuschenProf"] =
-                skill['proficiency'] == 1 ? "true" : "false";
-            filledValues["TäuschenExp"] =
-                skill['expertise'] == 1 ? "true" : "false";
+            filledValues["TäuschenProf"] = skill['proficiency'] == 1
+                ? "true"
+                : "false";
+            filledValues["TäuschenExp"] = skill['expertise'] == 1
+                ? "true"
+                : "false";
             filledValues["TäuschenCha"] = _calculateSkillValue(
-                    skill,
-                    Defines.skillDeception,
-                    chaAbilityModifier,
-                    proficiencyBonus,
-                    jack)
-                .toString();
+              skill,
+              Defines.skillDeception,
+              chaAbilityModifier,
+              proficiencyBonus,
+              jack,
+            ).toString();
             break;
 
           case Defines.skillSurvival:
-            filledValues["ÜberlebenskunstProf"] =
-                skill['proficiency'] == 1 ? "true" : "false";
-            filledValues["ÜberlebenskunstExp"] =
-                skill['expertise'] == 1 ? "true" : "false";
+            filledValues["ÜberlebenskunstProf"] = skill['proficiency'] == 1
+                ? "true"
+                : "false";
+            filledValues["ÜberlebenskunstExp"] = skill['expertise'] == 1
+                ? "true"
+                : "false";
             filledValues["ÜberlebenskunstWei"] = _calculateSkillValue(
-                    skill,
-                    Defines.skillDeception,
-                    chaAbilityModifier,
-                    proficiencyBonus,
-                    jack)
-                .toString();
+              skill,
+              Defines.skillDeception,
+              chaAbilityModifier,
+              proficiencyBonus,
+              jack,
+            ).toString();
             break;
 
           case Defines.skillPersuasion:
-            filledValues["ÜberzeugenProf"] =
-                skill['proficiency'] == 1 ? "true" : "false";
-            filledValues["ÜberzeugenExp"] =
-                skill['expertise'] == 1 ? "true" : "false";
+            filledValues["ÜberzeugenProf"] = skill['proficiency'] == 1
+                ? "true"
+                : "false";
+            filledValues["ÜberzeugenExp"] = skill['expertise'] == 1
+                ? "true"
+                : "false";
             filledValues["ÜberzeugenCha"] = _calculateSkillValue(
-                    skill,
-                    Defines.skillPersuasion,
-                    chaAbilityModifier,
-                    proficiencyBonus,
-                    jack)
-                .toString();
+              skill,
+              Defines.skillPersuasion,
+              chaAbilityModifier,
+              proficiencyBonus,
+              jack,
+            ).toString();
             break;
 
           case Defines.skillPerception:
-            filledValues["WahrnehmungProf"] =
-                skill['proficiency'] == 1 ? "true" : "false";
-            filledValues["WahrnehmungExp"] =
-                skill['expertise'] == 1 ? "true" : "false";
+            filledValues["WahrnehmungProf"] = skill['proficiency'] == 1
+                ? "true"
+                : "false";
+            filledValues["WahrnehmungExp"] = skill['expertise'] == 1
+                ? "true"
+                : "false";
             filledValues["WahrnehmungWei"] = _calculateSkillValue(
-                    skill,
-                    Defines.skillPerception,
-                    wisAbilityModifier,
-                    proficiencyBonus,
-                    jack)
-                .toString();
+              skill,
+              Defines.skillPerception,
+              wisAbilityModifier,
+              proficiencyBonus,
+              jack,
+            ).toString();
             break;
 
           case Defines.skillJackofAllTrades:
-            filledValues["Alleskoenner"] =
-                skill['proficiency'] == 1 ? "true" : "false";
+            filledValues["Alleskoenner"] = skill['proficiency'] == 1
+                ? "true"
+                : "false";
             break;
         }
       }
@@ -4768,7 +5922,9 @@ class ProfileManager implements CharacterDataSource {
   }
 
   void _updateWeaponValues(
-      Map<String, String> filledValues, List<Map<String, dynamic>> weapons) {
+    Map<String, String> filledValues,
+    List<Map<String, dynamic>> weapons,
+  ) {
     int i = 0;
     if (weapons.isNotEmpty) {
       for (var weapon in weapons) {
@@ -4786,7 +5942,9 @@ class ProfileManager implements CharacterDataSource {
   }
 
   void _updateProfValues(
-      Map<String, String> filledValues, List<Map<String, dynamic>> profs) {
+    Map<String, String> filledValues,
+    List<Map<String, dynamic>> profs,
+  ) {
     if (profs.isNotEmpty) {
       filledValues["SonstigeWaffen"] =
           profs.first[Defines.profWeaponList] ?? "";
@@ -4821,69 +5979,70 @@ class ProfileManager implements CharacterDataSource {
   }
 
   void _updateSpellValues(
-      Map<String, String> filledValues,
-      List<Map<String, dynamic>> spellslots,
-      List<Map<String, dynamic>> spells,
-      Map<String, dynamic> stats,
-      Map<String, dynamic> infos) {
+    Map<String, String> filledValues,
+    List<Map<String, dynamic>> spellslots,
+    List<Map<String, dynamic>> spells,
+    Map<String, dynamic> stats,
+    Map<String, dynamic> infos,
+  ) {
     if (infos.isNotEmpty) {
       filledValues["Zauberklasse"] = infos[Defines.infoSpellcastingClass];
       filledValues["AttributZauberwirken"] =
           infos[Defines.infoSpellcastingAbility];
     }
     if (stats.isNotEmpty) {
-      filledValues["ZauberRettungswurfSG"] =
-          stats[Defines.statSpellSaveDC].toString();
-      filledValues["ZauberAngriffsbonus"] =
-          stats[Defines.statSpellAttackBonus].toString();
+      filledValues["ZauberRettungswurfSG"] = stats[Defines.statSpellSaveDC]
+          .toString();
+      filledValues["ZauberAngriffsbonus"] = stats[Defines.statSpellAttackBonus]
+          .toString();
     }
     if (spellslots.isNotEmpty) {
       for (var spellslot in spellslots) {
         switch (spellslot["spellslot"]) {
           case Defines.slotOne:
             filledValues["ZauberplätzeGesamt1"] = spellslot["total"].toString();
-            filledValues["ZauberplätzeVerbraucht1"] =
-                spellslot["spent"].toString();
+            filledValues["ZauberplätzeVerbraucht1"] = spellslot["spent"]
+                .toString();
             break;
           case Defines.slotTwo:
             filledValues["ZauberplätzeGesamt2"] = spellslot["total"].toString();
-            filledValues["ZauberplätzeVerbraucht2"] =
-                spellslot["spent"].toString();
+            filledValues["ZauberplätzeVerbraucht2"] = spellslot["spent"]
+                .toString();
             break;
           case Defines.slotThree:
             filledValues["ZauberplätzeGesamt3"] = spellslot["total"].toString();
-            filledValues["ZauberplätzeVerbraucht3"] =
-                spellslot["spent"].toString();
+            filledValues["ZauberplätzeVerbraucht3"] = spellslot["spent"]
+                .toString();
             break;
           case Defines.slotFour:
             filledValues["ZauberplätzeGesamt4"] = spellslot["total"].toString();
-            filledValues["ZauberplätzeVerbraucht4"] =
-                spellslot["spent"].toString();
+            filledValues["ZauberplätzeVerbraucht4"] = spellslot["spent"]
+                .toString();
             break;
           case Defines.slotFive:
             filledValues["ZauberplätzeGesamt5"] = spellslot["total"].toString();
-            filledValues["ZauberplätzeVerbraucht5"] =
-                spellslot["spent"].toString();
+            filledValues["ZauberplätzeVerbraucht5"] = spellslot["spent"]
+                .toString();
             break;
           case Defines.slotSix:
             filledValues["ZauberplätzeGesamt6"] = spellslot["total"].toString();
-            filledValues["ZauberplätzeVerbraucht6"] =
-                spellslot["spent"].toString();
+            filledValues["ZauberplätzeVerbraucht6"] = spellslot["spent"]
+                .toString();
             break;
           case Defines.slotSeven:
             filledValues["ZauberplätzeGesamt7"] = spellslot["total"].toString();
-            filledValues["ZauberplätzeVerbraucht7"] =
-                spellslot["spent"].toString();
+            filledValues["ZauberplätzeVerbraucht7"] = spellslot["spent"]
+                .toString();
             break;
           case Defines.slotEight:
             filledValues["ZauberplätzeGesamt8"] = spellslot["total"].toString();
-            filledValues["ZauberplätzeVerbraucht8"] =
-                spellslot["spent"].toString();
+            filledValues["ZauberplätzeVerbraucht8"] = spellslot["spent"]
+                .toString();
             break;
           case Defines.slotNine:
             filledValues["ZauberplätzeGesamt9"] = spellslot["total"].toString();
-            filledValues["ZauberplätzeVerbraucht9"] =
-                spellslot["spent"].toString();
+            filledValues["ZauberplätzeVerbraucht9"] = spellslot["spent"]
+                .toString();
             break;
         }
       }
@@ -4934,7 +6093,9 @@ class ProfileManager implements CharacterDataSource {
   }
 
   void _updateFeatValues(
-      Map<String, String> filledValues, List<Map<String, dynamic>> feats) {
+    Map<String, String> filledValues,
+    List<Map<String, dynamic>> feats,
+  ) {
     if (feats.isNotEmpty) {
       StringBuffer classFeatures = StringBuffer();
       StringBuffer raceFeatures = StringBuffer();
