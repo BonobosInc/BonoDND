@@ -406,8 +406,20 @@ void main() {
       expect(dark.textTheme.bodyMedium?.color, DndPalette.dark.textPrimary);
       expect(
         dark.scaffoldBackgroundColor,
-        Colors.transparent,
-        reason: 'The app-level backdrop paints the page gradient',
+        DndPalette.dark.background,
+        reason: 'Routes paint an opaque themed surface during transitions',
+      );
+      expect(
+        dark.pageTransitionsTheme.builders[TargetPlatform.windows],
+        isNotNull,
+      );
+      expect(
+        light.pageTransitionsTheme.builders[TargetPlatform.android],
+        isNotNull,
+      );
+      expect(
+        dark.pageTransitionsTheme.builders[TargetPlatform.iOS],
+        isNotNull,
       );
       expect(dark.splashFactory, NoSplash.splashFactory);
       expect(light.splashFactory, NoSplash.splashFactory);

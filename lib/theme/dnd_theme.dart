@@ -189,7 +189,7 @@ class DndTheme {
       brightness: brightness,
       colorScheme: colorScheme,
       fontFamily: 'Inter',
-      scaffoldBackgroundColor: Colors.transparent,
+      scaffoldBackgroundColor: p.background,
       canvasColor: p.surface,
       cardColor: p.card,
       dividerColor: p.divider,
@@ -561,18 +561,26 @@ class _DndPageTransitionsBuilder extends PageTransitionsBuilder {
     Animation<double> secondaryAnimation,
     Widget child,
   ) {
-    final curved = CurvedAnimation(
+    final enterCurve = CurvedAnimation(
       parent: animation,
       curve: Curves.easeOutCubic,
       reverseCurve: Curves.easeInCubic,
     );
-    return FadeTransition(
-      opacity: Tween<double>(begin: 0.0, end: 1.0).animate(curved),
+    final exitCurve = CurvedAnimation(
+      parent: secondaryAnimation,
+      curve: Curves.easeOutCubic,
+      reverseCurve: Curves.easeInCubic,
+    );
+    return SlideTransition(
+      position: Tween<Offset>(
+        begin: const Offset(0.06, 0.0),
+        end: Offset.zero,
+      ).animate(enterCurve),
       child: SlideTransition(
         position: Tween<Offset>(
-          begin: const Offset(0.025, 0.0),
-          end: Offset.zero,
-        ).animate(curved),
+          begin: Offset.zero,
+          end: const Offset(-0.03, 0.0),
+        ).animate(exitCurve),
         child: child,
       ),
     );
