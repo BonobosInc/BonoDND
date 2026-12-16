@@ -76,6 +76,7 @@ class DndIcons {
   static const String weapon = '$_base/entity/weapon.svg';
   static const String armorEntity = '$_base/entity/armor.svg';
   static const String location = '$_base/entity/location.svg';
+  static const String camp = '$_base/location/camp.svg';
   static const String personEntity = '$_base/entity/person.svg';
   static const String ringEntity = '$_base/entity/ring.svg';
   static const String world = '$_base/entity/world.svg';

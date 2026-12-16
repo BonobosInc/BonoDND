@@ -873,6 +873,12 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byType(NavigationBar), findsOneWidget);
+      expect(
+        tester
+            .widget<NavigationBar>(find.byType(NavigationBar))
+            .animationDuration,
+        const Duration(milliseconds: 220),
+      );
       expect(find.byType(Drawer), findsNothing);
       expect(find.byIcon(Icons.menu_rounded), findsNothing);
       const labels = ['Spells', 'Weapons', 'Character', 'Equipment', 'More'];

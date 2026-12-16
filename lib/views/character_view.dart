@@ -728,6 +728,7 @@ class CharacterViewState extends State<CharacterView> {
           child: NavigationBar(
             selectedIndex: _selectedTabIndex,
             onDestinationSelected: _selectTab,
+            animationDuration: const Duration(milliseconds: 220),
             backgroundColor: Colors.transparent,
             surfaceTintColor: Colors.transparent,
             elevation: 0,
@@ -850,7 +851,7 @@ class CharacterViewState extends State<CharacterView> {
           value: 1,
           child: Row(
             children: [
-              DndIcon(DndIcons.rest, size: 17, color: p.textSecondary),
+              DndIcon(DndIcons.camp, size: 17, color: p.textSecondary),
               const SizedBox(width: 10),
               Text(loc.longrest),
             ],
@@ -860,7 +861,7 @@ class CharacterViewState extends State<CharacterView> {
           value: 2,
           child: Row(
             children: [
-              DndIcon(DndIcons.time, size: 17, color: p.textSecondary),
+              DndIcon(DndIcons.rest, size: 17, color: p.textSecondary),
               const SizedBox(width: 10),
               Text(loc.shortrest),
             ],
@@ -924,14 +925,12 @@ class CharacterViewState extends State<CharacterView> {
         _returnToHome();
       },
       child: Scaffold(
-        body: IndexedStack(
-          index: _selectedTabIndex,
-          sizing: StackFit.expand,
-          children: List.generate(
+        body: _AnimatedTabSwitcher(
+          selectedIndex: _selectedTabIndex,
+          children: List<Widget?>.generate(
             _tabCount,
-            (index) => _tabBuilt[index]
-                ? _buildTabNavigator(index)
-                : const SizedBox.shrink(),
+            (index) =>
+                _tabBuilt[index] ? _buildTabNavigator(index) : null,
           ),
         ),
         bottomNavigationBar: _buildBottomNavigation(context),
@@ -1254,4 +1253,155 @@ class _CharacterMorePage extends StatelessWidget {
       ),
     );
   }
+}
+
+class _AnimatedTabSwitcher extends StatefulWidget {
+  final int selectedIndex;
+  final List<Widget?> children;
+
+  const _AnimatedTabSwitcher({
+    required this.selectedIndex,
+    required this.children,
+  });
+
+  @override
+  State<_AnimatedTabSwitcher> createState() => _AnimatedTabSwitcherState();
+}
+
+class _AnimatedTabSwitcherState extends State<_AnimatedTabSwitcher>
+    with SingleTickerProviderStateMixin {
+  static const Duration _duration = Duration(milliseconds: 220);
+
+  late final AnimationController _controller;
+  int? _previousIndex;
+  int _direction = 1;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: _duration,
+      value: 1,
+    );
+  }
+
+  @override
+  void didUpdateWidget(covariant _AnimatedTabSwitcher oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.selectedIndex == widget.selectedIndex) return;
+
+    final oldIndex = oldWidget.selectedIndex;
+    final newIndex = widget.selectedIndex;
+    _direction = newIndex > oldIndex ? 1 : -1;
+
+    final reduceMotion =
+        MediaQuery.maybeOf(context)?.disableAnimations ?? false;
+    if (reduceMotion) {
+      _previousIndex = null;
+      _controller.value = 1;
+      return;
+    }
+
+    _previousIndex = oldIndex;
+    _controller.forward(from: 0).then((_) {
+      if (!mounted) return;
+      if (_previousIndex == oldIndex) {
+        setState(() => _previousIndex = null);
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final active = widget.selectedIndex;
+    final previous = _previousIndex;
+    final reduceMotion =
+        MediaQuery.maybeOf(context)?.disableAnimations ?? false;
+
+    final layers = <_TabLayer>[];
+    for (var i = 0; i < widget.children.length; i++) {
+      final child = widget.children[i];
+      if (child == null) continue;
+      layers.add(_TabLayer(
+        index: i,
+        child: child,
+        isActive: i == active,
+        isPrevious: !reduceMotion && i == previous && i != active,
+      ));
+    }
+
+    int rank(_TabLayer layer) {
+      if (layer.isActive) return 2;
+      if (layer.isPrevious) return 1;
+      return 0;
+    }
+
+    layers.sort((a, b) {
+      final rankCompare = rank(a).compareTo(rank(b));
+      if (rankCompare != 0) return rankCompare;
+      return a.index.compareTo(b.index);
+    });
+
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        for (final layer in layers)
+          KeyedSubtree(
+            key: ValueKey('character-tab-${layer.index}'),
+            child: _buildLayer(layer),
+          ),
+      ],
+    );
+  }
+
+  Widget _buildLayer(_TabLayer layer) {
+    final visible = layer.isActive || layer.isPrevious;
+    return Offstage(
+      offstage: !visible,
+      child: AnimatedBuilder(
+        animation: _controller,
+        child: TickerMode(
+          enabled: layer.isActive,
+          child: IgnorePointer(
+            ignoring: !layer.isActive,
+            child: ExcludeSemantics(
+              excluding: !layer.isActive,
+              child: layer.child,
+            ),
+          ),
+        ),
+        builder: (context, child) {
+          final progress = Curves.easeOutCubic.transform(_controller.value);
+          final offset = layer.isActive
+              ? Offset(_direction * 0.06 * (1 - progress), 0)
+              : Offset(-_direction * 0.03 * progress, 0);
+          return FractionalTranslation(
+            translation: offset,
+            child: child,
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _TabLayer {
+  final int index;
+  final Widget child;
+  final bool isActive;
+  final bool isPrevious;
+
+  const _TabLayer({
+    required this.index,
+    required this.child,
+    required this.isActive,
+    required this.isPrevious,
+  });
 }
