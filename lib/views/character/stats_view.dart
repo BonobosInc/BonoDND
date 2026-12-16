@@ -81,6 +81,10 @@ class StatsPageState extends State<StatsPage> {
     _loadCharacterData();
   }
 
+  void refreshContent() {
+    _loadCharacterData();
+  }
+
   Future<void> updateStats(String field, dynamic newScore) async {
     await widget.profileManager.updateStats(field: field, value: newScore);
     setState(() {

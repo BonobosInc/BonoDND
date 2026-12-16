@@ -730,5 +730,11 @@
     "stepsComplete": "Schritte abgeschlossen",
     "wikiNotAvailable": "Wiki nicht verfügbar",
     "imported": "importiert",
-    "noSearchResultsHint": "Versuche einen anderen Suchbegriff."
+    "noSearchResultsHint": "Versuche einen anderen Suchbegriff.",
+    "navCharacter": "Charakter",
+    "navSpells": "Zauber",
+    "navWeapons": "Waffen",
+    "navEquipment": "Ausrüstung",
+    "navMore": "Mehr",
+    "quickNotesSubtitle": "Hintergrund, Persönlichkeit & Talente"
 }

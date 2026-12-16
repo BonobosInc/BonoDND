@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:dnd/classes/profile_manager.dart';
+import 'package:dnd/classes/wiki_classes.dart';
 import 'package:dnd/classes/wiki_parser.dart';
 import 'package:dnd/configs/defines.dart';
 import 'package:dnd/l10n/app_localizations.dart';
@@ -15,6 +16,7 @@ import 'package:dnd/main.dart' show isDarkMode;
 import 'package:dnd/theme/dnd_palette.dart';
 import 'package:dnd/theme/dnd_theme.dart';
 import 'package:dnd/views/character/stats_view.dart';
+import 'package:dnd/views/character_view.dart';
 import 'package:dnd/views/bag_view.dart';
 import 'package:dnd/views/spell_view.dart';
 import 'package:dnd/views/profile_home_screen.dart';
@@ -57,6 +59,21 @@ class _FakeProfileManager extends ProfileManager {
           Defines.statWIS: 15,
           Defines.statCHA: 12,
           Defines.statProficiencyBonus: 2,
+          Defines.statLevel: 5,
+          Defines.statXP: 6500,
+          Defines.statCurrentHP: 42,
+          Defines.statMaxHP: 50,
+          Defines.statTempHP: 0,
+          Defines.statArmor: 16,
+          Defines.statInspiration: 0,
+          Defines.statInitiative: 2,
+          Defines.statInitiativeBonus: 0,
+          Defines.statMovement: 30,
+          Defines.statCurrentHitDice: 5,
+          Defines.statMaxHitDice: 5,
+          Defines.statHitDiceFactor: '10',
+          Defines.statSpellAttackBonus: 7,
+          Defines.statSpellSaveDC: 15,
         },
       ];
 
@@ -139,21 +156,58 @@ class _FakeBagManager extends _FakeProfileManager {
 }
 
 class _FakeSpellManager extends _FakeProfileManager {
+  _FakeSpellManager([super.profiles]);
+
   @override
   bool get listAllSpells => true;
 
   @override
   Future<List<Map<String, dynamic>>> getProfileInfo() async => [
         {
+          Defines.infoName: 'Aragorn',
           Defines.infoSpellcastingClass: 'Wizard',
           Defines.infoSpellcastingAbility: 'INT',
         },
       ];
 }
 
-Widget _testApp(Widget home, {bool dark = true, double textScale = 1.0}) {
+class _CountingProfileManager extends _FakeProfileManager {
+  _CountingProfileManager(super.profiles);
+
+  int getStatsCalls = 0;
+
+  @override
+  Future<List<Map<String, dynamic>>> getProfileInfo() async => [
+        {
+          Defines.infoName: 'Aragorn',
+          Defines.infoSpellcastingClass: 'Wizard',
+          Defines.infoSpellcastingAbility: 'INT',
+        },
+      ];
+
+  @override
+  Future<List<Map<String, dynamic>>> getStats() {
+    getStatsCalls++;
+    return super.getStats();
+  }
+}
+
+class _FakeWikiParser extends WikiParser {
+  @override
+  Future<List<SpellData>> get spells async => [];
+
+  @override
+  Future<List<FeatData>> get feats async => [];
+}
+
+Widget _testApp(
+  Widget home, {
+  bool dark = true,
+  double textScale = 1.0,
+  Locale locale = const Locale('en'),
+}) {
   return MaterialApp(
-    locale: const Locale('en'),
+    locale: locale,
     builder: textScale == 1.0
         ? null
         : (context, child) => MediaQuery(
@@ -636,6 +690,191 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Hall of Heroes'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  });
+
+  group('Character bottom navigation', () {
+    CharacterView characterView(_FakeProfileManager manager) => CharacterView(
+          profileManager: manager,
+          wikiParser: _FakeWikiParser(),
+          profile: Character(id: 1, name: 'Aragorn'),
+        );
+
+    Finder navLabel(String label) => find.descendant(
+          of: find.byType(NavigationBar),
+          matching: find.text(label),
+        );
+
+    testWidgets('shows five destinations on compact phones and switches tabs', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(360, 740);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+
+      final manager = _FakeSpellManager([
+        Character(id: 1, name: 'Aragorn'),
+      ]);
+      await tester.pumpWidget(_testApp(characterView(manager)));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(NavigationBar), findsOneWidget);
+      for (final label in [
+        'Character',
+        'Spells',
+        'Weapons',
+        'Equipment',
+        'More',
+      ]) {
+        expect(navLabel(label), findsOneWidget);
+      }
+      expect(
+        tester.getSize(find.byType(NavigationBar)).width,
+        lessThanOrEqualTo(360),
+      );
+
+      await tester.tap(navLabel('Spells'));
+      await tester.pumpAndSettle();
+      expect(find.text('Fireball'), findsOneWidget);
+
+      await tester.tap(navLabel('More'));
+      await tester.pumpAndSettle();
+      expect(find.text('Notes'), findsOneWidget);
+      expect(find.text('Wiki'), findsOneWidget);
+      expect(find.text('Session'), findsOneWidget);
+
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('uses short German labels without overflowing', (tester) async {
+      tester.view.physicalSize = const Size(360, 740);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+
+      await tester.pumpWidget(
+        _testApp(
+          characterView(
+            _FakeSpellManager([Character(id: 1, name: 'Aragorn')]),
+          ),
+          locale: const Locale('de'),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      for (final label in [
+        'Charakter',
+        'Zauber',
+        'Waffen',
+        'Ausrüstung',
+        'Mehr',
+      ]) {
+        expect(navLabel(label), findsOneWidget);
+      }
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('preserves tab state and refreshes Character on return', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(1280, 900);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+
+      final manager = _CountingProfileManager([
+        Character(id: 1, name: 'Aragorn'),
+      ]);
+      await tester.pumpWidget(_testApp(characterView(manager)));
+      await tester.pumpAndSettle();
+
+      expect(
+        tester.getSize(find.byType(NavigationBar)).width,
+        lessThanOrEqualTo(720),
+      );
+
+      await tester.tap(navLabel('Spells'));
+      await tester.pumpAndSettle();
+      final searchField = find.byWidgetPredicate(
+        (widget) =>
+            widget is TextField &&
+            widget.decoration?.hintText == 'Search spells...',
+      );
+      await tester.enterText(searchField, 'fire');
+      await tester.pump();
+
+      await tester.tap(navLabel('Equipment'));
+      await tester.pumpAndSettle();
+      expect(find.text('Currency'), findsOneWidget);
+
+      final callsBeforeReturn = manager.getStatsCalls;
+      await tester.tap(navLabel('Character'));
+      await tester.pumpAndSettle();
+      expect(manager.getStatsCalls, greaterThan(callsBeforeReturn));
+
+      await tester.tap(navLabel('Spells'));
+      await tester.pumpAndSettle();
+      final TextField restored = tester.widget(searchField);
+      expect(restored.controller?.text, 'fire');
+
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('back pops tab stack, then returns to Character and Home', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(800, 900);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+
+      final manager = _FakeSpellManager([
+        Character(id: 1, name: 'Aragorn'),
+      ]);
+      await tester.pumpWidget(
+        _testApp(
+          Builder(
+            builder: (context) => Scaffold(
+              body: Center(
+                child: ElevatedButton(
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => characterView(manager),
+                    ),
+                  ),
+                  child: const Text('Open Character'),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('Open Character'));
+      await tester.pumpAndSettle();
+      expect(find.byType(NavigationBar), findsOneWidget);
+
+      await tester.tap(navLabel('Spells'));
+      await tester.pumpAndSettle();
+      expect(find.text('Fireball'), findsOneWidget);
+
+      await tester.tap(find.byTooltip('Edit Spells'));
+      await tester.pumpAndSettle();
+      expect(find.text('Edit Spells'), findsOneWidget);
+      expect(find.byType(NavigationBar), findsOneWidget);
+
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.text('Edit Spells'), findsNothing);
+      expect(find.text('Spellbook'), findsOneWidget);
+
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.text('Combat'), findsWidgets);
+      expect(find.byType(NavigationBar), findsOneWidget);
+
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.text('Open Character'), findsOneWidget);
+      expect(find.byType(NavigationBar), findsNothing);
       expect(tester.takeException(), isNull);
     });
   });

@@ -1903,4 +1903,22 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get noSearchResultsHint => 'Versuche einen anderen Suchbegriff.';
+
+  @override
+  String get navCharacter => 'Charakter';
+
+  @override
+  String get navSpells => 'Zauber';
+
+  @override
+  String get navWeapons => 'Waffen';
+
+  @override
+  String get navEquipment => 'Ausrüstung';
+
+  @override
+  String get navMore => 'Mehr';
+
+  @override
+  String get quickNotesSubtitle => 'Hintergrund, Persönlichkeit & Talente';
 }

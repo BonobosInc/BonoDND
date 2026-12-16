@@ -80,6 +80,19 @@ class CharacterViewState extends State<CharacterView> {
   GlobalKey<MainStatsPageState> mainStatsPageKey =
       GlobalKey<MainStatsPageState>();
 
+  static const int _characterTabIndex = 0;
+  static const int _spellsTabIndex = 1;
+  static const int _weaponsTabIndex = 2;
+  static const int _equipmentTabIndex = 3;
+  static const int _moreTabIndex = 4;
+  static const int _tabCount = 5;
+
+  int _selectedTabIndex = _characterTabIndex;
+  final List<GlobalKey<NavigatorState>> _tabNavigatorKeys =
+      List.generate(_tabCount, (_) => GlobalKey<NavigatorState>());
+  final List<bool> _tabBuilt = <bool>[true, false, false, false, false];
+  final GlobalKey<StatsPageState> _statsPageKey = GlobalKey<StatsPageState>();
+
   @override
   void initState() {
     super.initState();
@@ -571,64 +584,10 @@ class CharacterViewState extends State<CharacterView> {
     }
   }
 
-  void _openSpells() {
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (_) => SpellManagementPage(
-          profileManager: widget.profileManager,
-          wikiParser: widget.wikiParser,
-        ),
-      ),
-    );
-  }
-
-  void _openWeapons() {
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (_) => WeaponPage(profileManager: widget.profileManager),
-      ),
-    );
-  }
-
-  void _openNotes() {
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (_) => NotesPage(
-          profileManager: widget.profileManager,
-          wikiParser: widget.wikiParser,
-        ),
-      ),
-    );
-  }
-
-  void _openEquipment() {
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (_) => BagPage(
-          profileManager: widget.profileManager,
-          wikiParser: widget.wikiParser,
-        ),
-      ),
-    );
-  }
-
-  void _openWiki() {
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (_) => WikiPage(wikiParser: widget.wikiParser),
-      ),
-    );
-  }
-
-  void _openSession() {
+  void _openSessionImmersive() {
+    final navigator = Navigator.of(context, rootNavigator: true);
     if (_sessionManager.isHosting) {
-      Navigator.push(
-        context,
+      navigator.push(
         MaterialPageRoute(
           builder: (_) => HostPage(
             server: _sessionManager.server!,
@@ -638,8 +597,7 @@ class CharacterViewState extends State<CharacterView> {
         ),
       );
     } else if (_sessionManager.isConnected) {
-      Navigator.push(
-        context,
+      navigator.push(
         MaterialPageRoute(
           builder: (_) => ClientPage(
             client: _sessionManager.client!,
@@ -650,8 +608,7 @@ class CharacterViewState extends State<CharacterView> {
         ),
       );
     } else {
-      Navigator.push(
-        context,
+      navigator.push(
         MaterialPageRoute(
           builder: (_) => LobbyPage(
             server: _sessionManager.getOrCreateServer(),
@@ -665,57 +622,164 @@ class CharacterViewState extends State<CharacterView> {
     }
   }
 
-  Widget _buildQuickAccessStrip(BuildContext context, AppLocalizations loc) {
-    final p = DndPalette.of(context);
-    final shortcuts = <Widget>[
-      DndSecondaryButton(
-        label: loc.spells,
-        iconAsset: DndIcons.spell,
-        onPressed: _openSpells,
-      ),
-      DndSecondaryButton(
-        label: loc.weapons,
-        iconAsset: DndIcons.weaponIcon('sword'),
-        onPressed: _openWeapons,
-      ),
-      DndSecondaryButton(
-        label: loc.equipments,
-        iconAsset: DndIcons.backpack,
-        onPressed: _openEquipment,
-      ),
-      DndSecondaryButton(
-        label: loc.notes,
-        iconAsset: DndIcons.note,
-        onPressed: _openNotes,
-      ),
-      DndSecondaryButton(
-        label: loc.wiki,
-        iconAsset: DndIcons.book,
-        onPressed: _openWiki,
-      ),
-      DndSecondaryButton(
-        label: loc.session,
-        iconAsset: DndIcons.party,
-        onPressed: _openSession,
-      ),
-    ];
+  void _selectTab(int index) {
+    if (index == _selectedTabIndex) {
+      _tabNavigatorKeys[index].currentState?.popUntil((route) => route.isFirst);
+      return;
+    }
+    setState(() {
+      _selectedTabIndex = index;
+      _tabBuilt[index] = true;
+    });
+    if (index == _characterTabIndex) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        mainStatsPageKey.currentState?.refreshContent();
+        _statsPageKey.currentState?.refreshContent();
+      });
+    }
+  }
 
-    return Container(
-      width: double.infinity,
+  bool _handleBackNavigation() {
+    final navigator = _tabNavigatorKeys[_selectedTabIndex].currentState;
+    if (navigator != null && navigator.canPop()) {
+      navigator.pop();
+      return true;
+    }
+    if (_selectedTabIndex != _characterTabIndex) {
+      _selectTab(_characterTabIndex);
+      return true;
+    }
+    return false;
+  }
+
+  Widget _buildTabNavigator(int index) {
+    return Navigator(
+      key: _tabNavigatorKeys[index],
+      onGenerateRoute: (RouteSettings settings) {
+        return MaterialPageRoute<void>(
+          settings: settings,
+          builder: (context) {
+            switch (index) {
+              case _characterTabIndex:
+                return _buildCharacterTab();
+              case _spellsTabIndex:
+                return SpellManagementPage(
+                  profileManager: widget.profileManager,
+                  wikiParser: widget.wikiParser,
+                );
+              case _weaponsTabIndex:
+                return WeaponPage(profileManager: widget.profileManager);
+              case _equipmentTabIndex:
+                return BagPage(
+                  profileManager: widget.profileManager,
+                  wikiParser: widget.wikiParser,
+                );
+              case _moreTabIndex:
+                return _CharacterMorePage(
+                  profileManager: widget.profileManager,
+                  wikiParser: widget.wikiParser,
+                  onOpenSession: _openSessionImmersive,
+                );
+              default:
+                return const SizedBox.shrink();
+            }
+          },
+        );
+      },
+    );
+  }
+
+  Widget _buildBottomNavigation(BuildContext context) {
+    final loc = AppLocalizations.of(context)!;
+    final p = DndPalette.of(context);
+    return DecoratedBox(
       decoration: BoxDecoration(
-        color: p.surface.withValues(alpha: p.isDark ? 0.55 : 0.35),
-        border: Border(bottom: BorderSide(color: p.divider)),
+        color: p.surface,
+        border: Border(
+          top: BorderSide(color: p.border.withValues(alpha: 0.7)),
+        ),
       ),
-      child: SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
-        child: Row(
-          children: [
-            for (int i = 0; i < shortcuts.length; i++) ...[
-              shortcuts[i],
-              if (i != shortcuts.length - 1) const SizedBox(width: 8),
+      child: Align(
+        alignment: Alignment.topCenter,
+        heightFactor: 1,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 720),
+          child: NavigationBar(
+            selectedIndex: _selectedTabIndex,
+            onDestinationSelected: _selectTab,
+            backgroundColor: Colors.transparent,
+            surfaceTintColor: Colors.transparent,
+            elevation: 0,
+            labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
+            destinations: [
+              NavigationDestination(
+                icon: DndIcon(
+                  DndIcons.character,
+                  size: 23,
+                  color: p.textSecondary,
+                ),
+                selectedIcon: DndIcon(
+                  DndIcons.character,
+                  size: 23,
+                  color: p.gold,
+                ),
+                label: loc.navCharacter,
+              ),
+              NavigationDestination(
+                icon: DndIcon(
+                  DndIcons.spell,
+                  size: 23,
+                  color: p.textSecondary,
+                ),
+                selectedIcon: DndIcon(
+                  DndIcons.spell,
+                  size: 23,
+                  color: p.gold,
+                ),
+                label: loc.navSpells,
+              ),
+              NavigationDestination(
+                icon: DndIcon(
+                  DndIcons.weaponIcon('sword'),
+                  size: 23,
+                  color: p.textSecondary,
+                ),
+                selectedIcon: DndIcon(
+                  DndIcons.weaponIcon('sword'),
+                  size: 23,
+                  color: p.gold,
+                ),
+                label: loc.navWeapons,
+              ),
+              NavigationDestination(
+                icon: DndIcon(
+                  DndIcons.backpack,
+                  size: 23,
+                  color: p.textSecondary,
+                ),
+                selectedIcon: DndIcon(
+                  DndIcons.backpack,
+                  size: 23,
+                  color: p.gold,
+                ),
+                label: loc.navEquipment,
+              ),
+              NavigationDestination(
+                icon: Icon(
+                  Icons.more_horiz_rounded,
+                  size: 23,
+                  color: p.textSecondary,
+                ),
+                selectedIcon: Icon(
+                  Icons.more_horiz_rounded,
+                  size: 23,
+                  color: p.gold,
+                ),
+                label: loc.navMore,
+              ),
             ],
-          ],
+          ),
         ),
       ),
     );
@@ -794,43 +858,6 @@ class CharacterViewState extends State<CharacterView> {
     );
   }
 
-  Widget _drawerNavItem(
-    BuildContext context, {
-    required String iconAsset,
-    required String label,
-    required Color accent,
-    required VoidCallback onTap,
-  }) {
-    final p = DndPalette.of(context);
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 4),
-      child: ListTile(
-        contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 0),
-        visualDensity: VisualDensity.compact,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(DndRadius.md),
-        ),
-        leading: DndIconBadge(
-          asset: iconAsset,
-          size: 36,
-          iconSize: 19,
-          color: accent,
-        ),
-        title: Text(
-          label,
-          style: TextStyle(
-            fontFamily: 'Inter',
-            fontSize: 14,
-            fontWeight: FontWeight.w500,
-            color: p.textPrimary,
-          ),
-        ),
-        trailing: Icon(Icons.chevron_right_rounded, size: 20, color: p.textMuted),
-        onTap: onTap,
-      ),
-    );
-  }
-
   Widget _buildAvatar(BuildContext context) {
     final p = DndPalette.of(context);
     const fallback = AssetImage('assets/images/default.png');
@@ -877,26 +904,45 @@ class CharacterViewState extends State<CharacterView> {
 
   @override
   Widget build(BuildContext context) {
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (bool didPop, Object? result) {
+        if (didPop) return;
+        if (_handleBackNavigation()) return;
+        widget.profileManager.closeDB();
+        Navigator.of(context).pop();
+      },
+      child: Scaffold(
+        body: IndexedStack(
+          index: _selectedTabIndex,
+          sizing: StackFit.expand,
+          children: List.generate(
+            _tabCount,
+            (index) => _tabBuilt[index]
+                ? _buildTabNavigator(index)
+                : const SizedBox.shrink(),
+          ),
+        ),
+        bottomNavigationBar: _buildBottomNavigation(context),
+      ),
+    );
+  }
+
+  Widget _buildCharacterTab() {
     final loc = AppLocalizations.of(context)!;
     final p = DndPalette.of(context);
     final theme = Theme.of(context);
 
-    return PopScope(
-      onPopInvokedWithResult: (bool didPop, Object? result) {
-        if (didPop) {
-          widget.profileManager.closeDB();
-          return;
-        }
-      },
-      child: DefaultTabController(
-        length: 2,
-        child: Scaffold(
-          appBar: AppBar(
-            backgroundColor: Colors.transparent,
-            surfaceTintColor: Colors.transparent,
-            elevation: 0,
-            scrolledUnderElevation: 0,
-            titleSpacing: 0,
+    return DefaultTabController(
+      length: 2,
+      child: Scaffold(
+        appBar: AppBar(
+          backgroundColor: Colors.transparent,
+          surfaceTintColor: Colors.transparent,
+          elevation: 0,
+          scrolledUnderElevation: 0,
+          automaticallyImplyLeading: false,
+          titleSpacing: 0,
             flexibleSpace: DecoratedBox(
               decoration: BoxDecoration(
                 gradient: LinearGradient(
@@ -1025,12 +1071,8 @@ class CharacterViewState extends State<CharacterView> {
             ),
           ),
           body: DndBackdrop(
-            child: Column(
-              children: [
-                _buildQuickAccessStrip(context, loc),
-                Expanded(
-                  child: LayoutBuilder(
-                    builder: (context, constraints) {
+            child: LayoutBuilder(
+              builder: (context, constraints) {
                 final isWideScreen = constraints.maxWidth >= 820;
                 if (isWideScreen) {
                   return Row(
@@ -1048,6 +1090,7 @@ class CharacterViewState extends State<CharacterView> {
                       Expanded(
                         flex: 10,
                         child: StatsPage(
+                          key: _statsPageKey,
                           profileManager: widget.profileManager,
                         ),
                       ),
@@ -1063,14 +1106,12 @@ class CharacterViewState extends State<CharacterView> {
                       onStatsChanged: sendStatsToServer,
                     ),
                     StatsPage(
+                      key: _statsPageKey,
                       profileManager: widget.profileManager,
                     ),
                   ],
                 );
-                    },
-                  ),
-                ),
-              ],
+              },
             ),
           ),
           endDrawer: SizedBox(
@@ -1139,13 +1180,14 @@ class CharacterViewState extends State<CharacterView> {
                                 } else if (value == 2) {
                                   await _shortRest();
                                 } else if (value == 3) {
-                                  Navigator.push(
-                                    context,
-                                    MaterialPageRoute(
-                                      builder: (context) =>
-                                          const SettingsPage(),
-                                    ),
-                                  );
+                                  _tabNavigatorKeys[_characterTabIndex]
+                                      .currentState
+                                      ?.push(
+                                        MaterialPageRoute(
+                                          builder: (context) =>
+                                              const SettingsPage(),
+                                        ),
+                                      );
                                 }
                               },
                               itemBuilder: (BuildContext context) {
@@ -1193,73 +1235,7 @@ class CharacterViewState extends State<CharacterView> {
                       ],
                     ),
                   ),
-                  Expanded(
-                    child: ListView(
-                      padding: const EdgeInsets.fromLTRB(10, 12, 10, 8),
-                      children: [
-                        _drawerNavItem(
-                          context,
-                          iconAsset: DndIcons.spell,
-                          label: loc.spells,
-                          accent: p.accentPurple,
-                          onTap: () {
-                            Navigator.pop(context);
-                            _openSpells();
-                          },
-                        ),
-                        _drawerNavItem(
-                          context,
-                          iconAsset: DndIcons.weaponIcon('sword'),
-                          label: loc.weapons,
-                          accent: p.accentOrange,
-                          onTap: () {
-                            Navigator.pop(context);
-                            _openWeapons();
-                          },
-                        ),
-                        _drawerNavItem(
-                          context,
-                          iconAsset: DndIcons.note,
-                          label: loc.notes,
-                          accent: p.accentCyan,
-                          onTap: () {
-                            Navigator.pop(context);
-                            _openNotes();
-                          },
-                        ),
-                        _drawerNavItem(
-                          context,
-                          iconAsset: DndIcons.backpack,
-                          label: loc.equipments,
-                          accent: p.accentYellow,
-                          onTap: () {
-                            Navigator.pop(context);
-                            _openEquipment();
-                          },
-                        ),
-                        _drawerNavItem(
-                          context,
-                          iconAsset: DndIcons.book,
-                          label: loc.wiki,
-                          accent: p.accentTeal,
-                          onTap: () {
-                            Navigator.pop(context);
-                            _openWiki();
-                          },
-                        ),
-                        _drawerNavItem(
-                          context,
-                          iconAsset: DndIcons.party,
-                          label: loc.session,
-                          accent: p.accentPink,
-                          onTap: () {
-                            Navigator.pop(context);
-                            _openSession();
-                          },
-                        ),
-                      ],
-                    ),
-                  ),
+                  const Spacer(),
                   SafeArea(
                     top: false,
                     child: Padding(
@@ -1276,6 +1252,80 @@ class CharacterViewState extends State<CharacterView> {
                   ),
                 ],
               ),
+            ),
+          ),
+        ),
+    );
+  }
+}
+
+class _CharacterMorePage extends StatelessWidget {
+  final ProfileManager profileManager;
+  final WikiParser wikiParser;
+  final VoidCallback onOpenSession;
+
+  const _CharacterMorePage({
+    required this.profileManager,
+    required this.wikiParser,
+    required this.onOpenSession,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final loc = AppLocalizations.of(context)!;
+    final p = DndPalette.of(context);
+
+    return Scaffold(
+      appBar: DndAppBar(
+        title: loc.navMore,
+        iconAsset: DndIcons.explore,
+      ),
+      body: DndBackdrop(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 720),
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(16, 20, 16, 36),
+              children: [
+                DndActionTile(
+                  title: loc.notes,
+                  subtitle: loc.quickNotesSubtitle,
+                  iconAsset: DndIcons.note,
+                  accentColor: p.accentCyan,
+                  onTap: () {
+                    Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => NotesPage(
+                          profileManager: profileManager,
+                          wikiParser: wikiParser,
+                        ),
+                      ),
+                    );
+                  },
+                ),
+                const SizedBox(height: 12),
+                DndActionTile(
+                  title: loc.wiki,
+                  subtitle: loc.quickWikiSubtitle,
+                  iconAsset: DndIcons.book,
+                  accentColor: p.accentTeal,
+                  onTap: () {
+                    Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => WikiPage(wikiParser: wikiParser),
+                      ),
+                    );
+                  },
+                ),
+                const SizedBox(height: 12),
+                DndActionTile(
+                  title: loc.session,
+                  subtitle: loc.quickSessionSubtitle,
+                  iconAsset: DndIcons.party,
+                  accentColor: p.accentPurple,
+                  onTap: onOpenSession,
+                ),
+              ],
             ),
           ),
         ),

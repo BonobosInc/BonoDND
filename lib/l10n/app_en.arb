@@ -730,5 +730,11 @@
     "stepsComplete": "steps complete",
     "wikiNotAvailable": "Wiki not available",
     "imported": "imported",
-    "noSearchResultsHint": "Try a different search term."
+    "noSearchResultsHint": "Try a different search term.",
+    "navCharacter": "Character",
+    "navSpells": "Spells",
+    "navWeapons": "Weapons",
+    "navEquipment": "Equipment",
+    "navMore": "More",
+    "quickNotesSubtitle": "Background, personality & feats"
 }

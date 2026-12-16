@@ -3694,6 +3694,42 @@ abstract class AppLocalizations {
   /// In de, this message translates to:
   /// **'Versuche einen anderen Suchbegriff.'**
   String get noSearchResultsHint;
+
+  /// No description provided for @navCharacter.
+  ///
+  /// In de, this message translates to:
+  /// **'Charakter'**
+  String get navCharacter;
+
+  /// No description provided for @navSpells.
+  ///
+  /// In de, this message translates to:
+  /// **'Zauber'**
+  String get navSpells;
+
+  /// No description provided for @navWeapons.
+  ///
+  /// In de, this message translates to:
+  /// **'Waffen'**
+  String get navWeapons;
+
+  /// No description provided for @navEquipment.
+  ///
+  /// In de, this message translates to:
+  /// **'Ausrüstung'**
+  String get navEquipment;
+
+  /// No description provided for @navMore.
+  ///
+  /// In de, this message translates to:
+  /// **'Mehr'**
+  String get navMore;
+
+  /// No description provided for @quickNotesSubtitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Hintergrund, Persönlichkeit & Talente'**
+  String get quickNotesSubtitle;
 }
 
 class _AppLocalizationsDelegate

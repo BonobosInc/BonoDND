@@ -1892,4 +1892,22 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get noSearchResultsHint => 'Try a different search term.';
+
+  @override
+  String get navCharacter => 'Character';
+
+  @override
+  String get navSpells => 'Spells';
+
+  @override
+  String get navWeapons => 'Weapons';
+
+  @override
+  String get navEquipment => 'Equipment';
+
+  @override
+  String get navMore => 'More';
+
+  @override
+  String get quickNotesSubtitle => 'Background, personality & feats';
 }

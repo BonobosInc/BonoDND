@@ -108,7 +108,7 @@
 - Show level/class/race summary on home character cards (requires efficient per-profile queries or cached summary fields).
 - Quick character switcher from the character sheet AppBar/drawer.
 - “Recently played” list/history beyond the single last-played pin.
-- Reorder/customize quick-access strip items; persist preference.
+- Reorder/customize bottom-navigation destinations (e.g., promote Notes or Wiki to the primary bar) and persist the preference.
 - More contextual actions near stats (e.g., roll/modify ability/saving throw) once dice rolling exists.
 - Bulk import/export improvements with clearer progress and validation summaries.
 
@@ -133,7 +133,7 @@
 
 **Ideas**
 - More golden/screenshot tests for key light/dark layouts and compact widths.
-- Widget tests for character quick-access navigation, creator progress/validation, German locale, and wiki search (requires injectable wiki data source or extracted pure helpers).
+- Widget tests for creator progress/validation, remaining German locale screens, and wiki search (requires injectable wiki data source or extracted pure helpers).
 - Larger text-scale audits (1.5×/2.0×) on stats, creator and dialogs.
 - Accessibility audit with TalkBack/VoiceOver/Narrator and contrast verification on real devices.
 - Consider removing or cleaning pre-existing analyzer info lints in legacy `lib/classes/` business logic in a dedicated low-risk refactor PR.

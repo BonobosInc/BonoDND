@@ -399,6 +399,44 @@ class DndTheme {
         unselectedLabelStyle: _inter(13.5, weight: FontWeight.w500),
         labelPadding: const EdgeInsets.symmetric(horizontal: 12),
       ),
+      navigationBarTheme: NavigationBarThemeData(
+        backgroundColor: p.surface,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        height: 68,
+        indicatorColor: p.gold.withValues(alpha: p.isDark ? 0.18 : 0.14),
+        indicatorShape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(DndRadius.lg),
+        ),
+        labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
+        labelPadding: const EdgeInsets.only(top: 2),
+        overlayColor: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.pressed)) {
+            return p.gold.withValues(alpha: 0.16);
+          }
+          if (states.contains(WidgetState.hovered)) {
+            return p.gold.withValues(alpha: 0.08);
+          }
+          return null;
+        }),
+        labelTextStyle: WidgetStateProperty.resolveWith((states) {
+          final selected = states.contains(WidgetState.selected);
+          return _inter(
+            10.5,
+            weight: selected ? FontWeight.w700 : FontWeight.w500,
+            color: selected ? p.gold : p.textSecondary,
+            height: 1.15,
+            letterSpacing: 0.1,
+          );
+        }),
+        iconTheme: WidgetStateProperty.resolveWith((states) {
+          final selected = states.contains(WidgetState.selected);
+          return IconThemeData(
+            size: 23,
+            color: selected ? p.gold : p.textSecondary,
+          );
+        }),
+      ),
       snackBarTheme: SnackBarThemeData(
         backgroundColor: p.cardElevated,
         contentTextStyle: _inter(13.5, color: p.textPrimary, height: 1.35),
