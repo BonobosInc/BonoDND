@@ -814,6 +814,12 @@ class AppLocalizationsDe extends AppLocalizations {
   String get conditionInvisible => 'Unsichtbar';
 
   @override
+  String get conditionSilenced => 'Stumm';
+
+  @override
+  String get conditionSleep => 'Schlafend';
+
+  @override
   String get value => 'Wert';
 
   @override

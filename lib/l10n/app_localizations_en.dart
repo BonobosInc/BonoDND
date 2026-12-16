@@ -810,6 +810,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get conditionInvisible => 'Invisible';
 
   @override
+  String get conditionSilenced => 'Silenced';
+
+  @override
+  String get conditionSleep => 'Sleep';
+
+  @override
   String get value => 'Value';
 
   @override

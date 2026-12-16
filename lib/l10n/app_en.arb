@@ -293,6 +293,8 @@
     "conditionProne": "Prone",
     "conditionIncapacitated": "Incapacitated",
     "conditionInvisible": "Invisible",
+    "conditionSilenced": "Silenced",
+    "conditionSleep": "Sleep",
     "value": "Value",
     "hpfor": "HP for",
     "currenthp": "Current HP",

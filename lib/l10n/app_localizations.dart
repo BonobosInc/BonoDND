@@ -1673,6 +1673,18 @@ abstract class AppLocalizations {
   /// **'Unsichtbar'**
   String get conditionInvisible;
 
+  /// No description provided for @conditionSilenced.
+  ///
+  /// In de, this message translates to:
+  /// **'Stumm'**
+  String get conditionSilenced;
+
+  /// No description provided for @conditionSleep.
+  ///
+  /// In de, this message translates to:
+  /// **'Schlafend'**
+  String get conditionSleep;
+
   /// No description provided for @value.
   ///
   /// In de, this message translates to:

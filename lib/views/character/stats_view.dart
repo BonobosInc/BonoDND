@@ -623,7 +623,7 @@ class StatsPageState extends State<StatsPage> {
           builder: (context, setState) {
             return DndDialog(
               title: '${loc.editskillfor} $skillName',
-              iconAsset: DndIcons.skillIcon(skillName),
+              iconAsset: DndIcons.skillIcon(field),
               content: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
@@ -747,7 +747,7 @@ class StatsPageState extends State<StatsPage> {
       child: Row(
         children: [
           DndIconBadge(
-            asset: DndIcons.skillIcon(skillName),
+            asset: DndIcons.skillIcon(field),
             size: 34,
             iconSize: 18,
             color: isProficient ? p.gold : p.textMuted,
@@ -1005,7 +1005,7 @@ class StatsPageState extends State<StatsPage> {
                   context: context,
                   builder: (dialogContext) => DndDialog(
                     title: '${skill['name']} (${skill['attribute']})',
-                    iconAsset: DndIcons.skillIcon(skill['name']),
+                    iconAsset: DndIcons.skillIcon(skill['define']),
                     content: Text(
                       skill['description'] ?? '',
                       style: TextStyle(

@@ -293,6 +293,8 @@
     "conditionProne": "Liegend",
     "conditionIncapacitated": "Kampfunfähig",
     "conditionInvisible": "Unsichtbar",
+    "conditionSilenced": "Stumm",
+    "conditionSleep": "Schlafend",
     "value": "Wert",
     "hpfor": "HP für",
     "currenthp": "Aktuelle HP",

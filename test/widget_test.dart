@@ -17,6 +17,7 @@ import 'package:dnd/main.dart' show isDarkMode;
 import 'package:dnd/theme/dnd_palette.dart';
 import 'package:dnd/theme/dnd_theme.dart';
 import 'package:dnd/views/character/stats_view.dart';
+import 'package:dnd/views/character/mainstats_view.dart';
 import 'package:dnd/views/appstatus.dart';
 import 'package:dnd/views/character_profile_view.dart';
 import 'package:dnd/views/character_view.dart';
@@ -339,6 +340,32 @@ class _NotesProfileManager extends _FakeProfileManager {
   Future<void> deleteNote(int id) async {
     notes.removeWhere((n) => n.id == id);
   }
+}
+
+class _ConditionProfileManager extends _FakeProfileManager {
+  _ConditionProfileManager(super.profiles);
+
+  final List<String> addedConditions = [];
+  final List<String> updatedConditions = [];
+
+  @override
+  Future<List<Map<String, dynamic>>> getConditions() async => [];
+
+  @override
+  Future<void> addCondition({required String condition}) async {
+    addedConditions.add(condition);
+  }
+
+  @override
+  Future<void> updateCondition({
+    required dynamic uuid,
+    String? condition,
+  }) async {
+    updatedConditions.add(condition ?? '');
+  }
+
+  @override
+  Future<void> removeCondition(int uuid) async {}
 }
 
 Widget _testApp(
@@ -1420,6 +1447,44 @@ void main() {
       await tester.pumpAndSettle();
       expect(manager.notes, hasLength(4));
       expect(manager.notes.last.title, 'Untitled Note');
+      expect(tester.takeException(), isNull);
+    });
+  });
+
+  group('Condition picker', () {
+    testWidgets('uses an icon grid and saves the selected condition', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(800, 1000);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+
+      final manager = _ConditionProfileManager([
+        Character(id: 1, name: 'Aragorn'),
+      ]);
+      await tester.pumpWidget(
+        _testApp(
+          MainStatsPage(
+            profileManager: manager,
+            wikiParser: _FakeWikiParser(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byTooltip('Add Condition'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(DropdownButtonFormField<String>), findsNothing);
+      expect(find.text('Blinded'), findsOneWidget);
+      expect(find.text('Sleep'), findsOneWidget);
+
+      await tester.tap(find.text('Silenced'));
+      await tester.pump();
+      await tester.tap(find.text('Save'));
+      await tester.pumpAndSettle();
+
+      expect(manager.addedConditions, ['Silenced']);
       expect(tester.takeException(), isNull);
     });
   });

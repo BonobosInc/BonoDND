@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:dnd/classes/character_data_source.dart';
+import 'package:dnd/classes/condition_catalog.dart';
 import 'package:dnd/classes/wiki_classes.dart';
 import 'package:dnd/classes/wiki_parser.dart';
 import 'package:dnd/views/wiki/creatures_view.dart';
@@ -12,6 +13,7 @@ import 'package:dnd/theme/dnd_palette.dart';
 import 'package:dnd/widgets/dnd_components.dart';
 import 'package:dnd/widgets/dnd_hp_bar.dart';
 import 'package:dnd/widgets/dnd_icon.dart';
+import 'package:dnd/widgets/dnd_stepper_button.dart';
 
 class MainStatsPage extends StatefulWidget {
   final CharacterDataSource profileManager;
@@ -61,26 +63,6 @@ class MainStatsPageState extends State<MainStatsPage> {
   List<Creature> creatures = [];
 
   List<Condition> statusEffects = [];
-  List<String> getConditionOptions(BuildContext context) {
-    final loc = AppLocalizations.of(context)!;
-    return [
-      loc.conditionBlind,
-      loc.conditionRestrained,
-      loc.conditionStunned,
-      loc.conditionParalyzed,
-      loc.conditionExhaustion,
-      loc.conditionPoisoned,
-      loc.conditionFrightened,
-      loc.conditionGrappled,
-      loc.conditionPetrified,
-      loc.conditionCharmed,
-      loc.conditionDeafened,
-      loc.conditionUnconscious,
-      loc.conditionProne,
-      loc.conditionIncapacitated,
-      loc.conditionInvisible,
-    ];
-  }
 
   @override
   void initState() {
@@ -317,6 +299,7 @@ class MainStatsPageState extends State<MainStatsPage> {
       String statName, String field, dynamic currentValue,
       {bool isCount = false}) async {
     final loc = AppLocalizations.of(context)!;
+    final p = DndPalette.of(context);
     dynamic newValue = currentValue;
 
     TextEditingController controller =
@@ -327,6 +310,20 @@ class MainStatsPageState extends State<MainStatsPage> {
       builder: (context) {
         return StatefulBuilder(
           builder: (context, setState) {
+            final allowNegative = field == Defines.statInitiativeBonus;
+            void stepValue(int delta) {
+              final current = newValue is int
+                  ? newValue as int
+                  : int.tryParse(newValue.toString()) ?? 0;
+              setState(() {
+                newValue = stepCountValue(
+                  current,
+                  delta,
+                  allowNegative: allowNegative,
+                );
+              });
+            }
+
             return AlertDialog(
               title: Text(statName),
               content: Column(
@@ -334,31 +331,30 @@ class MainStatsPageState extends State<MainStatsPage> {
                 children: [
                   isCount
                       ? Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            Text(field == Defines.statInitiativeBonus
-                                ? '${loc.bonus}:'
-                                : '${loc.value}:'),
-                            Row(
-                              children: [
-                                IconButton(
-                                  icon: const Icon(Icons.remove),
-                                  onPressed: () {
-                                    setState(() {
-                                      newValue--;
-                                    });
-                                  },
+                            DndStepButton(
+                              icon: Icons.remove_rounded,
+                              color: p.damage,
+                              onStep: () => stepValue(-1),
+                            ),
+                            SizedBox(
+                              width: 84,
+                              child: Text(
+                                '$newValue',
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  fontFamily: 'Cinzel',
+                                  fontSize: 30,
+                                  fontWeight: FontWeight.w700,
+                                  color: p.textPrimary,
                                 ),
-                                Text('$newValue'),
-                                IconButton(
-                                  icon: const Icon(Icons.add),
-                                  onPressed: () {
-                                    setState(() {
-                                      newValue++;
-                                    });
-                                  },
-                                ),
-                              ],
+                              ),
+                            ),
+                            DndStepButton(
+                              icon: Icons.add_rounded,
+                              color: p.success,
+                              onStep: () => stepValue(1),
                             ),
                           ],
                         )
@@ -822,136 +818,143 @@ class MainStatsPageState extends State<MainStatsPage> {
     );
   }
 
-  Future<void> _addCondition() async {
+  Future<void> _addCondition() => _showConditionPickerDialog();
+
+  Widget _buildConditionOptionTile({
+    required ConditionOption option,
+    required double width,
+    required bool selected,
+    required DndPalette palette,
+    required AppLocalizations loc,
+    required VoidCallback onTap,
+  }) {
+    final label = option.label(loc);
+    final background = selected
+        ? Color.alphaBlend(
+            palette.gold.withValues(alpha: palette.isDark ? 0.16 : 0.12),
+            palette.surfaceAlt,
+          )
+        : palette.surfaceAlt;
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: label,
+      child: SizedBox(
+        width: width,
+        child: Material(
+          color: background,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(DndRadius.sm),
+            side: BorderSide(
+              color: selected ? palette.gold : palette.border,
+              width: selected ? 1.5 : 1,
+            ),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: onTap,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 48),
+              child: Padding(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                child: Row(
+                  children: [
+                    DndIcon(
+                      option.iconAsset,
+                      size: 20,
+                      color: selected ? palette.gold : palette.accentOrange,
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        label,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontFamily: 'Inter',
+                          fontSize: 12.5,
+                          fontWeight:
+                              selected ? FontWeight.w600 : FontWeight.w500,
+                          height: 1.2,
+                          color: palette.textPrimary,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _showConditionPickerDialog({Condition? existing}) async {
     final loc = AppLocalizations.of(context)!;
-    String? selectedCondition;
-    int? newConditionUUID;
+    final p = DndPalette.of(context);
+    ConditionOption? selected = existing == null
+        ? null
+        : ConditionCatalog.optionFor(existing.condition, loc);
 
     await showDialog(
       context: context,
-      builder: (context) {
+      builder: (dialogContext) {
         return StatefulBuilder(
           builder: (context, setState) {
-            return AlertDialog(
-              title: Text(loc.addcondition),
-              content: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  DropdownButtonFormField<String>(
-                    initialValue: selectedCondition,
-                    items: getConditionOptions(context).map((condition) {
-                      return DropdownMenuItem<String>(
-                        value: condition,
-                        child: Text(condition),
-                      );
-                    }).toList(),
-                    decoration: InputDecoration(
-                      labelText: loc.addcondition,
-                      border: const OutlineInputBorder(),
-                    ),
-                    onChanged: (value) {
-                      setState(() {
-                        selectedCondition = value;
-                      });
-                    },
-                  ),
-                  const SizedBox(height: 16),
-                ],
+            return DndDialog(
+              title: existing == null ? loc.addcondition : loc.editcondition,
+              content: LayoutBuilder(
+                builder: (context, constraints) {
+                  final width = constraints.maxWidth;
+                  final columns = width >= 400 ? 3 : 2;
+                  const spacing = 8.0;
+                  final tileWidth =
+                      (width - spacing * (columns - 1)) / columns;
+                  return Wrap(
+                    spacing: spacing,
+                    runSpacing: spacing,
+                    children: [
+                      for (final option in ConditionCatalog.options)
+                        _buildConditionOptionTile(
+                          option: option,
+                          width: tileWidth,
+                          selected: selected?.key == option.key,
+                          palette: p,
+                          loc: loc,
+                          onTap: () => setState(() => selected = option),
+                        ),
+                    ],
+                  );
+                },
               ),
               actions: [
                 TextButton(
-                  onPressed: () => Navigator.of(context).pop(),
+                  onPressed: () => Navigator.of(dialogContext).pop(),
                   child: Text(loc.abort),
                 ),
                 TextButton(
                   onPressed: () async {
-                    if (selectedCondition != null &&
-                        selectedCondition!.isNotEmpty) {
-                      Condition newCondition = Condition(
-                        condition: selectedCondition!,
-                        uuid: newConditionUUID,
-                      );
-                      await widget.profileManager
-                          .addCondition(condition: newCondition.condition);
-                      _loadConditions();
-                      if (context.mounted) Navigator.of(context).pop();
-                    } else {
+                    if (selected == null) {
                       ScaffoldMessenger.of(context).showSnackBar(
                         SnackBar(content: Text(loc.choosecondition)),
                       );
+                      return;
                     }
-                  },
-                  child: Text(loc.save),
-                ),
-              ],
-            );
-          },
-        );
-      },
-    );
-  }
-
-  void _editCondition(Condition condition) async {
-    final loc = AppLocalizations.of(context)!;
-    String? selectedCondition = condition.condition;
-    int? conditionUUID = condition.uuid;
-
-    await showDialog(
-      context: context,
-      builder: (context) {
-        return StatefulBuilder(
-          builder: (context, setState) {
-            return AlertDialog(
-              title: Text(loc.editcondition),
-              content: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  DropdownButtonFormField<String>(
-                    initialValue: selectedCondition,
-                    items: getConditionOptions(context).map((condition) {
-                      return DropdownMenuItem<String>(
-                        value: condition,
-                        child: Text(condition),
-                      );
-                    }).toList(),
-                    decoration: InputDecoration(
-                      labelText: loc.editcondition,
-                      border: const OutlineInputBorder(),
-                    ),
-                    onChanged: (value) {
-                      setState(() {
-                        selectedCondition = value;
-                      });
-                    },
-                  ),
-                  const SizedBox(height: 16),
-                ],
-              ),
-              actions: [
-                TextButton(
-                  onPressed: () => Navigator.of(context).pop(),
-                  child: Text(loc.abort),
-                ),
-                TextButton(
-                  onPressed: () async {
-                    if (selectedCondition != null &&
-                        selectedCondition!.isNotEmpty) {
-                      Condition updatedCondition = Condition(
-                        condition: selectedCondition!,
-                        uuid: conditionUUID,
-                      );
-                      await widget.profileManager.updateCondition(
-                        uuid: conditionUUID,
-                        condition: updatedCondition.condition,
-                      );
-                      _loadConditions();
-                      if (context.mounted) Navigator.of(context).pop();
+                    final label = selected!.label(loc);
+                    if (existing == null) {
+                      await widget.profileManager
+                          .addCondition(condition: label);
                     } else {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          content: Text(loc.choosecondition),
-                        ),
+                      await widget.profileManager.updateCondition(
+                        uuid: existing.uuid,
+                        condition: label,
                       );
+                    }
+                    _loadConditions();
+                    if (dialogContext.mounted) {
+                      Navigator.of(dialogContext).pop();
                     }
                   },
                   child: Text(loc.save),
@@ -963,6 +966,9 @@ class MainStatsPageState extends State<MainStatsPage> {
       },
     );
   }
+
+  Future<void> _editCondition(Condition condition) =>
+      _showConditionPickerDialog(existing: condition);
 
   Future<void> _removeCondition(int? conditionID) async {
     await widget.profileManager.removeCondition(conditionID!);

@@ -159,6 +159,7 @@ class DndIcons {
     'acrobatics': '$_base/skill/acrobatics.svg',
     'animal handling': '$_base/skill/animal-handling.svg',
     'animal-handling': '$_base/skill/animal-handling.svg',
+    'animalhandling': '$_base/skill/animal-handling.svg',
     'arcana': '$_base/skill/arcana.svg',
     'athletics': '$_base/skill/athletics.svg',
     'deception': '$_base/skill/deception.svg',
@@ -239,6 +240,24 @@ class DndIcons {
     'sleep': '$_base/condition/sleep.svg',
     'stunned': '$_base/condition/stunned.svg',
     'unconscious': '$_base/condition/unconscious.svg',
+    // Localized German condition labels stored by earlier app versions.
+    'blind': '$_base/condition/blinded.svg',
+    'festgesetzt': '$_base/condition/restrained.svg',
+    'betäubt': '$_base/condition/stunned.svg',
+    'gelähmt': '$_base/condition/paralyzed.svg',
+    'erschöpfung': '$_base/condition/exhaustion.svg',
+    'vergiftet': '$_base/condition/poisoned.svg',
+    'verängstigt': '$_base/condition/frightened.svg',
+    'gepackt': '$_base/condition/grappled.svg',
+    'versteinert': '$_base/condition/petrified.svg',
+    'bezaubert': '$_base/condition/charmed.svg',
+    'taub': '$_base/condition/deafened.svg',
+    'bewusstlos': '$_base/condition/unconscious.svg',
+    'liegend': '$_base/condition/prone.svg',
+    'kampfunfähig': '$_base/condition/incapacitated.svg',
+    'unsichtbar': '$_base/condition/invisible.svg',
+    'stumm': '$_base/condition/silenced.svg',
+    'schlafend': '$_base/condition/sleep.svg',
   };
 
   static const Map<String, String> _monsterTypes = {
