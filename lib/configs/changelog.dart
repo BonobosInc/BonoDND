@@ -34,6 +34,51 @@ class ChangelogRelease {
 /// [ChangelogRelease] entry here with short DE/EN items per category.
 const List<ChangelogRelease> changelogReleases = [
   ChangelogRelease(
+    version: '4.8.0',
+    entries: [
+      ChangelogEntry(
+        category: ChangelogCategory.features,
+        de: 'Neuer Character Creator mit geführtem 9-Schritte-Assistenten, strukturierten Klassen-, Rassen-, Hintergrund- und Talentdaten, Zauberkontingenten, Ausrüstungspaketen und Prüfansicht.',
+        en: 'New Character Creator with a guided 9-step wizard, structured class, race, background and feat data, spell quotas, equipment loadouts and a review screen.',
+      ),
+      ChangelogEntry(
+        category: ChangelogCategory.features,
+        de: 'Alle Wiki-Detailseiten wurden neu gestaltet – mit adaptivem Layout, klaren Abschnitten, Schnellnavigation, Quellenangaben und Versionswechsel.',
+        en: 'All wiki detail pages redesigned with an adaptive layout, clearer sections, quick navigation, source attribution and version switching.',
+      ),
+      ChangelogEntry(
+        category: ChangelogCategory.improvements,
+        de: 'Die Wiki-Suche in Auswahlen bevorzugt Namen und Metadaten, unterstützt mehrere Suchbegriffe und zeigt lokalisierte Hinweise auf Treffer in Beschreibungen.',
+        en: 'Wiki picker search now prioritizes names and metadata, supports multi-term queries and shows localized description-match hints.',
+      ),
+      ChangelogEntry(
+        category: ChangelogCategory.improvements,
+        de: 'Änderungen an vorgelagerten Character-Creator-Schritten erkennen jetzt betroffene Folgeschritte und fragen vor dem Zurücksetzen nach.',
+        en: 'Upstream Character Creator changes now detect affected downstream steps and confirm before clearing them.',
+      ),
+      ChangelogEntry(
+        category: ChangelogCategory.improvements,
+        de: 'Der Charakter wird in einer einzelnen Datenbanktransaktion gespeichert; doppelte Namen werden unabhängig von Groß-/Kleinschreibung und Leerzeichen abgelehnt.',
+        en: 'Characters are saved in a single database transaction; duplicate names are rejected case- and whitespace-insensitively.',
+      ),
+      ChangelogEntry(
+        category: ChangelogCategory.fixes,
+        de: 'Behoben: Bei der Standardwerte-Methode konnten Attributswerte nicht getauscht werden.',
+        en: 'Fixed ability scores not being swappable with the Standard Array method.',
+      ),
+      ChangelogEntry(
+        category: ChangelogCategory.fixes,
+        de: 'Behoben: Legacy-XML-Rassenboni wurden im Character Creator nicht angewendet.',
+        en: 'Fixed legacy XML racial ability bonuses not being applied in the Character Creator.',
+      ),
+      ChangelogEntry(
+        category: ChangelogCategory.fixes,
+        de: 'Behoben: Quellen- und Editionsangaben sahen wie klickbare Schaltflächen aus; nur echte Aktionen sind jetzt hervorgehoben.',
+        en: 'Fixed source and edition metadata looking clickable; only real actions are highlighted now.',
+      ),
+    ],
+  ),
+  ChangelogRelease(
     version: '4.7.0',
     entries: [
       ChangelogEntry(
