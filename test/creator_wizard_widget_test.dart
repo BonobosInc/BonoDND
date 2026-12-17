@@ -1,0 +1,158 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'package:dnd/classes/creator/character_draft.dart';
+import 'package:dnd/classes/profile_manager.dart';
+import 'package:dnd/classes/wiki_classes.dart';
+import 'package:dnd/classes/wiki_parser.dart';
+import 'package:dnd/l10n/app_localizations.dart';
+import 'package:dnd/theme/dnd_theme.dart';
+import 'package:dnd/views/character_creator/character_creator.dart';
+
+class _WizardParser extends WikiParser {
+  @override
+  Future<List<RaceData>> get races async => [
+    RaceData(
+      name: 'Dragonborn',
+      size: 'M',
+      speed: 30,
+      ability: 'Str 2, Cha 1',
+      proficiency: '',
+      spellAbility: '',
+      traits: const [],
+    ),
+  ];
+
+  @override
+  Future<List<ClassData>> get classes async => [
+    ClassData(
+      name: 'Fighter',
+      hd: '10',
+      proficiency: 'Strength, Constitution, Athletics, Perception',
+      spellAbility: '',
+      numSkills: '2',
+      autolevels: [Autolevel(level: '1')],
+    ),
+  ];
+
+  @override
+  Future<List<BackgroundData>> get backgrounds async => [
+    BackgroundData(name: 'Soldier', proficiency: 'Athletics, Intimidation', traits: const []),
+  ];
+
+  @override
+  Future<List<FeatData>> get feats async => [
+    FeatData(name: 'Alert', text: 'Narrative benefit.'),
+  ];
+
+  @override
+  Future<List<SpellData>> get spells async => const [];
+
+  @override
+  Future<List<ItemData>> get items async => [
+    ItemData(name: 'Longsword', type: 'M', weight: '3', value: '15', text: 'Sword'),
+  ];
+}
+
+class _WizardManager extends ProfileManager {
+  @override
+  Future<int> createCharacterFromRequest(
+    CharacterCreationRequest request,
+  ) async {
+    return 42;
+  }
+}
+
+Widget _app(
+  Widget home, {
+  Locale locale = const Locale('en'),
+  double textScale = 1.0,
+}) {
+  return MaterialApp(
+    locale: locale,
+    builder: textScale == 1.0
+        ? null
+        : (context, child) => MediaQuery(
+            data: MediaQuery.of(context).copyWith(
+              textScaler: TextScaler.linear(textScale),
+            ),
+            child: child ?? const SizedBox.shrink(),
+          ),
+    theme: DndTheme.light(),
+    darkTheme: DndTheme.dark(),
+    themeMode: ThemeMode.dark,
+    localizationsDelegates: AppLocalizations.localizationsDelegates,
+    supportedLocales: AppLocalizations.supportedLocales,
+    home: home,
+  );
+}
+
+void main() {
+  testWidgets('wizard starts clean, validates names and advances to origin', (tester) async {
+    tester.view.physicalSize = const Size(1280, 900);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    final manager = _WizardManager();
+    manager.profiles.add(Character(id: 1, name: 'Existing Hero'));
+    await tester.pumpWidget(
+      _app(
+        CharacterCreatorPage(
+          wikiParser: _WizardParser(),
+          profileManager: manager,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Identity'), findsOneWidget);
+    expect(find.text('Step 1 of 8'), findsOneWidget);
+    expect(find.text('Please enter a character name'), findsNothing);
+
+    // Empty name is rejected.
+    await tester.tap(find.byKey(const ValueKey('creator-continue')));
+    await tester.pumpAndSettle();
+    expect(find.text('Please enter a character name'), findsWidgets);
+    expect(find.text('Origin'), findsNothing);
+
+    // Duplicate name is rejected case-insensitively.
+    await tester.enterText(
+      find.byKey(const ValueKey('creator-name-field')),
+      '  existing HERO ',
+    );
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('creator-continue')));
+    await tester.pumpAndSettle();
+    expect(find.text('A character with this name already exists.'), findsWidgets);
+    expect(find.text('Origin'), findsNothing);
+
+    await tester.enterText(
+      find.byKey(const ValueKey('creator-name-field')),
+      'Widget Hero',
+    );
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('creator-continue')));
+    await tester.pumpAndSettle();
+    expect(find.text('Origin'), findsOneWidget);
+    expect(find.text('Step 2 of 8'), findsOneWidget);
+    expect(find.text('Choose Race'), findsWidgets);
+  });
+
+  testWidgets('wizard fits compact screens without overflow', (tester) async {
+    tester.view.physicalSize = const Size(430, 900);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      _app(
+        CharacterCreatorPage(
+          wikiParser: _WizardParser(),
+          profileManager: _WizardManager(),
+        ),
+        locale: const Locale('de'),
+        textScale: 1.3,
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Identität'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+}

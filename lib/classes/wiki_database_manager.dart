@@ -44,7 +44,7 @@ class WikiDatabaseManager {
     }
     return openDatabase(
       path,
-      version: 4,
+      version: 5,
       onCreate: _onCreate,
       onUpgrade: _onUpgrade,
       onOpen: _onOpen,
@@ -111,10 +111,18 @@ class WikiDatabaseManager {
         ['weapons', 'TEXT'],
         ['tools', 'TEXT'],
         ['wealth', 'TEXT'],
+        ['creator', 'TEXT'],
+      ],
+      'wiki_races': [
+        ['creator', 'TEXT'],
+      ],
+      'wiki_backgrounds': [
+        ['creator', 'TEXT'],
       ],
       'wiki_feats': [
         ['modifiers', 'TEXT'],
         ['proficiency', 'TEXT'],
+        ['creator', 'TEXT'],
       ],
       'wiki_spells': [
         ['rolls', 'TEXT'],
@@ -165,8 +173,18 @@ class WikiDatabaseManager {
         // Column may already exist.
       }
     }
-    // Version 3 added wiki_items; version 4 adds provenance sidecars and
-    // extra round-trip fields. Both are handled in onOpen.
+    // Version 3 added wiki_items; version 4 adds provenance sidecars; version 5
+    // adds optional structured creator payloads. Columns are ensured in onOpen.
+    if (oldVersion < 5) {
+      try {
+        await db.update(
+          'wiki_version',
+          {'versionNumber': WikiDatabaseSchema.version},
+        );
+      } catch (_) {
+        // Empty/partial legacy files get their version row created onOpen.
+      }
+    }
   }
 
   // -------------------------------------------------------------------------
@@ -417,6 +435,7 @@ class WikiDatabaseManager {
       'weapons': data.weapons,
       'tools': data.tools,
       'wealth': data.wealth,
+      'creator': data.creatorJson,
     });
     for (final autolevel in data.autolevels) {
       final autolevelId = await txn.insert('wiki_class_autolevels', {
@@ -451,6 +470,7 @@ class WikiDatabaseManager {
       'ability': data.ability,
       'proficiency': data.proficiency,
       'spellAbility': data.spellAbility,
+      'creator': data.creatorJson,
     });
     for (final trait in data.traits) {
       await txn.insert('wiki_race_traits', {
@@ -469,6 +489,7 @@ class WikiDatabaseManager {
     final backgroundId = await txn.insert('wiki_backgrounds', {
       'name': data.name,
       'proficiency': data.proficiency,
+      'creator': data.creatorJson,
     });
     for (final trait in data.traits) {
       await txn.insert('wiki_background_traits', {
@@ -490,6 +511,7 @@ class WikiDatabaseManager {
           ? null
           : jsonEncode(data.modifiers.map((m) => m.toJson()).toList()),
       'proficiency': data.proficiency,
+      'creator': data.creatorJson,
     });
   }
 
@@ -1075,6 +1097,7 @@ class WikiDatabaseManager {
           weapons: classMap['weapons'] as String? ?? '',
           tools: classMap['tools'] as String? ?? '',
           wealth: classMap['wealth'] as String? ?? '',
+          creatorJson: classMap['creator'] as String?,
           autolevels: autolevels,
           id: classId,
           meta: metaById[classId] ?? WikiEntryMeta.legacy(),
@@ -1117,6 +1140,7 @@ class WikiDatabaseManager {
         ability: raceMap['ability'] as String? ?? '',
         proficiency: raceMap['proficiency'] as String? ?? '',
         spellAbility: raceMap['spellAbility'] as String? ?? '',
+        creatorJson: raceMap['creator'] as String?,
         traits: traits,
         id: raceId,
         meta: metaById[raceId] ?? WikiEntryMeta.legacy(),
@@ -1158,6 +1182,7 @@ class WikiDatabaseManager {
       return BackgroundData(
         name: backgroundMap['name'] as String,
         proficiency: backgroundMap['proficiency'] as String? ?? '',
+        creatorJson: backgroundMap['creator'] as String?,
         traits: traits,
         id: id,
         meta: metaById[id] ?? WikiEntryMeta.legacy(),
@@ -1190,6 +1215,7 @@ class WikiDatabaseManager {
         modifier: row['modifier'] as String?,
         proficiency: row['proficiency'] as String? ?? '',
         modifiers: modifiers,
+        creatorJson: row['creator'] as String?,
         id: id,
         meta: metaById[id] ?? WikiEntryMeta.legacy(),
       );

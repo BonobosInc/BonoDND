@@ -12,6 +12,7 @@ class ClassData implements Nameable {
   final String tools;
   final String wealth;
   final List<Autolevel> autolevels;
+  final String? creatorJson;
   final int? id;
   final WikiEntryMeta? meta;
 
@@ -26,6 +27,7 @@ class ClassData implements Nameable {
     this.weapons = '',
     this.tools = '',
     this.wealth = '',
+    this.creatorJson,
     this.id,
     this.meta,
   });
@@ -77,6 +79,7 @@ class RaceData implements Nameable {
   final String proficiency;
   final String spellAbility;
   final List<FeatureData> traits;
+  final String? creatorJson;
   final int? id;
   final WikiEntryMeta? meta;
 
@@ -88,6 +91,7 @@ class RaceData implements Nameable {
     required this.proficiency,
     required this.spellAbility,
     required this.traits,
+    this.creatorJson,
     this.id,
     this.meta,
   });
@@ -98,6 +102,7 @@ class BackgroundData implements Nameable {
   final String name;
   final String proficiency;
   final List<FeatureData> traits;
+  final String? creatorJson;
   final int? id;
   final WikiEntryMeta? meta;
 
@@ -105,6 +110,7 @@ class BackgroundData implements Nameable {
     required this.name,
     required this.proficiency,
     required this.traits,
+    this.creatorJson,
     this.id,
     this.meta,
   });
@@ -291,6 +297,7 @@ class FeatData implements Nameable {
   final String? modifier;
   final String proficiency;
   final List<FeatModifier> modifiers;
+  final String? creatorJson;
   final int? id;
   final WikiEntryMeta? meta;
 
@@ -301,6 +308,7 @@ class FeatData implements Nameable {
     this.modifier,
     this.proficiency = '',
     this.modifiers = const [],
+    this.creatorJson,
     this.id,
     this.meta,
   });

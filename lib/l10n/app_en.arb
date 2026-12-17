@@ -842,7 +842,6 @@
     "noteCategoryMisc": "Miscellaneous",
     "noNotesFound": "No matching notes found.",
     "noFeatsYet": "No feats yet.",
-    "clearFilters": "Clear filters",
     "notesLoadError": "Could not load notes.",
     "retry": "Retry",
     "wikiUnspecified": "Unspecified",
@@ -1010,5 +1009,279 @@
     "whatsNewImprovements": "Improvements",
     "whatsNewFixes": "Bug Fixes",
     "whatsNewGotIt": "Got it",
-    "whatsNewSettingsSubtitle": "See what changed in this version"
+    "whatsNewSettingsSubtitle": "See what changed in this version",
+    "creatorStepOf": "Step {current} of {total}",
+    "@creatorStepOf": {
+        "placeholders": {
+            "current": {},
+            "total": {}
+        }
+    },
+    "creatorSteps": "Steps",
+    "creatorBack": "Back",
+    "creatorContinue": "Continue",
+    "creatorSkipForNow": "Skip for now",
+    "creatorCreateCharacter": "Create Character",
+    "creatorStepOverviewTitle": "Creation Steps",
+    "creatorStepCompleted": "Completed",
+    "creatorStepCurrent": "Current",
+    "creatorStepSkipped": "Skipped",
+    "creatorStepLocked": "Not available yet",
+    "creatorStepIdentity": "Identity",
+    "creatorStepOrigin": "Origin",
+    "creatorStepFeat": "Feat",
+    "creatorStepAbilities": "Ability Scores",
+    "creatorStepSkills": "Skills",
+    "creatorStepSpells": "Spells",
+    "creatorStepEquipment": "Equipment",
+    "creatorStepHitPoints": "Hit Points",
+    "creatorStepReview": "Review & Create",
+    "creatorOptional": "Optional",
+    "creatorRequired": "Required",
+    "creatorInvalidationTitle": "Replace dependent choices?",
+    "creatorInvalidationMessage": "Changing this will clear these completed steps:\n{steps}",
+    "@creatorInvalidationMessage": {
+        "placeholders": {
+            "steps": {}
+        }
+    },
+    "creatorReplace": "Replace choices",
+    "creatorNameTooLong": "The name is too long.",
+    "creatorCharacterExists": "A character with this name already exists.",
+    "creatorOriginIntro": "Choose the foundation of your character. All source books can be combined.",
+    "creatorChange": "Change",
+    "creatorChoose": "Choose",
+    "creatorSelected": "Selected",
+    "creatorOriginRuleNote": "2024 background boosts replace fixed legacy racial bonuses.",
+    "creatorFeatOptionalHint": "You can skip this step. Feats from all source books are supported.",
+    "creatorRemoveFeat": "Remove feat",
+    "creatorManualChecklist": "Resolve manually",
+    "creatorManualChecklistHint": "These effects are not automated. Resolve them with your group; they do not block creation.",
+    "creatorManualResolved": "Resolved",
+    "creatorAbilityMethod": "Method",
+    "creatorBaseScore": "Base",
+    "creatorBonusColumn": "Bonus",
+    "creatorTotalScore": "Total",
+    "creatorModifier": "Modifier",
+    "creatorAbilityOriginBonuses": "{source} bonuses",
+    "@creatorAbilityOriginBonuses": {
+        "placeholders": {
+            "source": {}
+        }
+    },
+    "creatorCustomizeBonuses": "Customize bonuses",
+    "creatorCustomizeHint": "Reassign the same bonus amounts to any abilities.",
+    "creatorBonusPattern": "Bonus split",
+    "creatorBonusPatternPlusTwoPlusOne": "+2 / +1",
+    "creatorBonusPatternThreePlusOne": "+1 / +1 / +1",
+    "creatorBonusSlot": "+{amount}",
+    "@creatorBonusSlot": {
+        "placeholders": {
+            "amount": {}
+        }
+    },
+    "creatorFeatBonuses": "{feat} ability increases",
+    "@creatorFeatBonuses": {
+        "placeholders": {
+            "feat": {}
+        }
+    },
+    "creatorAbilityStandardInvalid": "Assign the six Standard Array values exactly once.",
+    "creatorAbilityPointBuyInvalid": "Ability scores must be between 8 and 15 and use at most 27 points.",
+    "creatorAbilityRolledInvalid": "Roll six values and assign each one to a different ability.",
+    "creatorAbilityCustomInvalid": "Enter a whole number from 3 to 18 for each ability.",
+    "creatorAbilityBonusAssignmentsRequired": "Assign every origin bonus to a different ability.",
+    "creatorAbilityFeatBonusesRequired": "Assign every feat ability increase to a different ability.",
+    "creatorClassSkillChoices": "Class skill choices",
+    "creatorChooseRemaining": "{remaining} of {total} remaining",
+    "@creatorChooseRemaining": {
+        "placeholders": {
+            "remaining": {},
+            "total": {}
+        }
+    },
+    "creatorAutoGranted": "Granted automatically",
+    "creatorGrantedProficiencies": "Proficiencies from species, background, and feats",
+    "creatorChooseOptions": "Choose {count}: {label}",
+    "@creatorChooseOptions": {
+        "placeholders": {
+            "count": {},
+            "label": {}
+        }
+    },
+    "creatorExpertise": "Expertise",
+    "creatorOtherProficiencies": "Other proficiencies",
+    "creatorSelectOptionsTitle": "Select {count}",
+    "@creatorSelectOptionsTitle": {
+        "placeholders": {
+            "count": {}
+        }
+    },
+    "creatorSelectedCount": "{selected} / {count} selected",
+    "@creatorSelectedCount": {
+        "placeholders": {
+            "selected": {},
+            "count": {}
+        }
+    },
+    "creatorNoChoicesNeeded": "No further choices needed.",
+    "creatorSkillsRequiredHint": "Choose the full class allotment and complete every granted choice.",
+    "creatorToolProficiency": "Tools",
+    "creatorLanguageProficiency": "Languages",
+    "creatorArmorProficiency": "Armor",
+    "creatorWeaponProficiency": "Weapons",
+    "creatorSavingThrowProficiency": "Saving throws",
+    "creatorSkills": "Skills",
+    "creatorSpellsIntro": "Select the spells your character can use now. Counts come from the selected class, feats, species, and background.",
+    "creatorChangeSpells": "Change spells",
+    "creatorNoEligibleSpells": "No eligible spells were found.",
+    "creatorSpellGrantVariant": "Spell list",
+    "creatorSpellAbilityChoice": "Spellcasting ability",
+    "creatorSpellQuotaPrepared": "Prepared spells",
+    "creatorSpellQuotaKnown": "Spells known",
+    "creatorSpellQuotaCantrips": "Cantrips",
+    "creatorSpellQuotaSpells": "Spells",
+    "creatorSpellQuotaLevel": "Level {level} spells",
+    "@creatorSpellQuotaLevel": {
+        "placeholders": {
+            "level": {}
+        }
+    },
+    "creatorSpellQuotaFrequencyDaily": "Can be cast once per long rest",
+    "creatorSpellQuotaNoteFallback": "The compendium does not define an exact count for this class. Choose at least one eligible spell.",
+    "creatorSpellSelectedCount": "{selected} selected",
+    "@creatorSpellSelectedCount": {
+        "placeholders": {
+            "selected": {}
+        }
+    },
+    "creatorSpellCountError": "Select exactly {count}.",
+    "@creatorSpellCountError": {
+        "placeholders": {
+            "count": {}
+        }
+    },
+    "creatorSpellMinError": "Select at least one.",
+    "creatorSpellRequiredHint": "Complete every spell source before continuing.",
+    "creatorEquipmentOptionalHint": "Equipment is optional. Choose a suggested loadout, add items manually, or skip.",
+    "creatorLoadoutSuggestions": "Suggested loadouts",
+    "creatorNoLoadoutSuggestions": "No structured starting equipment is available for the current origin.",
+    "creatorNone": "None",
+    "creatorQuantity": "Qty {quantity}",
+    "@creatorQuantity": {
+        "placeholders": {
+            "quantity": {}
+        }
+    },
+    "creatorCurrencySummary": "{gp} GP, {sp} SP, {cp} CP",
+    "@creatorCurrencySummary": {
+        "placeholders": {
+            "gp": {},
+            "sp": {},
+            "cp": {}
+        }
+    },
+    "creatorFlexibleCount": "{label} ×{count}",
+    "@creatorFlexibleCount": {
+        "placeholders": {
+            "label": {},
+            "count": {}
+        }
+    },
+    "creatorChooseFlexible": "Choose",
+    "creatorFlexibleIncomplete": "Choose exactly {count} for: {label}",
+    "@creatorFlexibleIncomplete": {
+        "placeholders": {
+            "count": {},
+            "label": {}
+        }
+    },
+    "creatorManualItems": "Manual items",
+    "creatorNoManualItems": "No manual items selected yet.",
+    "creatorAddItems": "Add items",
+    "creatorChangeItems": "Change manual items",
+    "creatorLoadoutManaged": "Included by your selected loadout",
+    "creatorStartingCurrency": "Starting currency",
+    "creatorRemove": "Remove",
+    "creatorHpHint": "Hit points are calculated from your class hit die, level, and Constitution modifier.",
+    "creatorConModifier": "Constitution modifier",
+    "creatorHpPerLevel": "Per-level hit points",
+    "creatorHpRoll": "Roll hit points",
+    "creatorHpCustomHint": "Enter total hit points",
+    "creatorHpCustomInvalid": "Enter a total greater than zero.",
+    "creatorHpRollInvalid": "Roll hit points before continuing.",
+    "creatorHpInvalid": "Hit points must be greater than zero.",
+    "creatorReviewIntro": "Check every choice before creating the character.",
+    "creatorNoSelection": "Not selected",
+    "creatorFinalStats": "Final stats",
+    "creatorHPValue": "Hit points",
+    "creatorHitDieValue": "Hit die d{faces}",
+    "@creatorHitDieValue": {
+        "placeholders": {
+            "faces": {}
+        }
+    },
+    "creatorFeatsSummary": "Feats & features",
+    "creatorBackgroundFeat": "Background feat",
+    "creatorSaving": "Creating character?",
+    "creatorSaveFailed": "The character could not be saved. Nothing was created.",
+    "creatorFeatPicker": "Choose Feat",
+    "creatorSpellPickerBanner": "Choose {count} for {label}",
+    "@creatorSpellPickerBanner": {
+        "placeholders": {
+            "count": {},
+            "label": {}
+        }
+    },
+    "creatorSpellPickerUncapped": "Choose one or more for {label}",
+    "@creatorSpellPickerUncapped": {
+        "placeholders": {
+            "label": {}
+        }
+    },
+    "creatorEquipmentPickerBanner": "Choose for {label}",
+    "@creatorEquipmentPickerBanner": {
+        "placeholders": {
+            "label": {}
+        }
+    },
+    "creatorRemoveItem": "Remove item",
+    "creatorSubtitle": "{step} · {current} of {total}",
+    "@creatorSubtitle": {
+        "placeholders": {
+            "step": {},
+            "current": {},
+            "total": {}
+        }
+    },
+    "creatorLevelOption": "Level {level}",
+    "@creatorLevelOption": {
+        "placeholders": {
+            "level": {}
+        }
+    },
+    "creatorLevelShort": "Lvl {level}",
+    "@creatorLevelShort": {
+        "placeholders": {
+            "level": {}
+        }
+    },
+    "creatorRequiredSummary": "Required",
+    "creatorSkippedSummary": "Skipped",
+    "creatorNoSpellsSelected": "No spells selected",
+    "creatorNoEquipmentSelected": "No equipment selected",
+    "creatorTotalSpells": "{count} spells",
+    "@creatorTotalSpells": {
+        "placeholders": {
+            "count": {}
+        }
+    },
+    "creatorWillBeSkipped": "This optional step will be skipped.",
+    "creatorSpellDuplicateError": "Choose different spells; two editions of the same spell count only once.",
+    "creatorSpellEligibleNone": "{eligible} eligible · none selected",
+    "@creatorSpellEligibleNone": {
+        "placeholders": {
+            "eligible": {}
+        }
+    }
 }

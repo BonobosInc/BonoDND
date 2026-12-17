@@ -23,6 +23,11 @@ String _firstText(xml.XmlElement element, String tag, {String fallback = ''}) {
   return children.first.innerText;
 }
 
+String? _creatorJson(xml.XmlElement element) {
+  final raw = _firstText(element, 'creator').trim();
+  return raw.isEmpty ? null : raw;
+}
+
 String _joinedTexts(xml.XmlElement element, {String fallback = ''}) {
   final children = _children(element, 'text');
   if (children.isEmpty) return fallback;
@@ -109,6 +114,7 @@ List<ClassData> parseClassesXml(xml.XmlDocument document) {
         weapons: _firstText(element, 'weapons'),
         tools: _firstText(element, 'tools'),
         wealth: _firstText(element, 'wealth'),
+        creatorJson: _creatorJson(element),
         autolevels: autolevels,
         meta: _metaFor(element),
       ),
@@ -141,6 +147,7 @@ List<RaceData> parseRacesXml(xml.XmlDocument document) {
         proficiency: _firstText(element, 'proficiency', fallback: 'Keine'),
         spellAbility: _firstText(element, 'spellAbility', fallback: 'Keine'),
         traits: traits,
+        creatorJson: _creatorJson(element),
         meta: _metaFor(element),
       ),
     );
@@ -168,6 +175,7 @@ List<BackgroundData> parseBackgroundsXml(xml.XmlDocument document) {
         name: name,
         proficiency: _firstText(element, 'proficiency', fallback: 'N/A'),
         traits: traits,
+        creatorJson: _creatorJson(element),
         meta: _metaFor(element),
       ),
     );
@@ -199,6 +207,7 @@ List<FeatData> parseFeatsXml(xml.XmlDocument document) {
         modifier: modifiers.isNotEmpty ? modifiers.first.text : null,
         modifiers: modifiers,
         proficiency: _firstText(element, 'proficiency'),
+        creatorJson: _creatorJson(element),
         meta: _metaFor(element),
       ),
     );

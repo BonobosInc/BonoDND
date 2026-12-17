@@ -1,5 +1,5 @@
 class WikiDatabaseSchema {
-  static const String version = '4.0.0';
+  static const String version = '5.0.0';
 
   // Version table
   static const Map<String, String> versionTable = {
@@ -27,6 +27,7 @@ class WikiDatabaseSchema {
     'weapons': 'TEXT',
     'tools': 'TEXT',
     'wealth': 'TEXT',
+    'creator': 'TEXT',
   };
 
   static const Map<String, String> classAutolevelsTable = {
@@ -67,6 +68,7 @@ class WikiDatabaseSchema {
     'ability': 'TEXT',
     'proficiency': 'TEXT',
     'spellAbility': 'TEXT',
+    'creator': 'TEXT',
   };
 
   static const Map<String, String> raceTraitsTable = {
@@ -81,6 +83,7 @@ class WikiDatabaseSchema {
     'id': 'INTEGER PRIMARY KEY AUTOINCREMENT',
     'name': 'TEXT NOT NULL',
     'proficiency': 'TEXT',
+    'creator': 'TEXT',
   };
 
   static const Map<String, String> backgroundTraitsTable = {
@@ -99,6 +102,7 @@ class WikiDatabaseSchema {
     'modifier': 'TEXT',
     'modifiers': 'TEXT',
     'proficiency': 'TEXT',
+    'creator': 'TEXT',
   };
 
   // Spells table

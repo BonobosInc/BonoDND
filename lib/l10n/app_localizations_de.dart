@@ -2506,4 +2506,494 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get whatsNewSettingsSubtitle => 'Änderungen dieser Version ansehen';
+
+  @override
+  String creatorStepOf(Object current, Object total) {
+    return 'Schritt $current von $total';
+  }
+
+  @override
+  String get creatorSteps => 'Schritte';
+
+  @override
+  String get creatorBack => 'Zurück';
+
+  @override
+  String get creatorContinue => 'Weiter';
+
+  @override
+  String get creatorSkipForNow => 'Überspringen';
+
+  @override
+  String get creatorCreateCharacter => 'Charakter erstellen';
+
+  @override
+  String get creatorStepOverviewTitle => 'Erstellungsschritte';
+
+  @override
+  String get creatorStepCompleted => 'Abgeschlossen';
+
+  @override
+  String get creatorStepCurrent => 'Aktuell';
+
+  @override
+  String get creatorStepSkipped => 'Übersprungen';
+
+  @override
+  String get creatorStepLocked => 'Noch nicht verfügbar';
+
+  @override
+  String get creatorStepIdentity => 'Identität';
+
+  @override
+  String get creatorStepOrigin => 'Herkunft';
+
+  @override
+  String get creatorStepFeat => 'Talent';
+
+  @override
+  String get creatorStepAbilities => 'Attributwerte';
+
+  @override
+  String get creatorStepSkills => 'Fertigkeiten';
+
+  @override
+  String get creatorStepSpells => 'Zauber';
+
+  @override
+  String get creatorStepEquipment => 'Ausr?stung';
+
+  @override
+  String get creatorStepHitPoints => 'Trefferpunkte';
+
+  @override
+  String get creatorStepReview => 'Prüfen & Erstellen';
+
+  @override
+  String get creatorOptional => 'Optional';
+
+  @override
+  String get creatorRequired => 'Erforderlich';
+
+  @override
+  String get creatorInvalidationTitle => 'Abh?ngige Auswahlen ersetzen?';
+
+  @override
+  String creatorInvalidationMessage(Object steps) {
+    return 'Durch diese Änderung werden folgende abgeschlossene Schritte geleert:\n$steps';
+  }
+
+  @override
+  String get creatorReplace => 'Auswahlen ersetzen';
+
+  @override
+  String get creatorNameTooLong => 'Der Name ist zu lang.';
+
+  @override
+  String get creatorCharacterExists =>
+      'Ein Charakter mit diesem Namen existiert bereits.';
+
+  @override
+  String get creatorOriginIntro =>
+      'Wähle die Grundlage deines Charakters. Alle Quellenbücher können kombiniert werden.';
+
+  @override
+  String get creatorChange => 'Ändern';
+
+  @override
+  String get creatorChoose => 'Wählen';
+
+  @override
+  String get creatorSelected => 'Ausgewählt';
+
+  @override
+  String get creatorOriginRuleNote =>
+      'Hintergrundboni aus 2024 ersetzen feste Volksboni aus älteren Regeln.';
+
+  @override
+  String get creatorFeatOptionalHint =>
+      'Du kannst diesen Schritt überspringen. Talente aus allen Quellenbüchern werden unterstützt.';
+
+  @override
+  String get creatorRemoveFeat => 'Talent entfernen';
+
+  @override
+  String get creatorManualChecklist => 'Manuell klären';
+
+  @override
+  String get creatorManualChecklistHint =>
+      'Diese Effekte sind nicht automatisiert. Kläre sie mit deiner Gruppe; sie blockieren die Erstellung nicht.';
+
+  @override
+  String get creatorManualResolved => 'Geklärt';
+
+  @override
+  String get creatorAbilityMethod => 'Methode';
+
+  @override
+  String get creatorBaseScore => 'Basis';
+
+  @override
+  String get creatorBonusColumn => 'Bonus';
+
+  @override
+  String get creatorTotalScore => 'Gesamt';
+
+  @override
+  String get creatorModifier => 'Modifikator';
+
+  @override
+  String creatorAbilityOriginBonuses(Object source) {
+    return 'Boni durch $source';
+  }
+
+  @override
+  String get creatorCustomizeBonuses => 'Boni anpassen';
+
+  @override
+  String get creatorCustomizeHint =>
+      'Die gleichen Bonuswerte beliebigen Attributen zuweisen.';
+
+  @override
+  String get creatorBonusPattern => 'Bonusaufteilung';
+
+  @override
+  String get creatorBonusPatternPlusTwoPlusOne => '+2 / +1';
+
+  @override
+  String get creatorBonusPatternThreePlusOne => '+1 / +1 / +1';
+
+  @override
+  String creatorBonusSlot(Object amount) {
+    return '+$amount';
+  }
+
+  @override
+  String creatorFeatBonuses(Object feat) {
+    return 'Attributserh?hungen durch $feat';
+  }
+
+  @override
+  String get creatorAbilityStandardInvalid =>
+      'Ordne die sechs Standardwerte genau einmal zu.';
+
+  @override
+  String get creatorAbilityPointBuyInvalid =>
+      'Attributwerte müssen zwischen 8 und 15 liegen und höchstens 27 Punkte verbrauchen.';
+
+  @override
+  String get creatorAbilityRolledInvalid =>
+      'Würfle sechs Werte und ordne jeden einem anderen Attribut zu.';
+
+  @override
+  String get creatorAbilityCustomInvalid =>
+      'Gib für jedes Attribut eine ganze Zahl von 3 bis 18 ein.';
+
+  @override
+  String get creatorAbilityBonusAssignmentsRequired =>
+      'Ordne jeden Herkunftsbonus einem anderen Attribut zu.';
+
+  @override
+  String get creatorAbilityFeatBonusesRequired =>
+      'Ordne jede Attributserhöhung durch Talente einem anderen Attribut zu.';
+
+  @override
+  String get creatorClassSkillChoices => 'Klassen-Fertigkeitsauswahl';
+
+  @override
+  String creatorChooseRemaining(Object remaining, Object total) {
+    return '$remaining von $total übrig';
+  }
+
+  @override
+  String get creatorAutoGranted => 'Automatisch erhalten';
+
+  @override
+  String get creatorGrantedProficiencies =>
+      'Übungen durch Spezies, Hintergrund und Talente';
+
+  @override
+  String creatorChooseOptions(Object count, Object label) {
+    return '$count wählen: $label';
+  }
+
+  @override
+  String get creatorExpertise => 'Expertise';
+
+  @override
+  String get creatorOtherProficiencies => 'Weitere Übungen';
+
+  @override
+  String creatorSelectOptionsTitle(Object count) {
+    return '$count auswählen';
+  }
+
+  @override
+  String creatorSelectedCount(Object selected, Object count) {
+    return '$selected / $count ausgewählt';
+  }
+
+  @override
+  String get creatorNoChoicesNeeded => 'Keine weiteren Auswahlen nötig.';
+
+  @override
+  String get creatorSkillsRequiredHint =>
+      'Wähle die volle Anzahl der Klassenfertigkeiten und schließe jede gewährte Auswahl ab.';
+
+  @override
+  String get creatorToolProficiency => 'Werkzeuge';
+
+  @override
+  String get creatorLanguageProficiency => 'Sprachen';
+
+  @override
+  String get creatorArmorProficiency => 'Rüstungen';
+
+  @override
+  String get creatorWeaponProficiency => 'Waffen';
+
+  @override
+  String get creatorSavingThrowProficiency => 'Rettungswürfe';
+
+  @override
+  String get creatorSkills => 'Fertigkeiten';
+
+  @override
+  String get creatorSpellsIntro =>
+      'Wähle die Zauber, die dein Charakter jetzt wirken kann. Die Anzahl ergibt sich aus Klasse, Talenten, Spezies und Hintergrund.';
+
+  @override
+  String get creatorChangeSpells => 'Zauber ändern';
+
+  @override
+  String get creatorNoEligibleSpells => 'Keine passenden Zauber gefunden.';
+
+  @override
+  String get creatorSpellGrantVariant => 'Zauberliste';
+
+  @override
+  String get creatorSpellAbilityChoice => 'Zauberattribut';
+
+  @override
+  String get creatorSpellQuotaPrepared => 'Vorbereitete Zauber';
+
+  @override
+  String get creatorSpellQuotaKnown => 'Bekannte Zauber';
+
+  @override
+  String get creatorSpellQuotaCantrips => 'Zaubertricks';
+
+  @override
+  String get creatorSpellQuotaSpells => 'Zauber';
+
+  @override
+  String creatorSpellQuotaLevel(Object level) {
+    return 'Zauber Grad $level';
+  }
+
+  @override
+  String get creatorSpellQuotaFrequencyDaily => 'Einmal pro lange Rast wirkbar';
+
+  @override
+  String get creatorSpellQuotaNoteFallback =>
+      'Das Kompendium enthält keine genaue Anzahl für diese Klasse. Wähle mindestens einen passenden Zauber.';
+
+  @override
+  String creatorSpellSelectedCount(Object selected) {
+    return '$selected ausgewählt';
+  }
+
+  @override
+  String creatorSpellCountError(Object count) {
+    return 'Wähle genau $count.';
+  }
+
+  @override
+  String get creatorSpellMinError => 'Wähle mindestens einen.';
+
+  @override
+  String get creatorSpellRequiredHint =>
+      'Vervollständige jede Zauberquelle, bevor du fortfährst.';
+
+  @override
+  String get creatorEquipmentOptionalHint =>
+      'Ausrüstung ist optional. Wähle ein vorgeschlagenes Paket, füge Gegenstände manuell hinzu oder überspringe den Schritt.';
+
+  @override
+  String get creatorLoadoutSuggestions => 'Vorgeschlagene Ausrüstungspakete';
+
+  @override
+  String get creatorNoLoadoutSuggestions =>
+      'Für die aktuelle Herkunft ist keine strukturierte Startausrüstung verfügbar.';
+
+  @override
+  String get creatorNone => 'Keine';
+
+  @override
+  String creatorQuantity(Object quantity) {
+    return 'Anz. $quantity';
+  }
+
+  @override
+  String creatorCurrencySummary(Object gp, Object sp, Object cp) {
+    return '$gp GM, $sp SM, $cp KM';
+  }
+
+  @override
+  String creatorFlexibleCount(Object label, Object count) {
+    return '$label ×$count';
+  }
+
+  @override
+  String get creatorChooseFlexible => 'Wählen';
+
+  @override
+  String creatorFlexibleIncomplete(Object count, Object label) {
+    return 'Wähle genau $count für: $label';
+  }
+
+  @override
+  String get creatorManualItems => 'Manuelle Gegenstände';
+
+  @override
+  String get creatorNoManualItems =>
+      'Noch keine manuellen Gegenstände ausgewählt.';
+
+  @override
+  String get creatorAddItems => 'Gegenstände hinzufügen';
+
+  @override
+  String get creatorChangeItems => 'Manuelle Gegenstände ändern';
+
+  @override
+  String get creatorLoadoutManaged => 'Durch das gewählte Paket enthalten';
+
+  @override
+  String get creatorStartingCurrency => 'Startgeld';
+
+  @override
+  String get creatorRemove => 'Entfernen';
+
+  @override
+  String get creatorHpHint =>
+      'Trefferpunkte werden aus Trefferwürfel der Klasse, Stufe und Konstitutionsmodifikator berechnet.';
+
+  @override
+  String get creatorConModifier => 'Konstitutionsmodifikator';
+
+  @override
+  String get creatorHpPerLevel => 'Trefferpunkte pro Stufe';
+
+  @override
+  String get creatorHpRoll => 'Trefferpunkte würfeln';
+
+  @override
+  String get creatorHpCustomHint => 'Gesamte Trefferpunkte eingeben';
+
+  @override
+  String get creatorHpCustomInvalid => 'Gib einen Wert größer als null ein.';
+
+  @override
+  String get creatorHpRollInvalid =>
+      'Würfle die Trefferpunkte, bevor du fortfährst.';
+
+  @override
+  String get creatorHpInvalid => 'Trefferpunkte müssen größer als null sein.';
+
+  @override
+  String get creatorReviewIntro =>
+      'Prüfe jede Auswahl, bevor du den Charakter erstellst.';
+
+  @override
+  String get creatorNoSelection => 'Nicht ausgew?hlt';
+
+  @override
+  String get creatorFinalStats => 'Endwerte';
+
+  @override
+  String get creatorHPValue => 'Trefferpunkte';
+
+  @override
+  String creatorHitDieValue(Object faces) {
+    return 'Trefferwürfel d$faces';
+  }
+
+  @override
+  String get creatorFeatsSummary => 'Talente & Merkmale';
+
+  @override
+  String get creatorBackgroundFeat => 'Hintergrundtalent';
+
+  @override
+  String get creatorSaving => 'Charakter wird erstellt…';
+
+  @override
+  String get creatorSaveFailed =>
+      'Der Charakter konnte nicht gespeichert werden. Es wurde nichts erstellt.';
+
+  @override
+  String get creatorFeatPicker => 'Talent wählen';
+
+  @override
+  String creatorSpellPickerBanner(Object count, Object label) {
+    return 'Wähle $count für $label';
+  }
+
+  @override
+  String creatorSpellPickerUncapped(Object label) {
+    return 'Wähle einen oder mehrere für $label';
+  }
+
+  @override
+  String creatorEquipmentPickerBanner(Object label) {
+    return 'Auswahl für $label';
+  }
+
+  @override
+  String get creatorRemoveItem => 'Gegenstand entfernen';
+
+  @override
+  String creatorSubtitle(Object step, Object current, Object total) {
+    return '$step · $current von $total';
+  }
+
+  @override
+  String creatorLevelOption(Object level) {
+    return 'Stufe $level';
+  }
+
+  @override
+  String creatorLevelShort(Object level) {
+    return 'Stufe $level';
+  }
+
+  @override
+  String get creatorRequiredSummary => 'Erforderlich';
+
+  @override
+  String get creatorSkippedSummary => 'Übersprungen';
+
+  @override
+  String get creatorNoSpellsSelected => 'Keine Zauber ausgewählt';
+
+  @override
+  String get creatorNoEquipmentSelected => 'Keine Ausrüstung ausgewählt';
+
+  @override
+  String creatorTotalSpells(Object count) {
+    return '$count Zauber';
+  }
+
+  @override
+  String get creatorWillBeSkipped =>
+      'Dieser optionale Schritt wird übersprungen.';
+
+  @override
+  String get creatorSpellDuplicateError =>
+      'Wähle unterschiedliche Zauber; zwei Editionen desselben Zaubers zählen nur einmal.';
+
+  @override
+  String creatorSpellEligibleNone(Object eligible) {
+    return '$eligible verfügbar · keine ausgewählt';
+  }
 }

@@ -46,6 +46,7 @@ class ProfileHomeScreenState extends State<ProfileHomeScreen> {
   bool _isInitializing = true;
   String _searchQuery = '';
   int? _lastPlayedId;
+  int? _lastCreatedProfileId;
   static const String _lastProfilePrefKey = 'last_profile_id';
   final TextEditingController _searchController = TextEditingController();
   final SessionManager _sessionManager = SessionManager();
@@ -113,6 +114,9 @@ class ProfileHomeScreenState extends State<ProfileHomeScreen> {
   }
 
   Future<void> _openCharacter(Character profile) async {
+    if (_lastCreatedProfileId != null) {
+      setState(() => _lastCreatedProfileId = null);
+    }
     try {
       await profileManager.selectProfile(profile);
     } catch (_) {
@@ -315,9 +319,10 @@ class ProfileHomeScreenState extends State<ProfileHomeScreen> {
   }
 
   Future<void> _navigateToCharacterCreator() async {
-    final result = await Navigator.push(
+    setState(() => _lastCreatedProfileId = null);
+    final createdId = await Navigator.push<int>(
       context,
-      MaterialPageRoute(
+      MaterialPageRoute<int>(
         builder: (context) => CharacterCreatorPage(
           wikiParser: widget.wikiParser,
           profileManager: profileManager,
@@ -325,9 +330,13 @@ class ProfileHomeScreenState extends State<ProfileHomeScreen> {
       ),
     );
 
-    // Refresh the profile list if a character was created
-    if (result == true) {
+    // Refresh the profile list if a character was created and surface it
+    // clearly at the top of the list with success feedback.
+    if (createdId != null) {
       await _initializeProfiles();
+      if (!mounted) return;
+      setState(() => _lastCreatedProfileId = createdId);
+      showDndSnackBar(context, AppLocalizations.of(context)!.characterCreated);
     }
   }
 
@@ -946,9 +955,13 @@ class ProfileHomeScreenState extends State<ProfileHomeScreen> {
     Character profile,
   ) {
     final isLastPlayed = profile.id == _lastPlayedId;
+    final isNewlyCreated = profile.id == _lastCreatedProfileId;
     return DndCard(
+      key: ValueKey('profile-card-${profile.id}'),
       padding: const EdgeInsets.fromLTRB(14, 12, 6, 12),
-      accentColor: isLastPlayed ? p.gold : null,
+      accentColor: isNewlyCreated
+          ? p.accentTeal
+          : (isLastPlayed ? p.gold : null),
       onTap: () => _openCharacter(profile),
       child: Row(
         children: [
@@ -971,23 +984,33 @@ class ProfileHomeScreenState extends State<ProfileHomeScreen> {
                 Row(
                   children: [
                     DndIcon(
-                      isLastPlayed ? DndIcons.star : DndIcons.person,
+                      isNewlyCreated
+                          ? DndIcons.star
+                          : (isLastPlayed ? DndIcons.star : DndIcons.person),
                       size: 12,
-                      color: isLastPlayed ? p.gold : p.textMuted,
+                      color: isNewlyCreated
+                          ? p.accentTeal
+                          : (isLastPlayed ? p.gold : p.textMuted),
                     ),
                     const SizedBox(width: 5),
                     Flexible(
                       child: Text(
-                        isLastPlayed ? loc.lastPlayed : loc.openCharacter,
+                        isNewlyCreated
+                            ? loc.characterCreated
+                            : (isLastPlayed
+                                  ? loc.lastPlayed
+                                  : loc.openCharacter),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           fontFamily: 'Inter',
                           fontSize: 12,
-                          fontWeight: isLastPlayed
+                          fontWeight: (isNewlyCreated || isLastPlayed)
                               ? FontWeight.w600
                               : FontWeight.w400,
-                          color: isLastPlayed ? p.gold : p.textSecondary,
+                          color: isNewlyCreated
+                              ? p.accentTeal
+                              : (isLastPlayed ? p.gold : p.textSecondary),
                         ),
                       ),
                     ),
@@ -1055,6 +1078,15 @@ class ProfileHomeScreenState extends State<ProfileHomeScreen> {
       if (lastIndex > 0) {
         final lastPlayed = visibleProfiles.removeAt(lastIndex);
         visibleProfiles.insert(0, lastPlayed);
+      }
+    }
+    if (_lastCreatedProfileId != null) {
+      final createdIndex = visibleProfiles.indexWhere(
+        (profile) => profile.id == _lastCreatedProfileId,
+      );
+      if (createdIndex > 0) {
+        final created = visibleProfiles.removeAt(createdIndex);
+        visibleProfiles.insert(0, created);
       }
     }
 

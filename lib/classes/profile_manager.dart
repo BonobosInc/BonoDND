@@ -3,6 +3,8 @@ import 'dart:io';
 
 import 'package:dnd/classes/character_data_source.dart';
 import 'package:dnd/classes/character_note.dart';
+import 'package:dnd/classes/creator/character_draft.dart' as creator;
+import 'package:dnd/classes/creator/creator_mechanics.dart';
 import 'package:dnd/classes/database_migrations.dart';
 import 'package:dnd/classes/database_schema.dart';
 import 'package:dnd/classes/note_document.dart';
@@ -1095,6 +1097,309 @@ class ProfileManager implements CharacterDataSource {
         );
       }
     }
+  }
+
+  /// Atomically creates a complete character from the guided creator.
+  ///
+  /// Every row is written inside one SQLite transaction. If any step fails,
+  /// SQLite rolls the whole character back; duplicate names are rejected
+  /// before any write occurs.
+  Future<int> createCharacterFromRequest(
+    creator.CharacterCreationRequest request,
+  ) async {
+    final profileDbPath = await _getPath();
+    final db = currentDb ?? await openDatabase(profileDbPath, version: 1);
+    for (final query in DatabaseSchema.allTables) {
+      await db.execute(query);
+    }
+    await updateDatabaseIfOutdated(db, dbPath: profileDbPath);
+
+    int? newId;
+    try {
+      newId = await db.transaction<int>((txn) async {
+        final existing = await txn.query(
+          'info',
+          columns: ['charId', 'name'],
+        );
+        final wanted = request.name.trim().toLowerCase();
+        for (final row in existing) {
+          if ((row['name']?.toString() ?? '').trim().toLowerCase() == wanted) {
+            throw StateError('duplicate_name');
+          }
+        }
+
+        final charId = await txn.insert('info', {
+          Defines.infoName: request.name,
+          Defines.infoRace: request.race.name,
+          Defines.infoClass: request.classData.name,
+          Defines.infoOrigin: '',
+          Defines.infoBackground: request.background.name,
+          Defines.infoPersonalityTraits: '',
+          Defines.infoIdeals: '',
+          Defines.infoBonds: '',
+          Defines.infoFlaws: '',
+          Defines.infoAge: '',
+          Defines.infoGod: '',
+          Defines.infoSize: request.race.size,
+          Defines.infoHeight: '',
+          Defines.infoWeight: '',
+          Defines.infoSex: '',
+          Defines.infoAlignment: '',
+          Defines.infoEyeColour: '',
+          Defines.infoHairColour: '',
+          Defines.infoSkinColour: '',
+          Defines.infoAppearance: '',
+          Defines.infoSpellcastingClass:
+              request.classData.spellAbility.isNotEmpty
+                  ? request.classData.name
+                  : '',
+          Defines.infoSpellcastingAbility:
+              request.classData.spellAbility.isNotEmpty
+                  ? request.classData.spellAbility
+                  : '',
+        });
+
+        final scores = request.abilityScores;
+        int mod(String key) => abilityModifier(scores[key] ?? 10);
+        final level = request.level;
+        final proficiencyBonus = 2 + ((level - 1) ~/ 4);
+        final dexMod = mod('DEX');
+        final conMod = mod('CON');
+        final armorClass = request.classData.name == 'Barbarian'
+            ? 10 + dexMod + conMod
+            : 10 + dexMod;
+        final isSpellcaster = request.classData.spellAbility.isNotEmpty;
+        final spellAbilityKey = abilityNamesToKeys[
+            request.classData.spellAbility.trim().toLowerCase()] ??
+            abilityNamesToKeys[
+                request.classData.spellAbility.trim().toLowerCase().split(' ').first];
+        final spellMod = spellAbilityKey == null ? 0 : mod(spellAbilityKey);
+        final spellAttack = isSpellcaster ? proficiencyBonus + spellMod : 0;
+        final spellDc = isSpellcaster ? 8 + proficiencyBonus + spellMod : 0;
+        final hitDie = CreatorMechanics.forClass(request.classData).hitDie ??
+            parseHitDieFaces(request.classData.hd);
+
+        await txn.insert('stats', {
+          'charId': charId,
+          Defines.statArmor: armorClass,
+          Defines.statLevel: level,
+          Defines.statXP: 0,
+          Defines.statInspiration: 0,
+          Defines.statProficiencyBonus: proficiencyBonus,
+          Defines.statInitiative: dexMod,
+          Defines.statMovement: request.race.speed.toString(),
+          Defines.statMaxHP: request.hp,
+          Defines.statCurrentHP: request.hp,
+          Defines.statTempHP: 0,
+          Defines.statCurrentHitDice: level,
+          Defines.statMaxHitDice: level,
+          Defines.statHitDiceFactor: 'd$hitDie',
+          Defines.statSTR: scores['STR'] ?? 10,
+          Defines.statDEX: scores['DEX'] ?? 10,
+          Defines.statCON: scores['CON'] ?? 10,
+          Defines.statINT: scores['INT'] ?? 10,
+          Defines.statWIS: scores['WIS'] ?? 10,
+          Defines.statCHA: scores['CHA'] ?? 10,
+          Defines.statSpellSaveDC: spellDc,
+          Defines.statSpellAttackBonus: spellAttack,
+        });
+
+        // The savingthrow table uses STR/DEX/CON/INT/WIS/CHA columns.
+        await txn.insert('savingthrow', {
+          'charId': charId,
+          for (final key in abilityKeys)
+            key: request.savingThrows[key] == true ? 1 : 0,
+        });
+
+        const skillFieldMap = <String, String>{
+          'acrobatics': Defines.skillAcrobatics,
+          'animal_handling': Defines.skillAnimalHandling,
+          'arcana': Defines.skillArcana,
+          'athletics': Defines.skillAthletics,
+          'deception': Defines.skillDeception,
+          'history': Defines.skillHistory,
+          'insight': Defines.skillInsight,
+          'intimidation': Defines.skillIntimidation,
+          'investigation': Defines.skillInvestigation,
+          'medicine': Defines.skillMedicine,
+          'nature': Defines.skillNature,
+          'perception': Defines.skillPerception,
+          'performance': Defines.skillPerformance,
+          'persuasion': Defines.skillPersuasion,
+          'religion': Defines.skillReligion,
+          'sleight_of_hand': Defines.skillSleightOfHand,
+          'stealth': Defines.skillStealth,
+          'survival': Defines.skillSurvival,
+        };
+        for (final entry in skillFieldMap.entries) {
+          await txn.insert('skills', {
+            'charId': charId,
+            'skill': entry.value,
+            'proficiency': request.skillProficiencies[entry.key] == true ? 1 : 0,
+            'expertise': request.skillExpertise[entry.key] == true ? 1 : 0,
+          });
+        }
+        await txn.insert('skills', {
+          'charId': charId,
+          'skill': Defines.skillJackofAllTrades,
+          'proficiency': 0,
+          'expertise': 0,
+        });
+
+        final prof = {
+          'charId': charId,
+          Defines.profLightArmor: request.armorProficiencies.contains('light') ? '1' : '',
+          Defines.profMediumArmor: request.armorProficiencies.contains('medium') ? '1' : '',
+          Defines.profHeavyArmor: request.armorProficiencies.contains('heavy') ? '1' : '',
+          Defines.profShield: request.armorProficiencies.contains('shield') ? '1' : '',
+          Defines.profSimpleWeapon: request.weaponProficiencies.contains('simple') ? '1' : '',
+          Defines.profMartialWeapon: request.weaponProficiencies.contains('martial') ? '1' : '',
+          Defines.profOtherWeapon: '',
+          Defines.profWeaponList: request.weaponProficiencies
+              .where((w) => w != 'simple' && w != 'martial')
+              .join(', '),
+          Defines.profLanguages: request.languageProficiencies.join(', '),
+          Defines.profTools: request.toolProficiencies.join(', '),
+        };
+        await txn.insert('proficiencies', prof);
+
+        await txn.insert('bag', {
+          'charId': charId,
+          Defines.bagPlatin: 0,
+          Defines.bagGold: request.currency.gp,
+          Defines.bagElectrum: 0,
+          Defines.bagSilver: request.currency.sp,
+          Defines.bagCopper: request.currency.cp,
+        });
+
+        final slotFields = const [
+          Defines.slotZero,
+          Defines.slotOne,
+          Defines.slotTwo,
+          Defines.slotThree,
+          Defines.slotFour,
+          Defines.slotFive,
+          Defines.slotSix,
+          Defines.slotSeven,
+          Defines.slotEight,
+          Defines.slotNine,
+        ];
+        final slotsByChar = <int, int>{};
+        for (final autolevel in request.classData.autolevels) {
+          if (int.tryParse(autolevel.level.trim()) == level) {
+            final values = autolevel.slots?.slots ?? const <int>[];
+            for (var i = 0; i < values.length && i < slotFields.length; i++) {
+              slotsByChar[i] = values[i];
+            }
+            break;
+          }
+        }
+        for (var i = 0; i < slotFields.length; i++) {
+          await txn.insert('spellslots', {
+            'charId': charId,
+            'spellslot': slotFields[i],
+            'total': slotsByChar[i] ?? 0,
+            'spent': 0,
+          });
+        }
+
+        // Selected and granted spells are stored as prepared so the existing
+        // spellbook view displays them immediately.
+        for (final spell in request.spells) {
+          await txn.insert('spells', {
+            'charId': charId,
+            'spellname': spell.name,
+            'status': Defines.spellPrep,
+            'level': int.tryParse(spell.level) ?? 0,
+            'description': spell.text,
+            'reach': spell.range,
+            'duration': spell.duration,
+          });
+        }
+
+        for (final line in request.equipment) {
+          await txn.insert('items', {
+            'charId': charId,
+            'itemname': line.item.name,
+            'description': line.item.text,
+            'type': line.item.type,
+            'amount': line.quantity,
+            'attunement': 0,
+          });
+        }
+
+        // Feats: chosen optional feat, background-granted origin feats, race
+        // traits, and class features up to the chosen level.
+        final seenFeatKeys = <String>{};
+        Future<void> insertFeat(String name, String description, String type) async {
+          final key = '$name|$type';
+          if (!seenFeatKeys.add(key)) return;
+          await txn.insert('feats', {
+            'charId': charId,
+            'featname': name,
+            'description': description,
+            'type': type,
+          });
+        }
+
+        if (request.feat != null) {
+          await insertFeat(request.feat!.name, request.feat!.text, 'Talent');
+        }
+        for (final granted in request.grantedFeats) {
+          await insertFeat(granted.name, granted.text, 'Background');
+        }
+        for (final trait in request.race.traits) {
+          await insertFeat(trait.name, trait.description, 'Rasse');
+        }
+        for (var l = 1; l <= level; l++) {
+          for (final autolevel in request.classData.autolevels) {
+            if (int.tryParse(autolevel.level.trim()) != l) continue;
+            for (final feature in autolevel.features ?? const <FeatureData>[]) {
+              await insertFeat(feature.name, feature.description, 'Klasse');
+            }
+          }
+        }
+
+        // Class/background language and proficiency note, plus any manual
+        // checklist notes from the creator.
+        final noteParts = <String>[];
+        if (request.classData.proficiency.isNotEmpty) {
+          noteParts.add(
+            'Class Proficiencies:\n${request.classData.proficiency}',
+          );
+        }
+        if (request.languageProficiencies.isNotEmpty) {
+          noteParts.add('\nLanguages:\n${request.languageProficiencies.join(', ')}');
+        }
+        if (request.manualNotes.isNotEmpty) {
+          noteParts.add('\nCharacter Creation Checklist:\n${request.manualNotes.join('\n')}');
+        }
+        if (noteParts.isNotEmpty) {
+          final now = DateTime.now().toUtc().toIso8601String();
+          await txn.insert('notes', {
+            'charId': charId,
+            'title': 'Character Creation Notes',
+            'content': noteParts.join('\n'),
+            'category': NoteCategories.general,
+            'pinned': 0,
+            'createdAt': now,
+            'updatedAt': now,
+          });
+        }
+
+        return charId;
+      });
+    } catch (e) {
+      // The transaction has already rolled back; rethrow so the UI can show a
+      // clear error and keep the draft intact.
+      rethrow;
+    }
+
+    currentDb = db;
+    selectedID = newId;
+    selectedProfile = request.name;
+    await loadProfiles();
+    return newId;
   }
 
   String _mapSkillDefineToConstant(String skillDefine) {

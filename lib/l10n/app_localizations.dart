@@ -4804,6 +4804,834 @@ abstract class AppLocalizations {
   /// In de, this message translates to:
   /// **'Änderungen dieser Version ansehen'**
   String get whatsNewSettingsSubtitle;
+
+  /// No description provided for @creatorStepOf.
+  ///
+  /// In de, this message translates to:
+  /// **'Schritt {current} von {total}'**
+  String creatorStepOf(Object current, Object total);
+
+  /// No description provided for @creatorSteps.
+  ///
+  /// In de, this message translates to:
+  /// **'Schritte'**
+  String get creatorSteps;
+
+  /// No description provided for @creatorBack.
+  ///
+  /// In de, this message translates to:
+  /// **'Zurück'**
+  String get creatorBack;
+
+  /// No description provided for @creatorContinue.
+  ///
+  /// In de, this message translates to:
+  /// **'Weiter'**
+  String get creatorContinue;
+
+  /// No description provided for @creatorSkipForNow.
+  ///
+  /// In de, this message translates to:
+  /// **'Überspringen'**
+  String get creatorSkipForNow;
+
+  /// No description provided for @creatorCreateCharacter.
+  ///
+  /// In de, this message translates to:
+  /// **'Charakter erstellen'**
+  String get creatorCreateCharacter;
+
+  /// No description provided for @creatorStepOverviewTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Erstellungsschritte'**
+  String get creatorStepOverviewTitle;
+
+  /// No description provided for @creatorStepCompleted.
+  ///
+  /// In de, this message translates to:
+  /// **'Abgeschlossen'**
+  String get creatorStepCompleted;
+
+  /// No description provided for @creatorStepCurrent.
+  ///
+  /// In de, this message translates to:
+  /// **'Aktuell'**
+  String get creatorStepCurrent;
+
+  /// No description provided for @creatorStepSkipped.
+  ///
+  /// In de, this message translates to:
+  /// **'Übersprungen'**
+  String get creatorStepSkipped;
+
+  /// No description provided for @creatorStepLocked.
+  ///
+  /// In de, this message translates to:
+  /// **'Noch nicht verfügbar'**
+  String get creatorStepLocked;
+
+  /// No description provided for @creatorStepIdentity.
+  ///
+  /// In de, this message translates to:
+  /// **'Identität'**
+  String get creatorStepIdentity;
+
+  /// No description provided for @creatorStepOrigin.
+  ///
+  /// In de, this message translates to:
+  /// **'Herkunft'**
+  String get creatorStepOrigin;
+
+  /// No description provided for @creatorStepFeat.
+  ///
+  /// In de, this message translates to:
+  /// **'Talent'**
+  String get creatorStepFeat;
+
+  /// No description provided for @creatorStepAbilities.
+  ///
+  /// In de, this message translates to:
+  /// **'Attributwerte'**
+  String get creatorStepAbilities;
+
+  /// No description provided for @creatorStepSkills.
+  ///
+  /// In de, this message translates to:
+  /// **'Fertigkeiten'**
+  String get creatorStepSkills;
+
+  /// No description provided for @creatorStepSpells.
+  ///
+  /// In de, this message translates to:
+  /// **'Zauber'**
+  String get creatorStepSpells;
+
+  /// No description provided for @creatorStepEquipment.
+  ///
+  /// In de, this message translates to:
+  /// **'Ausr?stung'**
+  String get creatorStepEquipment;
+
+  /// No description provided for @creatorStepHitPoints.
+  ///
+  /// In de, this message translates to:
+  /// **'Trefferpunkte'**
+  String get creatorStepHitPoints;
+
+  /// No description provided for @creatorStepReview.
+  ///
+  /// In de, this message translates to:
+  /// **'Prüfen & Erstellen'**
+  String get creatorStepReview;
+
+  /// No description provided for @creatorOptional.
+  ///
+  /// In de, this message translates to:
+  /// **'Optional'**
+  String get creatorOptional;
+
+  /// No description provided for @creatorRequired.
+  ///
+  /// In de, this message translates to:
+  /// **'Erforderlich'**
+  String get creatorRequired;
+
+  /// No description provided for @creatorInvalidationTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Abh?ngige Auswahlen ersetzen?'**
+  String get creatorInvalidationTitle;
+
+  /// No description provided for @creatorInvalidationMessage.
+  ///
+  /// In de, this message translates to:
+  /// **'Durch diese Änderung werden folgende abgeschlossene Schritte geleert:\n{steps}'**
+  String creatorInvalidationMessage(Object steps);
+
+  /// No description provided for @creatorReplace.
+  ///
+  /// In de, this message translates to:
+  /// **'Auswahlen ersetzen'**
+  String get creatorReplace;
+
+  /// No description provided for @creatorNameTooLong.
+  ///
+  /// In de, this message translates to:
+  /// **'Der Name ist zu lang.'**
+  String get creatorNameTooLong;
+
+  /// No description provided for @creatorCharacterExists.
+  ///
+  /// In de, this message translates to:
+  /// **'Ein Charakter mit diesem Namen existiert bereits.'**
+  String get creatorCharacterExists;
+
+  /// No description provided for @creatorOriginIntro.
+  ///
+  /// In de, this message translates to:
+  /// **'Wähle die Grundlage deines Charakters. Alle Quellenbücher können kombiniert werden.'**
+  String get creatorOriginIntro;
+
+  /// No description provided for @creatorChange.
+  ///
+  /// In de, this message translates to:
+  /// **'Ändern'**
+  String get creatorChange;
+
+  /// No description provided for @creatorChoose.
+  ///
+  /// In de, this message translates to:
+  /// **'Wählen'**
+  String get creatorChoose;
+
+  /// No description provided for @creatorSelected.
+  ///
+  /// In de, this message translates to:
+  /// **'Ausgewählt'**
+  String get creatorSelected;
+
+  /// No description provided for @creatorOriginRuleNote.
+  ///
+  /// In de, this message translates to:
+  /// **'Hintergrundboni aus 2024 ersetzen feste Volksboni aus älteren Regeln.'**
+  String get creatorOriginRuleNote;
+
+  /// No description provided for @creatorFeatOptionalHint.
+  ///
+  /// In de, this message translates to:
+  /// **'Du kannst diesen Schritt überspringen. Talente aus allen Quellenbüchern werden unterstützt.'**
+  String get creatorFeatOptionalHint;
+
+  /// No description provided for @creatorRemoveFeat.
+  ///
+  /// In de, this message translates to:
+  /// **'Talent entfernen'**
+  String get creatorRemoveFeat;
+
+  /// No description provided for @creatorManualChecklist.
+  ///
+  /// In de, this message translates to:
+  /// **'Manuell klären'**
+  String get creatorManualChecklist;
+
+  /// No description provided for @creatorManualChecklistHint.
+  ///
+  /// In de, this message translates to:
+  /// **'Diese Effekte sind nicht automatisiert. Kläre sie mit deiner Gruppe; sie blockieren die Erstellung nicht.'**
+  String get creatorManualChecklistHint;
+
+  /// No description provided for @creatorManualResolved.
+  ///
+  /// In de, this message translates to:
+  /// **'Geklärt'**
+  String get creatorManualResolved;
+
+  /// No description provided for @creatorAbilityMethod.
+  ///
+  /// In de, this message translates to:
+  /// **'Methode'**
+  String get creatorAbilityMethod;
+
+  /// No description provided for @creatorBaseScore.
+  ///
+  /// In de, this message translates to:
+  /// **'Basis'**
+  String get creatorBaseScore;
+
+  /// No description provided for @creatorBonusColumn.
+  ///
+  /// In de, this message translates to:
+  /// **'Bonus'**
+  String get creatorBonusColumn;
+
+  /// No description provided for @creatorTotalScore.
+  ///
+  /// In de, this message translates to:
+  /// **'Gesamt'**
+  String get creatorTotalScore;
+
+  /// No description provided for @creatorModifier.
+  ///
+  /// In de, this message translates to:
+  /// **'Modifikator'**
+  String get creatorModifier;
+
+  /// No description provided for @creatorAbilityOriginBonuses.
+  ///
+  /// In de, this message translates to:
+  /// **'Boni durch {source}'**
+  String creatorAbilityOriginBonuses(Object source);
+
+  /// No description provided for @creatorCustomizeBonuses.
+  ///
+  /// In de, this message translates to:
+  /// **'Boni anpassen'**
+  String get creatorCustomizeBonuses;
+
+  /// No description provided for @creatorCustomizeHint.
+  ///
+  /// In de, this message translates to:
+  /// **'Die gleichen Bonuswerte beliebigen Attributen zuweisen.'**
+  String get creatorCustomizeHint;
+
+  /// No description provided for @creatorBonusPattern.
+  ///
+  /// In de, this message translates to:
+  /// **'Bonusaufteilung'**
+  String get creatorBonusPattern;
+
+  /// No description provided for @creatorBonusPatternPlusTwoPlusOne.
+  ///
+  /// In de, this message translates to:
+  /// **'+2 / +1'**
+  String get creatorBonusPatternPlusTwoPlusOne;
+
+  /// No description provided for @creatorBonusPatternThreePlusOne.
+  ///
+  /// In de, this message translates to:
+  /// **'+1 / +1 / +1'**
+  String get creatorBonusPatternThreePlusOne;
+
+  /// No description provided for @creatorBonusSlot.
+  ///
+  /// In de, this message translates to:
+  /// **'+{amount}'**
+  String creatorBonusSlot(Object amount);
+
+  /// No description provided for @creatorFeatBonuses.
+  ///
+  /// In de, this message translates to:
+  /// **'Attributserh?hungen durch {feat}'**
+  String creatorFeatBonuses(Object feat);
+
+  /// No description provided for @creatorAbilityStandardInvalid.
+  ///
+  /// In de, this message translates to:
+  /// **'Ordne die sechs Standardwerte genau einmal zu.'**
+  String get creatorAbilityStandardInvalid;
+
+  /// No description provided for @creatorAbilityPointBuyInvalid.
+  ///
+  /// In de, this message translates to:
+  /// **'Attributwerte müssen zwischen 8 und 15 liegen und höchstens 27 Punkte verbrauchen.'**
+  String get creatorAbilityPointBuyInvalid;
+
+  /// No description provided for @creatorAbilityRolledInvalid.
+  ///
+  /// In de, this message translates to:
+  /// **'Würfle sechs Werte und ordne jeden einem anderen Attribut zu.'**
+  String get creatorAbilityRolledInvalid;
+
+  /// No description provided for @creatorAbilityCustomInvalid.
+  ///
+  /// In de, this message translates to:
+  /// **'Gib für jedes Attribut eine ganze Zahl von 3 bis 18 ein.'**
+  String get creatorAbilityCustomInvalid;
+
+  /// No description provided for @creatorAbilityBonusAssignmentsRequired.
+  ///
+  /// In de, this message translates to:
+  /// **'Ordne jeden Herkunftsbonus einem anderen Attribut zu.'**
+  String get creatorAbilityBonusAssignmentsRequired;
+
+  /// No description provided for @creatorAbilityFeatBonusesRequired.
+  ///
+  /// In de, this message translates to:
+  /// **'Ordne jede Attributserhöhung durch Talente einem anderen Attribut zu.'**
+  String get creatorAbilityFeatBonusesRequired;
+
+  /// No description provided for @creatorClassSkillChoices.
+  ///
+  /// In de, this message translates to:
+  /// **'Klassen-Fertigkeitsauswahl'**
+  String get creatorClassSkillChoices;
+
+  /// No description provided for @creatorChooseRemaining.
+  ///
+  /// In de, this message translates to:
+  /// **'{remaining} von {total} übrig'**
+  String creatorChooseRemaining(Object remaining, Object total);
+
+  /// No description provided for @creatorAutoGranted.
+  ///
+  /// In de, this message translates to:
+  /// **'Automatisch erhalten'**
+  String get creatorAutoGranted;
+
+  /// No description provided for @creatorGrantedProficiencies.
+  ///
+  /// In de, this message translates to:
+  /// **'Übungen durch Spezies, Hintergrund und Talente'**
+  String get creatorGrantedProficiencies;
+
+  /// No description provided for @creatorChooseOptions.
+  ///
+  /// In de, this message translates to:
+  /// **'{count} wählen: {label}'**
+  String creatorChooseOptions(Object count, Object label);
+
+  /// No description provided for @creatorExpertise.
+  ///
+  /// In de, this message translates to:
+  /// **'Expertise'**
+  String get creatorExpertise;
+
+  /// No description provided for @creatorOtherProficiencies.
+  ///
+  /// In de, this message translates to:
+  /// **'Weitere Übungen'**
+  String get creatorOtherProficiencies;
+
+  /// No description provided for @creatorSelectOptionsTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'{count} auswählen'**
+  String creatorSelectOptionsTitle(Object count);
+
+  /// No description provided for @creatorSelectedCount.
+  ///
+  /// In de, this message translates to:
+  /// **'{selected} / {count} ausgewählt'**
+  String creatorSelectedCount(Object selected, Object count);
+
+  /// No description provided for @creatorNoChoicesNeeded.
+  ///
+  /// In de, this message translates to:
+  /// **'Keine weiteren Auswahlen nötig.'**
+  String get creatorNoChoicesNeeded;
+
+  /// No description provided for @creatorSkillsRequiredHint.
+  ///
+  /// In de, this message translates to:
+  /// **'Wähle die volle Anzahl der Klassenfertigkeiten und schließe jede gewährte Auswahl ab.'**
+  String get creatorSkillsRequiredHint;
+
+  /// No description provided for @creatorToolProficiency.
+  ///
+  /// In de, this message translates to:
+  /// **'Werkzeuge'**
+  String get creatorToolProficiency;
+
+  /// No description provided for @creatorLanguageProficiency.
+  ///
+  /// In de, this message translates to:
+  /// **'Sprachen'**
+  String get creatorLanguageProficiency;
+
+  /// No description provided for @creatorArmorProficiency.
+  ///
+  /// In de, this message translates to:
+  /// **'Rüstungen'**
+  String get creatorArmorProficiency;
+
+  /// No description provided for @creatorWeaponProficiency.
+  ///
+  /// In de, this message translates to:
+  /// **'Waffen'**
+  String get creatorWeaponProficiency;
+
+  /// No description provided for @creatorSavingThrowProficiency.
+  ///
+  /// In de, this message translates to:
+  /// **'Rettungswürfe'**
+  String get creatorSavingThrowProficiency;
+
+  /// No description provided for @creatorSkills.
+  ///
+  /// In de, this message translates to:
+  /// **'Fertigkeiten'**
+  String get creatorSkills;
+
+  /// No description provided for @creatorSpellsIntro.
+  ///
+  /// In de, this message translates to:
+  /// **'Wähle die Zauber, die dein Charakter jetzt wirken kann. Die Anzahl ergibt sich aus Klasse, Talenten, Spezies und Hintergrund.'**
+  String get creatorSpellsIntro;
+
+  /// No description provided for @creatorChangeSpells.
+  ///
+  /// In de, this message translates to:
+  /// **'Zauber ändern'**
+  String get creatorChangeSpells;
+
+  /// No description provided for @creatorNoEligibleSpells.
+  ///
+  /// In de, this message translates to:
+  /// **'Keine passenden Zauber gefunden.'**
+  String get creatorNoEligibleSpells;
+
+  /// No description provided for @creatorSpellGrantVariant.
+  ///
+  /// In de, this message translates to:
+  /// **'Zauberliste'**
+  String get creatorSpellGrantVariant;
+
+  /// No description provided for @creatorSpellAbilityChoice.
+  ///
+  /// In de, this message translates to:
+  /// **'Zauberattribut'**
+  String get creatorSpellAbilityChoice;
+
+  /// No description provided for @creatorSpellQuotaPrepared.
+  ///
+  /// In de, this message translates to:
+  /// **'Vorbereitete Zauber'**
+  String get creatorSpellQuotaPrepared;
+
+  /// No description provided for @creatorSpellQuotaKnown.
+  ///
+  /// In de, this message translates to:
+  /// **'Bekannte Zauber'**
+  String get creatorSpellQuotaKnown;
+
+  /// No description provided for @creatorSpellQuotaCantrips.
+  ///
+  /// In de, this message translates to:
+  /// **'Zaubertricks'**
+  String get creatorSpellQuotaCantrips;
+
+  /// No description provided for @creatorSpellQuotaSpells.
+  ///
+  /// In de, this message translates to:
+  /// **'Zauber'**
+  String get creatorSpellQuotaSpells;
+
+  /// No description provided for @creatorSpellQuotaLevel.
+  ///
+  /// In de, this message translates to:
+  /// **'Zauber Grad {level}'**
+  String creatorSpellQuotaLevel(Object level);
+
+  /// No description provided for @creatorSpellQuotaFrequencyDaily.
+  ///
+  /// In de, this message translates to:
+  /// **'Einmal pro lange Rast wirkbar'**
+  String get creatorSpellQuotaFrequencyDaily;
+
+  /// No description provided for @creatorSpellQuotaNoteFallback.
+  ///
+  /// In de, this message translates to:
+  /// **'Das Kompendium enthält keine genaue Anzahl für diese Klasse. Wähle mindestens einen passenden Zauber.'**
+  String get creatorSpellQuotaNoteFallback;
+
+  /// No description provided for @creatorSpellSelectedCount.
+  ///
+  /// In de, this message translates to:
+  /// **'{selected} ausgewählt'**
+  String creatorSpellSelectedCount(Object selected);
+
+  /// No description provided for @creatorSpellCountError.
+  ///
+  /// In de, this message translates to:
+  /// **'Wähle genau {count}.'**
+  String creatorSpellCountError(Object count);
+
+  /// No description provided for @creatorSpellMinError.
+  ///
+  /// In de, this message translates to:
+  /// **'Wähle mindestens einen.'**
+  String get creatorSpellMinError;
+
+  /// No description provided for @creatorSpellRequiredHint.
+  ///
+  /// In de, this message translates to:
+  /// **'Vervollständige jede Zauberquelle, bevor du fortfährst.'**
+  String get creatorSpellRequiredHint;
+
+  /// No description provided for @creatorEquipmentOptionalHint.
+  ///
+  /// In de, this message translates to:
+  /// **'Ausrüstung ist optional. Wähle ein vorgeschlagenes Paket, füge Gegenstände manuell hinzu oder überspringe den Schritt.'**
+  String get creatorEquipmentOptionalHint;
+
+  /// No description provided for @creatorLoadoutSuggestions.
+  ///
+  /// In de, this message translates to:
+  /// **'Vorgeschlagene Ausrüstungspakete'**
+  String get creatorLoadoutSuggestions;
+
+  /// No description provided for @creatorNoLoadoutSuggestions.
+  ///
+  /// In de, this message translates to:
+  /// **'Für die aktuelle Herkunft ist keine strukturierte Startausrüstung verfügbar.'**
+  String get creatorNoLoadoutSuggestions;
+
+  /// No description provided for @creatorNone.
+  ///
+  /// In de, this message translates to:
+  /// **'Keine'**
+  String get creatorNone;
+
+  /// No description provided for @creatorQuantity.
+  ///
+  /// In de, this message translates to:
+  /// **'Anz. {quantity}'**
+  String creatorQuantity(Object quantity);
+
+  /// No description provided for @creatorCurrencySummary.
+  ///
+  /// In de, this message translates to:
+  /// **'{gp} GM, {sp} SM, {cp} KM'**
+  String creatorCurrencySummary(Object gp, Object sp, Object cp);
+
+  /// No description provided for @creatorFlexibleCount.
+  ///
+  /// In de, this message translates to:
+  /// **'{label} ×{count}'**
+  String creatorFlexibleCount(Object label, Object count);
+
+  /// No description provided for @creatorChooseFlexible.
+  ///
+  /// In de, this message translates to:
+  /// **'Wählen'**
+  String get creatorChooseFlexible;
+
+  /// No description provided for @creatorFlexibleIncomplete.
+  ///
+  /// In de, this message translates to:
+  /// **'Wähle genau {count} für: {label}'**
+  String creatorFlexibleIncomplete(Object count, Object label);
+
+  /// No description provided for @creatorManualItems.
+  ///
+  /// In de, this message translates to:
+  /// **'Manuelle Gegenstände'**
+  String get creatorManualItems;
+
+  /// No description provided for @creatorNoManualItems.
+  ///
+  /// In de, this message translates to:
+  /// **'Noch keine manuellen Gegenstände ausgewählt.'**
+  String get creatorNoManualItems;
+
+  /// No description provided for @creatorAddItems.
+  ///
+  /// In de, this message translates to:
+  /// **'Gegenstände hinzufügen'**
+  String get creatorAddItems;
+
+  /// No description provided for @creatorChangeItems.
+  ///
+  /// In de, this message translates to:
+  /// **'Manuelle Gegenstände ändern'**
+  String get creatorChangeItems;
+
+  /// No description provided for @creatorLoadoutManaged.
+  ///
+  /// In de, this message translates to:
+  /// **'Durch das gewählte Paket enthalten'**
+  String get creatorLoadoutManaged;
+
+  /// No description provided for @creatorStartingCurrency.
+  ///
+  /// In de, this message translates to:
+  /// **'Startgeld'**
+  String get creatorStartingCurrency;
+
+  /// No description provided for @creatorRemove.
+  ///
+  /// In de, this message translates to:
+  /// **'Entfernen'**
+  String get creatorRemove;
+
+  /// No description provided for @creatorHpHint.
+  ///
+  /// In de, this message translates to:
+  /// **'Trefferpunkte werden aus Trefferwürfel der Klasse, Stufe und Konstitutionsmodifikator berechnet.'**
+  String get creatorHpHint;
+
+  /// No description provided for @creatorConModifier.
+  ///
+  /// In de, this message translates to:
+  /// **'Konstitutionsmodifikator'**
+  String get creatorConModifier;
+
+  /// No description provided for @creatorHpPerLevel.
+  ///
+  /// In de, this message translates to:
+  /// **'Trefferpunkte pro Stufe'**
+  String get creatorHpPerLevel;
+
+  /// No description provided for @creatorHpRoll.
+  ///
+  /// In de, this message translates to:
+  /// **'Trefferpunkte würfeln'**
+  String get creatorHpRoll;
+
+  /// No description provided for @creatorHpCustomHint.
+  ///
+  /// In de, this message translates to:
+  /// **'Gesamte Trefferpunkte eingeben'**
+  String get creatorHpCustomHint;
+
+  /// No description provided for @creatorHpCustomInvalid.
+  ///
+  /// In de, this message translates to:
+  /// **'Gib einen Wert größer als null ein.'**
+  String get creatorHpCustomInvalid;
+
+  /// No description provided for @creatorHpRollInvalid.
+  ///
+  /// In de, this message translates to:
+  /// **'Würfle die Trefferpunkte, bevor du fortfährst.'**
+  String get creatorHpRollInvalid;
+
+  /// No description provided for @creatorHpInvalid.
+  ///
+  /// In de, this message translates to:
+  /// **'Trefferpunkte müssen größer als null sein.'**
+  String get creatorHpInvalid;
+
+  /// No description provided for @creatorReviewIntro.
+  ///
+  /// In de, this message translates to:
+  /// **'Prüfe jede Auswahl, bevor du den Charakter erstellst.'**
+  String get creatorReviewIntro;
+
+  /// No description provided for @creatorNoSelection.
+  ///
+  /// In de, this message translates to:
+  /// **'Nicht ausgew?hlt'**
+  String get creatorNoSelection;
+
+  /// No description provided for @creatorFinalStats.
+  ///
+  /// In de, this message translates to:
+  /// **'Endwerte'**
+  String get creatorFinalStats;
+
+  /// No description provided for @creatorHPValue.
+  ///
+  /// In de, this message translates to:
+  /// **'Trefferpunkte'**
+  String get creatorHPValue;
+
+  /// No description provided for @creatorHitDieValue.
+  ///
+  /// In de, this message translates to:
+  /// **'Trefferwürfel d{faces}'**
+  String creatorHitDieValue(Object faces);
+
+  /// No description provided for @creatorFeatsSummary.
+  ///
+  /// In de, this message translates to:
+  /// **'Talente & Merkmale'**
+  String get creatorFeatsSummary;
+
+  /// No description provided for @creatorBackgroundFeat.
+  ///
+  /// In de, this message translates to:
+  /// **'Hintergrundtalent'**
+  String get creatorBackgroundFeat;
+
+  /// No description provided for @creatorSaving.
+  ///
+  /// In de, this message translates to:
+  /// **'Charakter wird erstellt…'**
+  String get creatorSaving;
+
+  /// No description provided for @creatorSaveFailed.
+  ///
+  /// In de, this message translates to:
+  /// **'Der Charakter konnte nicht gespeichert werden. Es wurde nichts erstellt.'**
+  String get creatorSaveFailed;
+
+  /// No description provided for @creatorFeatPicker.
+  ///
+  /// In de, this message translates to:
+  /// **'Talent wählen'**
+  String get creatorFeatPicker;
+
+  /// No description provided for @creatorSpellPickerBanner.
+  ///
+  /// In de, this message translates to:
+  /// **'Wähle {count} für {label}'**
+  String creatorSpellPickerBanner(Object count, Object label);
+
+  /// No description provided for @creatorSpellPickerUncapped.
+  ///
+  /// In de, this message translates to:
+  /// **'Wähle einen oder mehrere für {label}'**
+  String creatorSpellPickerUncapped(Object label);
+
+  /// No description provided for @creatorEquipmentPickerBanner.
+  ///
+  /// In de, this message translates to:
+  /// **'Auswahl für {label}'**
+  String creatorEquipmentPickerBanner(Object label);
+
+  /// No description provided for @creatorRemoveItem.
+  ///
+  /// In de, this message translates to:
+  /// **'Gegenstand entfernen'**
+  String get creatorRemoveItem;
+
+  /// No description provided for @creatorSubtitle.
+  ///
+  /// In de, this message translates to:
+  /// **'{step} · {current} von {total}'**
+  String creatorSubtitle(Object step, Object current, Object total);
+
+  /// No description provided for @creatorLevelOption.
+  ///
+  /// In de, this message translates to:
+  /// **'Stufe {level}'**
+  String creatorLevelOption(Object level);
+
+  /// No description provided for @creatorLevelShort.
+  ///
+  /// In de, this message translates to:
+  /// **'Stufe {level}'**
+  String creatorLevelShort(Object level);
+
+  /// No description provided for @creatorRequiredSummary.
+  ///
+  /// In de, this message translates to:
+  /// **'Erforderlich'**
+  String get creatorRequiredSummary;
+
+  /// No description provided for @creatorSkippedSummary.
+  ///
+  /// In de, this message translates to:
+  /// **'Übersprungen'**
+  String get creatorSkippedSummary;
+
+  /// No description provided for @creatorNoSpellsSelected.
+  ///
+  /// In de, this message translates to:
+  /// **'Keine Zauber ausgewählt'**
+  String get creatorNoSpellsSelected;
+
+  /// No description provided for @creatorNoEquipmentSelected.
+  ///
+  /// In de, this message translates to:
+  /// **'Keine Ausrüstung ausgewählt'**
+  String get creatorNoEquipmentSelected;
+
+  /// No description provided for @creatorTotalSpells.
+  ///
+  /// In de, this message translates to:
+  /// **'{count} Zauber'**
+  String creatorTotalSpells(Object count);
+
+  /// No description provided for @creatorWillBeSkipped.
+  ///
+  /// In de, this message translates to:
+  /// **'Dieser optionale Schritt wird übersprungen.'**
+  String get creatorWillBeSkipped;
+
+  /// No description provided for @creatorSpellDuplicateError.
+  ///
+  /// In de, this message translates to:
+  /// **'Wähle unterschiedliche Zauber; zwei Editionen desselben Zaubers zählen nur einmal.'**
+  String get creatorSpellDuplicateError;
+
+  /// No description provided for @creatorSpellEligibleNone.
+  ///
+  /// In de, this message translates to:
+  /// **'{eligible} verfügbar · keine ausgewählt'**
+  String creatorSpellEligibleNone(Object eligible);
 }
 
 class _AppLocalizationsDelegate

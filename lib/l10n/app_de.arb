@@ -842,7 +842,6 @@
     "noteCategoryMisc": "Sonstiges",
     "noNotesFound": "Keine passenden Notizen gefunden.",
     "noFeatsYet": "Noch keine Talente.",
-    "clearFilters": "Filter zurücksetzen",
     "notesLoadError": "Notizen konnten nicht geladen werden.",
     "retry": "Erneut versuchen",
     "wikiUnspecified": "Nicht angegeben",
@@ -1010,5 +1009,279 @@
     "whatsNewImprovements": "Verbesserungen",
     "whatsNewFixes": "Fehlerbehebungen",
     "whatsNewGotIt": "Verstanden",
-    "whatsNewSettingsSubtitle": "Änderungen dieser Version ansehen"
+    "whatsNewSettingsSubtitle": "Änderungen dieser Version ansehen",
+    "creatorStepOf": "Schritt {current} von {total}",
+    "@creatorStepOf": {
+        "placeholders": {
+            "current": {},
+            "total": {}
+        }
+    },
+    "creatorSteps": "Schritte",
+    "creatorBack": "Zurück",
+    "creatorContinue": "Weiter",
+    "creatorSkipForNow": "Überspringen",
+    "creatorCreateCharacter": "Charakter erstellen",
+    "creatorStepOverviewTitle": "Erstellungsschritte",
+    "creatorStepCompleted": "Abgeschlossen",
+    "creatorStepCurrent": "Aktuell",
+    "creatorStepSkipped": "Übersprungen",
+    "creatorStepLocked": "Noch nicht verfügbar",
+    "creatorStepIdentity": "Identität",
+    "creatorStepOrigin": "Herkunft",
+    "creatorStepFeat": "Talent",
+    "creatorStepAbilities": "Attributwerte",
+    "creatorStepSkills": "Fertigkeiten",
+    "creatorStepSpells": "Zauber",
+    "creatorStepEquipment": "Ausr?stung",
+    "creatorStepHitPoints": "Trefferpunkte",
+    "creatorStepReview": "Prüfen & Erstellen",
+    "creatorOptional": "Optional",
+    "creatorRequired": "Erforderlich",
+    "creatorInvalidationTitle": "Abh?ngige Auswahlen ersetzen?",
+    "creatorInvalidationMessage": "Durch diese Änderung werden folgende abgeschlossene Schritte geleert:\n{steps}",
+    "@creatorInvalidationMessage": {
+        "placeholders": {
+            "steps": {}
+        }
+    },
+    "creatorReplace": "Auswahlen ersetzen",
+    "creatorNameTooLong": "Der Name ist zu lang.",
+    "creatorCharacterExists": "Ein Charakter mit diesem Namen existiert bereits.",
+    "creatorOriginIntro": "Wähle die Grundlage deines Charakters. Alle Quellenbücher können kombiniert werden.",
+    "creatorChange": "Ändern",
+    "creatorChoose": "Wählen",
+    "creatorSelected": "Ausgewählt",
+    "creatorOriginRuleNote": "Hintergrundboni aus 2024 ersetzen feste Volksboni aus älteren Regeln.",
+    "creatorFeatOptionalHint": "Du kannst diesen Schritt überspringen. Talente aus allen Quellenbüchern werden unterstützt.",
+    "creatorRemoveFeat": "Talent entfernen",
+    "creatorManualChecklist": "Manuell klären",
+    "creatorManualChecklistHint": "Diese Effekte sind nicht automatisiert. Kläre sie mit deiner Gruppe; sie blockieren die Erstellung nicht.",
+    "creatorManualResolved": "Geklärt",
+    "creatorAbilityMethod": "Methode",
+    "creatorBaseScore": "Basis",
+    "creatorBonusColumn": "Bonus",
+    "creatorTotalScore": "Gesamt",
+    "creatorModifier": "Modifikator",
+    "creatorAbilityOriginBonuses": "Boni durch {source}",
+    "@creatorAbilityOriginBonuses": {
+        "placeholders": {
+            "source": {}
+        }
+    },
+    "creatorCustomizeBonuses": "Boni anpassen",
+    "creatorCustomizeHint": "Die gleichen Bonuswerte beliebigen Attributen zuweisen.",
+    "creatorBonusPattern": "Bonusaufteilung",
+    "creatorBonusPatternPlusTwoPlusOne": "+2 / +1",
+    "creatorBonusPatternThreePlusOne": "+1 / +1 / +1",
+    "creatorBonusSlot": "+{amount}",
+    "@creatorBonusSlot": {
+        "placeholders": {
+            "amount": {}
+        }
+    },
+    "creatorFeatBonuses": "Attributserh?hungen durch {feat}",
+    "@creatorFeatBonuses": {
+        "placeholders": {
+            "feat": {}
+        }
+    },
+    "creatorAbilityStandardInvalid": "Ordne die sechs Standardwerte genau einmal zu.",
+    "creatorAbilityPointBuyInvalid": "Attributwerte müssen zwischen 8 und 15 liegen und höchstens 27 Punkte verbrauchen.",
+    "creatorAbilityRolledInvalid": "Würfle sechs Werte und ordne jeden einem anderen Attribut zu.",
+    "creatorAbilityCustomInvalid": "Gib für jedes Attribut eine ganze Zahl von 3 bis 18 ein.",
+    "creatorAbilityBonusAssignmentsRequired": "Ordne jeden Herkunftsbonus einem anderen Attribut zu.",
+    "creatorAbilityFeatBonusesRequired": "Ordne jede Attributserhöhung durch Talente einem anderen Attribut zu.",
+    "creatorClassSkillChoices": "Klassen-Fertigkeitsauswahl",
+    "creatorChooseRemaining": "{remaining} von {total} übrig",
+    "@creatorChooseRemaining": {
+        "placeholders": {
+            "remaining": {},
+            "total": {}
+        }
+    },
+    "creatorAutoGranted": "Automatisch erhalten",
+    "creatorGrantedProficiencies": "Übungen durch Spezies, Hintergrund und Talente",
+    "creatorChooseOptions": "{count} wählen: {label}",
+    "@creatorChooseOptions": {
+        "placeholders": {
+            "count": {},
+            "label": {}
+        }
+    },
+    "creatorExpertise": "Expertise",
+    "creatorOtherProficiencies": "Weitere Übungen",
+    "creatorSelectOptionsTitle": "{count} auswählen",
+    "@creatorSelectOptionsTitle": {
+        "placeholders": {
+            "count": {}
+        }
+    },
+    "creatorSelectedCount": "{selected} / {count} ausgewählt",
+    "@creatorSelectedCount": {
+        "placeholders": {
+            "selected": {},
+            "count": {}
+        }
+    },
+    "creatorNoChoicesNeeded": "Keine weiteren Auswahlen nötig.",
+    "creatorSkillsRequiredHint": "Wähle die volle Anzahl der Klassenfertigkeiten und schließe jede gewährte Auswahl ab.",
+    "creatorToolProficiency": "Werkzeuge",
+    "creatorLanguageProficiency": "Sprachen",
+    "creatorArmorProficiency": "Rüstungen",
+    "creatorWeaponProficiency": "Waffen",
+    "creatorSavingThrowProficiency": "Rettungswürfe",
+    "creatorSkills": "Fertigkeiten",
+    "creatorSpellsIntro": "Wähle die Zauber, die dein Charakter jetzt wirken kann. Die Anzahl ergibt sich aus Klasse, Talenten, Spezies und Hintergrund.",
+    "creatorChangeSpells": "Zauber ändern",
+    "creatorNoEligibleSpells": "Keine passenden Zauber gefunden.",
+    "creatorSpellGrantVariant": "Zauberliste",
+    "creatorSpellAbilityChoice": "Zauberattribut",
+    "creatorSpellQuotaPrepared": "Vorbereitete Zauber",
+    "creatorSpellQuotaKnown": "Bekannte Zauber",
+    "creatorSpellQuotaCantrips": "Zaubertricks",
+    "creatorSpellQuotaSpells": "Zauber",
+    "creatorSpellQuotaLevel": "Zauber Grad {level}",
+    "@creatorSpellQuotaLevel": {
+        "placeholders": {
+            "level": {}
+        }
+    },
+    "creatorSpellQuotaFrequencyDaily": "Einmal pro lange Rast wirkbar",
+    "creatorSpellQuotaNoteFallback": "Das Kompendium enthält keine genaue Anzahl für diese Klasse. Wähle mindestens einen passenden Zauber.",
+    "creatorSpellSelectedCount": "{selected} ausgewählt",
+    "@creatorSpellSelectedCount": {
+        "placeholders": {
+            "selected": {}
+        }
+    },
+    "creatorSpellCountError": "Wähle genau {count}.",
+    "@creatorSpellCountError": {
+        "placeholders": {
+            "count": {}
+        }
+    },
+    "creatorSpellMinError": "Wähle mindestens einen.",
+    "creatorSpellRequiredHint": "Vervollständige jede Zauberquelle, bevor du fortfährst.",
+    "creatorEquipmentOptionalHint": "Ausrüstung ist optional. Wähle ein vorgeschlagenes Paket, füge Gegenstände manuell hinzu oder überspringe den Schritt.",
+    "creatorLoadoutSuggestions": "Vorgeschlagene Ausrüstungspakete",
+    "creatorNoLoadoutSuggestions": "Für die aktuelle Herkunft ist keine strukturierte Startausrüstung verfügbar.",
+    "creatorNone": "Keine",
+    "creatorQuantity": "Anz. {quantity}",
+    "@creatorQuantity": {
+        "placeholders": {
+            "quantity": {}
+        }
+    },
+    "creatorCurrencySummary": "{gp} GM, {sp} SM, {cp} KM",
+    "@creatorCurrencySummary": {
+        "placeholders": {
+            "gp": {},
+            "sp": {},
+            "cp": {}
+        }
+    },
+    "creatorFlexibleCount": "{label} ×{count}",
+    "@creatorFlexibleCount": {
+        "placeholders": {
+            "label": {},
+            "count": {}
+        }
+    },
+    "creatorChooseFlexible": "Wählen",
+    "creatorFlexibleIncomplete": "Wähle genau {count} für: {label}",
+    "@creatorFlexibleIncomplete": {
+        "placeholders": {
+            "count": {},
+            "label": {}
+        }
+    },
+    "creatorManualItems": "Manuelle Gegenstände",
+    "creatorNoManualItems": "Noch keine manuellen Gegenstände ausgewählt.",
+    "creatorAddItems": "Gegenstände hinzufügen",
+    "creatorChangeItems": "Manuelle Gegenstände ändern",
+    "creatorLoadoutManaged": "Durch das gewählte Paket enthalten",
+    "creatorStartingCurrency": "Startgeld",
+    "creatorRemove": "Entfernen",
+    "creatorHpHint": "Trefferpunkte werden aus Trefferwürfel der Klasse, Stufe und Konstitutionsmodifikator berechnet.",
+    "creatorConModifier": "Konstitutionsmodifikator",
+    "creatorHpPerLevel": "Trefferpunkte pro Stufe",
+    "creatorHpRoll": "Trefferpunkte würfeln",
+    "creatorHpCustomHint": "Gesamte Trefferpunkte eingeben",
+    "creatorHpCustomInvalid": "Gib einen Wert größer als null ein.",
+    "creatorHpRollInvalid": "Würfle die Trefferpunkte, bevor du fortfährst.",
+    "creatorHpInvalid": "Trefferpunkte müssen größer als null sein.",
+    "creatorReviewIntro": "Prüfe jede Auswahl, bevor du den Charakter erstellst.",
+    "creatorNoSelection": "Nicht ausgew?hlt",
+    "creatorFinalStats": "Endwerte",
+    "creatorHPValue": "Trefferpunkte",
+    "creatorHitDieValue": "Trefferwürfel d{faces}",
+    "@creatorHitDieValue": {
+        "placeholders": {
+            "faces": {}
+        }
+    },
+    "creatorFeatsSummary": "Talente & Merkmale",
+    "creatorBackgroundFeat": "Hintergrundtalent",
+    "creatorSaving": "Charakter wird erstellt…",
+    "creatorSaveFailed": "Der Charakter konnte nicht gespeichert werden. Es wurde nichts erstellt.",
+    "creatorFeatPicker": "Talent wählen",
+    "creatorSpellPickerBanner": "Wähle {count} für {label}",
+    "@creatorSpellPickerBanner": {
+        "placeholders": {
+            "count": {},
+            "label": {}
+        }
+    },
+    "creatorSpellPickerUncapped": "Wähle einen oder mehrere für {label}",
+    "@creatorSpellPickerUncapped": {
+        "placeholders": {
+            "label": {}
+        }
+    },
+    "creatorEquipmentPickerBanner": "Auswahl für {label}",
+    "@creatorEquipmentPickerBanner": {
+        "placeholders": {
+            "label": {}
+        }
+    },
+    "creatorRemoveItem": "Gegenstand entfernen",
+    "creatorSubtitle": "{step} · {current} von {total}",
+    "@creatorSubtitle": {
+        "placeholders": {
+            "step": {},
+            "current": {},
+            "total": {}
+        }
+    },
+    "creatorLevelOption": "Stufe {level}",
+    "@creatorLevelOption": {
+        "placeholders": {
+            "level": {}
+        }
+    },
+    "creatorLevelShort": "Stufe {level}",
+    "@creatorLevelShort": {
+        "placeholders": {
+            "level": {}
+        }
+    },
+    "creatorRequiredSummary": "Erforderlich",
+    "creatorSkippedSummary": "Übersprungen",
+    "creatorNoSpellsSelected": "Keine Zauber ausgewählt",
+    "creatorNoEquipmentSelected": "Keine Ausrüstung ausgewählt",
+    "creatorTotalSpells": "{count} Zauber",
+    "@creatorTotalSpells": {
+        "placeholders": {
+            "count": {}
+        }
+    },
+    "creatorWillBeSkipped": "Dieser optionale Schritt wird übersprungen.",
+    "creatorSpellDuplicateError": "Wähle unterschiedliche Zauber; zwei Editionen desselben Zaubers zählen nur einmal.",
+    "creatorSpellEligibleNone": "{eligible} verfügbar · keine ausgewählt",
+    "@creatorSpellEligibleNone": {
+        "placeholders": {
+            "eligible": {}
+        }
+    }
 }
