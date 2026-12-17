@@ -614,8 +614,7 @@ class _TemporaryAdjustments extends StatelessWidget {
     final p = DndPalette.of(context);
     final hasChanges =
         controller.situationalModifier != 0 ||
-        controller.tempDiceGroups.isNotEmpty ||
-        controller.mode != RollMode.normal;
+        controller.tempDiceGroups.isNotEmpty;
     return Container(
       decoration: BoxDecoration(
         color: p.surfaceAlt.withValues(alpha: 0.55),

@@ -137,6 +137,14 @@ void main() {
       expect(controller.effectiveMode, RollMode.normal);
       controller.setMode(RollMode.disadvantage);
       expect(controller.effectiveMode, RollMode.normal);
+
+      controller.removeTempDie(DiceType.d20);
+      controller.setMode(RollMode.advantage);
+      controller.setSituationalModifier(2);
+      controller.clearTemporaryAdjustments();
+      expect(controller.situationalModifier, 0);
+      expect(controller.tempDiceGroups, isEmpty);
+      expect(controller.mode, RollMode.advantage);
     },
   );
 

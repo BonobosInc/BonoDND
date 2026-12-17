@@ -302,7 +302,6 @@ class DiceTrayController extends ChangeNotifier {
   void clearTemporaryAdjustments() {
     _tempDiceGroups.clear();
     _situationalModifier = 0;
-    _mode = RollMode.normal;
     _notify();
   }
 
