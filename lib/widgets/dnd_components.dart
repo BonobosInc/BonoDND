@@ -843,11 +843,13 @@ enum DndSpinnerSize {
 class DndCircularProgressIndicator extends StatelessWidget {
   final DndSpinnerSize size;
   final Color? color;
+  final double? value;
 
   const DndCircularProgressIndicator({
     super.key,
     this.size = DndSpinnerSize.medium,
     this.color,
+    this.value,
   });
 
   @override
@@ -855,7 +857,13 @@ class DndCircularProgressIndicator extends StatelessWidget {
     final p = DndPalette.of(context);
     final activeColor = color ?? p.gold;
     final compact = size == DndSpinnerSize.compact;
+    final wavelength = switch (size) {
+      DndSpinnerSize.compact => 4.7,
+      DndSpinnerSize.medium => 6.6,
+      DndSpinnerSize.large => 7.4,
+    };
     return M3EProgressIndicator.circularWavy(
+      value: value,
       size: size.diameter,
       color: activeColor,
       trackColor: activeColor.withValues(alpha: 0.20),
@@ -863,8 +871,8 @@ class DndCircularProgressIndicator extends StatelessWidget {
       trackStrokeWidth: 4,
       showTrack: true,
       gapSize: compact ? 1.5 : 4,
-      amplitude: compact ? 1.1 : 1.6,
-      wavelength: compact ? 9 : 15,
+      amplitude: compact ? 1.0 : 1.6,
+      wavelength: wavelength,
     );
   }
 }

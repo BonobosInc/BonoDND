@@ -1,9 +1,12 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_3_expressive/material_3_expressive.dart'
+    show M3EProgressIndicator;
 import 'package:material_ui/material_ui.dart';
 
 import 'package:dnd/configs/auto_updater.dart';
 import 'package:dnd/l10n/app_localizations.dart';
 import 'package:dnd/theme/dnd_theme.dart';
+import 'package:dnd/widgets/dnd_components.dart';
 
 void main() {
   group('DownloadProgress', () {
@@ -96,10 +99,16 @@ void main() {
       );
       await tester.pump();
 
-      final indicator = tester.widget<LoadingIndicator>(
-        find.byType(LoadingIndicator),
+      final indicator = tester.widget<DndCircularProgressIndicator>(
+        find.byType(DndCircularProgressIndicator),
       );
+      expect(indicator.size, DndSpinnerSize.large);
       expect(indicator.value, closeTo(0.26875, 0.0001));
+      final progress = tester.widget<M3EProgressIndicator>(
+        find.byType(M3EProgressIndicator),
+      );
+      expect(progress.value, closeTo(0.26875, 0.0001));
+      expect(progress.size, 40);
       expect(find.text('12.3 MB / 45.8 MB (27%)'), findsOneWidget);
     });
 
@@ -119,10 +128,16 @@ void main() {
       );
       await tester.pump();
 
-      final indicator = tester.widget<LoadingIndicator>(
-        find.byType(LoadingIndicator),
+      final indicator = tester.widget<DndCircularProgressIndicator>(
+        find.byType(DndCircularProgressIndicator),
       );
+      expect(indicator.size, DndSpinnerSize.large);
       expect(indicator.value, isNull);
+      final progress = tester.widget<M3EProgressIndicator>(
+        find.byType(M3EProgressIndicator),
+      );
+      expect(progress.value, isNull);
+      expect(progress.size, 40);
       expect(find.text('12.3 MB heruntergeladen'), findsOneWidget);
     });
   });

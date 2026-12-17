@@ -9,6 +9,7 @@ import 'package:permission_handler/permission_handler.dart';
 import 'package:dnd/configs/version.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:dnd/l10n/app_localizations.dart';
+import 'package:dnd/widgets/dnd_components.dart';
 
 const String repoOwner = 'BonobosInc';
 const String repoName = 'dnd';
@@ -227,7 +228,10 @@ class UpdateDownloadDialogContent extends StatelessWidget {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        LoadingIndicator(value: fraction),
+        DndCircularProgressIndicator(
+          size: DndSpinnerSize.large,
+          value: fraction,
+        ),
         const SizedBox(height: 16),
         Text(progressText, textAlign: TextAlign.center),
       ],
