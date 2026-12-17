@@ -58,12 +58,25 @@ void main() {
       );
     }
 
+    DecoratedBox fillDecoration(
+      WidgetTester tester, {
+      DecorationPosition position = DecorationPosition.background,
+    }) {
+      final boxes = tester.widgetList<DecoratedBox>(
+        find.descendant(
+          of: find.byKey(DndHpBar.fillKey),
+          matching: find.byType(DecoratedBox),
+        ),
+      );
+      return boxes.firstWhere((box) => box.position == position);
+    }
+
     double renderedFillWidth(WidgetTester tester) {
       final decorated = find.descendant(
         of: find.byKey(DndHpBar.fillKey),
         matching: find.byType(DecoratedBox),
       );
-      return tester.getSize(decorated).width;
+      return tester.getSize(decorated.first).width;
     }
 
     testWidgets('keeps bar height and draws temp HP as bottom sliver', (
@@ -75,11 +88,11 @@ void main() {
       expect(tester.getSize(find.byType(DndHpBar)), const Size(200, 14));
 
       final temp = tester.widget<Positioned>(find.byKey(DndHpBar.tempKey));
-      expect(temp.left, 0);
-      expect(temp.bottom, 0);
+      expect(temp.left, 2);
+      expect(temp.bottom, 2);
       expect(temp.top, isNull);
       expect(temp.height, 4);
-      expect(temp.width, 40);
+      expect(temp.width, closeTo(39.2, 0.001));
 
       final tempBox = tester.widget<ColoredBox>(
         find.descendant(
@@ -87,8 +100,22 @@ void main() {
           matching: find.byType(ColoredBox),
         ),
       );
-      expect(tempBox.color, DndPalette.dark.tempHealth);
+      expect(
+        tempBox.color,
+        Color.lerp(DndPalette.dark.tempHealth, Colors.white, 0.18),
+      );
       expect(tempBox.color.a, 1.0);
+      final tempDecorated = tester.widget<DecoratedBox>(
+        find
+            .descendant(
+              of: find.byKey(DndHpBar.tempKey),
+              matching: find.byType(DecoratedBox),
+            )
+            .first,
+      );
+      final tempDecoration = tempDecorated.decoration as BoxDecoration;
+      expect(tempDecoration.borderRadius, BorderRadius.circular(2));
+      expect(tempDecoration.boxShadow, isNotEmpty);
 
       final fill = tester.widget<AnimatedPositioned>(
         find.byKey(DndHpBar.fillPositionedKey),
@@ -107,6 +134,54 @@ void main() {
       expect(
         gradient.colors.last,
         Color.lerp(DndPalette.dark.warning, DndPalette.dark.gold, 0.22),
+      );
+      expect(fillDecoration(tester).decoration, container.decoration);
+      final sheen =
+          fillDecoration(
+                tester,
+                position: DecorationPosition.foreground,
+              ).decoration
+              as BoxDecoration;
+      expect(sheen.gradient, isA<LinearGradient>());
+    });
+
+    testWidgets('adds outline plus critical glow only below 30 percent', (
+      tester,
+    ) async {
+      await tester.pumpWidget(harness(current: 50, max: 100));
+      await tester.pumpAndSettle();
+
+      final healthyOuter = tester.widget<AnimatedContainer>(
+        find.byKey(DndHpBar.glowKey),
+      );
+      expect((healthyOuter.decoration as BoxDecoration).boxShadow, isNull);
+      final healthyOutline =
+          healthyOuter.foregroundDecoration as BoxDecoration;
+      expect(healthyOutline.border, isNotNull);
+      expect(
+        tester.widget<DecoratedBox>(find.byKey(DndHpBar.trackKey)).decoration,
+        isA<BoxDecoration>(),
+      );
+
+      await tester.pumpWidget(harness(current: 20, max: 100));
+      await tester.pumpAndSettle();
+
+      final criticalOuter = tester.widget<AnimatedContainer>(
+        find.byKey(DndHpBar.glowKey),
+      );
+      final criticalDecoration = criticalOuter.decoration as BoxDecoration;
+      expect(criticalDecoration.boxShadow, isNotEmpty);
+      final glow = criticalDecoration.boxShadow!.single;
+      expect(glow.color.r, DndPalette.dark.damage.r);
+      expect(glow.color.g, DndPalette.dark.damage.g);
+      expect(glow.color.b, DndPalette.dark.damage.b);
+      expect(glow.color.a, closeTo(0.34, 0.001));
+      final criticalBorder =
+          (criticalOuter.foregroundDecoration as BoxDecoration).border
+              as Border;
+      expect(
+        criticalBorder.top.color,
+        DndPalette.dark.damage.withValues(alpha: 0.62),
       );
     });
 
@@ -163,16 +238,7 @@ void main() {
       expect(midWidth, lessThan(160));
       expect(midWidth, greaterThan(40));
       final midGradient =
-          (tester
-                          .widget<DecoratedBox>(
-                            find.descendant(
-                              of: find.byKey(DndHpBar.fillKey),
-                              matching: find.byType(DecoratedBox),
-                            ),
-                          )
-                          .decoration
-                      as BoxDecoration)
-                  .gradient
+          (fillDecoration(tester).decoration as BoxDecoration).gradient
               as LinearGradient;
       expect(midGradient.colors.first, isNot(DndPalette.dark.health));
       expect(midGradient.colors.first, isNot(DndPalette.dark.damage));
@@ -180,16 +246,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(renderedFillWidth(tester), 40);
       final endGradient =
-          (tester
-                          .widget<DecoratedBox>(
-                            find.descendant(
-                              of: find.byKey(DndHpBar.fillKey),
-                              matching: find.byType(DecoratedBox),
-                            ),
-                          )
-                          .decoration
-                      as BoxDecoration)
-                  .gradient
+          (fillDecoration(tester).decoration as BoxDecoration).gradient
               as LinearGradient;
       expect(endGradient.colors.first, DndPalette.dark.damage);
     });
