@@ -34,6 +34,26 @@ class ChangelogRelease {
 /// [ChangelogRelease] entry here with short DE/EN items per category.
 const List<ChangelogRelease> changelogReleases = [
   ChangelogRelease(
+    version: '4.9.0',
+    entries: [
+      ChangelogEntry(
+        category: ChangelogCategory.features,
+        de: 'Neuer Würfelbecher mit echten Zufallswürfen für W4–W100, gemischten Würfelpools, Modifikatoren, Vorteil/Nachteil, temporären Anpassungen und animierter Ergebnisanzeige.',
+        en: 'New dice roller with genuine random rolls for d4–d100, mixed dice pools, modifiers, advantage/disadvantage, temporary adjustments and animated results.',
+      ),
+      ChangelogEntry(
+        category: ChangelogCategory.features,
+        de: 'Die Wurf-Historie wird dauerhaft gespeichert und bietet Filter für Charakter und aktive Sitzung, Wiederholen, kritischen Schaden sowie optionale gespeicherte Wurfkonfigurationen für Waffen und Zauber.',
+        en: 'Roll history is saved persistently and offers character and active-session filters, repeat, critical damage and optional saved roll setups for weapons and spells.',
+      ),
+      ChangelogEntry(
+        category: ChangelogCategory.improvements,
+        de: 'Schnellwürfe für Attribute, Rettungswürfe, Fertigkeiten, Initiative, Waffen und Zauber nutzen direkt die Charakterwerte; der Würfelbecher ist auch über die Sitzung erreichbar.',
+        en: 'Quick rolls for abilities, saving throws, skills, Initiative, weapons and spells use character stats directly; the dice tray is also accessible from sessions.',
+      ),
+    ],
+  ),
+  ChangelogRelease(
     version: '4.8.1',
     entries: [
       ChangelogEntry(

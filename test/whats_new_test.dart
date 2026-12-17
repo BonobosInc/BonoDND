@@ -67,9 +67,10 @@ void main() {
     test('contains grouped entries for the current release', () {
       final release = changelogForVersion(appVersion);
       expect(release, isNotNull);
-      expect(release!.version, '4.8.1');
+      expect(release!.version, '4.9.0');
       expect(release.entries, isNotEmpty);
-      expect(release.entriesFor(ChangelogCategory.fixes), isNotEmpty);
+      expect(release.entriesFor(ChangelogCategory.features), isNotEmpty);
+      expect(release.entriesFor(ChangelogCategory.improvements), isNotEmpty);
       for (final entry in release.entries) {
         expect(entry.de.trim(), isNotEmpty);
         expect(entry.en.trim(), isNotEmpty);
@@ -260,19 +261,19 @@ void main() {
     testWidgets('renders localized sections, version and Got it button', (
       tester,
     ) async {
-      final release = changelogForVersion('4.8.1')!;
+      final release = changelogForVersion('4.9.0')!;
       await tester.pumpWidget(_testApp(WhatsNewPage(release: release)));
       await tester.pumpAndSettle();
 
       expect(find.text("What's New"), findsOneWidget);
-      expect(find.text('v4.8.1'), findsOneWidget);
-      expect(find.text('New Features'), findsNothing);
-      expect(find.text('Improvements'), findsNothing);
-      expect(find.text('Bug Fixes'), findsOneWidget);
+      expect(find.text('v4.9.0'), findsOneWidget);
+      expect(find.text('New Features'), findsOneWidget);
+      expect(find.text('Improvements'), findsOneWidget);
+      expect(find.text('Bug Fixes'), findsNothing);
       expect(find.text('Got it'), findsOneWidget);
       expect(
         find.text(
-          'Fixed page transitions feeling jerky and snapping back when navigating back; pages now fade cleanly without horizontal movement.',
+          'New dice roller with genuine random rolls for d4–d100, mixed dice pools, modifiers, advantage/disadvantage, temporary adjustments and animated results.',
         ),
         findsOneWidget,
       );
@@ -316,7 +317,7 @@ void main() {
       addTearDown(tester.view.reset);
       await tester.pumpWidget(
         _testApp(
-          WhatsNewPage(release: changelogForVersion('4.8.1')!),
+          WhatsNewPage(release: changelogForVersion('4.9.0')!),
           textScale: 1.3,
         ),
       );
@@ -339,7 +340,7 @@ void main() {
                       context,
                       MaterialPageRoute<void>(
                         builder: (_) => WhatsNewPage(
-                          release: changelogForVersion('4.8.1')!,
+                          release: changelogForVersion('4.9.0')!,
                         ),
                       ),
                     );
@@ -374,7 +375,7 @@ void main() {
       await tester.tap(whatsNewTile);
       await tester.pumpAndSettle();
       expect(find.byType(WhatsNewPage), findsOneWidget);
-      expect(find.text('v4.8.1'), findsOneWidget);
+      expect(find.text('v4.9.0'), findsOneWidget);
     });
   });
 }
