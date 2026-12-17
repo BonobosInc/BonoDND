@@ -1283,5 +1283,6 @@
         "placeholders": {
             "eligible": {}
         }
-    }
+    },
+    "wikiDescriptionMatches": "No name matches — showing description matches"
 }

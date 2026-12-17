@@ -49,6 +49,7 @@ class _WikiCategoryPageState extends State<WikiCategoryPage> {
   bool _loading = true;
   bool _error = false;
   String _query = '';
+  bool _descriptionFallback = false;
   int _loadGeneration = 0;
 
   String? _levelFilter;
@@ -191,8 +192,47 @@ class _WikiCategoryPageState extends State<WikiCategoryPage> {
     return double.tryParse(normalized) ?? 0;
   }
 
+  String _metadataText(dynamic entry) {
+    final parts = <String>[];
+    final meta = wikiEntryMeta(entry);
+    if (meta != null) {
+      parts.add(meta.source);
+      parts.add(meta.sourceName);
+      parts.add(meta.edition);
+    }
+    if (entry is SpellData) {
+      parts.addAll(entry.classes);
+      parts.add(entry.level);
+      parts.add(entry.school);
+      parts.add(entry.ritual);
+    } else if (entry is Creature) {
+      parts.addAll([entry.type, entry.size, entry.cr, entry.alignment]);
+    } else if (entry is ItemData) {
+      parts.addAll([entry.type, entry.dmgType, entry.property, entry.detail]);
+    } else if (entry is ClassData) {
+      parts.addAll([entry.spellAbility, entry.armor, entry.weapons, entry.tools]);
+    } else if (entry is RaceData) {
+      parts.addAll([entry.size, entry.ability, entry.proficiency]);
+    } else if (entry is BackgroundData) {
+      parts.add(entry.proficiency);
+    } else if (entry is FeatData) {
+      parts.add(entry.prerequisite ?? '');
+    }
+    return parts.join(' ').toLowerCase();
+  }
+
+  int _nameRank(String nameLower, String query) {
+    if (nameLower == query) return 0;
+    if (nameLower.startsWith(query)) return 1;
+    final tokens = nameLower.split(RegExp(r'[^a-z0-9]+'));
+    if (tokens.any((t) => t.isNotEmpty && t.startsWith(query))) return 2;
+    if (nameLower.contains(query)) return 3;
+    return 99;
+  }
+
   List<dynamic> _applyFilters(List<dynamic> entries) {
     final query = _query.trim().toLowerCase();
+    _descriptionFallback = false;
     final filtered = entries.where((entry) {
       if (!wikiEntryMatchesProvenance(
         entry,
@@ -200,11 +240,6 @@ class _WikiCategoryPageState extends State<WikiCategoryPage> {
         sourceKey: _sourceFilter,
       )) {
         return false;
-      }
-      if (query.isNotEmpty) {
-        final name = wikiEntryName(entry).toLowerCase();
-        final text = wikiEntryText(entry).toLowerCase();
-        if (!name.contains(query) && !text.contains(query)) return false;
       }
       if (entry is SpellData) {
         if (_levelFilter != null && entry.level != _levelFilter) return false;
@@ -245,13 +280,67 @@ class _WikiCategoryPageState extends State<WikiCategoryPage> {
       }
       return true;
     }).toList();
-    filtered.sort(
-      (a, b) =>
-          wikiEntryName(a)
+    if (query.isEmpty) {
+      filtered.sort(
+        (a, b) => wikiEntryName(a)
+            .toLowerCase()
+            .compareTo(wikiEntryName(b).toLowerCase()),
+      );
+      return filtered;
+    }
+
+    if (_isPicker) {
+      // Pickers prioritize name and compact structured metadata. Full-text
+      // matches are only used when there is no primary match, avoiding noisy
+      // results such as searching "Wizard" and receiving every class that
+      // merely mentions a Wizard in its description.
+      final primary = <(int, dynamic)>[];
+      for (final entry in filtered) {
+        final nameLower = wikiEntryName(entry).toLowerCase();
+        final nameRank = _nameRank(nameLower, query);
+        if (nameRank != 99) {
+          primary.add((nameRank, entry));
+          continue;
+        }
+        final metadata = _metadataText(entry);
+        if (metadata.contains(query)) primary.add((5, entry));
+      }
+      if (primary.isNotEmpty) {
+        primary.sort((a, b) {
+          final byRank = a.$1.compareTo(b.$1);
+          if (byRank != 0) return byRank;
+          return wikiEntryName(a.$2)
+              .toLowerCase()
+              .compareTo(wikiEntryName(b.$2).toLowerCase());
+        });
+        return primary.map((e) => e.$2).toList();
+      }
+      _descriptionFallback = true;
+      final textMatches = filtered.where((entry) {
+        final name = wikiEntryName(entry).toLowerCase();
+        final text = wikiEntryText(entry).toLowerCase();
+        return name.contains(query) || text.contains(query);
+      }).toList()
+        ..sort(
+          (a, b) => wikiEntryName(a)
               .toLowerCase()
               .compareTo(wikiEntryName(b).toLowerCase()),
-    );
-    return filtered;
+        );
+      return textMatches;
+    }
+
+    // General Compendium browsing keeps full-text search behavior.
+    final textMatches = filtered.where((entry) {
+      final name = wikiEntryName(entry).toLowerCase();
+      final text = wikiEntryText(entry).toLowerCase();
+      return name.contains(query) || text.contains(query);
+    }).toList()
+      ..sort(
+        (a, b) => wikiEntryName(a)
+            .toLowerCase()
+            .compareTo(wikiEntryName(b).toLowerCase()),
+      );
+    return textMatches;
   }
 
   Future<void> _pickOption({
@@ -884,6 +973,21 @@ class _WikiCategoryPageState extends State<WikiCategoryPage> {
                     ],
                   ),
                 ),
+                if (_isPicker &&
+                    _descriptionFallback &&
+                    _query.trim().isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 6),
+                    child: Text(
+                      loc.wikiDescriptionMatches,
+                      style: TextStyle(
+                        fontFamily: 'Inter',
+                        fontSize: 12,
+                        fontStyle: FontStyle.italic,
+                        color: p.textSecondary,
+                      ),
+                    ),
+                  ),
                 Expanded(
                   child: _loading
                       ? const DndLoadingState()

@@ -2974,4 +2974,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String creatorSpellEligibleNone(Object eligible) {
     return '$eligible eligible · none selected';
   }
+
+  @override
+  String get wikiDescriptionMatches =>
+      'No name matches — showing description matches';
 }

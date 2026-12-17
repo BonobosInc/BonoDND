@@ -5632,6 +5632,12 @@ abstract class AppLocalizations {
   /// In de, this message translates to:
   /// **'{eligible} verfügbar · keine ausgewählt'**
   String creatorSpellEligibleNone(Object eligible);
+
+  /// No description provided for @wikiDescriptionMatches.
+  ///
+  /// In de, this message translates to:
+  /// **'Keine Namensübereinstimmung – zeige Treffer aus Beschreibungen'**
+  String get wikiDescriptionMatches;
 }
 
 class _AppLocalizationsDelegate

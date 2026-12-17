@@ -2996,4 +2996,8 @@ class AppLocalizationsDe extends AppLocalizations {
   String creatorSpellEligibleNone(Object eligible) {
     return '$eligible verfügbar · keine ausgewählt';
   }
+
+  @override
+  String get wikiDescriptionMatches =>
+      'Keine Namensübereinstimmung – zeige Treffer aus Beschreibungen';
 }
