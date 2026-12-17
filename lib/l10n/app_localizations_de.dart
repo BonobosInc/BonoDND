@@ -3045,4 +3045,301 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get wikiDescriptionMatches =>
       'Keine Namensübereinstimmung – zeige Treffer aus Beschreibungen';
+
+  @override
+  String get rollTrayTitle => 'Würfelbecher';
+
+  @override
+  String get rollTraySubtitle =>
+      'Echte Würfe, automatisch in der Historie gespeichert';
+
+  @override
+  String get rollContextCustom => 'Freier Wurf';
+
+  @override
+  String get rollContextAbilityCheck => 'Attributsprobe';
+
+  @override
+  String get rollContextSavingThrow => 'Rettungswurf';
+
+  @override
+  String get rollContextSkillCheck => 'Fertigkeitsprobe';
+
+  @override
+  String get rollContextInitiative => 'Initiative';
+
+  @override
+  String get rollContextWeaponAttack => 'Waffenangriff';
+
+  @override
+  String get rollContextWeaponDamage => 'Waffenschaden';
+
+  @override
+  String get rollContextSpellAttack => 'Zauberangriff';
+
+  @override
+  String get rollContextSpellDamage => 'Zauberschaden';
+
+  @override
+  String get rollPoolTitle => 'Würfelpool zusammenstellen';
+
+  @override
+  String get rollPoolHint =>
+      'Tippe auf Würfel zum Hinzufügen und passe dann Anzahl und Modifikator an.';
+
+  @override
+  String get rollReset => 'Zurücksetzen';
+
+  @override
+  String get rollModifierLabel => 'Modifikator';
+
+  @override
+  String get rollModeLabel => 'Wurfmodus';
+
+  @override
+  String get rollNormal => 'Normal';
+
+  @override
+  String get rollAdvantage => 'Vorteil';
+
+  @override
+  String get rollDisadvantage => 'Nachteil';
+
+  @override
+  String get rollModeHint =>
+      'Vorteil und Nachteil benötigen genau einen W20 und gelten nur für W20-Proben oder Angriffe.';
+
+  @override
+  String get rollAdjustmentsTitle => 'Für diesen Wurf anpassen';
+
+  @override
+  String get rollAdjustmentsHint =>
+      'Vorübergehender Modifikator oder Bonuszusatzwürfel wie Segnen. Der Charakterbogen bleibt unverändert.';
+
+  @override
+  String get rollSituationalModifier => 'Situationsmodifikator';
+
+  @override
+  String get rollBonusDice => 'Bonuszusatzwürfel';
+
+  @override
+  String get rollClearAdjustments => 'Leeren';
+
+  @override
+  String get rollActionAttack => 'Angriff';
+
+  @override
+  String get rollActionDamage => 'Schaden';
+
+  @override
+  String get rollSpellAttackAction => 'Zauberangriff';
+
+  @override
+  String get rollSpellDamageAction => 'Schaden / Heilung';
+
+  @override
+  String get rollSetupTitle => 'Wurfeinstellungen';
+
+  @override
+  String get rollSetupSaved => 'Für diesen Eintrag gespeichert';
+
+  @override
+  String get rollSetupUnsaved => 'Noch nicht gespeichert';
+
+  @override
+  String get rollSetupTemporary => 'Vorübergehend (schreibgeschützte Quelle)';
+
+  @override
+  String get rollSetupSave => 'Einstellungen speichern';
+
+  @override
+  String get rollSetupAttackAbility => 'Angriffsattribut';
+
+  @override
+  String get rollSetupDamageAbility => 'Schadensattribut';
+
+  @override
+  String get rollSetupNone => 'Keines';
+
+  @override
+  String get rollSetupProficient => 'Übungsbonus hinzufügen';
+
+  @override
+  String get rollSetupAttackBonus => 'Fester Angriffsbonus';
+
+  @override
+  String get rollSetupDamageBonus => 'Fester Schadensmodifikator';
+
+  @override
+  String get rollSetupDamageDice => 'Schadenswürfel';
+
+  @override
+  String get rollSetupAttackEnabled => 'Dieser Zauber hat einen Angriffswurf';
+
+  @override
+  String get rollSetupDamageEnabled =>
+      'Dieser Zauber hat einen Schadens- oder Heilungswurf';
+
+  @override
+  String get rollSetupRequired =>
+      'Aktiviere einen Zauberangriff oder lege Schadenswürfel fest, bevor du würfelst.';
+
+  @override
+  String get rollSetupDamageRequired =>
+      'Füge in den Wurfeinstellungen Schadenswürfel hinzu, bevor du würfelst.';
+
+  @override
+  String get rollRollButton => 'Würfeln';
+
+  @override
+  String get rollRolling => 'Wird gewürfelt…';
+
+  @override
+  String get rollEmptyPool => 'Wähle mindestens einen Würfel aus.';
+
+  @override
+  String get rollSelectAction => 'Wurf';
+
+  @override
+  String get rollStageEmptyTitle => 'Bereit für den nächsten Wurf';
+
+  @override
+  String get rollStageEmptyBody =>
+      'Füge oben Würfel hinzu und tippe auf Würfeln. Einzelergebnisse und Gesamtsumme erscheinen hier.';
+
+  @override
+  String get rollStageEmptyConfiguredBody =>
+      'Prüfe die Optionen oben und tippe auf Würfeln. Ergebnis und Aufschlüsselung erscheinen hier.';
+
+  @override
+  String get rollTotal => 'Gesamt';
+
+  @override
+  String get rollKept => 'behalten';
+
+  @override
+  String get rollDropped => 'verworfen';
+
+  @override
+  String get rollCriticalHit => 'Kritischer Treffer';
+
+  @override
+  String get rollCriticalMiss => 'Kritischer Fehlschlag';
+
+  @override
+  String get rollNatural20 => 'Natürliche 20';
+
+  @override
+  String get rollNatural1 => 'Natürliche 1';
+
+  @override
+  String get rollCriticalDamage => 'Kritischer Schaden';
+
+  @override
+  String get rollRollCriticalDamage => 'Kritischen Schaden würfeln';
+
+  @override
+  String get rollRepeatRoll => 'Wurf wiederholen';
+
+  @override
+  String get rollPreviousRolls => 'Frühere Würfe';
+
+  @override
+  String get rollFilterAll => 'Alle';
+
+  @override
+  String get rollFilterCharacter => 'Dieser Charakter';
+
+  @override
+  String get rollFilterSession => 'Diese Sitzung';
+
+  @override
+  String get rollClearHistory => 'Wurfhistorie löschen';
+
+  @override
+  String get rollClearHistoryTitle => 'Wurfhistorie löschen?';
+
+  @override
+  String rollClearHistoryMessage(Object count) {
+    return '$count Wurf/Würfe aus dem aktiven Historienfilter entfernen? Dies kann nicht rückgängig gemacht werden.';
+  }
+
+  @override
+  String get rollClearHistoryConfirm => 'Historie löschen';
+
+  @override
+  String get rollHistoryEmpty => 'Noch keine Würfe vorhanden';
+
+  @override
+  String get rollHistoryEmptyHint => 'Jeder Wurf wird automatisch gespeichert.';
+
+  @override
+  String get rollHistoryLoadFailed =>
+      'Die Wurfhistorie konnte nicht geladen werden.';
+
+  @override
+  String get rollNoEarlierRolls => 'Keine früheren Würfe in dieser Ansicht.';
+
+  @override
+  String get rollSourceProficiency => 'Übung';
+
+  @override
+  String get rollSourceExpertise => 'Expertise';
+
+  @override
+  String get rollSourceJack => 'Alleskönner';
+
+  @override
+  String get rollSourceSituational => 'Situation';
+
+  @override
+  String get rollSourceWeaponBonus => 'Waffenbonus';
+
+  @override
+  String get rollSourceSpellAttack => 'Zauberangriff';
+
+  @override
+  String get rollSourceDamageBonus => 'Schadensbonus';
+
+  @override
+  String get rollSourceInitiative => 'Initiative';
+
+  @override
+  String get rollSourceInitiativeBonus => 'Initiativebonus';
+
+  @override
+  String get rollSourceFoundryTotal => 'Gesamtbonus';
+
+  @override
+  String get rollSourceSkill => 'Fertigkeitsbonus';
+
+  @override
+  String get rollSourceModifier => 'Modifikator';
+
+  @override
+  String get rollSourceBonus => 'Bonus';
+
+  @override
+  String get rollSourceOther => 'Sonstiges';
+
+  @override
+  String get rollBonusDiceLabel => 'Bonuszusatzwürfel';
+
+  @override
+  String get rollSaveFailed =>
+      'Der Wurf konnte nicht gespeichert werden. Bitte versuche es erneut.';
+
+  @override
+  String get rollOpenTray => 'Würfel & Wurfhistorie';
+
+  @override
+  String get rollOpenTraySubtitle => 'Würfeln und letzte Ergebnisse ansehen';
+
+  @override
+  String rollQuickRoll(Object name) {
+    return '$name würfeln';
+  }
+
+  @override
+  String get rollSpellRoll => 'Zauber würfeln';
 }

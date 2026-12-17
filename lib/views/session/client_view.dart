@@ -1,4 +1,5 @@
 import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:dnd/classes/client.dart';
 import 'package:dnd/l10n/app_localizations.dart';
@@ -7,6 +8,7 @@ import 'package:dnd/widgets/dnd_components.dart';
 import 'package:dnd/widgets/dnd_icon.dart';
 import 'package:dnd/classes/session_manager.dart';
 import 'package:dnd/classes/profile_manager.dart';
+import 'package:dnd/views/dice/dice_entry.dart';
 
 class ClientPage extends StatefulWidget {
   final DnDClient client;
@@ -40,10 +42,7 @@ class _ClientPageState extends State<ClientPage> {
     super.initState();
 
     // Initialize with data already stored in the client
-    _players = [
-      ...widget.client.playersData,
-      ...widget.client.monstersData,
-    ];
+    _players = [...widget.client.playersData, ...widget.client.monstersData];
 
     // Load and send player stats from database
     _loadAndSendStats();
@@ -56,10 +55,12 @@ class _ClientPageState extends State<ClientPage> {
       switch (data['type']) {
         case 'welcome':
           setState(() {
-            final players =
-                List<Map<String, dynamic>>.from(data['players'] ?? []);
-            final monsters =
-                List<Map<String, dynamic>>.from(data['monsters'] ?? []);
+            final players = List<Map<String, dynamic>>.from(
+              data['players'] ?? [],
+            );
+            final monsters = List<Map<String, dynamic>>.from(
+              data['monsters'] ?? [],
+            );
             _players = [...players, ...monsters];
             // Sort by initiative (highest to lowest)
             _players.sort((a, b) {
@@ -74,10 +75,12 @@ class _ClientPageState extends State<ClientPage> {
 
         case 'player_joined':
           setState(() {
-            final players =
-                List<Map<String, dynamic>>.from(data['players'] ?? []);
-            final monsters =
-                List<Map<String, dynamic>>.from(data['monsters'] ?? []);
+            final players = List<Map<String, dynamic>>.from(
+              data['players'] ?? [],
+            );
+            final monsters = List<Map<String, dynamic>>.from(
+              data['monsters'] ?? [],
+            );
             _players = [...players, ...monsters];
             // Sort by initiative (highest to lowest)
             _players.sort((a, b) {
@@ -92,10 +95,12 @@ class _ClientPageState extends State<ClientPage> {
 
         case 'player_left':
           setState(() {
-            final players =
-                List<Map<String, dynamic>>.from(data['players'] ?? []);
-            final monsters =
-                List<Map<String, dynamic>>.from(data['monsters'] ?? []);
+            final players = List<Map<String, dynamic>>.from(
+              data['players'] ?? [],
+            );
+            final monsters = List<Map<String, dynamic>>.from(
+              data['monsters'] ?? [],
+            );
             _players = [...players, ...monsters];
             // Sort by initiative (highest to lowest)
             _players.sort((a, b) {
@@ -111,12 +116,15 @@ class _ClientPageState extends State<ClientPage> {
         case 'initiative_updated':
         case 'combatants_updated':
           setState(() {
-            final players =
-                List<Map<String, dynamic>>.from(data['players'] ?? []);
-            final monsters =
-                List<Map<String, dynamic>>.from(data['monsters'] ?? []);
+            final players = List<Map<String, dynamic>>.from(
+              data['players'] ?? [],
+            );
+            final monsters = List<Map<String, dynamic>>.from(
+              data['monsters'] ?? [],
+            );
             debugPrint(
-                '🔄 Client received: ${players.length} players, ${monsters.length} monsters');
+              '🔄 Client received: ${players.length} players, ${monsters.length} monsters',
+            );
             _players = [...players, ...monsters];
             // Sort by initiative (highest to lowest)
             _players.sort((a, b) {
@@ -138,7 +146,9 @@ class _ClientPageState extends State<ClientPage> {
 
   Future<void> _loadAndSendStats() async {
     try {
-      debugPrint('🔍 ClientView: Loading stats for player ${widget.playerName}');
+      debugPrint(
+        '🔍 ClientView: Loading stats for player ${widget.playerName}',
+      );
 
       // Ensure the correct profile is selected
       final matchingProfile = widget.profileManager.profiles.firstWhere(
@@ -163,7 +173,9 @@ class _ClientPageState extends State<ClientPage> {
           _playerAC = stats.first['armor'] as int?;
         });
 
-        debugPrint('🎯 ClientView: Parsed stats - HP: $_playerHP/$_playerMaxHP, TempHP: $_playerTempHP, AC: $_playerAC');
+        debugPrint(
+          '🎯 ClientView: Parsed stats - HP: $_playerHP/$_playerMaxHP, TempHP: $_playerTempHP, AC: $_playerAC',
+        );
 
         if (_playerHP != null && _playerAC != null) {
           debugPrint('📤 ClientView: Sending stats to server');
@@ -208,6 +220,16 @@ class _ClientPageState extends State<ClientPage> {
         title: loc.sessionTitle(widget.client.sessionName ?? loc.loading),
         iconAsset: DndIcons.party,
         actions: [
+          IconButton(
+            tooltip: loc.rollOpenTray,
+            icon: DndIcon(DndIcons.roll, size: 20, color: p.gold),
+            onPressed: () => openManualDiceTray(
+              context,
+              storage: widget.profileManager,
+              characterId: widget.profileManager.selectedID,
+              characterName: widget.profileManager.selectedProfile,
+            ),
+          ),
           PopupMenuButton<String>(
             icon: Icon(Icons.more_vert_rounded, color: p.gold),
             onSelected: (value) async {
@@ -343,8 +365,8 @@ class _ClientPageState extends State<ClientPage> {
                                             isCurrentPlayer
                                                 ? loc.you
                                                 : isMonster
-                                                    ? loc.monsterNpc
-                                                    : loc.player,
+                                                ? loc.monsterNpc
+                                                : loc.player,
                                             style: TextStyle(
                                               fontFamily: 'Inter',
                                               fontSize: 12,
@@ -353,8 +375,9 @@ class _ClientPageState extends State<ClientPage> {
                                           ),
                                           if (isCurrentTurn)
                                             Padding(
-                                              padding:
-                                                  const EdgeInsets.only(top: 6),
+                                              padding: const EdgeInsets.only(
+                                                top: 6,
+                                              ),
                                               child: DndBadge(
                                                 label: loc.currentTurn,
                                                 iconAsset: DndIcons.star,

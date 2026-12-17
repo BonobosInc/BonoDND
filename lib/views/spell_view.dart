@@ -3,7 +3,13 @@ import 'package:dnd/configs/defines.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:dnd/classes/character_data_source.dart';
+import 'package:dnd/classes/dice/character_roll_resolver.dart';
+import 'package:dnd/classes/dice/roll_storage.dart';
+import 'package:dnd/classes/profile_manager.dart';
+import 'package:dnd/views/dice/dice_entry.dart';
+
 import 'spell_editing_view.dart';
+
 import 'package:dnd/l10n/app_localizations.dart';
 import 'package:dnd/theme/dnd_palette.dart';
 import 'package:dnd/widgets/dnd_components.dart';
@@ -29,6 +35,39 @@ class SpellManagementPage extends StatefulWidget {
 
 class SpellManagementPageState extends State<SpellManagementPage> {
   bool get _editable => !widget.profileManager.isReadOnly;
+
+  late final RollStorage _rollStorage = widget.profileManager is RollStorage
+      ? widget.profileManager as RollStorage
+      : InMemoryRollStorage();
+
+  int? get _activeCharacterId => widget.profileManager is ProfileManager
+      ? (widget.profileManager as ProfileManager).selectedID
+      : null;
+
+  String? get _activeCharacterName => widget.profileManager is ProfileManager
+      ? (widget.profileManager as ProfileManager).selectedProfile
+      : null;
+
+  Future<void> _rollSpell(Spell spell) async {
+    final loc = AppLocalizations.of(context)!;
+    try {
+      final snapshot = await CharacterRollResolver(widget.profileManager)
+          .loadSnapshot();
+      if (!mounted) return;
+      await openSpellDiceTray(
+        context,
+        storage: _rollStorage,
+        snapshot: snapshot,
+        spellRow: {'ID': spell.uuid, 'spellname': spell.name},
+        spellName: spell.name,
+        characterId: _activeCharacterId,
+        characterName: _activeCharacterName,
+        canSaveSetup: _editable,
+      );
+    } catch (_) {
+      if (mounted) showDndErrorSnackBar(context, loc.operationFailed);
+    }
+  }
 
   final TextEditingController _spellAttackController = TextEditingController();
   final TextEditingController _spellDcController = TextEditingController();
@@ -146,10 +185,11 @@ class SpellManagementPageState extends State<SpellManagementPage> {
                 await Navigator.push(
                   context,
                   MaterialPageRoute(
-                      builder: (context) => SpellEditingPage(
-                            profileManager: widget.profileManager,
-                            wikiParser: widget.wikiParser,
-                          )),
+                    builder: (context) => SpellEditingPage(
+                      profileManager: widget.profileManager,
+                      wikiParser: widget.wikiParser,
+                    ),
+                  ),
                 );
                 await _fetchSpells();
               },
@@ -238,45 +278,45 @@ class SpellManagementPageState extends State<SpellManagementPage> {
           LayoutBuilder(
             builder: (context, constraints) {
               final columns = constraints.maxWidth >= 640 ? 4 : 2;
-          const spacing = 12.0;
-          final tileWidth =
-              (constraints.maxWidth - spacing * (columns - 1)) / columns;
-          final fields = <Widget>[
-            _buildTextField(
-              controller: _spellAttackController,
-              label: loc.spellattack,
-              hint: '',
-              onChanged: (value) =>
-                  _updateField(Defines.statSpellAttackBonus, value),
-              isIntegerField: true,
-              iconAsset: DndIcons.d20,
-            ),
-            _buildTextField(
-              controller: _spellDcController,
-              label: loc.spelldc,
-              hint: '',
-              onChanged: (value) =>
-                  _updateField(Defines.statSpellSaveDC, value),
-              isIntegerField: true,
-              iconAsset: DndIcons.target,
-            ),
-            _buildTextField(
-              controller: _spellcastingClassController,
-              label: loc.spellclass,
-              hint: '',
-              onChanged: (value) =>
-                  _updateField(Defines.infoSpellcastingClass, value),
-              iconAsset: DndIcons.classIcon('wizard'),
-            ),
-            _buildTextField(
-              controller: _spellcastingAbilityController,
-              label: loc.spellcastingability,
-              hint: '',
-              onChanged: (value) =>
-                  _updateField(Defines.infoSpellcastingAbility, value),
-              iconAsset: DndIcons.abilityIcon('intelligence'),
-            ),
-          ];
+              const spacing = 12.0;
+              final tileWidth =
+                  (constraints.maxWidth - spacing * (columns - 1)) / columns;
+              final fields = <Widget>[
+                _buildTextField(
+                  controller: _spellAttackController,
+                  label: loc.spellattack,
+                  hint: '',
+                  onChanged: (value) =>
+                      _updateField(Defines.statSpellAttackBonus, value),
+                  isIntegerField: true,
+                  iconAsset: DndIcons.d20,
+                ),
+                _buildTextField(
+                  controller: _spellDcController,
+                  label: loc.spelldc,
+                  hint: '',
+                  onChanged: (value) =>
+                      _updateField(Defines.statSpellSaveDC, value),
+                  isIntegerField: true,
+                  iconAsset: DndIcons.target,
+                ),
+                _buildTextField(
+                  controller: _spellcastingClassController,
+                  label: loc.spellclass,
+                  hint: '',
+                  onChanged: (value) =>
+                      _updateField(Defines.infoSpellcastingClass, value),
+                  iconAsset: DndIcons.classIcon('wizard'),
+                ),
+                _buildTextField(
+                  controller: _spellcastingAbilityController,
+                  label: loc.spellcastingability,
+                  hint: '',
+                  onChanged: (value) =>
+                      _updateField(Defines.infoSpellcastingAbility, value),
+                  iconAsset: DndIcons.abilityIcon('intelligence'),
+                ),
+              ];
               return Wrap(
                 spacing: spacing,
                 runSpacing: 12,
@@ -291,7 +331,6 @@ class SpellManagementPageState extends State<SpellManagementPage> {
       ),
     );
   }
-
 
   Widget _buildTextField({
     required TextEditingController controller,
@@ -333,8 +372,9 @@ class SpellManagementPageState extends State<SpellManagementPage> {
           controller: controller,
           enabled: _editable,
           textAlign: TextAlign.left,
-          keyboardType:
-              isIntegerField ? TextInputType.number : TextInputType.text,
+          keyboardType: isIntegerField
+              ? TextInputType.number
+              : TextInputType.text,
           inputFormatters: isIntegerField
               ? <TextInputFormatter>[FilteringTextInputFormatter.digitsOnly]
               : [],
@@ -347,8 +387,10 @@ class SpellManagementPageState extends State<SpellManagementPage> {
           decoration: InputDecoration(
             isDense: true,
             hintText: hint,
-            contentPadding:
-                const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 12,
+              vertical: 12,
+            ),
           ),
           onChanged: (value) {
             if (isIntegerField) {
@@ -373,8 +415,10 @@ class SpellManagementPageState extends State<SpellManagementPage> {
           field == Defines.statSpellSaveDC) {
         await widget.profileManager.updateStats(field: field, value: value);
       } else {
-        await widget.profileManager
-            .updateProfileInfo(field: field, value: value);
+        await widget.profileManager.updateProfileInfo(
+          field: field,
+          value: value,
+        );
       }
     });
   }
@@ -396,13 +440,19 @@ class SpellManagementPageState extends State<SpellManagementPage> {
         const spacing = 14.0;
         final tileWidth =
             (constraints.maxWidth - spacing * (crossAxisCount - 1)) /
-                crossAxisCount;
+            crossAxisCount;
 
         final cards = <Widget>[];
-        for (int levelIndex = 0; levelIndex < spellLevels.length; levelIndex++) {
+        for (
+          int levelIndex = 0;
+          levelIndex < spellLevels.length;
+          levelIndex++
+        ) {
           final visibleSpells = spellLevels[levelIndex]
-              .where((spell) =>
-                  query.isEmpty || spell.name.toLowerCase().contains(query))
+              .where(
+                (spell) =>
+                    query.isEmpty || spell.name.toLowerCase().contains(query),
+              )
               .toList();
           if (query.isNotEmpty && visibleSpells.isEmpty) continue;
 
@@ -423,8 +473,7 @@ class SpellManagementPageState extends State<SpellManagementPage> {
                       },
                       child: Row(
                         children: [
-                          if (levelIndex > 0)
-                            _buildDecrementButton(levelIndex),
+                          if (levelIndex > 0) _buildDecrementButton(levelIndex),
                           Expanded(
                             child: Text(
                               levelIndex == 0
@@ -482,11 +531,7 @@ class SpellManagementPageState extends State<SpellManagementPage> {
           );
         }
 
-        return Wrap(
-          spacing: spacing,
-          runSpacing: spacing,
-          children: cards,
-        );
+        return Wrap(spacing: spacing, runSpacing: spacing, children: cards);
       },
     );
   }
@@ -572,7 +617,10 @@ class SpellManagementPageState extends State<SpellManagementPage> {
   }
 
   Future<void> _updateCurrentSlots(
-      int levelIndex, int currentSlots, int totalSlots) async {
+    int levelIndex,
+    int currentSlots,
+    int totalSlots,
+  ) async {
     final loc = AppLocalizations.of(context)!;
     String spellSlotKey = _getSpellSlotKey(levelIndex);
 
@@ -611,19 +659,23 @@ class SpellManagementPageState extends State<SpellManagementPage> {
         spacing: 8.0,
         runSpacing: 8.0,
         children: [
-          for (final spell in spellLevels[levelIndex].where((spell) =>
-              query.isEmpty || spell.name.toLowerCase().contains(query)))
+          for (final spell in spellLevels[levelIndex].where(
+            (spell) =>
+                query.isEmpty || spell.name.toLowerCase().contains(query),
+          ))
             GestureDetector(
               onTap: () async {
-                Map<String, dynamic> spelldata =
-                    await widget.profileManager.getSpell(spell.uuid!);
+                Map<String, dynamic> spelldata = await widget.profileManager
+                    .getSpell(spell.uuid!);
                 if (!mounted) return;
                 _showSpellDescription(spell.name, spelldata);
               },
               child: Container(
                 constraints: const BoxConstraints(maxWidth: 190),
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 7,
+                ),
                 decoration: BoxDecoration(
                   color: Color.alphaBlend(
                     accent.withValues(alpha: p.isDark ? 0.08 : 0.06),
@@ -663,6 +715,22 @@ class SpellManagementPageState extends State<SpellManagementPage> {
                           fontWeight: FontWeight.w500,
                           height: 1.25,
                           color: p.textPrimary,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 2),
+                    Tooltip(
+                      message: loc.rollSpellRoll,
+                      child: GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onTap: () => _rollSpell(spell),
+                        child: Padding(
+                          padding: const EdgeInsets.all(3),
+                          child: DndIcon(
+                            DndIcons.roll,
+                            size: 15,
+                            color: p.gold,
+                          ),
                         ),
                       ),
                     ),

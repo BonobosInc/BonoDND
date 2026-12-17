@@ -1,10 +1,73 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:dnd/classes/character_data_source.dart';
+import 'package:dnd/classes/dice/character_roll_resolver.dart';
+import 'package:dnd/classes/dice/dice_models.dart';
+import 'package:dnd/classes/dice/roll_storage.dart';
+import 'package:dnd/classes/profile_manager.dart';
 import 'package:dnd/configs/defines.dart';
+import 'package:dnd/views/dice/dice_entry.dart';
+import 'package:dnd/widgets/dnd_feedback.dart';
 import 'package:dnd/l10n/app_localizations.dart';
 import 'package:dnd/theme/dnd_palette.dart';
 import 'package:dnd/widgets/dnd_components.dart';
 import 'package:dnd/widgets/dnd_icon.dart';
+
+String _abilityKeyForStatField(String field) {
+  switch (field) {
+    case Defines.statDEX:
+      return 'DEX';
+    case Defines.statCON:
+      return 'CON';
+    case Defines.statINT:
+      return 'INT';
+    case Defines.statWIS:
+      return 'WIS';
+    case Defines.statCHA:
+      return 'CHA';
+    case Defines.statSTR:
+    default:
+      return 'STR';
+  }
+}
+
+String _abilityKeyForSaveField(String field) {
+  switch (field) {
+    case Defines.saveDex:
+      return 'DEX';
+    case Defines.saveCon:
+      return 'CON';
+    case Defines.saveInt:
+      return 'INT';
+    case Defines.saveWis:
+      return 'WIS';
+    case Defines.saveCha:
+      return 'CHA';
+    case Defines.saveStr:
+    default:
+      return 'STR';
+  }
+}
+
+const Map<String, String> _rollSkillAbilityKeys = {
+  Defines.skillAcrobatics: 'DEX',
+  Defines.skillAnimalHandling: 'WIS',
+  Defines.skillArcana: 'INT',
+  Defines.skillAthletics: 'STR',
+  Defines.skillDeception: 'CHA',
+  Defines.skillHistory: 'INT',
+  Defines.skillInsight: 'WIS',
+  Defines.skillIntimidation: 'CHA',
+  Defines.skillInvestigation: 'INT',
+  Defines.skillMedicine: 'WIS',
+  Defines.skillNature: 'INT',
+  Defines.skillPerception: 'WIS',
+  Defines.skillPerformance: 'CHA',
+  Defines.skillPersuasion: 'CHA',
+  Defines.skillReligion: 'INT',
+  Defines.skillSleightOfHand: 'DEX',
+  Defines.skillStealth: 'DEX',
+  Defines.skillSurvival: 'WIS',
+};
 
 class StatsPage extends StatefulWidget {
   final CharacterDataSource profileManager;
@@ -16,6 +79,72 @@ class StatsPage extends StatefulWidget {
 }
 
 class StatsPageState extends State<StatsPage> {
+  late final RollStorage _rollStorage = widget.profileManager is RollStorage
+      ? widget.profileManager as RollStorage
+      : InMemoryRollStorage();
+
+  int? get _activeCharacterId => widget.profileManager is ProfileManager
+      ? (widget.profileManager as ProfileManager).selectedID
+      : null;
+
+  String? get _activeCharacterName => widget.profileManager is ProfileManager
+      ? (widget.profileManager as ProfileManager).selectedProfile
+      : null;
+
+  Future<CharacterRollSnapshot> _loadRollSnapshot() =>
+      CharacterRollResolver(widget.profileManager).loadSnapshot();
+
+  Future<void> _openRoll(
+    RollContextKind kind,
+    String contextName,
+    DiceExpression Function(CharacterRollSnapshot snapshot) buildExpression,
+  ) async {
+    final loc = AppLocalizations.of(context)!;
+    try {
+      final snapshot = await _loadRollSnapshot();
+      if (!mounted) return;
+      await openCheckDiceTray(
+        context,
+        storage: _rollStorage,
+        snapshot: snapshot,
+        expression: buildExpression(snapshot),
+        contextKind: kind,
+        contextName: contextName,
+        characterId: _activeCharacterId,
+        characterName: _activeCharacterName,
+      );
+    } catch (_) {
+      if (mounted) showDndErrorSnackBar(context, loc.operationFailed);
+    }
+  }
+
+  Future<void> _rollAbility(String field, String name) {
+    final key = _abilityKeyForStatField(field);
+    return _openRoll(
+      RollContextKind.abilityCheck,
+      name,
+      (snapshot) => snapshot.abilityCheck(key),
+    );
+  }
+
+  Future<void> _rollSave(String field, String name) {
+    final key = _abilityKeyForSaveField(field);
+    return _openRoll(
+      RollContextKind.savingThrow,
+      name,
+      (snapshot) => snapshot.savingThrow(key),
+    );
+  }
+
+  Future<void> _rollSkill(String field, String name) {
+    final key = _rollSkillAbilityKeys[field] ?? 'INT';
+    return _openRoll(
+      RollContextKind.skillCheck,
+      name,
+      (snapshot) => snapshot.skillCheck(field, key),
+    );
+  }
+
   int strength = 10;
   int dexterity = 10;
   int constitution = 10;
@@ -93,17 +222,25 @@ class StatsPageState extends State<StatsPage> {
   }
 
   Future<void> updateSaves(String field, dynamic newScore) async {
-    await widget.profileManager
-        .updateSavingThrows(field: field, value: newScore);
+    await widget.profileManager.updateSavingThrows(
+      field: field,
+      value: newScore,
+    );
     setState(() {
       _loadCharacterData();
     });
   }
 
   Future<void> updateSkills(
-      String field, int proficiency, int? expertise) async {
+    String field,
+    int proficiency,
+    int? expertise,
+  ) async {
     await widget.profileManager.updateSkills(
-        skill: field, proficiency: proficiency, expertise: expertise);
+      skill: field,
+      proficiency: proficiency,
+      expertise: expertise,
+    );
     setState(() {
       _loadCharacterData();
     });
@@ -288,8 +425,9 @@ class StatsPageState extends State<StatsPage> {
   ) {
     final p = DndPalette.of(context);
     int abilityModifier = ((abilityScore - 10) / 2).floor();
-    String modifierText =
-        abilityModifier >= 0 ? '+$abilityModifier' : '$abilityModifier';
+    String modifierText = abilityModifier >= 0
+        ? '+$abilityModifier'
+        : '$abilityModifier';
 
     final card = DndCard(
       padding: const EdgeInsets.all(12),
@@ -321,6 +459,14 @@ class StatsPageState extends State<StatsPage> {
                     color: p.textSecondary,
                   ),
                 ),
+              ),
+              IconButton(
+                tooltip: AppLocalizations.of(context)!.rollQuickRoll(statName),
+                visualDensity: VisualDensity.compact,
+                constraints: const BoxConstraints(minWidth: 34, minHeight: 34),
+                padding: EdgeInsets.zero,
+                onPressed: () => _rollAbility(field, statName),
+                icon: DndIcon(DndIcons.roll, size: 17, color: p.gold),
               ),
             ],
           ),
@@ -367,7 +513,10 @@ class StatsPageState extends State<StatsPage> {
   }
 
   Future<void> _showEditDialog(
-      String statName, int currentScore, String field) async {
+    String statName,
+    int currentScore,
+    String field,
+  ) async {
     final loc = AppLocalizations.of(context)!;
     int newScore = currentScore;
 
@@ -451,7 +600,10 @@ class StatsPageState extends State<StatsPage> {
   }
 
   Future<void> _showSavingThrowDialog(
-      String statName, int proficiency, String field) async {
+    String statName,
+    int proficiency,
+    String field,
+  ) async {
     final loc = AppLocalizations.of(context)!;
     await showDialog(
       context: context,
@@ -506,16 +658,22 @@ class StatsPageState extends State<StatsPage> {
   }
 
   Widget _buildSavingThrowRow(
-      String statName, int proficiency, String field, int abilityScore) {
+    String statName,
+    int proficiency,
+    String field,
+    int abilityScore,
+  ) {
     final p = DndPalette.of(context);
     int abilityModifier = ((abilityScore - 10) / 2).floor();
-    int savingThrowBonus = _sourceSaveBonuses[field] ??
+    int savingThrowBonus =
+        _sourceSaveBonuses[field] ??
         (proficiency == 1
             ? abilityModifier + proficiencyBonus
             : abilityModifier);
 
-    String bonusText =
-        savingThrowBonus >= 0 ? "+$savingThrowBonus" : "$savingThrowBonus";
+    String bonusText = savingThrowBonus >= 0
+        ? "+$savingThrowBonus"
+        : "$savingThrowBonus";
     final isProficient = proficiency == 1;
 
     final loc = AppLocalizations.of(context)!;
@@ -525,60 +683,75 @@ class StatsPageState extends State<StatsPage> {
         button: true,
         label: '${loc.edit} $statName',
         child: InkWell(
-      onTap: () => _showSavingThrowDialog(statName, proficiency, field),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-        child: Row(
-          children: [
-            DndIconBadge(
-              asset: DndIcons.savingThrow,
-              size: 34,
-              iconSize: 18,
-              color: isProficient ? p.gold : p.textMuted,
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Text(
-                statName,
-                style: TextStyle(
-                  fontFamily: 'Inter',
-                  fontSize: 14,
-                  fontWeight: FontWeight.w500,
-                  color: p.textPrimary,
+          onTap: () => _showSavingThrowDialog(statName, proficiency, field),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            child: Row(
+              children: [
+                DndIconBadge(
+                  asset: DndIcons.savingThrow,
+                  size: 34,
+                  iconSize: 18,
+                  color: isProficient ? p.gold : p.textMuted,
                 ),
-              ),
-            ),
-            if (isProficient)
-              Padding(
-                padding: const EdgeInsets.only(right: 10),
-                child: Container(
-                  width: 7,
-                  height: 7,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: p.gold,
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    statName,
+                    style: TextStyle(
+                      fontFamily: 'Inter',
+                      fontSize: 14,
+                      fontWeight: FontWeight.w500,
+                      color: p.textPrimary,
+                    ),
                   ),
                 ),
-              ),
-            Text(
-              bonusText,
-              style: TextStyle(
-                fontFamily: 'Cinzel',
-                fontSize: 17,
-                fontWeight: FontWeight.w600,
-                color: isProficient ? p.gold : p.textPrimary,
-              ),
+                if (isProficient)
+                  Padding(
+                    padding: const EdgeInsets.only(right: 10),
+                    child: Container(
+                      width: 7,
+                      height: 7,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: p.gold,
+                      ),
+                    ),
+                  ),
+                Text(
+                  bonusText,
+                  style: TextStyle(
+                    fontFamily: 'Cinzel',
+                    fontSize: 17,
+                    fontWeight: FontWeight.w600,
+                    color: isProficient ? p.gold : p.textPrimary,
+                  ),
+                ),
+                IconButton(
+                  tooltip: loc.rollQuickRoll(statName),
+                  visualDensity: VisualDensity.compact,
+                  constraints: const BoxConstraints(
+                    minWidth: 38,
+                    minHeight: 38,
+                  ),
+                  padding: EdgeInsets.zero,
+                  onPressed: () => _rollSave(field, statName),
+                  icon: DndIcon(DndIcons.roll, size: 18, color: p.gold),
+                ),
+              ],
             ),
-          ],
-        ),
-      ),
+          ),
         ),
       ),
     );
   }
 
   Future<void> _showSkillDialog(
-      String skillName, int proficiency, int hasExpertise, String field) async {
+    String skillName,
+    int proficiency,
+    int hasExpertise,
+    String field,
+  ) async {
     final loc = AppLocalizations.of(context)!;
     await showDialog(
       context: context,
@@ -621,9 +794,7 @@ class StatsPageState extends State<StatsPage> {
                       style: TextStyle(
                         fontFamily: 'Inter',
                         fontSize: 14,
-                        color: proficiency == 1
-                            ? dp.textPrimary
-                            : dp.textMuted,
+                        color: proficiency == 1 ? dp.textPrimary : dp.textMuted,
                       ),
                     ),
                     value: hasExpertise == 1,
@@ -663,8 +834,7 @@ class StatsPageState extends State<StatsPage> {
                 FilledButton(
                   onPressed: () async {
                     updateSkills(field, proficiency, hasExpertise);
-                    updateSkills(
-                        Defines.skillJackofAllTrades, skillJack, null);
+                    updateSkills(Defines.skillJackofAllTrades, skillJack, null);
                     if (mounted) {
                       setState(() {
                         _loadCharacterData();
@@ -682,8 +852,13 @@ class StatsPageState extends State<StatsPage> {
     );
   }
 
-  Widget _buildSkillRow(String skillName, int proficiency, int hasExpertise,
-      String field, int abilityScore) {
+  Widget _buildSkillRow(
+    String skillName,
+    int proficiency,
+    int hasExpertise,
+    String field,
+    int abilityScore,
+  ) {
     final p = DndPalette.of(context);
     final loc = AppLocalizations.of(context)!;
     int abilityModifier = ((abilityScore - 10) / 2).floor();
@@ -752,34 +927,50 @@ class StatsPageState extends State<StatsPage> {
             child: Tooltip(
               message: loc.edit,
               child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: () =>
-                _showSkillDialog(skillName, proficiency, hasExpertise, field),
-            child: Container(
-              constraints: const BoxConstraints(minWidth: 50),
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-              decoration: BoxDecoration(
-                color: p.surfaceAlt,
-                borderRadius: BorderRadius.circular(DndRadius.sm),
-                border: Border.all(
-                  color: isProficient
-                      ? p.gold.withValues(alpha: 0.45)
-                      : p.border,
+                behavior: HitTestBehavior.opaque,
+                onTap: () => _showSkillDialog(
+                  skillName,
+                  proficiency,
+                  hasExpertise,
+                  field,
                 ),
-              ),
-              child: Text(
-                bonusText,
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontFamily: 'Inter',
-                  fontSize: 13.5,
-                  fontWeight: FontWeight.w600,
-                  color: isProficient ? p.gold : p.textPrimary,
+                child: Container(
+                  constraints: const BoxConstraints(minWidth: 50),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 5,
+                  ),
+                  decoration: BoxDecoration(
+                    color: p.surfaceAlt,
+                    borderRadius: BorderRadius.circular(DndRadius.sm),
+                    border: Border.all(
+                      color: isProficient
+                          ? p.gold.withValues(alpha: 0.45)
+                          : p.border,
+                    ),
+                  ),
+                  child: Text(
+                    bonusText,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontFamily: 'Inter',
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w600,
+                      color: isProficient ? p.gold : p.textPrimary,
+                    ),
+                  ),
                 ),
               ),
             ),
-              ),
-            ),
+          ),
+          const SizedBox(width: 2),
+          IconButton(
+            tooltip: loc.rollQuickRoll(skillName),
+            visualDensity: VisualDensity.compact,
+            constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
+            padding: EdgeInsets.zero,
+            onPressed: () => _rollSkill(field, skillName),
+            icon: DndIcon(DndIcons.roll, size: 17, color: p.gold),
           ),
         ],
       ),
@@ -1076,7 +1267,7 @@ class StatsPageState extends State<StatsPage> {
                     const spacing = 10.0;
                     final tileWidth =
                         (gridConstraints.maxWidth - spacing * (columns - 1)) /
-                            columns;
+                        columns;
                     return Wrap(
                       spacing: spacing,
                       runSpacing: spacing,
@@ -1102,29 +1293,47 @@ class StatsPageState extends State<StatsPage> {
                   padding: EdgeInsets.zero,
                   child: Column(
                     children: [
-                      _buildSavingThrowRow(loc.strength, saveStrProficiency,
-                          Defines.saveStr, strength),
-                      _divider(p),
-                      _buildSavingThrowRow(loc.dexterity, saveDexProficiency,
-                          Defines.saveDex, dexterity),
+                      _buildSavingThrowRow(
+                        loc.strength,
+                        saveStrProficiency,
+                        Defines.saveStr,
+                        strength,
+                      ),
                       _divider(p),
                       _buildSavingThrowRow(
-                          loc.constitution,
-                          saveConProficiency,
-                          Defines.saveCon,
-                          constitution),
+                        loc.dexterity,
+                        saveDexProficiency,
+                        Defines.saveDex,
+                        dexterity,
+                      ),
                       _divider(p),
                       _buildSavingThrowRow(
-                          loc.intelligence,
-                          saveIntProficiency,
-                          Defines.saveInt,
-                          intelligence),
+                        loc.constitution,
+                        saveConProficiency,
+                        Defines.saveCon,
+                        constitution,
+                      ),
                       _divider(p),
-                      _buildSavingThrowRow(loc.wisdom, saveWisProficiency,
-                          Defines.saveWis, wisdom),
+                      _buildSavingThrowRow(
+                        loc.intelligence,
+                        saveIntProficiency,
+                        Defines.saveInt,
+                        intelligence,
+                      ),
                       _divider(p),
-                      _buildSavingThrowRow(loc.charisma, saveChaProficiency,
-                          Defines.saveCha, charisma),
+                      _buildSavingThrowRow(
+                        loc.wisdom,
+                        saveWisProficiency,
+                        Defines.saveWis,
+                        wisdom,
+                      ),
+                      _divider(p),
+                      _buildSavingThrowRow(
+                        loc.charisma,
+                        saveChaProficiency,
+                        Defines.saveCha,
+                        charisma,
+                      ),
                     ],
                   ),
                 ),

@@ -5728,6 +5728,570 @@ abstract class AppLocalizations {
   /// In de, this message translates to:
   /// **'Keine Namensübereinstimmung – zeige Treffer aus Beschreibungen'**
   String get wikiDescriptionMatches;
+
+  /// No description provided for @rollTrayTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Würfelbecher'**
+  String get rollTrayTitle;
+
+  /// No description provided for @rollTraySubtitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Echte Würfe, automatisch in der Historie gespeichert'**
+  String get rollTraySubtitle;
+
+  /// No description provided for @rollContextCustom.
+  ///
+  /// In de, this message translates to:
+  /// **'Freier Wurf'**
+  String get rollContextCustom;
+
+  /// No description provided for @rollContextAbilityCheck.
+  ///
+  /// In de, this message translates to:
+  /// **'Attributsprobe'**
+  String get rollContextAbilityCheck;
+
+  /// No description provided for @rollContextSavingThrow.
+  ///
+  /// In de, this message translates to:
+  /// **'Rettungswurf'**
+  String get rollContextSavingThrow;
+
+  /// No description provided for @rollContextSkillCheck.
+  ///
+  /// In de, this message translates to:
+  /// **'Fertigkeitsprobe'**
+  String get rollContextSkillCheck;
+
+  /// No description provided for @rollContextInitiative.
+  ///
+  /// In de, this message translates to:
+  /// **'Initiative'**
+  String get rollContextInitiative;
+
+  /// No description provided for @rollContextWeaponAttack.
+  ///
+  /// In de, this message translates to:
+  /// **'Waffenangriff'**
+  String get rollContextWeaponAttack;
+
+  /// No description provided for @rollContextWeaponDamage.
+  ///
+  /// In de, this message translates to:
+  /// **'Waffenschaden'**
+  String get rollContextWeaponDamage;
+
+  /// No description provided for @rollContextSpellAttack.
+  ///
+  /// In de, this message translates to:
+  /// **'Zauberangriff'**
+  String get rollContextSpellAttack;
+
+  /// No description provided for @rollContextSpellDamage.
+  ///
+  /// In de, this message translates to:
+  /// **'Zauberschaden'**
+  String get rollContextSpellDamage;
+
+  /// No description provided for @rollPoolTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Würfelpool zusammenstellen'**
+  String get rollPoolTitle;
+
+  /// No description provided for @rollPoolHint.
+  ///
+  /// In de, this message translates to:
+  /// **'Tippe auf Würfel zum Hinzufügen und passe dann Anzahl und Modifikator an.'**
+  String get rollPoolHint;
+
+  /// No description provided for @rollReset.
+  ///
+  /// In de, this message translates to:
+  /// **'Zurücksetzen'**
+  String get rollReset;
+
+  /// No description provided for @rollModifierLabel.
+  ///
+  /// In de, this message translates to:
+  /// **'Modifikator'**
+  String get rollModifierLabel;
+
+  /// No description provided for @rollModeLabel.
+  ///
+  /// In de, this message translates to:
+  /// **'Wurfmodus'**
+  String get rollModeLabel;
+
+  /// No description provided for @rollNormal.
+  ///
+  /// In de, this message translates to:
+  /// **'Normal'**
+  String get rollNormal;
+
+  /// No description provided for @rollAdvantage.
+  ///
+  /// In de, this message translates to:
+  /// **'Vorteil'**
+  String get rollAdvantage;
+
+  /// No description provided for @rollDisadvantage.
+  ///
+  /// In de, this message translates to:
+  /// **'Nachteil'**
+  String get rollDisadvantage;
+
+  /// No description provided for @rollModeHint.
+  ///
+  /// In de, this message translates to:
+  /// **'Vorteil und Nachteil benötigen genau einen W20 und gelten nur für W20-Proben oder Angriffe.'**
+  String get rollModeHint;
+
+  /// No description provided for @rollAdjustmentsTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Für diesen Wurf anpassen'**
+  String get rollAdjustmentsTitle;
+
+  /// No description provided for @rollAdjustmentsHint.
+  ///
+  /// In de, this message translates to:
+  /// **'Vorübergehender Modifikator oder Bonuszusatzwürfel wie Segnen. Der Charakterbogen bleibt unverändert.'**
+  String get rollAdjustmentsHint;
+
+  /// No description provided for @rollSituationalModifier.
+  ///
+  /// In de, this message translates to:
+  /// **'Situationsmodifikator'**
+  String get rollSituationalModifier;
+
+  /// No description provided for @rollBonusDice.
+  ///
+  /// In de, this message translates to:
+  /// **'Bonuszusatzwürfel'**
+  String get rollBonusDice;
+
+  /// No description provided for @rollClearAdjustments.
+  ///
+  /// In de, this message translates to:
+  /// **'Leeren'**
+  String get rollClearAdjustments;
+
+  /// No description provided for @rollActionAttack.
+  ///
+  /// In de, this message translates to:
+  /// **'Angriff'**
+  String get rollActionAttack;
+
+  /// No description provided for @rollActionDamage.
+  ///
+  /// In de, this message translates to:
+  /// **'Schaden'**
+  String get rollActionDamage;
+
+  /// No description provided for @rollSpellAttackAction.
+  ///
+  /// In de, this message translates to:
+  /// **'Zauberangriff'**
+  String get rollSpellAttackAction;
+
+  /// No description provided for @rollSpellDamageAction.
+  ///
+  /// In de, this message translates to:
+  /// **'Schaden / Heilung'**
+  String get rollSpellDamageAction;
+
+  /// No description provided for @rollSetupTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Wurfeinstellungen'**
+  String get rollSetupTitle;
+
+  /// No description provided for @rollSetupSaved.
+  ///
+  /// In de, this message translates to:
+  /// **'Für diesen Eintrag gespeichert'**
+  String get rollSetupSaved;
+
+  /// No description provided for @rollSetupUnsaved.
+  ///
+  /// In de, this message translates to:
+  /// **'Noch nicht gespeichert'**
+  String get rollSetupUnsaved;
+
+  /// No description provided for @rollSetupTemporary.
+  ///
+  /// In de, this message translates to:
+  /// **'Vorübergehend (schreibgeschützte Quelle)'**
+  String get rollSetupTemporary;
+
+  /// No description provided for @rollSetupSave.
+  ///
+  /// In de, this message translates to:
+  /// **'Einstellungen speichern'**
+  String get rollSetupSave;
+
+  /// No description provided for @rollSetupAttackAbility.
+  ///
+  /// In de, this message translates to:
+  /// **'Angriffsattribut'**
+  String get rollSetupAttackAbility;
+
+  /// No description provided for @rollSetupDamageAbility.
+  ///
+  /// In de, this message translates to:
+  /// **'Schadensattribut'**
+  String get rollSetupDamageAbility;
+
+  /// No description provided for @rollSetupNone.
+  ///
+  /// In de, this message translates to:
+  /// **'Keines'**
+  String get rollSetupNone;
+
+  /// No description provided for @rollSetupProficient.
+  ///
+  /// In de, this message translates to:
+  /// **'Übungsbonus hinzufügen'**
+  String get rollSetupProficient;
+
+  /// No description provided for @rollSetupAttackBonus.
+  ///
+  /// In de, this message translates to:
+  /// **'Fester Angriffsbonus'**
+  String get rollSetupAttackBonus;
+
+  /// No description provided for @rollSetupDamageBonus.
+  ///
+  /// In de, this message translates to:
+  /// **'Fester Schadensmodifikator'**
+  String get rollSetupDamageBonus;
+
+  /// No description provided for @rollSetupDamageDice.
+  ///
+  /// In de, this message translates to:
+  /// **'Schadenswürfel'**
+  String get rollSetupDamageDice;
+
+  /// No description provided for @rollSetupAttackEnabled.
+  ///
+  /// In de, this message translates to:
+  /// **'Dieser Zauber hat einen Angriffswurf'**
+  String get rollSetupAttackEnabled;
+
+  /// No description provided for @rollSetupDamageEnabled.
+  ///
+  /// In de, this message translates to:
+  /// **'Dieser Zauber hat einen Schadens- oder Heilungswurf'**
+  String get rollSetupDamageEnabled;
+
+  /// No description provided for @rollSetupRequired.
+  ///
+  /// In de, this message translates to:
+  /// **'Aktiviere einen Zauberangriff oder lege Schadenswürfel fest, bevor du würfelst.'**
+  String get rollSetupRequired;
+
+  /// No description provided for @rollSetupDamageRequired.
+  ///
+  /// In de, this message translates to:
+  /// **'Füge in den Wurfeinstellungen Schadenswürfel hinzu, bevor du würfelst.'**
+  String get rollSetupDamageRequired;
+
+  /// No description provided for @rollRollButton.
+  ///
+  /// In de, this message translates to:
+  /// **'Würfeln'**
+  String get rollRollButton;
+
+  /// No description provided for @rollRolling.
+  ///
+  /// In de, this message translates to:
+  /// **'Wird gewürfelt…'**
+  String get rollRolling;
+
+  /// No description provided for @rollEmptyPool.
+  ///
+  /// In de, this message translates to:
+  /// **'Wähle mindestens einen Würfel aus.'**
+  String get rollEmptyPool;
+
+  /// No description provided for @rollSelectAction.
+  ///
+  /// In de, this message translates to:
+  /// **'Wurf'**
+  String get rollSelectAction;
+
+  /// No description provided for @rollStageEmptyTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Bereit für den nächsten Wurf'**
+  String get rollStageEmptyTitle;
+
+  /// No description provided for @rollStageEmptyBody.
+  ///
+  /// In de, this message translates to:
+  /// **'Füge oben Würfel hinzu und tippe auf Würfeln. Einzelergebnisse und Gesamtsumme erscheinen hier.'**
+  String get rollStageEmptyBody;
+
+  /// No description provided for @rollStageEmptyConfiguredBody.
+  ///
+  /// In de, this message translates to:
+  /// **'Prüfe die Optionen oben und tippe auf Würfeln. Ergebnis und Aufschlüsselung erscheinen hier.'**
+  String get rollStageEmptyConfiguredBody;
+
+  /// No description provided for @rollTotal.
+  ///
+  /// In de, this message translates to:
+  /// **'Gesamt'**
+  String get rollTotal;
+
+  /// No description provided for @rollKept.
+  ///
+  /// In de, this message translates to:
+  /// **'behalten'**
+  String get rollKept;
+
+  /// No description provided for @rollDropped.
+  ///
+  /// In de, this message translates to:
+  /// **'verworfen'**
+  String get rollDropped;
+
+  /// No description provided for @rollCriticalHit.
+  ///
+  /// In de, this message translates to:
+  /// **'Kritischer Treffer'**
+  String get rollCriticalHit;
+
+  /// No description provided for @rollCriticalMiss.
+  ///
+  /// In de, this message translates to:
+  /// **'Kritischer Fehlschlag'**
+  String get rollCriticalMiss;
+
+  /// No description provided for @rollNatural20.
+  ///
+  /// In de, this message translates to:
+  /// **'Natürliche 20'**
+  String get rollNatural20;
+
+  /// No description provided for @rollNatural1.
+  ///
+  /// In de, this message translates to:
+  /// **'Natürliche 1'**
+  String get rollNatural1;
+
+  /// No description provided for @rollCriticalDamage.
+  ///
+  /// In de, this message translates to:
+  /// **'Kritischer Schaden'**
+  String get rollCriticalDamage;
+
+  /// No description provided for @rollRollCriticalDamage.
+  ///
+  /// In de, this message translates to:
+  /// **'Kritischen Schaden würfeln'**
+  String get rollRollCriticalDamage;
+
+  /// No description provided for @rollRepeatRoll.
+  ///
+  /// In de, this message translates to:
+  /// **'Wurf wiederholen'**
+  String get rollRepeatRoll;
+
+  /// No description provided for @rollPreviousRolls.
+  ///
+  /// In de, this message translates to:
+  /// **'Frühere Würfe'**
+  String get rollPreviousRolls;
+
+  /// No description provided for @rollFilterAll.
+  ///
+  /// In de, this message translates to:
+  /// **'Alle'**
+  String get rollFilterAll;
+
+  /// No description provided for @rollFilterCharacter.
+  ///
+  /// In de, this message translates to:
+  /// **'Dieser Charakter'**
+  String get rollFilterCharacter;
+
+  /// No description provided for @rollFilterSession.
+  ///
+  /// In de, this message translates to:
+  /// **'Diese Sitzung'**
+  String get rollFilterSession;
+
+  /// No description provided for @rollClearHistory.
+  ///
+  /// In de, this message translates to:
+  /// **'Wurfhistorie löschen'**
+  String get rollClearHistory;
+
+  /// No description provided for @rollClearHistoryTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Wurfhistorie löschen?'**
+  String get rollClearHistoryTitle;
+
+  /// No description provided for @rollClearHistoryMessage.
+  ///
+  /// In de, this message translates to:
+  /// **'{count} Wurf/Würfe aus dem aktiven Historienfilter entfernen? Dies kann nicht rückgängig gemacht werden.'**
+  String rollClearHistoryMessage(Object count);
+
+  /// No description provided for @rollClearHistoryConfirm.
+  ///
+  /// In de, this message translates to:
+  /// **'Historie löschen'**
+  String get rollClearHistoryConfirm;
+
+  /// No description provided for @rollHistoryEmpty.
+  ///
+  /// In de, this message translates to:
+  /// **'Noch keine Würfe vorhanden'**
+  String get rollHistoryEmpty;
+
+  /// No description provided for @rollHistoryEmptyHint.
+  ///
+  /// In de, this message translates to:
+  /// **'Jeder Wurf wird automatisch gespeichert.'**
+  String get rollHistoryEmptyHint;
+
+  /// No description provided for @rollHistoryLoadFailed.
+  ///
+  /// In de, this message translates to:
+  /// **'Die Wurfhistorie konnte nicht geladen werden.'**
+  String get rollHistoryLoadFailed;
+
+  /// No description provided for @rollNoEarlierRolls.
+  ///
+  /// In de, this message translates to:
+  /// **'Keine früheren Würfe in dieser Ansicht.'**
+  String get rollNoEarlierRolls;
+
+  /// No description provided for @rollSourceProficiency.
+  ///
+  /// In de, this message translates to:
+  /// **'Übung'**
+  String get rollSourceProficiency;
+
+  /// No description provided for @rollSourceExpertise.
+  ///
+  /// In de, this message translates to:
+  /// **'Expertise'**
+  String get rollSourceExpertise;
+
+  /// No description provided for @rollSourceJack.
+  ///
+  /// In de, this message translates to:
+  /// **'Alleskönner'**
+  String get rollSourceJack;
+
+  /// No description provided for @rollSourceSituational.
+  ///
+  /// In de, this message translates to:
+  /// **'Situation'**
+  String get rollSourceSituational;
+
+  /// No description provided for @rollSourceWeaponBonus.
+  ///
+  /// In de, this message translates to:
+  /// **'Waffenbonus'**
+  String get rollSourceWeaponBonus;
+
+  /// No description provided for @rollSourceSpellAttack.
+  ///
+  /// In de, this message translates to:
+  /// **'Zauberangriff'**
+  String get rollSourceSpellAttack;
+
+  /// No description provided for @rollSourceDamageBonus.
+  ///
+  /// In de, this message translates to:
+  /// **'Schadensbonus'**
+  String get rollSourceDamageBonus;
+
+  /// No description provided for @rollSourceInitiative.
+  ///
+  /// In de, this message translates to:
+  /// **'Initiative'**
+  String get rollSourceInitiative;
+
+  /// No description provided for @rollSourceInitiativeBonus.
+  ///
+  /// In de, this message translates to:
+  /// **'Initiativebonus'**
+  String get rollSourceInitiativeBonus;
+
+  /// No description provided for @rollSourceFoundryTotal.
+  ///
+  /// In de, this message translates to:
+  /// **'Gesamtbonus'**
+  String get rollSourceFoundryTotal;
+
+  /// No description provided for @rollSourceSkill.
+  ///
+  /// In de, this message translates to:
+  /// **'Fertigkeitsbonus'**
+  String get rollSourceSkill;
+
+  /// No description provided for @rollSourceModifier.
+  ///
+  /// In de, this message translates to:
+  /// **'Modifikator'**
+  String get rollSourceModifier;
+
+  /// No description provided for @rollSourceBonus.
+  ///
+  /// In de, this message translates to:
+  /// **'Bonus'**
+  String get rollSourceBonus;
+
+  /// No description provided for @rollSourceOther.
+  ///
+  /// In de, this message translates to:
+  /// **'Sonstiges'**
+  String get rollSourceOther;
+
+  /// No description provided for @rollBonusDiceLabel.
+  ///
+  /// In de, this message translates to:
+  /// **'Bonuszusatzwürfel'**
+  String get rollBonusDiceLabel;
+
+  /// No description provided for @rollSaveFailed.
+  ///
+  /// In de, this message translates to:
+  /// **'Der Wurf konnte nicht gespeichert werden. Bitte versuche es erneut.'**
+  String get rollSaveFailed;
+
+  /// No description provided for @rollOpenTray.
+  ///
+  /// In de, this message translates to:
+  /// **'Würfel & Wurfhistorie'**
+  String get rollOpenTray;
+
+  /// No description provided for @rollOpenTraySubtitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Würfeln und letzte Ergebnisse ansehen'**
+  String get rollOpenTraySubtitle;
+
+  /// No description provided for @rollQuickRoll.
+  ///
+  /// In de, this message translates to:
+  /// **'{name} würfeln'**
+  String rollQuickRoll(Object name);
+
+  /// No description provided for @rollSpellRoll.
+  ///
+  /// In de, this message translates to:
+  /// **'Zauber würfeln'**
+  String get rollSpellRoll;
 }
 
 class _AppLocalizationsDelegate

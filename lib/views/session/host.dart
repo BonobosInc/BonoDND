@@ -4,6 +4,8 @@ import 'package:dnd/classes/server.dart';
 import 'package:dnd/classes/wiki_catalog.dart';
 import 'package:dnd/classes/wiki_parser.dart';
 import 'package:dnd/classes/wiki_classes.dart';
+import 'package:dnd/classes/profile_manager.dart';
+import 'package:dnd/views/dice/dice_entry.dart';
 import 'package:dnd/views/wiki/creatures_view.dart';
 import 'package:dnd/views/wiki/wiki_picker.dart';
 import 'package:dnd/widgets/dnd_feedback.dart';
@@ -18,12 +20,14 @@ class HostPage extends StatefulWidget {
   final DnDMulticastServer server;
   final String sessionName;
   final WikiParser? wikiParser;
+  final ProfileManager? profileManager;
 
   const HostPage({
     super.key,
     required this.server,
     required this.sessionName,
     this.wikiParser,
+    this.profileManager,
   });
 
   @override
@@ -132,6 +136,19 @@ class _HostPageState extends State<HostPage> {
           icon: Icon(Icons.arrow_back_rounded, color: p.gold),
           onPressed: _stopHosting,
         ),
+        actions: [
+          if (widget.profileManager != null)
+            IconButton(
+              tooltip: loc.rollOpenTray,
+              icon: DndIcon(DndIcons.roll, size: 20, color: p.gold),
+              onPressed: () => openManualDiceTray(
+                context,
+                storage: widget.profileManager!,
+                characterId: widget.profileManager!.selectedID,
+                characterName: widget.profileManager!.selectedProfile,
+              ),
+            ),
+        ],
       ),
       body: Center(
         child: ConstrainedBox(

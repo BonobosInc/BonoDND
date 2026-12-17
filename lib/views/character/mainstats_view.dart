@@ -2,6 +2,11 @@ import 'dart:async';
 
 import 'package:dnd/classes/character_data_source.dart';
 import 'package:dnd/classes/condition_catalog.dart';
+import 'package:dnd/classes/dice/character_roll_resolver.dart';
+import 'package:dnd/classes/dice/dice_models.dart';
+import 'package:dnd/classes/dice/roll_storage.dart';
+import 'package:dnd/classes/profile_manager.dart';
+import 'package:dnd/views/dice/dice_entry.dart';
 import 'package:dnd/classes/wiki_catalog.dart';
 import 'package:dnd/classes/wiki_classes.dart';
 import 'package:dnd/classes/wiki_parser.dart';
@@ -35,6 +40,39 @@ class MainStatsPage extends StatefulWidget {
 }
 
 class MainStatsPageState extends State<MainStatsPage> {
+  late final RollStorage _rollStorage = widget.profileManager is RollStorage
+      ? widget.profileManager as RollStorage
+      : InMemoryRollStorage();
+
+  int? get _activeCharacterId => widget.profileManager is ProfileManager
+      ? (widget.profileManager as ProfileManager).selectedID
+      : null;
+
+  String? get _activeCharacterName => widget.profileManager is ProfileManager
+      ? (widget.profileManager as ProfileManager).selectedProfile
+      : null;
+
+  Future<void> _rollInitiative() async {
+    final loc = AppLocalizations.of(context)!;
+    try {
+      final snapshot = await CharacterRollResolver(widget.profileManager)
+          .loadSnapshot();
+      if (!mounted) return;
+      await openCheckDiceTray(
+        context,
+        storage: _rollStorage,
+        snapshot: snapshot,
+        expression: snapshot.initiative(),
+        contextKind: RollContextKind.initiative,
+        contextName: '',
+        characterId: _activeCharacterId,
+        characterName: _activeCharacterName,
+      );
+    } catch (_) {
+      if (mounted) showDndErrorSnackBar(context, loc.operationFailed);
+    }
+  }
+
   int currentHP = 0;
   int maxHP = 0;
   int tempHP = 0;
@@ -1455,6 +1493,8 @@ class MainStatsPageState extends State<MainStatsPage> {
                       (initiative + initiativeBonus),
                       Defines.statInitiativeBonus,
                       isCount: true,
+                      onRoll: _rollInitiative,
+                      rollLabel: loc.rollQuickRoll(loc.initiative),
                     ),
                     const SizedBox(width: 8),
                     _buildStatCard(
@@ -1707,6 +1747,8 @@ class MainStatsPageState extends State<MainStatsPage> {
     dynamic statType, {
     bool isCount = false,
     bool isClickable = true,
+    VoidCallback? onRoll,
+    String? rollLabel,
   }) {
     final p = DndPalette.of(context);
     String iconAsset = DndIcons.bonus;
@@ -1749,38 +1791,60 @@ class MainStatsPageState extends State<MainStatsPage> {
           : null,
       child: SizedBox(
         height: 84,
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
+        child: Stack(
           children: [
-            DndIcon(iconAsset, size: 18, color: color),
-            const SizedBox(height: 6),
-            FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Text(
-                '$value',
-                style: TextStyle(
-                  fontFamily: 'Cinzel',
-                  fontSize: 22,
-                  fontWeight: FontWeight.w700,
-                  height: 1.1,
-                  color: p.textPrimary,
+            Center(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  DndIcon(iconAsset, size: 18, color: color),
+                  const SizedBox(height: 6),
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      '$value',
+                      style: TextStyle(
+                        fontFamily: 'Cinzel',
+                        fontSize: 22,
+                        fontWeight: FontWeight.w700,
+                        height: 1.1,
+                        color: p.textPrimary,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    name,
+                    textAlign: TextAlign.center,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontFamily: 'Inter',
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w500,
+                      height: 1.25,
+                      color: p.textSecondary,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            if (onRoll != null)
+              Positioned(
+                right: -6,
+                top: -6,
+                child: IconButton(
+                  tooltip: rollLabel ?? loc.rollQuickRoll(name),
+                  visualDensity: VisualDensity.compact,
+                  constraints: const BoxConstraints(
+                    minWidth: 32,
+                    minHeight: 32,
+                  ),
+                  padding: EdgeInsets.zero,
+                  onPressed: onRoll,
+                  icon: DndIcon(DndIcons.roll, size: 16, color: p.gold),
                 ),
               ),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              name,
-              textAlign: TextAlign.center,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontFamily: 'Inter',
-                fontSize: 10.5,
-                fontWeight: FontWeight.w500,
-                height: 1.25,
-                color: p.textSecondary,
-              ),
-            ),
           ],
         ),
       ),

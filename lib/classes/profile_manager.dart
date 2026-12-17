@@ -7,6 +7,8 @@ import 'package:dnd/classes/creator/character_draft.dart' as creator;
 import 'package:dnd/classes/creator/creator_mechanics.dart';
 import 'package:dnd/classes/database_migrations.dart';
 import 'package:dnd/classes/database_schema.dart';
+import 'package:dnd/classes/dice/dice_models.dart';
+import 'package:dnd/classes/dice/roll_storage.dart';
 import 'package:dnd/classes/note_document.dart';
 import 'package:dnd/classes/note_drawing.dart';
 import 'package:dnd/classes/note_media_store.dart';
@@ -36,7 +38,7 @@ class Character {
   Character({required this.id, required this.name});
 }
 
-class ProfileManager implements CharacterDataSource {
+class ProfileManager implements CharacterDataSource, RollStorage {
   final String? databasePathOverride;
   NoteMediaStore mediaStore;
 
@@ -1117,10 +1119,7 @@ class ProfileManager implements CharacterDataSource {
     int? newId;
     try {
       newId = await db.transaction<int>((txn) async {
-        final existing = await txn.query(
-          'info',
-          columns: ['charId', 'name'],
-        );
+        final existing = await txn.query('info', columns: ['charId', 'name']);
         final wanted = request.name.trim().toLowerCase();
         for (final row in existing) {
           if ((row['name']?.toString() ?? '').trim().toLowerCase() == wanted) {
@@ -1151,12 +1150,12 @@ class ProfileManager implements CharacterDataSource {
           Defines.infoAppearance: '',
           Defines.infoSpellcastingClass:
               request.classData.spellAbility.isNotEmpty
-                  ? request.classData.name
-                  : '',
+              ? request.classData.name
+              : '',
           Defines.infoSpellcastingAbility:
               request.classData.spellAbility.isNotEmpty
-                  ? request.classData.spellAbility
-                  : '',
+              ? request.classData.spellAbility
+              : '',
         });
 
         final scores = request.abilityScores;
@@ -1169,14 +1168,20 @@ class ProfileManager implements CharacterDataSource {
             ? 10 + dexMod + conMod
             : 10 + dexMod;
         final isSpellcaster = request.classData.spellAbility.isNotEmpty;
-        final spellAbilityKey = abilityNamesToKeys[
-            request.classData.spellAbility.trim().toLowerCase()] ??
-            abilityNamesToKeys[
-                request.classData.spellAbility.trim().toLowerCase().split(' ').first];
+        final spellAbilityKey =
+            abilityNamesToKeys[request.classData.spellAbility
+                .trim()
+                .toLowerCase()] ??
+            abilityNamesToKeys[request.classData.spellAbility
+                .trim()
+                .toLowerCase()
+                .split(' ')
+                .first];
         final spellMod = spellAbilityKey == null ? 0 : mod(spellAbilityKey);
         final spellAttack = isSpellcaster ? proficiencyBonus + spellMod : 0;
         final spellDc = isSpellcaster ? 8 + proficiencyBonus + spellMod : 0;
-        final hitDie = CreatorMechanics.forClass(request.classData).hitDie ??
+        final hitDie =
+            CreatorMechanics.forClass(request.classData).hitDie ??
             parseHitDieFaces(request.classData.hd);
 
         await txn.insert('stats', {
@@ -1235,7 +1240,9 @@ class ProfileManager implements CharacterDataSource {
           await txn.insert('skills', {
             'charId': charId,
             'skill': entry.value,
-            'proficiency': request.skillProficiencies[entry.key] == true ? 1 : 0,
+            'proficiency': request.skillProficiencies[entry.key] == true
+                ? 1
+                : 0,
             'expertise': request.skillExpertise[entry.key] == true ? 1 : 0,
           });
         }
@@ -1248,12 +1255,22 @@ class ProfileManager implements CharacterDataSource {
 
         final prof = {
           'charId': charId,
-          Defines.profLightArmor: request.armorProficiencies.contains('light') ? '1' : '',
-          Defines.profMediumArmor: request.armorProficiencies.contains('medium') ? '1' : '',
-          Defines.profHeavyArmor: request.armorProficiencies.contains('heavy') ? '1' : '',
-          Defines.profShield: request.armorProficiencies.contains('shield') ? '1' : '',
-          Defines.profSimpleWeapon: request.weaponProficiencies.contains('simple') ? '1' : '',
-          Defines.profMartialWeapon: request.weaponProficiencies.contains('martial') ? '1' : '',
+          Defines.profLightArmor: request.armorProficiencies.contains('light')
+              ? '1'
+              : '',
+          Defines.profMediumArmor: request.armorProficiencies.contains('medium')
+              ? '1'
+              : '',
+          Defines.profHeavyArmor: request.armorProficiencies.contains('heavy')
+              ? '1'
+              : '',
+          Defines.profShield: request.armorProficiencies.contains('shield')
+              ? '1'
+              : '',
+          Defines.profSimpleWeapon:
+              request.weaponProficiencies.contains('simple') ? '1' : '',
+          Defines.profMartialWeapon:
+              request.weaponProficiencies.contains('martial') ? '1' : '',
           Defines.profOtherWeapon: '',
           Defines.profWeaponList: request.weaponProficiencies
               .where((w) => w != 'simple' && w != 'martial')
@@ -1331,7 +1348,11 @@ class ProfileManager implements CharacterDataSource {
         // Feats: chosen optional feat, background-granted origin feats, race
         // traits, and class features up to the chosen level.
         final seenFeatKeys = <String>{};
-        Future<void> insertFeat(String name, String description, String type) async {
+        Future<void> insertFeat(
+          String name,
+          String description,
+          String type,
+        ) async {
           final key = '$name|$type';
           if (!seenFeatKeys.add(key)) return;
           await txn.insert('feats', {
@@ -1369,10 +1390,14 @@ class ProfileManager implements CharacterDataSource {
           );
         }
         if (request.languageProficiencies.isNotEmpty) {
-          noteParts.add('\nLanguages:\n${request.languageProficiencies.join(', ')}');
+          noteParts.add(
+            '\nLanguages:\n${request.languageProficiencies.join(', ')}',
+          );
         }
         if (request.manualNotes.isNotEmpty) {
-          noteParts.add('\nCharacter Creation Checklist:\n${request.manualNotes.join('\n')}');
+          noteParts.add(
+            '\nCharacter Creation Checklist:\n${request.manualNotes.join('\n')}',
+          );
         }
         if (noteParts.isNotEmpty) {
           final now = DateTime.now().toUtc().toIso8601String();
@@ -1646,6 +1671,16 @@ class ProfileManager implements CharacterDataSource {
     await currentDb!.delete(
       'creature_legendary_actions',
       where: 'charId = ?',
+      whereArgs: [charId],
+    );
+    await currentDb!.delete(
+      'roll_history',
+      where: 'characterId = ?',
+      whereArgs: [charId],
+    );
+    await currentDb!.delete(
+      'roll_setups',
+      where: 'ownerCharacterId = ?',
       whereArgs: [charId],
     );
 
@@ -3652,6 +3687,168 @@ class ProfileManager implements CharacterDataSource {
 
   List<Character> getProfiles() {
     return profiles;
+  }
+
+  Future<T> _withRollDatabase<T>(Future<T> Function(Database db) action) async {
+    final openDb = currentDb;
+    if (openDb != null && openDb.isOpen) return action(openDb);
+    final dbPath = await _getPath();
+    final temporaryDb = await openDatabase(dbPath, version: 1);
+    try {
+      await DatabaseMigrations.ensureSchema(temporaryDb);
+      return await action(temporaryDb);
+    } finally {
+      await temporaryDb.close();
+    }
+  }
+
+  @override
+  Future<void> saveRollResult(DiceRollResult result) async {
+    await _withRollDatabase((db) async {
+      await db.insert('roll_history', {
+        'id': result.id,
+        'createdAt': result.createdAt.toUtc().toIso8601String(),
+        'total': result.total,
+        'mode': result.mode.id,
+        'characterId': result.characterId,
+        'sessionId': result.sessionId,
+        'dataJson': jsonEncode(result.toJson()),
+      });
+    });
+  }
+
+  @override
+  Future<List<DiceRollResult>> loadRollResults({
+    int? characterId,
+    String? sessionId,
+    int limit = 200,
+  }) async {
+    return _withRollDatabase((db) async {
+      String? where;
+      List<Object?>? whereArgs;
+      if (sessionId != null) {
+        where = 'sessionId = ?';
+        whereArgs = [sessionId];
+      } else if (characterId != null) {
+        where = 'characterId = ?';
+        whereArgs = [characterId];
+      }
+      final rows = await db.query(
+        'roll_history',
+        where: where,
+        whereArgs: whereArgs,
+        orderBy: 'createdAt DESC, rowid DESC',
+        limit: limit,
+      );
+      final results = <DiceRollResult>[];
+      for (final row in rows) {
+        try {
+          final raw = row['dataJson']?.toString() ?? '';
+          final decoded = jsonDecode(raw);
+          if (decoded is Map) {
+            results.add(
+              DiceRollResult.fromJson(Map<String, dynamic>.from(decoded)),
+            );
+          }
+        } catch (_) {
+          // Ignore an unreadable historical row without breaking the history.
+        }
+      }
+      return results;
+    });
+  }
+
+  @override
+  Future<void> clearRollResults({
+    int? characterId,
+    String? sessionId,
+    bool all = false,
+  }) async {
+    await _withRollDatabase((db) async {
+      String? where;
+      List<Object?>? whereArgs;
+      if (!all) {
+        if (sessionId != null) {
+          where = 'sessionId = ?';
+          whereArgs = [sessionId];
+        } else if (characterId != null) {
+          where = 'characterId = ?';
+          whereArgs = [characterId];
+        } else {
+          return;
+        }
+      }
+      await db.delete('roll_history', where: where, whereArgs: whereArgs);
+    });
+  }
+
+  @override
+  Future<Map<String, dynamic>?> loadRollSetup(
+    RollSetupKind kind,
+    int sourceId,
+  ) async {
+    return _withRollDatabase((db) async {
+      final rows = await db.query(
+        'roll_setups',
+        where: 'sourceKind = ? AND sourceId = ?',
+        whereArgs: [kind.id, sourceId],
+        limit: 1,
+      );
+      if (rows.isEmpty) return null;
+      return decodeRollSetupJson(rows.first['configJson']?.toString());
+    });
+  }
+
+  @override
+  Future<void> saveRollSetup(
+    RollSetupKind kind,
+    int sourceId,
+    Map<String, dynamic> config,
+  ) async {
+    await _withRollDatabase((db) async {
+      final now = DateTime.now().toUtc().toIso8601String();
+      await db.transaction((txn) async {
+        final existing = await txn.query(
+          'roll_setups',
+          columns: ['id'],
+          where: 'sourceKind = ? AND sourceId = ?',
+          whereArgs: [kind.id, sourceId],
+          limit: 1,
+        );
+        if (existing.isEmpty) {
+          await txn.insert('roll_setups', {
+            'ownerCharacterId': selectedID,
+            'sourceKind': kind.id,
+            'sourceId': sourceId,
+            'configJson': jsonEncode(config),
+            'updatedAt': now,
+          });
+        } else {
+          await txn.update(
+            'roll_setups',
+            {
+              'ownerCharacterId':
+                  selectedID ?? existing.first['ownerCharacterId'],
+              'configJson': jsonEncode(config),
+              'updatedAt': now,
+            },
+            where: 'id = ?',
+            whereArgs: [existing.first['id']],
+          );
+        }
+      });
+    });
+  }
+
+  @override
+  Future<void> deleteRollSetup(RollSetupKind kind, int sourceId) async {
+    await _withRollDatabase((db) async {
+      await db.delete(
+        'roll_setups',
+        where: 'sourceKind = ? AND sourceId = ?',
+        whereArgs: [kind.id, sourceId],
+      );
+    });
   }
 
   @override

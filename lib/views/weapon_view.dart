@@ -1,6 +1,10 @@
 import 'package:dnd/configs/defines.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:dnd/classes/character_data_source.dart';
+import 'package:dnd/classes/dice/character_roll_resolver.dart';
+import 'package:dnd/classes/dice/roll_storage.dart';
+import 'package:dnd/classes/profile_manager.dart';
+import 'package:dnd/views/dice/dice_entry.dart';
 import 'package:dnd/classes/wiki_catalog.dart';
 import 'package:dnd/classes/wiki_classes.dart';
 import 'package:dnd/classes/wiki_parser.dart';
@@ -33,6 +37,49 @@ class WeaponPageState extends State<WeaponPage> {
   int attunementCount = 0;
 
   bool get _editable => !widget.profileManager.isReadOnly;
+
+  late final RollStorage _rollStorage = widget.profileManager is RollStorage
+      ? widget.profileManager as RollStorage
+      : InMemoryRollStorage();
+
+  int? get _activeCharacterId => widget.profileManager is ProfileManager
+      ? (widget.profileManager as ProfileManager).selectedID
+      : null;
+
+  String? get _activeCharacterName => widget.profileManager is ProfileManager
+      ? (widget.profileManager as ProfileManager).selectedProfile
+      : null;
+
+  Future<void> _rollWeapon(Weapon weapon) async {
+    final loc = AppLocalizations.of(context)!;
+    try {
+      final snapshot = await CharacterRollResolver(widget.profileManager)
+          .loadSnapshot();
+      if (!mounted) return;
+      await openWeaponDiceTray(
+        context,
+        storage: _rollStorage,
+        snapshot: snapshot,
+        weaponRow: {
+          Defines.weaponName: weapon.name,
+          Defines.weaponAttr: weapon.attribute,
+          Defines.weaponReach: weapon.reach,
+          Defines.weaponBonus: weapon.bonus,
+          Defines.weaponDamage: weapon.damage,
+          Defines.weaponDamageType: weapon.damageType,
+          Defines.weaponDescription: weapon.description,
+          Defines.weaponAttunement: weapon.attunement,
+          'ID': weapon.uuid,
+        },
+        weaponName: weapon.name,
+        characterId: _activeCharacterId,
+        characterName: _activeCharacterName,
+        canSaveSetup: _editable,
+      );
+    } catch (_) {
+      if (mounted) showDndErrorSnackBar(context, loc.operationFailed);
+    }
+  }
 
   @override
   void initState() {
@@ -726,6 +773,11 @@ class WeaponPageState extends State<WeaponPage> {
                   ],
                 ],
               ),
+            ),
+            IconButton(
+              icon: DndIcon(DndIcons.roll, size: 19, color: p.gold),
+              tooltip: loc.rollQuickRoll(weapon.name),
+              onPressed: () => _rollWeapon(weapon),
             ),
             if (_editable)
               IconButton(

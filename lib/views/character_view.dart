@@ -23,6 +23,8 @@ import 'package:dnd/configs/colours.dart';
 
 import 'spell_view.dart';
 
+import 'package:dnd/views/dice/dice_entry.dart';
+
 import 'package:path_provider/path_provider.dart';
 import 'package:dnd/l10n/app_localizations.dart';
 import 'package:dnd/theme/dnd_palette.dart';
@@ -633,6 +635,7 @@ class CharacterViewState extends State<CharacterView> {
             server: _sessionManager.server!,
             sessionName: _sessionManager.server!.name,
             wikiParser: widget.wikiParser,
+            profileManager: widget.profileManager,
           ),
         ),
       );
@@ -1256,6 +1259,19 @@ class _CharacterMorePage extends StatelessWidget {
                       ),
                     );
                   },
+                ),
+                const SizedBox(height: 12),
+                DndActionTile(
+                  title: loc.rollOpenTray,
+                  subtitle: loc.rollOpenTraySubtitle,
+                  iconAsset: DndIcons.roll,
+                  accentColor: p.accentOrange,
+                  onTap: () => openManualDiceTray(
+                    context,
+                    storage: profileManager,
+                    characterId: profileManager.selectedID,
+                    characterName: profileManager.selectedProfile,
+                  ),
                 ),
                 const SizedBox(height: 12),
                 DndActionTile(

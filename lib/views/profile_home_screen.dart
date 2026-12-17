@@ -211,6 +211,7 @@ class ProfileHomeScreenState extends State<ProfileHomeScreen> {
               server: _sessionManager.server!,
               sessionName: _sessionManager.server!.name,
               wikiParser: widget.wikiParser,
+              profileManager: profileManager,
             ),
           ),
         );

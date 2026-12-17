@@ -1,0 +1,630 @@
+import 'package:dnd/classes/dice/character_roll_resolver.dart';
+import 'package:dnd/classes/dice/dice_engine.dart';
+import 'package:dnd/classes/dice/dice_models.dart';
+import 'package:dnd/classes/dice/roll_storage.dart';
+import 'package:flutter/foundation.dart';
+
+const String kBonusDiceLabel = '@bonus';
+
+enum DiceTrayKind { manual, check, weapon, spell }
+
+enum DiceTrayFilter { all, character, session }
+
+enum DiceTrayAction { primary, secondary }
+
+WeaponRollSetup defaultWeaponRollSetup(Map<String, dynamic> weaponRow) {
+  final rawAttribute = (weaponRow['attribute'] ?? '').toString().trim();
+  final ability = rawAttribute.toUpperCase();
+  final validAbility = abilityStatFields.containsKey(ability) ? ability : null;
+  final bonus = int.tryParse(
+    (weaponRow['bonus'] ?? '').toString().replaceAll('+', '').trim(),
+  );
+  final damage = parseDiceFormula((weaponRow['damage'] ?? '').toString());
+  return WeaponRollSetup(
+    attackAbility: validAbility,
+    attackBonus: bonus ?? 0,
+    damageBonus: damage.modifier,
+    damageGroups: damage.groups,
+  );
+}
+
+class DiceTrayLaunch {
+  const DiceTrayLaunch({
+    required this.kind,
+    required this.storage,
+    this.engine,
+    this.characterId,
+    this.characterName,
+    this.session,
+    this.contextName = '',
+    this.checkContextKind = RollContextKind.abilityCheck,
+    this.checkExpression,
+    this.weaponSetup,
+    this.spellSetup,
+    this.sourceId,
+    this.setupSaved = false,
+    this.canSaveSetup = true,
+    this.snapshot,
+    this.initialAction = DiceTrayAction.primary,
+  });
+
+  final DiceTrayKind kind;
+  final RollStorage storage;
+  final DiceRollEngine? engine;
+  final int? characterId;
+  final String? characterName;
+  final DiceSessionContext? session;
+  final String contextName;
+  final RollContextKind checkContextKind;
+  final DiceExpression? checkExpression;
+  final WeaponRollSetup? weaponSetup;
+  final SpellRollSetup? spellSetup;
+  final int? sourceId;
+  final bool setupSaved;
+  final bool canSaveSetup;
+  final CharacterRollSnapshot? snapshot;
+  final DiceTrayAction initialAction;
+}
+
+class DiceTrayController extends ChangeNotifier {
+  DiceTrayController(this.launch)
+    : storage = launch.storage,
+      canSaveSetup = launch.canSaveSetup,
+      _engine = launch.engine ?? DiceRollEngine(),
+      _setupSaved = launch.setupSaved,
+      _setupDirty = !launch.setupSaved,
+      _weaponSetup = launch.weaponSetup ?? const WeaponRollSetup(),
+      _spellSetup = launch.spellSetup ?? const SpellRollSetup(),
+      _baseCheckExpression = launch.checkExpression ?? DiceExpression(),
+      _action = launch.initialAction {
+    _manualExpression = DiceExpression();
+    final session = launch.session;
+    _filter = session != null
+        ? DiceTrayFilter.session
+        : launch.characterId != null
+        ? DiceTrayFilter.character
+        : DiceTrayFilter.all;
+  }
+
+  final DiceTrayLaunch launch;
+  final RollStorage storage;
+  final bool canSaveSetup;
+  final DiceRollEngine _engine;
+
+  DiceExpression _manualExpression = DiceExpression();
+  final DiceExpression _baseCheckExpression;
+  WeaponRollSetup _weaponSetup;
+  SpellRollSetup _spellSetup;
+  DiceTrayAction _action;
+  RollMode _mode = RollMode.normal;
+  int _situationalModifier = 0;
+  final List<DiceGroup> _tempDiceGroups = [];
+
+  bool _isRolling = false;
+  bool _historyLoading = false;
+  bool _setupSaved;
+  bool _setupDirty;
+  bool _disposed = false;
+
+  DiceTrayFilter _filter = DiceTrayFilter.all;
+  List<DiceRollResult> _history = [];
+  DiceRollResult? _stageResult;
+  String? _expandedHistoryId;
+  String? _loadError;
+
+  bool get isRolling => _isRolling;
+  bool get historyLoading => _historyLoading;
+  bool get setupSaved => _setupSaved;
+  bool get setupDirty => _setupDirty;
+  DiceTrayAction get action => _action;
+  RollMode get mode => _mode;
+  int get situationalModifier => _situationalModifier;
+  DiceTrayFilter get filter => _filter;
+  List<DiceRollResult> get history => List.unmodifiable(_history);
+  DiceRollResult? get stageResult => _stageResult;
+  String? get expandedHistoryId => _expandedHistoryId;
+  String? get loadError => _loadError;
+  WeaponRollSetup get weaponSetup => _weaponSetup;
+  SpellRollSetup get spellSetup => _spellSetup;
+
+  DiceExpression get manualExpression => _manualExpression;
+  List<DiceGroup> get tempDiceGroups => List.unmodifiable(_tempDiceGroups);
+
+  bool get isManual => launch.kind == DiceTrayKind.manual;
+  bool get isCheck => launch.kind == DiceTrayKind.check;
+  bool get isConfigured => !isManual;
+
+  bool get primaryEnabled {
+    switch (launch.kind) {
+      case DiceTrayKind.manual:
+      case DiceTrayKind.check:
+      case DiceTrayKind.weapon:
+        return true;
+      case DiceTrayKind.spell:
+        return _spellSetup.attackEnabled;
+    }
+  }
+
+  bool get secondaryEnabled {
+    switch (launch.kind) {
+      case DiceTrayKind.manual:
+      case DiceTrayKind.check:
+        return false;
+      case DiceTrayKind.weapon:
+        return _weaponSetup.damageGroups.isNotEmpty;
+      case DiceTrayKind.spell:
+        return _spellSetup.damageEnabled && _spellSetup.damageGroups.isNotEmpty;
+    }
+  }
+
+  DiceExpression _rootExpression({
+    DiceTrayAction? actionOverride,
+    bool ignoreTemporary = false,
+    bool critical = false,
+  }) {
+    final selectedAction = actionOverride ?? _action;
+    DiceExpression base;
+    switch (launch.kind) {
+      case DiceTrayKind.manual:
+        base = _manualExpression;
+      case DiceTrayKind.check:
+        base = _baseCheckExpression;
+      case DiceTrayKind.weapon:
+        final snapshot = launch.snapshot;
+        if (snapshot == null) return DiceExpression();
+        base = selectedAction == DiceTrayAction.primary
+            ? snapshot.weaponAttack(_weaponSetup)
+            : snapshot.weaponDamage(_weaponSetup);
+      case DiceTrayKind.spell:
+        final snapshot = launch.snapshot;
+        if (snapshot == null) return DiceExpression();
+        base = selectedAction == DiceTrayAction.primary
+            ? snapshot.spellAttack()
+            : snapshot.spellDamage(_spellSetup);
+    }
+    if (critical) base = doubleDiceForCritical(base);
+    if (ignoreTemporary) return base;
+    final groups = List<DiceGroup>.from(base.groups)..addAll(_tempDiceGroups);
+    final sources = List<RollModifierSource>.from(base.modifierSources);
+    if (_situationalModifier != 0) {
+      sources.add(
+        RollModifierSource(key: 'situational', value: _situationalModifier),
+      );
+    }
+    return DiceExpression(groups: groups, modifierSources: sources);
+  }
+
+  DiceExpression get currentExpression => _rootExpression();
+
+  bool get canRoll =>
+      !_isRolling &&
+      !currentExpression.isEmpty &&
+      currentExpression.totalDice <= kMaxDicePerRoll &&
+      _actionEnabled(_action);
+
+  bool _actionEnabled(DiceTrayAction action) {
+    if (action == DiceTrayAction.primary) return primaryEnabled;
+    return secondaryEnabled;
+  }
+
+  bool get modeAllowed {
+    if (!currentExpression.supportsRollMode) return false;
+    switch (launch.kind) {
+      case DiceTrayKind.manual:
+      case DiceTrayKind.check:
+        return true;
+      case DiceTrayKind.weapon:
+      case DiceTrayKind.spell:
+        return _action == DiceTrayAction.primary;
+    }
+  }
+
+  RollMode get effectiveMode => modeAllowed ? _mode : RollMode.normal;
+
+  void _notify() {
+    if (!_disposed) notifyListeners();
+  }
+
+  void setManualDie(DiceType type, int count) {
+    final next = List<DiceGroup>.from(_manualExpression.groups);
+    final index = next.indexWhere((group) => group.type == type);
+    final newCount = count.clamp(0, kMaxDicePerRoll);
+    if (newCount == 0) {
+      if (index >= 0) next.removeAt(index);
+    } else if (index >= 0) {
+      next[index] = next[index].copyWith(count: newCount);
+    } else {
+      next.add(DiceGroup(type: type, count: newCount));
+    }
+    _manualExpression = DiceExpression(
+      groups: next,
+      modifierSources: _manualExpression.modifierSources,
+    );
+    if (!currentExpression.supportsRollMode) _mode = RollMode.normal;
+    _notify();
+  }
+
+  void setManualModifier(int value) {
+    _manualExpression = _manualExpression.withModifierKey(
+      'modifier',
+      value,
+      replace: true,
+    );
+    _notify();
+  }
+
+  void resetManual() {
+    _manualExpression = DiceExpression();
+    _mode = RollMode.normal;
+    _notify();
+  }
+
+  void setMode(RollMode value) {
+    if (value != RollMode.normal && !modeAllowed) return;
+    _mode = value;
+    _notify();
+  }
+
+  void setSituationalModifier(int value) {
+    _situationalModifier = value.clamp(-999, 999);
+    _notify();
+  }
+
+  void addTempDie(DiceType type) {
+    final index = _tempDiceGroups.indexWhere((group) => group.type == type);
+    if (index >= 0) {
+      if (currentExpression.totalDice >= kMaxDicePerRoll) return;
+      _tempDiceGroups[index] = _tempDiceGroups[index].copyWith(
+        count: _tempDiceGroups[index].count + 1,
+      );
+    } else {
+      if (currentExpression.totalDice >= kMaxDicePerRoll) return;
+      _tempDiceGroups.add(
+        DiceGroup(type: type, count: 1, label: kBonusDiceLabel),
+      );
+    }
+    if (!currentExpression.supportsRollMode) _mode = RollMode.normal;
+    _notify();
+  }
+
+  void removeTempDie(DiceType type) {
+    final index = _tempDiceGroups.indexWhere((group) => group.type == type);
+    if (index < 0) return;
+    final count = _tempDiceGroups[index].count - 1;
+    if (count <= 0) {
+      _tempDiceGroups.removeAt(index);
+    } else {
+      _tempDiceGroups[index] = _tempDiceGroups[index].copyWith(count: count);
+    }
+    _notify();
+  }
+
+  void clearTemporaryAdjustments() {
+    _tempDiceGroups.clear();
+    _situationalModifier = 0;
+    _mode = RollMode.normal;
+    _notify();
+  }
+
+  void setAction(DiceTrayAction value) {
+    if (value == DiceTrayAction.secondary && !secondaryEnabled) return;
+    if (value == DiceTrayAction.primary && !primaryEnabled) return;
+    _action = value;
+    _mode = RollMode.normal;
+    _notify();
+  }
+
+  void _markSetupChanged() {
+    _setupDirty = true;
+    _notify();
+  }
+
+  void updateWeaponSetup(WeaponRollSetup setup) {
+    _weaponSetup = setup;
+    _markSetupChanged();
+  }
+
+  void _normalizeAction() {
+    if (!primaryEnabled && secondaryEnabled) {
+      _action = DiceTrayAction.secondary;
+    } else if (!secondaryEnabled && primaryEnabled) {
+      _action = DiceTrayAction.primary;
+    }
+  }
+
+  void updateSpellSetup(SpellRollSetup setup) {
+    _spellSetup = setup;
+    _normalizeAction();
+    _markSetupChanged();
+  }
+
+  void addSetupDamageDie(DiceType type) {
+    if (launch.kind == DiceTrayKind.weapon) {
+      final groups = List<DiceGroup>.from(_weaponSetup.damageGroups);
+      final index = groups.indexWhere((group) => group.type == type);
+      if (index >= 0) {
+        groups[index] = groups[index].copyWith(count: groups[index].count + 1);
+      } else {
+        groups.add(DiceGroup(type: type, count: 1));
+      }
+      _weaponSetup = _weaponSetup.copyWith(damageGroups: groups);
+    } else if (launch.kind == DiceTrayKind.spell) {
+      final groups = List<DiceGroup>.from(_spellSetup.damageGroups);
+      final index = groups.indexWhere((group) => group.type == type);
+      if (index >= 0) {
+        groups[index] = groups[index].copyWith(count: groups[index].count + 1);
+      } else {
+        groups.add(DiceGroup(type: type, count: 1));
+      }
+      _spellSetup = _spellSetup.copyWith(damageGroups: groups);
+    }
+    _normalizeAction();
+    _markSetupChanged();
+  }
+
+  void removeSetupDamageDie(DiceType type) {
+    if (launch.kind == DiceTrayKind.weapon) {
+      final groups = List<DiceGroup>.from(_weaponSetup.damageGroups);
+      final index = groups.indexWhere((group) => group.type == type);
+      if (index < 0) return;
+      final count = groups[index].count - 1;
+      if (count <= 0) {
+        groups.removeAt(index);
+      } else {
+        groups[index] = groups[index].copyWith(count: count);
+      }
+      _weaponSetup = _weaponSetup.copyWith(damageGroups: groups);
+    } else if (launch.kind == DiceTrayKind.spell) {
+      final groups = List<DiceGroup>.from(_spellSetup.damageGroups);
+      final index = groups.indexWhere((group) => group.type == type);
+      if (index < 0) return;
+      final count = groups[index].count - 1;
+      if (count <= 0) {
+        groups.removeAt(index);
+      } else {
+        groups[index] = groups[index].copyWith(count: count);
+      }
+      _spellSetup = _spellSetup.copyWith(damageGroups: groups);
+    }
+    _normalizeAction();
+    _markSetupChanged();
+  }
+
+  Future<void> saveSetupIfNeeded() async {
+    if (!_setupDirty || !canSaveSetup || launch.sourceId == null) return;
+    final kind = launch.kind == DiceTrayKind.weapon
+        ? RollSetupKind.weapon
+        : RollSetupKind.spell;
+    final config = launch.kind == DiceTrayKind.weapon
+        ? _weaponSetup.toJson()
+        : _spellSetup.toJson();
+    await storage.saveRollSetup(kind, launch.sourceId!, config);
+    _setupSaved = true;
+    _setupDirty = false;
+    _notify();
+  }
+
+  Future<void> loadHistory({DiceTrayFilter? filter}) async {
+    if (filter != null) _filter = filter;
+    _historyLoading = true;
+    _loadError = null;
+    _notify();
+    try {
+      final rows = await storage.loadRollResults(
+        characterId: _filter == DiceTrayFilter.character
+            ? launch.characterId
+            : null,
+        sessionId: _filter == DiceTrayFilter.session
+            ? launch.session?.id
+            : null,
+      );
+      _history = rows;
+      _stageResult = rows.isEmpty ? null : rows.first;
+      _expandedHistoryId = null;
+    } catch (_) {
+      _loadError = 'load';
+      _history = [];
+      _stageResult = null;
+    } finally {
+      _historyLoading = false;
+      _notify();
+    }
+  }
+
+  Future<void> selectFilter(DiceTrayFilter value) async {
+    if (value == _filter) return;
+    await loadHistory(filter: value);
+  }
+
+  bool get canFilterCharacter => launch.characterId != null;
+  bool get canFilterSession => launch.session != null;
+
+  List<DiceRollResult> get earlierHistory => _history
+      .where((row) => row.id != _stageResult?.id)
+      .toList(growable: false);
+
+  void toggleHistory(String id) {
+    _expandedHistoryId = _expandedHistoryId == id ? null : id;
+    _notify();
+  }
+
+  Future<DiceRollResult> rollCurrent() async {
+    if (_isRolling) return _stageResult!;
+    _isRolling = true;
+    _notify();
+    try {
+      await saveSetupIfNeeded();
+      final expression = currentExpression;
+      final mode = effectiveMode;
+      final meta = _metaForCurrentAction();
+      final result = _engine.roll(
+        expression: expression,
+        contextKind: meta.contextKind,
+        contextName: meta.contextName,
+        mode: mode,
+        characterId: launch.characterId,
+        characterName: launch.characterName,
+        sessionId: launch.session?.id,
+        sessionName: launch.session?.name,
+        sourceKind: meta.sourceKind,
+        sourceId: meta.sourceId,
+      );
+      await storage.saveRollResult(result);
+      _history = [result, ..._history];
+      _stageResult = result;
+      _expandedHistoryId = null;
+      return result;
+    } finally {
+      _isRolling = false;
+      _notify();
+    }
+  }
+
+  _RollMeta _metaForCurrentAction() {
+    switch (launch.kind) {
+      case DiceTrayKind.manual:
+        return const _RollMeta(RollContextKind.custom, '');
+      case DiceTrayKind.check:
+        return _RollMeta(launch.checkContextKind, launch.contextName);
+      case DiceTrayKind.weapon:
+        return _RollMeta(
+          _action == DiceTrayAction.primary
+              ? RollContextKind.weaponAttack
+              : RollContextKind.weaponDamage,
+          launch.contextName,
+          sourceKind: RollSetupKind.weapon,
+          sourceId: launch.sourceId,
+        );
+      case DiceTrayKind.spell:
+        return _RollMeta(
+          _action == DiceTrayAction.primary
+              ? RollContextKind.spellAttack
+              : RollContextKind.spellDamage,
+          launch.contextName,
+          sourceKind: RollSetupKind.spell,
+          sourceId: launch.sourceId,
+        );
+    }
+  }
+
+  bool get canRollCriticalDamage {
+    final result = _stageResult;
+    if (result == null || result.attackOutcome != RollAttackOutcome.natural20) {
+      return false;
+    }
+    if (result.sourceKind != RollSetupKind.weapon &&
+        result.sourceKind != RollSetupKind.spell) {
+      return false;
+    }
+    final damage = _rootExpression(
+      actionOverride: DiceTrayAction.secondary,
+      ignoreTemporary: true,
+      critical: true,
+    );
+    return !damage.isEmpty && damage.totalDice <= kMaxDicePerRoll;
+  }
+
+  Future<DiceRollResult?> rollCriticalDamage() async {
+    if (_isRolling || !canRollCriticalDamage) return null;
+    _isRolling = true;
+    _notify();
+    try {
+      final expression = _rootExpression(
+        actionOverride: DiceTrayAction.secondary,
+        ignoreTemporary: true,
+        critical: true,
+      );
+      final kind = launch.kind == DiceTrayKind.weapon
+          ? RollContextKind.weaponDamage
+          : RollContextKind.spellDamage;
+      final sourceKind = launch.kind == DiceTrayKind.weapon
+          ? RollSetupKind.weapon
+          : RollSetupKind.spell;
+      final result = _engine.roll(
+        expression: expression,
+        contextKind: kind,
+        contextName: launch.contextName,
+        mode: RollMode.normal,
+        characterId: launch.characterId,
+        characterName: launch.characterName,
+        sessionId: launch.session?.id,
+        sessionName: launch.session?.name,
+        sourceKind: sourceKind,
+        sourceId: launch.sourceId,
+        isCritical: true,
+      );
+      await storage.saveRollResult(result);
+      _history = [result, ..._history];
+      _stageResult = result;
+      _expandedHistoryId = null;
+      return result;
+    } finally {
+      _isRolling = false;
+      _notify();
+    }
+  }
+
+  Future<DiceRollResult?> repeatRoll(DiceRollResult previous) async {
+    if (_isRolling) return null;
+    _isRolling = true;
+    _notify();
+    try {
+      final currentSession = launch.session;
+      final result = _engine.roll(
+        expression: previous.expression,
+        contextKind: previous.contextKind,
+        contextName: previous.contextName,
+        mode: previous.mode,
+        characterId: previous.characterId,
+        characterName: previous.characterName,
+        sessionId: currentSession?.id,
+        sessionName: currentSession?.name,
+        sourceKind: previous.sourceKind,
+        sourceId: previous.sourceId,
+        isCritical: previous.isCritical,
+      );
+      await storage.saveRollResult(result);
+      _history = [result, ..._history];
+      _stageResult = result;
+      _expandedHistoryId = null;
+      return result;
+    } finally {
+      _isRolling = false;
+      _notify();
+    }
+  }
+
+  Future<void> clearActiveHistory() async {
+    final scope = _filter;
+    await storage.clearRollResults(
+      all: scope == DiceTrayFilter.all,
+      characterId: scope == DiceTrayFilter.character
+          ? launch.characterId
+          : null,
+      sessionId: scope == DiceTrayFilter.session ? launch.session?.id : null,
+    );
+    await loadHistory(filter: scope);
+  }
+
+  int get activeHistoryCount => _history.length;
+
+  @override
+  void dispose() {
+    _disposed = true;
+    super.dispose();
+  }
+}
+
+class _RollMeta {
+  const _RollMeta(
+    this.contextKind,
+    this.contextName, {
+    this.sourceKind,
+    this.sourceId,
+  });
+
+  final RollContextKind contextKind;
+  final String contextName;
+  final RollSetupKind? sourceKind;
+  final int? sourceId;
+}

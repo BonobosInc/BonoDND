@@ -261,6 +261,23 @@ class DatabaseSchema {
       'documentJson': 'TEXT NOT NULL',
       'updatedAt': 'TEXT NOT NULL',
     },
+    'roll_history': {
+      'id': 'TEXT PRIMARY KEY',
+      'createdAt': 'TEXT NOT NULL',
+      'total': 'INTEGER NOT NULL',
+      'mode': 'TEXT NOT NULL',
+      'characterId': 'INTEGER',
+      'sessionId': 'TEXT',
+      'dataJson': 'TEXT NOT NULL',
+    },
+    'roll_setups': {
+      'id': 'INTEGER PRIMARY KEY AUTOINCREMENT',
+      'ownerCharacterId': 'INTEGER',
+      'sourceKind': 'TEXT NOT NULL',
+      'sourceId': 'INTEGER NOT NULL',
+      'configJson': 'TEXT NOT NULL',
+      'updatedAt': 'TEXT NOT NULL',
+    },
   };
 
   static const List<String> indexes = [
@@ -270,6 +287,10 @@ class DatabaseSchema {
     'CREATE INDEX IF NOT EXISTS idx_note_attachments_note ON note_attachments(noteId)',
     'CREATE INDEX IF NOT EXISTS idx_note_attachments_char ON note_attachments(charId)',
     'CREATE INDEX IF NOT EXISTS idx_note_attachments_storage ON note_attachments(storageKey)',
+    'CREATE INDEX IF NOT EXISTS idx_roll_history_created ON roll_history(createdAt)',
+    'CREATE INDEX IF NOT EXISTS idx_roll_history_character ON roll_history(characterId)',
+    'CREATE INDEX IF NOT EXISTS idx_roll_history_session ON roll_history(sessionId)',
+    'CREATE UNIQUE INDEX IF NOT EXISTS idx_roll_setups_target ON roll_setups(sourceKind, sourceId)',
   ];
 
   static String createTable(String tableName) {
@@ -287,7 +308,9 @@ class DatabaseSchema {
         tableName != 'info' &&
         tableName != 'creature_traits' &&
         tableName != 'creature_actions' &&
-        tableName != 'creature_legendary_actions') {
+        tableName != 'creature_legendary_actions' &&
+        tableName != 'roll_history' &&
+        tableName != 'roll_setups') {
       columnDefinitions.add(
         'FOREIGN KEY (charId) REFERENCES info(charId) ON DELETE CASCADE',
       );

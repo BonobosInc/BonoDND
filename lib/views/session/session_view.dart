@@ -1,5 +1,7 @@
 import 'dart:async';
+
 import 'package:dnd/classes/profile_manager.dart';
+import 'package:dnd/classes/session_manager.dart';
 import 'package:dnd/classes/wiki_parser.dart';
 import 'package:dnd/views/session/client_view.dart';
 import 'package:dnd/views/session/host.dart';
@@ -74,13 +76,13 @@ class _LobbyPageState extends State<LobbyPage> {
     widget._server = DnDMulticastServer();
     widget._server?.name = name;
     await widget._server!.start();
+    SessionManager().beginDiceSession(name);
     if (!mounted) return;
 
     setState(() => serverRunning = true);
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(loc.hostingSessionMessage(name))),
-    );
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(loc.hostingSessionMessage(name))));
 
     if (mounted) {
       Navigator.push(
@@ -90,6 +92,7 @@ class _LobbyPageState extends State<LobbyPage> {
             server: widget._server!,
             sessionName: name,
             wikiParser: widget.wikiParser,
+            profileManager: widget.profileManager,
           ),
         ),
       );
@@ -104,10 +107,11 @@ class _LobbyPageState extends State<LobbyPage> {
         context,
         MaterialPageRoute(
           builder: (_) => ClientPage(
-              client: widget._client!,
-              playerName: widget._client!.playerName ?? 'Unknown Player',
-              isFromLobby: false,
-              profileManager: widget.profileManager),
+            client: widget._client!,
+            playerName: widget._client!.playerName ?? 'Unknown Player',
+            isFromLobby: false,
+            profileManager: widget.profileManager,
+          ),
         ),
       );
       return;
@@ -165,10 +169,17 @@ class _LobbyPageState extends State<LobbyPage> {
                       return;
                     }
 
-                    await widget.profileManager
-                        .selectProfile(selectedCharacter!);
-                    await widget._client!
-                        .joinSession(ip, port, selectedCharacter!);
+                    await widget.profileManager.selectProfile(
+                      selectedCharacter!,
+                    );
+                    await widget._client!.joinSession(
+                      ip,
+                      port,
+                      selectedCharacter!,
+                    );
+                    SessionManager().beginDiceSession(
+                      widget._client!.sessionName ?? ip,
+                    );
 
                     if (!mounted) return;
                     if (context.mounted) {
@@ -262,6 +273,7 @@ class _LobbyPageState extends State<LobbyPage> {
                           server: widget._server!,
                           sessionName: widget._server!.name,
                           wikiParser: widget.wikiParser,
+                          profileManager: widget.profileManager,
                         ),
                       ),
                     );
@@ -362,7 +374,10 @@ class _LobbyPageState extends State<LobbyPage> {
                 title: loc.hostGame,
                 iconAsset: DndIcons.dungeonMaster,
                 accentColor: p.sessionHost,
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 16,
+                ),
                 onTap: () => setState(() => isHosting = true),
               ),
               const SizedBox(height: 12),
@@ -370,7 +385,10 @@ class _LobbyPageState extends State<LobbyPage> {
                 title: loc.joinGame,
                 iconAsset: DndIcons.party,
                 accentColor: p.sessionJoin,
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 16,
+                ),
                 onTap: () => setState(() => isPlayer = true),
               ),
               if (kEnableFoundryVtt) ...[
@@ -379,8 +397,10 @@ class _LobbyPageState extends State<LobbyPage> {
                   title: loc.joinFoundryVtt,
                   iconAsset: DndIcons.logoFoundry,
                   accentColor: p.accentOrange,
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 16,
+                  ),
                   onTap: () {
                     Navigator.push(
                       context,
@@ -429,8 +449,8 @@ class _LobbyPageState extends State<LobbyPage> {
           child: isHosting
               ? _buildHostView()
               : isPlayer
-                  ? _buildPlayerView()
-                  : _buildModeSelection(),
+              ? _buildPlayerView()
+              : _buildModeSelection(),
         ),
       ),
     );

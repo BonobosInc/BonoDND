@@ -1,6 +1,8 @@
 import 'package:dnd/classes/server.dart';
 import 'package:dnd/classes/client.dart';
+import 'package:dnd/classes/dice/dice_models.dart';
 import 'package:dnd/classes/foundry/foundry_client.dart';
+import 'package:uuid/uuid.dart';
 
 class SessionManager {
   static final SessionManager _instance = SessionManager._internal();
@@ -14,6 +16,17 @@ class SessionManager {
   DnDMulticastServer? _server;
   DnDClient? _client;
   FoundryClient? _foundryClient;
+  DiceSessionContext? _activeDiceSession;
+
+  DiceSessionContext? get activeDiceSession => _activeDiceSession;
+
+  void beginDiceSession(String name) {
+    _activeDiceSession = DiceSessionContext(id: const Uuid().v4(), name: name);
+  }
+
+  void endDiceSession() {
+    _activeDiceSession = null;
+  }
 
   DnDMulticastServer getOrCreateServer() {
     _server ??= DnDMulticastServer();
@@ -44,6 +57,7 @@ class SessionManager {
       await _server!.stop();
       _server = null;
     }
+    if (_activeDiceSession != null) endDiceSession();
   }
 
   Future<void> stopClient() async {
@@ -51,6 +65,7 @@ class SessionManager {
       await _client!.disconnect();
       _client = null;
     }
+    if (_activeDiceSession != null) endDiceSession();
   }
 
   Future<void> stopFoundry() async {

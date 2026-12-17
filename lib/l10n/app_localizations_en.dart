@@ -3023,4 +3023,299 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get wikiDescriptionMatches =>
       'No name matches — showing description matches';
+
+  @override
+  String get rollTrayTitle => 'Dice Roller';
+
+  @override
+  String get rollTraySubtitle => 'True rolls, saved to your history';
+
+  @override
+  String get rollContextCustom => 'Custom roll';
+
+  @override
+  String get rollContextAbilityCheck => 'Ability check';
+
+  @override
+  String get rollContextSavingThrow => 'Saving throw';
+
+  @override
+  String get rollContextSkillCheck => 'Skill check';
+
+  @override
+  String get rollContextInitiative => 'Initiative';
+
+  @override
+  String get rollContextWeaponAttack => 'Weapon attack';
+
+  @override
+  String get rollContextWeaponDamage => 'Weapon damage';
+
+  @override
+  String get rollContextSpellAttack => 'Spell attack';
+
+  @override
+  String get rollContextSpellDamage => 'Spell damage';
+
+  @override
+  String get rollPoolTitle => 'Build a dice pool';
+
+  @override
+  String get rollPoolHint =>
+      'Tap dice to add them, then adjust the count and modifier.';
+
+  @override
+  String get rollReset => 'Reset';
+
+  @override
+  String get rollModifierLabel => 'Modifier';
+
+  @override
+  String get rollModeLabel => 'Roll mode';
+
+  @override
+  String get rollNormal => 'Normal';
+
+  @override
+  String get rollAdvantage => 'Advantage';
+
+  @override
+  String get rollDisadvantage => 'Disadvantage';
+
+  @override
+  String get rollModeHint =>
+      'Advantage and disadvantage require exactly one d20 and apply only to d20 checks or attacks.';
+
+  @override
+  String get rollAdjustmentsTitle => 'Adjust for this roll';
+
+  @override
+  String get rollAdjustmentsHint =>
+      'Temporary modifier or bonus dice such as Bless. These never change the character sheet.';
+
+  @override
+  String get rollSituationalModifier => 'Situational modifier';
+
+  @override
+  String get rollBonusDice => 'Bonus dice';
+
+  @override
+  String get rollClearAdjustments => 'Clear';
+
+  @override
+  String get rollActionAttack => 'Attack';
+
+  @override
+  String get rollActionDamage => 'Damage';
+
+  @override
+  String get rollSpellAttackAction => 'Spell attack';
+
+  @override
+  String get rollSpellDamageAction => 'Damage / healing';
+
+  @override
+  String get rollSetupTitle => 'Roll setup';
+
+  @override
+  String get rollSetupSaved => 'Saved for this entry';
+
+  @override
+  String get rollSetupUnsaved => 'Not saved yet';
+
+  @override
+  String get rollSetupTemporary => 'Temporary (read-only source)';
+
+  @override
+  String get rollSetupSave => 'Save setup';
+
+  @override
+  String get rollSetupAttackAbility => 'Attack ability';
+
+  @override
+  String get rollSetupDamageAbility => 'Damage ability';
+
+  @override
+  String get rollSetupNone => 'None';
+
+  @override
+  String get rollSetupProficient => 'Add proficiency bonus';
+
+  @override
+  String get rollSetupAttackBonus => 'Flat attack bonus';
+
+  @override
+  String get rollSetupDamageBonus => 'Flat damage modifier';
+
+  @override
+  String get rollSetupDamageDice => 'Damage dice';
+
+  @override
+  String get rollSetupAttackEnabled => 'This spell has an attack roll';
+
+  @override
+  String get rollSetupDamageEnabled =>
+      'This spell has a damage or healing roll';
+
+  @override
+  String get rollSetupRequired =>
+      'Enable a spell attack or configure damage dice before rolling.';
+
+  @override
+  String get rollSetupDamageRequired =>
+      'Add damage dice in the roll setup before rolling.';
+
+  @override
+  String get rollRollButton => 'Roll dice';
+
+  @override
+  String get rollRolling => 'Rolling…';
+
+  @override
+  String get rollEmptyPool => 'Choose at least one die to roll.';
+
+  @override
+  String get rollSelectAction => 'Roll';
+
+  @override
+  String get rollStageEmptyTitle => 'Ready for the next roll';
+
+  @override
+  String get rollStageEmptyBody =>
+      'Add dice above, then press Roll dice. Individual dice and the final total will appear here.';
+
+  @override
+  String get rollStageEmptyConfiguredBody =>
+      'Check the options above, then press Roll dice. Your result and breakdown will appear here.';
+
+  @override
+  String get rollTotal => 'Total';
+
+  @override
+  String get rollKept => 'kept';
+
+  @override
+  String get rollDropped => 'dropped';
+
+  @override
+  String get rollCriticalHit => 'Critical hit';
+
+  @override
+  String get rollCriticalMiss => 'Critical miss';
+
+  @override
+  String get rollNatural20 => 'Natural 20';
+
+  @override
+  String get rollNatural1 => 'Natural 1';
+
+  @override
+  String get rollCriticalDamage => 'Critical damage';
+
+  @override
+  String get rollRollCriticalDamage => 'Roll critical damage';
+
+  @override
+  String get rollRepeatRoll => 'Repeat roll';
+
+  @override
+  String get rollPreviousRolls => 'Earlier rolls';
+
+  @override
+  String get rollFilterAll => 'All';
+
+  @override
+  String get rollFilterCharacter => 'This character';
+
+  @override
+  String get rollFilterSession => 'This session';
+
+  @override
+  String get rollClearHistory => 'Clear roll history';
+
+  @override
+  String get rollClearHistoryTitle => 'Clear roll history?';
+
+  @override
+  String rollClearHistoryMessage(Object count) {
+    return 'Remove $count roll(s) from the active history filter? This cannot be undone.';
+  }
+
+  @override
+  String get rollClearHistoryConfirm => 'Clear history';
+
+  @override
+  String get rollHistoryEmpty => 'No rolls here yet';
+
+  @override
+  String get rollHistoryEmptyHint =>
+      'Every roll you make will be saved automatically.';
+
+  @override
+  String get rollHistoryLoadFailed => 'Roll history could not be loaded.';
+
+  @override
+  String get rollNoEarlierRolls => 'No earlier rolls in this view.';
+
+  @override
+  String get rollSourceProficiency => 'Proficiency';
+
+  @override
+  String get rollSourceExpertise => 'Expertise';
+
+  @override
+  String get rollSourceJack => 'Jack of All Trades';
+
+  @override
+  String get rollSourceSituational => 'Situational';
+
+  @override
+  String get rollSourceWeaponBonus => 'Weapon bonus';
+
+  @override
+  String get rollSourceSpellAttack => 'Spell attack';
+
+  @override
+  String get rollSourceDamageBonus => 'Damage bonus';
+
+  @override
+  String get rollSourceInitiative => 'Initiative';
+
+  @override
+  String get rollSourceInitiativeBonus => 'Initiative bonus';
+
+  @override
+  String get rollSourceFoundryTotal => 'Total bonus';
+
+  @override
+  String get rollSourceSkill => 'Skill bonus';
+
+  @override
+  String get rollSourceModifier => 'Modifier';
+
+  @override
+  String get rollSourceBonus => 'Bonus';
+
+  @override
+  String get rollSourceOther => 'Other';
+
+  @override
+  String get rollBonusDiceLabel => 'Bonus dice';
+
+  @override
+  String get rollSaveFailed => 'The roll could not be saved. Please try again.';
+
+  @override
+  String get rollOpenTray => 'Dice & Roll History';
+
+  @override
+  String get rollOpenTraySubtitle => 'Roll dice and review recent results';
+
+  @override
+  String rollQuickRoll(Object name) {
+    return 'Roll $name';
+  }
+
+  @override
+  String get rollSpellRoll => 'Roll spell';
 }
