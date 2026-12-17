@@ -857,6 +857,11 @@ class DndCircularProgressIndicator extends StatelessWidget {
     final p = DndPalette.of(context);
     final activeColor = color ?? p.gold;
     final compact = size == DndSpinnerSize.compact;
+    final strokeWidth = switch (size) {
+      DndSpinnerSize.compact => 2.5,
+      DndSpinnerSize.medium => 3.0,
+      DndSpinnerSize.large => 4.0,
+    };
     final wavelength = switch (size) {
       DndSpinnerSize.compact => 4.7,
       DndSpinnerSize.medium => 6.6,
@@ -867,10 +872,10 @@ class DndCircularProgressIndicator extends StatelessWidget {
       size: size.diameter,
       color: activeColor,
       trackColor: activeColor.withValues(alpha: 0.20),
-      strokeWidth: 4,
-      trackStrokeWidth: 4,
+      strokeWidth: strokeWidth,
+      trackStrokeWidth: strokeWidth,
       showTrack: true,
-      gapSize: compact ? 1.5 : 4,
+      gapSize: compact ? 2.5 : 4,
       amplitude: compact ? 1.0 : 1.6,
       wavelength: wavelength,
     );

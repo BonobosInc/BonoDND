@@ -582,8 +582,7 @@ void main() {
           .toList();
       expect(indicators, hasLength(6));
       for (final indicator in indicators) {
-        expect(indicator.strokeWidth, 4);
-        expect(indicator.trackStrokeWidth, 4);
+        expect(indicator.trackStrokeWidth, indicator.strokeWidth);
         expect(indicator.showTrack, isTrue);
         expect(
           indicator.trackColor,
@@ -592,17 +591,23 @@ void main() {
       }
 
       expect(indicators[0].size, 18);
+      expect(indicators[0].strokeWidth, 2.5);
       expect(indicators[0].color, DndPalette.dark.gold);
-      expect(indicators[0].gapSize, 1.5);
+      expect(indicators[0].gapSize, 2.5);
       expect(indicators[0].value, isNull);
       expect(indicators[1].size, 24);
+      expect(indicators[1].strokeWidth, 3);
       expect(indicators[1].color, const Color(0xFF112233));
       expect(indicators[1].gapSize, 4);
       expect(indicators[2].size, 40);
+      expect(indicators[2].strokeWidth, 4);
       expect(indicators[3].size, 18);
+      expect(indicators[3].strokeWidth, 2.5);
       expect(indicators[3].color, DndPalette.dark.onGold);
       expect(indicators[4].size, 18);
+      expect(indicators[4].strokeWidth, 2.5);
       expect(indicators[4].color, DndPalette.dark.textSecondary);
+      expect(indicators[5].strokeWidth, 3);
       expect(indicators[5].value, 0.4);
 
       saveCompleter.complete();

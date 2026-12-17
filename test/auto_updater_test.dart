@@ -109,6 +109,7 @@ void main() {
       );
       expect(progress.value, closeTo(0.26875, 0.0001));
       expect(progress.size, 40);
+      expect(progress.strokeWidth, 4);
       expect(find.text('12.3 MB / 45.8 MB (27%)'), findsOneWidget);
     });
 
@@ -138,6 +139,7 @@ void main() {
       );
       expect(progress.value, isNull);
       expect(progress.size, 40);
+      expect(progress.strokeWidth, 4);
       expect(find.text('12.3 MB heruntergeladen'), findsOneWidget);
     });
   });
