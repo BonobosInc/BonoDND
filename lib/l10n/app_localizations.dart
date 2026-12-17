@@ -4762,6 +4762,48 @@ abstract class AppLocalizations {
   /// In de, this message translates to:
   /// **'Charakter, Notizen und Medien (.bdnd.zip)'**
   String get archiveFormatSubtitle;
+
+  /// No description provided for @whatsNew.
+  ///
+  /// In de, this message translates to:
+  /// **'Was ist neu'**
+  String get whatsNew;
+
+  /// No description provided for @whatsNewSubtitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Das ist neu in dieser Version.'**
+  String get whatsNewSubtitle;
+
+  /// No description provided for @whatsNewFeatures.
+  ///
+  /// In de, this message translates to:
+  /// **'Neue Funktionen'**
+  String get whatsNewFeatures;
+
+  /// No description provided for @whatsNewImprovements.
+  ///
+  /// In de, this message translates to:
+  /// **'Verbesserungen'**
+  String get whatsNewImprovements;
+
+  /// No description provided for @whatsNewFixes.
+  ///
+  /// In de, this message translates to:
+  /// **'Fehlerbehebungen'**
+  String get whatsNewFixes;
+
+  /// No description provided for @whatsNewGotIt.
+  ///
+  /// In de, this message translates to:
+  /// **'Verstanden'**
+  String get whatsNewGotIt;
+
+  /// No description provided for @whatsNewSettingsSubtitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Änderungen dieser Version ansehen'**
+  String get whatsNewSettingsSubtitle;
 }
 
 class _AppLocalizationsDelegate

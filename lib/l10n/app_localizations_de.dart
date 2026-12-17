@@ -2485,4 +2485,25 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get archiveFormatSubtitle =>
       'Charakter, Notizen und Medien (.bdnd.zip)';
+
+  @override
+  String get whatsNew => 'Was ist neu';
+
+  @override
+  String get whatsNewSubtitle => 'Das ist neu in dieser Version.';
+
+  @override
+  String get whatsNewFeatures => 'Neue Funktionen';
+
+  @override
+  String get whatsNewImprovements => 'Verbesserungen';
+
+  @override
+  String get whatsNewFixes => 'Fehlerbehebungen';
+
+  @override
+  String get whatsNewGotIt => 'Verstanden';
+
+  @override
+  String get whatsNewSettingsSubtitle => 'Änderungen dieser Version ansehen';
 }

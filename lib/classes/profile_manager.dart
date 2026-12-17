@@ -91,6 +91,19 @@ class ProfileManager implements CharacterDataSource {
     }
   }
 
+  /// Returns whether the app database already exists without creating it.
+  ///
+  /// Used to distinguish a fresh install from an existing install upgrading
+  /// before the database is opened for the first time.
+  Future<bool> hasExistingAppDatabase() async {
+    try {
+      final dbPath = await _getPath();
+      return await File(dbPath).exists();
+    } catch (_) {
+      return false;
+    }
+  }
+
   Future<void> loadProfiles() async {
     final dbPath = await _getPath();
 

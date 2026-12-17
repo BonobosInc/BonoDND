@@ -1,4 +1,6 @@
 import 'dart:io';
+import 'package:dnd/classes/profile_manager.dart';
+import 'package:dnd/classes/whats_new_service.dart';
 import 'package:dnd/classes/wiki_parser.dart';
 import 'package:dnd/configs/auto_updater.dart';
 import 'package:flutter/foundation.dart';
@@ -40,18 +42,29 @@ Future<void> main() async {
     databaseFactory = databaseFactoryFfi;
   }
 
+  final hasExistingInstall = await ProfileManager().hasExistingAppDatabase();
+
   WikiParser wikiParser = WikiParser();
   await wikiParser.loadXml();
 
   runApp(DNDApp(wikiParser: wikiParser));
 
-  WidgetsBinding.instance.addPostFrameCallback((_) {
-    final context = navigatorKey.currentContext!;
+  WidgetsBinding.instance.addPostFrameCallback((_) async {
+    final context = navigatorKey.currentContext;
+    final navigator = navigatorKey.currentState;
+    if (context == null || navigator == null) return;
     final deviceType = getDeviceType(context);
     if (deviceType == 'phone') {
       SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
     }
-    checkForUpdate(context);
+    await showWhatsNewIfNeeded(
+      navigator,
+      hasExistingInstall: hasExistingInstall,
+    );
+    final updateContext = navigatorKey.currentContext;
+    if (updateContext != null && updateContext.mounted) {
+      checkForUpdate(updateContext);
+    }
   });
 }
 

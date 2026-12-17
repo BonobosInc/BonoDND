@@ -1003,5 +1003,12 @@
         }
     },
     "archiveFormatTitle": "BonoDND Archive",
-    "archiveFormatSubtitle": "Profile, notes and media (.bdnd.zip)"
+    "archiveFormatSubtitle": "Profile, notes and media (.bdnd.zip)",
+    "whatsNew": "What's New",
+    "whatsNewSubtitle": "Here's what's new in this version.",
+    "whatsNewFeatures": "New Features",
+    "whatsNewImprovements": "Improvements",
+    "whatsNewFixes": "Bug Fixes",
+    "whatsNewGotIt": "Got it",
+    "whatsNewSettingsSubtitle": "See what changed in this version"
 }

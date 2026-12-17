@@ -1,9 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:dnd/main.dart';
 import 'package:dnd/l10n/app_localizations.dart';
+import 'package:dnd/configs/changelog.dart';
 import 'package:dnd/configs/version.dart';
 import 'package:dnd/configs/auto_updater.dart';
 import 'package:dnd/views/appstatus.dart';
+import 'package:dnd/views/whats_new_page.dart';
 import 'package:dnd/theme/dnd_palette.dart';
 import 'package:dnd/widgets/dnd_components.dart';
 import 'package:dnd/widgets/dnd_icon.dart';
@@ -48,6 +50,7 @@ class SettingsPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final localizations = AppLocalizations.of(context)!;
     final p = DndPalette.of(context);
+    final whatsNewRelease = changelogForVersion(appVersion);
 
     return Scaffold(
       appBar: DndAppBar(
@@ -238,6 +241,24 @@ class SettingsPage extends StatelessWidget {
                     iconAsset: DndIcons.inspiration,
                   ),
                   const SizedBox(height: 12),
+                  if (whatsNewRelease != null) ...[
+                    DndActionTile(
+                      title: localizations.whatsNew,
+                      subtitle: localizations.whatsNewSettingsSubtitle,
+                      iconAsset: DndIcons.star,
+                      accentColor: p.gold,
+                      onTap: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute<void>(
+                            builder: (_) =>
+                                WhatsNewPage(release: whatsNewRelease),
+                          ),
+                        );
+                      },
+                    ),
+                    const SizedBox(height: 12),
+                  ],
                   DndActionTile(
                     title: localizations.appStatus,
                     iconAsset: DndIcons.inspiration,

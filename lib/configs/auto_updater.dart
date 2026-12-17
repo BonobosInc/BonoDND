@@ -158,17 +158,8 @@ Future<String?> _getInstallerPackageName() async {
   }
 }
 
-bool isNewerVersion(String latest, String current) {
-  final latestParts = latest.split('.').map(int.parse).toList();
-  final currentParts = current.split('.').map(int.parse).toList();
-
-  for (int i = 0; i < latestParts.length; i++) {
-    if (latestParts[i] > currentParts[i]) return true;
-    if (latestParts[i] < currentParts[i]) return false;
-  }
-
-  return false;
-}
+bool isNewerVersion(String latest, String current) =>
+    compareAppVersions(latest, current) > 0;
 
 /// Snapshot of an in-progress APK download.
 @immutable

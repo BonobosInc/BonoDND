@@ -1003,5 +1003,12 @@
         }
     },
     "archiveFormatTitle": "BonoDND-Archiv",
-    "archiveFormatSubtitle": "Charakter, Notizen und Medien (.bdnd.zip)"
+    "archiveFormatSubtitle": "Charakter, Notizen und Medien (.bdnd.zip)",
+    "whatsNew": "Was ist neu",
+    "whatsNewSubtitle": "Das ist neu in dieser Version.",
+    "whatsNewFeatures": "Neue Funktionen",
+    "whatsNewImprovements": "Verbesserungen",
+    "whatsNewFixes": "Fehlerbehebungen",
+    "whatsNewGotIt": "Verstanden",
+    "whatsNewSettingsSubtitle": "Änderungen dieser Version ansehen"
 }

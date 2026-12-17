@@ -2465,4 +2465,25 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get archiveFormatSubtitle => 'Profile, notes and media (.bdnd.zip)';
+
+  @override
+  String get whatsNew => 'What\'s New';
+
+  @override
+  String get whatsNewSubtitle => 'Here\'s what\'s new in this version.';
+
+  @override
+  String get whatsNewFeatures => 'New Features';
+
+  @override
+  String get whatsNewImprovements => 'Improvements';
+
+  @override
+  String get whatsNewFixes => 'Bug Fixes';
+
+  @override
+  String get whatsNewGotIt => 'Got it';
+
+  @override
+  String get whatsNewSettingsSubtitle => 'See what changed in this version';
 }
