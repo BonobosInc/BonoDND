@@ -1172,21 +1172,17 @@ class _CharacterCreatorPageState extends State<CharacterCreatorPage> {
                     value: draft.baseScores[key],
                     isExpanded: true,
                     underline: const SizedBox.shrink(),
-                    items: [8, 10, 12, 13, 14, 15].map((value) {
-                      final usedByOther = draft.baseScores.entries.any(
-                        (e) => e.key != key && e.value == value,
-                      );
-                      return DropdownMenuItem<int>(
-                        value: value,
-                        enabled: !usedByOther,
-                        child: Text(
-                          '$value',
-                          style: usedByOther
-                              ? TextStyle(color: p.textMuted)
-                              : null,
-                        ),
-                      );
-                    }).toList(),
+                    // Standard array values are always all in use, so every
+                    // option must stay selectable. Choosing a value swaps it
+                    // with the ability that currently holds it.
+                    items: const [8, 10, 12, 13, 14, 15]
+                        .map(
+                          (value) => DropdownMenuItem<int>(
+                            value: value,
+                            child: Text('$value'),
+                          ),
+                        )
+                        .toList(),
                     onChanged: (value) => draft.setStandardScore(key, value),
                   ),
                 ),

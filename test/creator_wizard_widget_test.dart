@@ -137,6 +137,69 @@ void main() {
     expect(find.text('Choose Race'), findsWidgets);
   });
 
+  testWidgets('standard array dropdown swaps scores instead of disabling used values', (tester) async {
+    tester.view.physicalSize = const Size(1280, 900);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      _app(
+        CharacterCreatorPage(
+          wikiParser: _WizardParser(),
+          profileManager: _WizardManager(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.enterText(
+      find.byKey(const ValueKey('creator-name-field')),
+      'Swap Hero',
+    );
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('creator-continue')));
+    await tester.pumpAndSettle();
+
+    Future<void> pickOrigin(String cardKey, String entryName) async {
+      await tester.tap(find.byKey(ValueKey(cardKey)));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(entryName).first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Select').last);
+      await tester.pumpAndSettle();
+    }
+
+    await pickOrigin('creator-race-card', 'Dragonborn');
+    await pickOrigin('creator-class-card', 'Fighter');
+    await pickOrigin('creator-background-card', 'Soldier');
+
+    await tester.tap(find.byKey(const ValueKey('creator-continue')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('creator-skip')));
+    await tester.pumpAndSettle();
+    expect(find.text('Ability Scores'), findsOneWidget);
+
+    // All six standard values are in use; choosing 13 for CHA must swap CON.
+    await tester.tap(
+      find.byKey(const ValueKey('ability-standard-CHA-8')),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('13').last);
+    await tester.pumpAndSettle();
+
+    expect(
+      find.byKey(const ValueKey('ability-standard-CHA-13')),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const ValueKey('ability-standard-CON-8')),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const ValueKey('ability-standard-CON-13')),
+      findsNothing,
+    );
+  });
+
   testWidgets('wizard fits compact screens without overflow', (tester) async {
     tester.view.physicalSize = const Size(430, 900);
     tester.view.devicePixelRatio = 1.0;
