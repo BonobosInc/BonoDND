@@ -733,7 +733,7 @@ class _CharacterCreatorPageState extends State<CharacterCreatorPage> {
           ),
           const SizedBox(height: 18),
           DropdownButtonFormField<int>(
-            key: const ValueKey('creator-level-dropdown'),
+            key: ValueKey('creator-level-dropdown-${draft.level}'),
             initialValue: draft.level,
             decoration: InputDecoration(
               labelText: loc.level,
@@ -756,17 +756,6 @@ class _CharacterCreatorPageState extends State<CharacterCreatorPage> {
               );
             },
           ),
-          if (draft.classData != null) ...[
-            const SizedBox(height: 8),
-            Text(
-              loc.creatorLevelOption(draft.maxLevel),
-              style: TextStyle(
-                fontFamily: 'Inter',
-                fontSize: 12,
-                color: p.textSecondary,
-              ),
-            ),
-          ],
         ],
       ),
     );

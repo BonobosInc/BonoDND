@@ -539,6 +539,9 @@ class CharacterDraft extends ChangeNotifier {
   void cancelPendingChange() {
     _pendingChange = null;
     _pendingAffected = const [];
+    // Rebuild controls that optimistically displayed the pending value (for
+    // example the level dropdown) so they show the reverted state again.
+    notifyListeners();
   }
 
   void confirmPendingChange() {
