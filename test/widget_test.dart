@@ -506,6 +506,72 @@ void main() {
       expect(light.splashFactory, NoSplash.splashFactory);
     });
 
+    testWidgets('page transitions fade cleanly without horizontal snapping',
+        (tester) async {
+      final navigatorKey = GlobalKey<NavigatorState>();
+      await tester.pumpWidget(
+        MaterialApp(
+          navigatorKey: navigatorKey,
+          theme: DndTheme.dark(),
+          home: Builder(
+            builder: (context) => Scaffold(
+              body: Center(
+                child: ElevatedButton(
+                  onPressed: () {
+                    Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => const Scaffold(
+                          body: Center(child: Text('Second page')),
+                        ),
+                      ),
+                    );
+                  },
+                  child: const Text('Open'),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Open'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 80));
+      expect(find.byType(SlideTransition), findsNothing);
+      final enteringOpacity = tester
+          .widgetList<Opacity>(
+            find.ancestor(
+              of: find.text('Second page'),
+              matching: find.byType(Opacity),
+            ),
+          )
+          .map((widget) => widget.opacity)
+          .toList();
+      expect(enteringOpacity.any((value) => value > 0 && value < 1), isTrue);
+      await tester.pumpAndSettle();
+      expect(find.text('Second page'), findsOneWidget);
+
+      navigatorKey.currentState!.pop();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 90));
+      expect(find.byType(SlideTransition), findsNothing);
+      final leavingOpacity = tester
+          .widgetList<Opacity>(
+            find.ancestor(
+              of: find.text('Second page'),
+              matching: find.byType(Opacity),
+            ),
+          )
+          .map((widget) => widget.opacity)
+          .toList();
+      expect(leavingOpacity.any((value) => value > 0 && value < 1), isTrue);
+      await tester.pumpAndSettle();
+      expect(find.text('Second page'), findsNothing);
+      expect(find.text('Open'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
     testWidgets('primary button scales down while pressed and rests after',
         (tester) async {
       await tester.pumpWidget(

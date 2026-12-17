@@ -554,6 +554,25 @@ class _DndPageTransitionsBuilder extends PageTransitionsBuilder {
   const _DndPageTransitionsBuilder();
 
   @override
+  Duration get transitionDuration => const Duration(milliseconds: 220);
+
+  @override
+  Duration get reverseTransitionDuration => const Duration(milliseconds: 190);
+
+  // Stagger outgoing fade-out before incoming fade-in so the two opaque
+  // pages never double-expose, while avoiding a full-screen horizontal slide.
+  static const Interval _incomingInterval = Interval(
+    0.30,
+    1.0,
+    curve: Curves.easeOutCubic,
+  );
+  static const Interval _coveredInterval = Interval(
+    0.0,
+    0.30,
+    curve: Curves.easeInCubic,
+  );
+
+  @override
   Widget buildTransitions<T>(
     PageRoute<T> route,
     BuildContext context,
@@ -561,28 +580,20 @@ class _DndPageTransitionsBuilder extends PageTransitionsBuilder {
     Animation<double> secondaryAnimation,
     Widget child,
   ) {
-    final enterCurve = CurvedAnimation(
-      parent: animation,
-      curve: Curves.easeOutCubic,
-      reverseCurve: Curves.easeInCubic,
-    );
-    final exitCurve = CurvedAnimation(
-      parent: secondaryAnimation,
-      curve: Curves.easeOutCubic,
-      reverseCurve: Curves.easeInCubic,
-    );
-    return SlideTransition(
-      position: Tween<Offset>(
-        begin: const Offset(0.06, 0.0),
-        end: Offset.zero,
-      ).animate(enterCurve),
-      child: SlideTransition(
-        position: Tween<Offset>(
-          begin: Offset.zero,
-          end: const Offset(-0.03, 0.0),
-        ).animate(exitCurve),
-        child: child,
-      ),
+    return AnimatedBuilder(
+      animation: Listenable.merge([animation, secondaryAnimation]),
+      child: child,
+      builder: (context, child) {
+        final enter = _incomingInterval.transform(animation.value);
+        final covered = _coveredInterval.transform(secondaryAnimation.value);
+        final opacity = (enter * (1.0 - covered)).clamp(0.0, 1.0);
+        if (opacity >= 0.999) return child!;
+        final scale = 0.992 + 0.008 * enter;
+        return Opacity(
+          opacity: opacity,
+          child: Transform.scale(scale: scale, child: child),
+        );
+      },
     );
   }
 }
