@@ -91,7 +91,7 @@ void main() {
       expect(temp.left, 2);
       expect(temp.bottom, 2);
       expect(temp.top, isNull);
-      expect(temp.height, 4);
+      expect(temp.height, 6);
       expect(temp.width, closeTo(39.2, 0.001));
 
       final tempBox = tester.widget<ColoredBox>(
@@ -102,7 +102,7 @@ void main() {
       );
       expect(
         tempBox.color,
-        Color.lerp(DndPalette.dark.tempHealth, Colors.white, 0.18),
+        Color.lerp(DndPalette.dark.tempHealth, Colors.white, 0.22),
       );
       expect(tempBox.color.a, 1.0);
       final tempDecorated = tester.widget<DecoratedBox>(
@@ -114,8 +114,16 @@ void main() {
             .first,
       );
       final tempDecoration = tempDecorated.decoration as BoxDecoration;
-      expect(tempDecoration.borderRadius, BorderRadius.circular(2));
+      expect(tempDecoration.borderRadius, BorderRadius.circular(3));
       expect(tempDecoration.boxShadow, isNotEmpty);
+      expect(
+        find.descendant(
+          of: find.byKey(DndHpBar.tempKey),
+          matching: find.byType(CustomPaint),
+        ),
+        findsOneWidget,
+      );
+      expect(find.byKey(DndHpBar.fillGlintKey), findsOneWidget);
 
       final fill = tester.widget<AnimatedPositioned>(
         find.byKey(DndHpBar.fillPositionedKey),
@@ -251,6 +259,163 @@ void main() {
       expect(endGradient.colors.first, DndPalette.dark.damage);
     });
 
+    testWidgets('shows a slower damage trail on HP loss and hides it on heal', (
+      tester,
+    ) async {
+      final current = ValueNotifier<int>(80);
+      addTearDown(current.dispose);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: ThemeData(brightness: Brightness.dark),
+          home: Scaffold(
+            body: Center(
+              child: SizedBox(
+                width: 200,
+                child: ValueListenableBuilder<int>(
+                  valueListenable: current,
+                  builder: (_, value, _) => DndHpBar(
+                    current: value,
+                    max: 100,
+                    height: 14,
+                    borderRadius: 7,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(
+        tester.widget<Opacity>(find.byKey(DndHpBar.trailKey)).opacity,
+        0,
+      );
+      expect(
+        tester.getSize(find.byKey(DndHpBar.trailKey)).width,
+        closeTo(160, 0.5),
+      );
+
+      current.value = 30;
+      await tester.pump();
+
+      final trail = tester.widget<AnimatedPositioned>(
+        find.byKey(DndHpBar.trailPositionedKey),
+      );
+      expect(trail.width, 60);
+      expect(trail.duration, const Duration(milliseconds: 680));
+      expect(trail.curve, isA<Interval>());
+      expect(
+        tester.widget<Opacity>(find.byKey(DndHpBar.trailKey)).opacity,
+        1,
+      );
+
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(renderedFillWidth(tester), closeTo(60, 0.5));
+      expect(
+        tester.getSize(find.byKey(DndHpBar.trailKey)).width,
+        greaterThan(renderedFillWidth(tester)),
+      );
+
+      await tester.pumpAndSettle();
+      expect(
+        tester.getSize(find.byKey(DndHpBar.trailKey)).width,
+        closeTo(60, 0.5),
+      );
+
+      current.value = 80;
+      await tester.pump();
+      expect(
+        tester.widget<Opacity>(find.byKey(DndHpBar.trailKey)).opacity,
+        0,
+      );
+      expect(
+        tester
+            .widget<AnimatedPositioned>(
+              find.byKey(DndHpBar.trailPositionedKey),
+            )
+            .duration,
+        Duration.zero,
+      );
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('pulses green on heal and respects reduced motion', (
+      tester,
+    ) async {
+      final current = ValueNotifier<int>(20);
+      addTearDown(current.dispose);
+
+      Widget build({required bool reduceMotion}) {
+        return MaterialApp(
+          theme: ThemeData(brightness: Brightness.dark),
+          home: Scaffold(
+            body: Center(
+              child: MediaQuery(
+                data: MediaQueryData(disableAnimations: reduceMotion),
+                child: SizedBox(
+                  width: 200,
+                  child: ValueListenableBuilder<int>(
+                    valueListenable: current,
+                    builder: (_, value, _) => DndHpBar(
+                      current: value,
+                      max: 100,
+                      height: 14,
+                      borderRadius: 7,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+      }
+
+      await tester.pumpWidget(build(reduceMotion: false));
+      await tester.pumpAndSettle();
+      current.value = 80;
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 275));
+
+      final pulsingOuter = tester.widget<AnimatedContainer>(
+        find.byKey(DndHpBar.glowKey),
+      );
+      final pulsingShadows =
+          (pulsingOuter.decoration as BoxDecoration).boxShadow;
+      expect(pulsingShadows, isNotNull);
+      expect(
+        pulsingShadows!.any(
+          (shadow) =>
+              shadow.color.r == DndPalette.dark.health.r &&
+              shadow.color.g == DndPalette.dark.health.g &&
+              shadow.color.b == DndPalette.dark.health.b &&
+              shadow.color.a > 0.1,
+        ),
+        isTrue,
+      );
+
+      await tester.pumpAndSettle();
+      final idleOuter = tester.widget<AnimatedContainer>(
+        find.byKey(DndHpBar.glowKey),
+      );
+      expect((idleOuter.decoration as BoxDecoration).boxShadow, isNull);
+
+      current.value = 20;
+      await tester.pumpAndSettle();
+      await tester.pumpWidget(build(reduceMotion: true));
+      await tester.pumpAndSettle();
+      current.value = 80;
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 275));
+
+      final reducedOuter = tester.widget<AnimatedContainer>(
+        find.byKey(DndHpBar.glowKey),
+      );
+      expect((reducedOuter.decoration as BoxDecoration).boxShadow, isNull);
+    });
+
     testWidgets('uses configured fast width duration for hold-repeat', (
       tester,
     ) async {
@@ -329,10 +494,12 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(renderedFillWidth(tester), 0);
+      expect(find.byKey(DndHpBar.fillGlintKey), findsNothing);
 
       current.value = 60;
       await tester.pump();
       expect(renderedFillWidth(tester), 120);
+      expect(find.byKey(DndHpBar.fillGlintKey), findsOneWidget);
     });
 
     testWidgets('respects reduced motion and clamps invalid max HP', (
