@@ -871,7 +871,9 @@ class CharacterDraft extends ChangeNotifier {
 
   _OriginAbilitySource? get _originAbilitySource {
     final bgRules = backgroundMechanics.ability;
-    final raceRules = raceMechanics.ability;
+    final raceRules =
+        raceMechanics.ability ??
+        (race == null ? null : legacyAbilityRulesFromText(race!.ability));
     if (bgRules != null && bgRules.isNotEmpty) {
       final suppressRace = bgRules.choices.isNotEmpty;
       return _OriginAbilitySource(

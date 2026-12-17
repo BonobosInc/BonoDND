@@ -490,6 +490,32 @@ void main() {
       expect(mechanics.ability, isNull);
       expect(legacyAbilityRulesFromText(legacyRace.ability)!.fixed, {'DEX': 2});
     });
+
+    test('legacy racial ability text is applied when payload is missing', () {
+      final d = _draft();
+      final legacyRace = RaceData(
+        name: 'Dragonborn',
+        size: 'M',
+        speed: 30,
+        ability: 'Str 2, Cha 1',
+        proficiency: '',
+        spellAbility: '',
+        traits: const [],
+        id: 99,
+        meta: _phb,
+      );
+      d.requestRaceChange(legacyRace);
+      d.requestBackgroundChange(_bgAcolyte2014());
+      expect(d.originBonuses(), {'STR': 2, 'CHA': 1});
+      expect(d.finalScores, {
+        'STR': 17,
+        'DEX': 14,
+        'CON': 13,
+        'INT': 12,
+        'WIS': 10,
+        'CHA': 9,
+      });
+    });
   });
 
   group('Feats, skills and spells', () {
