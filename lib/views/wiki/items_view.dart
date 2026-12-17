@@ -1,11 +1,14 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:dnd/widgets/dnd_components.dart';
 import 'package:dnd/widgets/dnd_icon.dart';
+import 'package:dnd/classes/wiki_catalog.dart';
 import 'package:dnd/classes/wiki_classes.dart';
 import 'package:dnd/classes/wiki_weapon.dart';
 import 'package:dnd/l10n/app_localizations.dart';
-import 'package:dnd/theme/dnd_palette.dart';
+import 'package:dnd/views/wiki/wiki_description_view.dart';
+import 'package:dnd/views/wiki/wiki_detail_layout.dart';
 import 'package:dnd/views/wiki/wiki_detail_shared.dart';
+import 'package:dnd/views/wiki/wiki_shared.dart';
 
 class ItemDetailPage extends StatelessWidget {
   final ItemData item;
@@ -22,54 +25,57 @@ class ItemDetailPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final loc = AppLocalizations.of(context)!;
-
-    // Helper to get localized type name
-    String getTypeName(String typeCode) {
-      switch (typeCode) {
-        case r'$':
-          return loc.itemTypeCurrency;
-        case 'A':
-          return loc.itemTypeAmmunition;
-        case 'LA':
-          return loc.itemTypeLightArmor;
-        case 'MA':
-          return loc.itemTypeMediumArmor;
-        case 'HA':
-          return loc.itemTypeHeavyArmor;
-        case 'M':
-          return loc.itemTypeMeleeWeapon;
-        case 'P':
-          return loc.itemTypePotion;
-        case 'R':
-          return loc.itemTypeRangedWeapon;
-        case 'RD':
-          return loc.itemTypeRod;
-        case 'RG':
-          return loc.itemTypeRing;
-        case 'SC':
-          return loc.itemTypeScroll;
-        case 'S':
-          return loc.itemTypeShield;
-        case 'W':
-          return loc.itemTypeWondrousItem;
-        case 'G':
-          return loc.itemTypeAdventuringGear;
-        case 'T':
-          return loc.itemTypeTools;
-        case 'AF':
-          return loc.itemTypeArtisanFocus;
-        case 'TG':
-          return loc.itemTypeTradeGoods;
-        default:
-          return typeCode;
-      }
-    }
-
+    final meta = wikiEntryMeta(item);
     final isWeapon = isWikiWeaponItem(item);
     final damageType = wikiWeaponDamageTypeName(item.dmgType);
     final weaponProperties = wikiWeaponPropertyLabels(item);
+    final typeLabel = itemTypeLabel(loc, item.type).trim();
 
-    return Scaffold(
+    final facts = <WikiFact>[
+      if (typeLabel.isNotEmpty) WikiFact(loc.type, typeLabel),
+      if (item.weight.trim().isNotEmpty)
+        WikiFact(loc.weight, '${item.weight.trim()} lb'),
+      if (item.value.trim().isNotEmpty)
+        WikiFact(loc.value, '${item.value.trim()} gp'),
+      if (item.magic.trim().isNotEmpty || item.detail.trim().isNotEmpty)
+        WikiFact(
+          loc.wikiMagicItem,
+          [
+            if (item.magic.trim().isNotEmpty) item.magic.trim(),
+            if (item.detail.trim().isNotEmpty) item.detail.trim(),
+          ].join(' · '),
+        ),
+      if (item.ac.trim().isNotEmpty) WikiFact(loc.ac, item.ac.trim()),
+      if (item.strength.trim().isNotEmpty)
+        WikiFact(loc.strength, item.strength.trim()),
+      if (item.stealth.trim().isNotEmpty)
+        WikiFact(loc.wikiStealth, item.stealth.trim()),
+    ];
+
+    final propertyFacts = <WikiFact>[
+      if (isWeapon) ...[
+        if (item.dmg1.trim().isNotEmpty)
+          WikiFact(loc.damage, item.dmg1.trim()),
+        if (item.dmg2.trim().isNotEmpty)
+          WikiFact(loc.wikiVersatile, item.dmg2.trim()),
+        if (damageType.isNotEmpty) WikiFact(loc.damagetype, damageType),
+        if (weaponProperties.isNotEmpty)
+          WikiFact(loc.wikiProperties, weaponProperties.join(', ')),
+        if (item.range.trim().isNotEmpty)
+          WikiFact(loc.range, item.range.trim()),
+      ],
+      if (item.isArmorLike) ...[
+        if (item.ac.trim().isNotEmpty) WikiFact(loc.ac, item.ac.trim()),
+        if (item.strength.trim().isNotEmpty)
+          WikiFact(loc.strength, item.strength.trim()),
+        if (item.stealth.trim().isNotEmpty)
+          WikiFact(loc.wikiStealth, item.stealth.trim()),
+      ],
+    ];
+
+    return WikiDetailScaffold(
+      entry: item,
+      category: WikiCategory.items,
       appBar: DndAppBar(
         title: item.name,
         iconAsset: isWeapon ? DndIcons.weaponIcon(item.name) : DndIcons.loot,
@@ -80,8 +86,6 @@ class ItemDetailPage extends StatelessWidget {
               tooltip: loc.edit,
               onPressed: () async {
                 onEdit!(item);
-                // Don't pop - let the navigation happen naturally
-                // The edit page will be pushed on top of this detail page
               },
             ),
           if (onDelete != null)
@@ -107,95 +111,35 @@ class ItemDetailPage extends StatelessWidget {
         ],
       ),
       bottomNavigationBar: buildWikiPickerBottomBar(context),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16.0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const WikiDetailHeader(),
-            _buildInfoRow(loc, '${loc.type}:', getTypeName(item.type)),
-            _buildInfoRow(loc, '${loc.weight}:', item.weight),
-            _buildInfoRow(loc, '${loc.value}:', '${item.value} gp'),
-            if (isWeapon) ...[
-              const SizedBox(height: 12),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  if (item.dmg1.trim().isNotEmpty)
-                    _weaponStatChip(
-                      context,
-                      '${loc.damage}: ${item.dmg1.trim()}',
-                    ),
-                  if (item.dmg2.trim().isNotEmpty)
-                    _weaponStatChip(
-                      context,
-                      '${loc.wikiVersatile}: ${item.dmg2.trim()}',
-                    ),
-                  if (damageType.isNotEmpty)
-                    _weaponStatChip(context, '${loc.damagetype}: $damageType'),
-                  if (weaponProperties.isNotEmpty)
-                    _weaponStatChip(
-                      context,
-                      '${loc.wikiProperties}: ${weaponProperties.join(', ')}',
-                    ),
-                  if (item.range.trim().isNotEmpty)
-                    _weaponStatChip(
-                      context,
-                      '${loc.range}: ${item.range.trim()}',
-                    ),
-                ],
-              ),
-            ],
-            const SizedBox(height: 20),
-            Text(
-              '${loc.description}:',
-              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+      badges: [
+        if (typeLabel.isNotEmpty) WikiHeroBadge(typeLabel),
+        if (item.isArmorLike && item.ac.trim().isNotEmpty)
+          WikiHeroBadge('${loc.ac} ${item.ac.trim()}'),
+        if (isWeapon && item.dmg1.trim().isNotEmpty)
+          WikiHeroBadge(item.dmg1.trim()),
+      ],
+      facts: facts,
+      stripTrailingSource: meta != null,
+      sections: [
+        if (propertyFacts.isNotEmpty)
+          WikiSectionData(
+            id: 'properties',
+            title: loc.wikiProperties,
+            icon: Icons.tune_rounded,
+            child: WikiInfoPanel(
+              child: WikiFactGrid(facts: propertyFacts, minItemWidth: 180),
             ),
-            const SizedBox(height: 10),
-            WikiLinkedText(
-              item.text.trim().isEmpty ? loc.nodescription : item.text,
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _weaponStatChip(BuildContext context, String label) {
-    final p = DndPalette.of(context);
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-      decoration: BoxDecoration(
-        color: p.surfaceAlt,
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: p.border),
-      ),
-      child: Text(
-        label,
-        style: TextStyle(
-          fontFamily: 'Inter',
-          fontSize: 12.5,
-          fontWeight: FontWeight.w500,
-          color: p.textPrimary,
-        ),
-      ),
-    );
-  }
-
-  Widget _buildInfoRow(AppLocalizations loc, String label, String value) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4.0),
-      child: Row(
-        children: [
-          Text(
-            label,
-            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
           ),
-          const SizedBox(width: 8),
-          Text(value, style: const TextStyle(fontSize: 16)),
-        ],
-      ),
+        WikiSectionData(
+          id: 'description',
+          title: loc.description,
+          icon: Icons.notes_rounded,
+          child: WikiFormattedDescription(
+            item.text.trim(),
+            stripTrailingSource: meta != null,
+          ),
+        ),
+      ],
     );
   }
 }

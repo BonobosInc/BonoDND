@@ -2173,6 +2173,48 @@ class AppLocalizationsDe extends AppLocalizations {
   String get wikiOtherVersions => 'Andere Versionen';
 
   @override
+  String get wikiOverview => 'Übersicht';
+
+  @override
+  String get wikiAtAGlance => 'Auf einen Blick';
+
+  @override
+  String get wikiContents => 'Inhalt';
+
+  @override
+  String get wikiFeatures => 'Merkmale';
+
+  @override
+  String get wikiClassFeatures => 'Klassenmerkmale';
+
+  @override
+  String get wikiSpellcasting => 'Zauberwirken';
+
+  @override
+  String get wikiStartingEquipment => 'Startausrüstung';
+
+  @override
+  String get wikiStartingWealth => 'Startvermögen';
+
+  @override
+  String get wikiStatistics => 'Werte';
+
+  @override
+  String get wikiStealth => 'Heimlichkeit';
+
+  @override
+  String get wikiDetails => 'Details';
+
+  @override
+  String get wikiBenefits => 'Vorteile';
+
+  @override
+  String get wikiSpecialRules => 'Besondere Regeln';
+
+  @override
+  String get wikiEnvironment => 'Umgebung';
+
+  @override
   String get wikiSpellsForClass => 'Zauber';
 
   @override

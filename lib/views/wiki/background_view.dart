@@ -1,8 +1,13 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:dnd/classes/creator/creator_mechanics.dart';
+import 'package:dnd/classes/wiki_catalog.dart';
 import 'package:dnd/widgets/dnd_components.dart';
 import 'package:dnd/widgets/dnd_icon.dart';
 import 'package:dnd/classes/wiki_classes.dart';
 import 'package:dnd/l10n/app_localizations.dart';
+import 'package:dnd/views/wiki/wiki_description_view.dart';
+import 'package:dnd/views/wiki/wiki_detail_data.dart';
+import 'package:dnd/views/wiki/wiki_detail_layout.dart';
 import 'package:dnd/views/wiki/wiki_detail_shared.dart';
 
 class BackgroundDetailPage extends StatefulWidget {
@@ -26,17 +31,61 @@ class BackgroundDetailPage extends StatefulWidget {
 class BackgroundDetailPageState extends State<BackgroundDetailPage> {
   final Set<FeatureData> selectedFeatures = {};
 
+  List<WikiFact> _facts(AppLocalizations loc) {
+    final bg = widget.backgroundData;
+    final mechanics = CreatorMechanics.forBackground(bg);
+    final facts = <WikiFact>[];
+    final ability = formatWikiAbilityRules(mechanics.ability);
+    if (ability.isNotEmpty) {
+      facts.add(WikiFact(loc.abilityscoreincrease, ability));
+    }
+    final grouped = groupWikiProficiencyGrants(mechanics.proficiencyGrants);
+    if (grouped.isNotEmpty) {
+      for (final entry in grouped.entries) {
+        facts.add(
+          WikiFact(wikiProficiencyLabel(loc, entry.key), entry.value.join(' · ')),
+        );
+      }
+    } else if (bg.proficiency.trim().isNotEmpty) {
+      facts.add(WikiFact(loc.skills, bg.proficiency.trim()));
+    }
+    final originFeats = mechanics.originFeats
+        .map((feat) => feat.displayName.trim())
+        .where((name) => name.isNotEmpty)
+        .toList();
+    if (originFeats.isNotEmpty) {
+      facts.add(WikiFact(loc.feats, originFeats.join(', ')));
+    }
+    final equipment = formatWikiEquipmentGroups(mechanics.equipmentGroups);
+    if (equipment.isNotEmpty) {
+      facts.add(WikiFact(loc.equipment, equipment.join('\n')));
+    }
+    return facts;
+  }
+
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    final loc = AppLocalizations.of(context)!;
+    final bg = widget.backgroundData;
+    final meta = wikiEntryMeta(bg);
+    final descriptionTraits = bg.traits
+        .where((trait) => trait.name.trim().toLowerCase() == 'description')
+        .toList();
+    final featureTraits = bg.traits
+        .where((trait) => trait.name.trim().toLowerCase() != 'description')
+        .toList();
+
+    return WikiDetailScaffold(
+      entry: bg,
+      category: WikiCategory.backgrounds,
       appBar: DndAppBar(
-        title: widget.backgroundData.name,
+        title: bg.name,
         iconAsset: DndIcons.book,
         actions: widget.importFeat
             ? [
                 IconButton(
                   icon: const Icon(Icons.check),
-                  tooltip: AppLocalizations.of(context)!.done,
+                  tooltip: loc.done,
                   onPressed: () {
                     Navigator.of(context).pop();
                     Navigator.of(context).pop(selectedFeatures.toList());
@@ -49,23 +98,21 @@ class BackgroundDetailPageState extends State<BackgroundDetailPage> {
                 if (widget.onEdit != null)
                   IconButton(
                     icon: const Icon(Icons.edit),
-                    tooltip: AppLocalizations.of(context)!.edit,
+                    tooltip: loc.edit,
                     onPressed: () {
                       Navigator.of(context).pop();
-                      widget.onEdit!(widget.backgroundData);
+                      widget.onEdit!(bg);
                     },
                   ),
                 if (widget.onDelete != null)
                   IconButton(
                     icon: const Icon(Icons.delete),
-                    tooltip: AppLocalizations.of(context)!.delete,
+                    tooltip: loc.delete,
                     onPressed: () async {
-                      final loc = AppLocalizations.of(context)!;
                       final confirmed = await showDndConfirmDialog(
                         context,
                         title: loc.confirmdelete,
-                        message:
-                            '${loc.delete} "${widget.backgroundData.name}"?',
+                        message: '${loc.delete} "${bg.name}"?',
                         confirmLabel: loc.delete,
                         cancelLabel: loc.abort,
                         iconAsset: DndIcons.close,
@@ -74,73 +121,71 @@ class BackgroundDetailPageState extends State<BackgroundDetailPage> {
                       if (confirmed == true) {
                         if (!context.mounted) return;
                         Navigator.of(context).pop();
-                        widget.onDelete!(widget.backgroundData.name);
+                        widget.onDelete!(bg.name);
                       }
                     },
                   ),
               ],
       ),
       bottomNavigationBar: buildWikiPickerBottomBar(context),
-      body: ListView(
-        padding: const EdgeInsets.all(8.0),
-        children: [
-          const WikiDetailHeader(),
-          _buildBackgroundInfo(),
-          _buildTraitsSection(context),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildBackgroundInfo() {
-    final loc = AppLocalizations.of(context)!;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          widget.backgroundData.name,
-          style: Theme.of(context).textTheme.headlineMedium,
-        ),
-        const SizedBox(height: 10),
-        Text('${loc.abilities}: ${widget.backgroundData.proficiency}'),
-        const SizedBox(height: 10),
-      ],
-    );
-  }
-
-  Widget _buildTraitsSection(BuildContext context) {
-    return Column(
-      children: [
-        ...widget.backgroundData.traits.map((trait) {
-          return ListTile(
-            title: Text(
-              trait.name,
-              style: const TextStyle(fontWeight: FontWeight.bold),
-            ),
-            leading: widget.importFeat
-                ? Checkbox(
-                    value: selectedFeatures.contains(trait),
-                    onChanged: (isSelected) {
-                      onFeatureSelected(trait, isSelected ?? false);
-                    },
-                  )
-                : null,
-            onTap: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (context) => wrapWithWikiDetailScope(
-                    this.context,
-                    FeatureDetailPage(
-                      featureData: trait,
-                      importFeat: widget.importFeat,
-                    ),
+      facts: _facts(loc),
+      stripTrailingSource: meta != null,
+      sections: [
+        if (descriptionTraits.isNotEmpty)
+          WikiSectionData(
+            id: 'description',
+            title: loc.description,
+            icon: Icons.notes_rounded,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                for (var i = 0; i < descriptionTraits.length; i++) ...[
+                  if (i > 0) const SizedBox(height: 10),
+                  WikiFormattedDescription(
+                    descriptionTraits[i].description,
+                    stripTrailingSource: meta != null,
                   ),
-                ),
-              );
-            },
-          );
-        }),
+                ],
+              ],
+            ),
+          ),
+        if (featureTraits.isNotEmpty)
+          WikiSectionData(
+            id: 'features',
+            title: loc.wikiFeatures,
+            icon: Icons.auto_awesome_rounded,
+            child: WikiListPanel(
+              children: [
+                for (final feature in featureTraits)
+                  WikiListRow(
+                    title: feature.name,
+                    subtitle: feature.description,
+                    leading: widget.importFeat
+                        ? Checkbox(
+                            value: selectedFeatures.contains(feature),
+                            onChanged: (isSelected) {
+                              onFeatureSelected(feature, isSelected ?? false);
+                            },
+                          )
+                        : null,
+                    onTap: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => wrapWithWikiDetailScope(
+                            this.context,
+                            FeatureDetailPage(
+                              featureData: feature,
+                              importFeat: widget.importFeat,
+                            ),
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+              ],
+            ),
+          ),
       ],
     );
   }
@@ -171,27 +216,29 @@ class FeatureDetailPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final loc = AppLocalizations.of(context)!;
-    return Scaffold(
+    final scope = WikiDetailScope.maybeOf(context);
+    final parentName = scope == null ? '' : wikiEntryName(scope.entry);
+    final parentContext = parentName.trim().isEmpty
+        ? null
+        : '$parentName · ${loc.background} · ${loc.feature}';
+    final stripSource = scope != null && wikiEntryMeta(scope.entry) != null;
+    return WikiDetailScaffold(
       appBar: DndAppBar(title: featureData.name, iconAsset: DndIcons.star),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(8.0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              featureData.name,
-              style: Theme.of(context).textTheme.headlineMedium,
-            ),
-            const SizedBox(height: 10),
-            Text(
-              '${loc.description}:',
-              style: TextStyle(fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 5),
-            WikiLinkedText(featureData.description),
-          ],
+      categoryLabel: loc.feature,
+      parentContext: parentContext,
+      showRelated: false,
+      stripTrailingSource: stripSource,
+      sections: [
+        WikiSectionData(
+          id: 'description',
+          title: loc.description,
+          icon: Icons.notes_rounded,
+          child: WikiFormattedDescription(
+            featureData.description,
+            stripTrailingSource: stripSource,
+          ),
         ),
-      ),
+      ],
       floatingActionButton: importFeat
           ? FloatingActionButton(
               onPressed: () async {

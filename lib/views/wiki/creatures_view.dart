@@ -2,8 +2,13 @@ import 'package:dnd/configs/colours.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:dnd/widgets/dnd_components.dart';
 import 'package:dnd/widgets/dnd_icon.dart';
+import 'package:dnd/classes/wiki_catalog.dart';
 import 'package:dnd/classes/wiki_classes.dart';
 import 'package:dnd/l10n/app_localizations.dart';
+import 'package:dnd/theme/dnd_palette.dart';
+import 'package:dnd/views/wiki/wiki_description_view.dart';
+import 'package:dnd/views/wiki/wiki_detail_data.dart';
+import 'package:dnd/views/wiki/wiki_detail_layout.dart';
 import 'package:dnd/views/wiki/wiki_detail_shared.dart';
 
 class CreateCreaturePage extends StatefulWidget {
@@ -969,10 +974,134 @@ class CreatureDetailPage extends StatelessWidget {
     this.onDelete,
   });
 
+  String _sizeLabel(String raw) {
+    switch (raw.trim().toUpperCase()) {
+      case 'T':
+        return 'Tiny';
+      case 'S':
+        return 'Small';
+      case 'M':
+        return 'Medium';
+      case 'L':
+        return 'Large';
+      case 'H':
+        return 'Huge';
+      case 'G':
+        return 'Gargantuan';
+      default:
+        return raw.trim();
+    }
+  }
+
+  String _attackLabel(String raw) {
+    final parts = raw.split('|').map((part) => part.trim()).toList();
+    if (parts.length >= 3) {
+      return '${parts[1]} · ${parts[2]}';
+    }
+    return raw.trim();
+  }
+
+  List<WikiFact> _facts(AppLocalizations loc) {
+    final acValue = creature.acText.trim().isNotEmpty
+        ? creature.acText.trim()
+        : (creature.ac > 0 ? '${creature.ac}' : '');
+    final hpValue = creature.hpText.trim().isNotEmpty
+        ? creature.hpText.trim()
+        : (creature.maxHP > 0 ? '${creature.maxHP}' : '');
+    return <WikiFact>[
+      if (acValue.isNotEmpty) WikiFact(loc.ac, acValue),
+      if (hpValue.isNotEmpty) WikiFact(loc.hp, hpValue),
+      if (creature.speed.trim().isNotEmpty)
+        WikiFact(loc.movement, creature.speed.trim()),
+      if (creature.cr.trim().isNotEmpty)
+        WikiFact(loc.cr, creature.cr.trim()),
+      if (creature.size.trim().isNotEmpty)
+        WikiFact(loc.size, _sizeLabel(creature.size)),
+      if (creature.type.trim().isNotEmpty)
+        WikiFact(loc.type, creature.type.trim()),
+      if (creature.alignment.trim().isNotEmpty)
+        WikiFact(loc.alignment, creature.alignment.trim()),
+    ];
+  }
+
+  List<WikiFact> _secondaryFacts(AppLocalizations loc) {
+    final facts = <WikiFact>[];
+    if (creature.saves.trim().isNotEmpty) {
+      facts.add(WikiFact(loc.savingThrows, creature.saves.trim()));
+    }
+    if (creature.skills.trim().isNotEmpty) {
+      facts.add(WikiFact(loc.skills, creature.skills.trim()));
+    }
+    if (creature.resistances.trim().isNotEmpty) {
+      facts.add(
+        WikiFact(
+          loc.resistances,
+          humanizeWikiLegacyList(creature.resistances),
+        ),
+      );
+    }
+    if (creature.vulnerabilities.trim().isNotEmpty) {
+      facts.add(
+        WikiFact(
+          loc.vulnerabilities,
+          humanizeWikiLegacyList(creature.vulnerabilities),
+        ),
+      );
+    }
+    if (creature.immunities.trim().isNotEmpty) {
+      facts.add(
+        WikiFact(
+          loc.immunities,
+          humanizeWikiLegacyList(creature.immunities),
+        ),
+      );
+    }
+    if (creature.conditionImmunities.trim().isNotEmpty) {
+      facts.add(
+        WikiFact(
+          loc.conditionImmunities,
+          humanizeWikiLegacyList(creature.conditionImmunities),
+        ),
+      );
+    }
+    if (creature.senses.trim().isNotEmpty) {
+      facts.add(WikiFact(loc.senses, creature.senses.trim()));
+    }
+    if (creature.passivePerception > 0) {
+      facts.add(
+        WikiFact(loc.passivePerception, '${creature.passivePerception}'),
+      );
+    }
+    if (creature.languages.trim().isNotEmpty) {
+      facts.add(WikiFact(loc.languages, creature.languages.trim()));
+    }
+    if (creature.spells.trim().isNotEmpty) {
+      facts.add(WikiFact(loc.spells, creature.spells.trim()));
+    }
+    if (creature.slots.trim().isNotEmpty) {
+      facts.add(WikiFact(loc.spellslots, creature.slots.trim()));
+    }
+    if (creature.environment.trim().isNotEmpty) {
+      facts.add(WikiFact(loc.wikiEnvironment, creature.environment.trim()));
+    }
+    return facts;
+  }
+
   @override
   Widget build(BuildContext context) {
     final loc = AppLocalizations.of(context)!;
-    return Scaffold(
+    final meta = wikiEntryMeta(creature);
+    final acValue = creature.acText.trim().isNotEmpty
+        ? creature.acText.trim()
+        : (creature.ac > 0 ? '${creature.ac}' : '');
+    final hpValue = creature.hpText.trim().isNotEmpty
+        ? creature.hpText.trim()
+        : (creature.maxHP > 0 ? '${creature.maxHP}' : '');
+    final traits = visibleCreatureTraits(creature, meta);
+
+    return WikiDetailScaffold(
+      entry: creature,
+      category: WikiCategory.creatures,
       appBar: DndAppBar(
         title: creature.name,
         iconAsset: DndIcons.monster,
@@ -983,7 +1112,7 @@ class CreatureDetailPage extends StatelessWidget {
             if (onEdit != null)
               IconButton(
                 icon: const Icon(Icons.edit),
-                tooltip: AppLocalizations.of(context)!.edit,
+                tooltip: loc.edit,
                 onPressed: () {
                   Navigator.of(context).pop();
                   onEdit!(creature);
@@ -992,7 +1121,7 @@ class CreatureDetailPage extends StatelessWidget {
             if (onDelete != null)
               IconButton(
                 icon: const Icon(Icons.delete),
-                tooltip: AppLocalizations.of(context)!.delete,
+                tooltip: loc.delete,
                 onPressed: () async {
                   final confirmed = await showDndConfirmDialog(
                     context,
@@ -1014,7 +1143,7 @@ class CreatureDetailPage extends StatelessWidget {
           if (statsMenu)
             IconButton(
               icon: const Icon(Icons.edit),
-              tooltip: AppLocalizations.of(context)!.edit,
+              tooltip: loc.edit,
               onPressed: () async {
                 final updatedCreature = await Navigator.push(
                   context,
@@ -1025,7 +1154,6 @@ class CreatureDetailPage extends StatelessWidget {
                     ),
                   ),
                 );
-
                 if (updatedCreature != null && context.mounted) {
                   Navigator.of(context).pop(updatedCreature);
                 }
@@ -1034,7 +1162,7 @@ class CreatureDetailPage extends StatelessWidget {
           if (importCreature)
             IconButton(
               icon: const Icon(Icons.add),
-              tooltip: AppLocalizations.of(context)!.add,
+              tooltip: loc.add,
               onPressed: () async {
                 final newCreature = await _showAddCreatureDialog(
                   context,
@@ -1049,214 +1177,239 @@ class CreatureDetailPage extends StatelessWidget {
         ],
       ),
       bottomNavigationBar: buildWikiPickerBottomBar(context),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(8.0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const WikiDetailHeader(),
-            _buildSizeAlignmentSection(loc),
-            const Divider(),
-            _buildArmorHitpointsSpeedSection(loc),
-            const Divider(),
-            _buildStatsSection(loc),
-            const Divider(),
-            _buildSavingThrowsSection(loc),
-            const Divider(),
-            _buildDefensesSection(loc),
-            _buildSensesLanguagesCrSection(loc),
-            const Divider(),
-            _buildTraitsSection(loc),
-            const Divider(),
-            _buildActionsSection(loc),
-            const Divider(),
-            _buildLegendaryActionsSection(loc),
+      badges: [
+        if (creature.cr.trim().isNotEmpty)
+          WikiHeroBadge('${loc.cr} ${creature.cr.trim()}'),
+        if (creature.size.trim().isNotEmpty)
+          WikiHeroBadge(_sizeLabel(creature.size)),
+        if (creature.type.trim().isNotEmpty)
+          WikiHeroBadge(creature.type.trim()),
+      ],
+      facts: _facts(loc),
+      stripTrailingSource: meta != null,
+      sections: [
+        WikiSectionData(
+          id: 'statistics',
+          title: loc.wikiStatistics,
+          icon: Icons.shield_outlined,
+          child: _buildStatBlock(context, loc, acValue, hpValue),
+        ),
+        if (traits.isNotEmpty)
+          WikiSectionData(
+            id: 'traits',
+            title: loc.traits,
+            icon: Icons.auto_awesome_rounded,
+            child: _buildEntryBlocks(
+              context,
+              traits
+                  .map(
+                    (trait) => (
+                      title: trait.name,
+                      text: trait.description,
+                      note: null as String?,
+                    ),
+                  )
+                  .toList(),
+            ),
+          ),
+        if (creature.actions.isNotEmpty)
+          WikiSectionData(
+            id: 'actions',
+            title: loc.actions,
+            icon: Icons.flash_on_rounded,
+            child: _buildEntryBlocks(
+              context,
+              creature.actions
+                  .map(
+                    (action) => (
+                      title: action.name,
+                      text: action.description,
+                      note: action.attack != null &&
+                              action.attack!.trim().isNotEmpty
+                          ? '${loc.action}: ${_attackLabel(action.attack!)}'
+                          : null,
+                    ),
+                  )
+                  .toList(),
+            ),
+          ),
+        if (creature.legendaryActions.isNotEmpty)
+          WikiSectionData(
+            id: 'legendary',
+            title: loc.legendaryActions,
+            icon: Icons.auto_awesome_motion_rounded,
+            child: _buildEntryBlocks(
+              context,
+              creature.legendaryActions
+                  .map(
+                    (legendary) => (
+                      title: legendary.name,
+                      text: legendary.description,
+                      note: null as String?,
+                    ),
+                  )
+                  .toList(),
+            ),
+          ),
+      ],
+    );
+  }
+
+  Widget _buildStatBlock(
+    BuildContext context,
+    AppLocalizations loc,
+    String acValue,
+    String hpValue,
+  ) {
+    final p = DndPalette.of(context);
+    final combat = <WikiFact>[
+      if (acValue.isNotEmpty) WikiFact(loc.ac, acValue),
+      if (hpValue.isNotEmpty) WikiFact(loc.hp, hpValue),
+      if (creature.speed.trim().isNotEmpty)
+        WikiFact(loc.movement, creature.speed.trim()),
+    ];
+    final scores = <(String, int)>[
+      ('STR', creature.str),
+      ('DEX', creature.dex),
+      ('CON', creature.con),
+      ('INT', creature.intScore),
+      ('WIS', creature.wis),
+      ('CHA', creature.cha),
+    ];
+    final secondary = _secondaryFacts(loc);
+
+    return WikiInfoPanel(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (combat.isNotEmpty)
+            LayoutBuilder(
+              builder: (context, constraints) {
+                final columns = constraints.maxWidth >= 420
+                    ? combat.length
+                    : 2;
+                final width = (constraints.maxWidth - (columns - 1) * 10) /
+                    columns;
+                return Wrap(
+                  spacing: 10,
+                  runSpacing: 10,
+                  children: [
+                    for (final fact in combat)
+                      SizedBox(
+                        width: width,
+                        child: _StatBox(label: fact.label, value: fact.value),
+                      ),
+                  ],
+                );
+              },
+            ),
+          if (scores.isNotEmpty) ...[
+            if (combat.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              Divider(height: 1, color: p.divider),
+            ],
+            const SizedBox(height: 10),
+            LayoutBuilder(
+              builder: (context, constraints) {
+                final columns = constraints.maxWidth >= 600
+                    ? 6
+                    : (constraints.maxWidth >= 360 ? 3 : 2);
+                final width = (constraints.maxWidth - (columns - 1) * 8) /
+                    columns;
+                return Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    for (final score in scores)
+                      SizedBox(
+                        width: width,
+                        child: _AbilityTile(
+                          label: score.$1,
+                          score: score.$2,
+                          modifier: wikiModifierLabel(score.$2),
+                        ),
+                      ),
+                  ],
+                );
+              },
+            ),
           ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildSizeAlignmentSection(AppLocalizations loc) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text('${loc.size}: ${creature.size}'),
-        Text('${loc.type}: ${creature.type}'),
-        Text('${loc.alignment}: ${creature.alignment}'),
-      ],
-    );
-  }
-
-  Widget _buildArmorHitpointsSpeedSection(AppLocalizations loc) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          '${loc.ac}: ${creature.acText.isNotEmpty ? creature.acText : creature.ac}',
-        ),
-        Text(
-          '${loc.hp}: ${creature.hpText.isNotEmpty ? creature.hpText : creature.maxHP}',
-        ),
-        Text('${loc.movement}: ${creature.speed}'),
-      ],
-    );
-  }
-
-  Widget _buildDefensesSection(AppLocalizations loc) {
-    final rows = <Widget>[];
-    if (creature.resistances.isNotEmpty) {
-      rows.add(Text('${loc.resistances}: ${creature.resistances}'));
-    }
-    if (creature.vulnerabilities.isNotEmpty) {
-      rows.add(Text('${loc.vulnerabilities}: ${creature.vulnerabilities}'));
-    }
-    if (creature.immunities.isNotEmpty) {
-      rows.add(Text('${loc.immunities}: ${creature.immunities}'));
-    }
-    if (creature.conditionImmunities.isNotEmpty) {
-      rows.add(
-        Text('${loc.conditionImmunities}: ${creature.conditionImmunities}'),
-      );
-    }
-    if (rows.isEmpty) return const SizedBox.shrink();
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [...rows, const Divider()],
-    );
-  }
-
-  Widget _buildStatsSection(AppLocalizations loc) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        _buildStatRow('STR', creature.str),
-        _buildStatRow('DEX', creature.dex),
-        _buildStatRow('CON', creature.con),
-        _buildStatRow('INT', creature.intScore),
-        _buildStatRow('WIS', creature.wis),
-        _buildStatRow('CHA', creature.cha),
-      ],
-    );
-  }
-
-  Widget _buildStatRow(String label, int value) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.start,
-      children: [
-        Text('$label:', style: const TextStyle(fontWeight: FontWeight.bold)),
-        Text(value.toString()),
-      ],
-    );
-  }
-
-  Widget _buildSavingThrowsSection(AppLocalizations loc) {
-    return Text(
-      '${loc.savingThrows}: ${creature.saves.isNotEmpty ? creature.saves : 'None'}',
-    );
-  }
-
-  Widget _buildSensesLanguagesCrSection(AppLocalizations loc) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          '${loc.senses}: ${creature.senses.isNotEmpty ? creature.senses : 'None'}',
-        ),
-        Text(
-          '${loc.languages}: ${creature.languages.isNotEmpty ? creature.languages : 'None'}',
-        ),
-        Text('${loc.cr}: ${creature.cr.isNotEmpty ? creature.cr : 'N/A'}'),
-      ],
-    );
-  }
-
-  Widget _buildTraitsSection(AppLocalizations loc) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          loc.feats,
-          style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-        ),
-        if (creature.traits.isEmpty) const Text('None'),
-        ...creature.traits.map((trait) => _buildTrait(trait)),
-      ],
-    );
-  }
-
-  Widget _buildTrait(Trait trait) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4.0),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(trait.name, style: const TextStyle(fontWeight: FontWeight.bold)),
-          WikiLinkedText(trait.description),
+          if (secondary.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            Divider(height: 1, color: p.divider),
+            const SizedBox(height: 12),
+            WikiFactGrid(facts: secondary, minItemWidth: 210),
+          ],
         ],
       ),
     );
   }
 
-  Widget _buildActionsSection(AppLocalizations loc) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          '${loc.actions}:',
-          style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-        ),
-        if (creature.actions.isEmpty) const Text('None'),
-        ...creature.actions.map((action) => _buildAction(action)),
-      ],
-    );
-  }
-
-  Widget _buildAction(CAction action) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4.0),
+  Widget _buildEntryBlocks(
+    BuildContext context,
+    List<({String title, String text, String? note})> entries,
+  ) {
+    final p = DndPalette.of(context);
+    return WikiInfoPanel(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 3),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(
-            action.name,
-            style: const TextStyle(fontWeight: FontWeight.bold),
-          ),
-          WikiLinkedText(action.description),
-          if (action.attack != null && action.attack!.isNotEmpty)
-            Text('Angriff: ${action.attack}'),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildLegendaryActionsSection(AppLocalizations loc) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          loc.legendaryaction,
-          style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-        ),
-        if (creature.legendaryActions.isEmpty) const Text('None'),
-        ...creature.legendaryActions.map(
-          (legendary) => _buildLegendaryAction(legendary),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildLegendaryAction(Legendary legendary) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4.0),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            legendary.name,
-            style: const TextStyle(fontWeight: FontWeight.bold),
-          ),
-          WikiLinkedText(legendary.description),
+          for (var i = 0; i < entries.length; i++) ...[
+            if (i > 0) Divider(height: 1, color: p.divider),
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 10),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        child: Text(
+                          entries[i].title,
+                          style: TextStyle(
+                            fontFamily: 'Inter',
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w700,
+                            height: 1.3,
+                            color: p.textPrimary,
+                          ),
+                        ),
+                      ),
+                      if (entries[i].note != null) ...[
+                        const SizedBox(width: 8),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 7,
+                            vertical: 3,
+                          ),
+                          decoration: BoxDecoration(
+                            color: p.surface,
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                          child: Text(
+                            entries[i].note!,
+                            style: TextStyle(
+                              fontFamily: 'Inter',
+                              fontSize: 11,
+                              fontWeight: FontWeight.w500,
+                              color: p.textSecondary,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                  const SizedBox(height: 5),
+                  WikiFormattedDescription(
+                    entries[i].text,
+                    stripTrailingSource: wikiEntryMeta(creature) != null,
+                  ),
+                ],
+              ),
+            ),
+          ],
         ],
       ),
     );
@@ -1289,6 +1442,109 @@ class CreatureDetailPage extends StatelessWidget {
           ],
         );
       },
+    );
+  }
+}
+
+class _StatBox extends StatelessWidget {
+  final String label;
+  final String value;
+
+  const _StatBox({required this.label, required this.value});
+
+  @override
+  Widget build(BuildContext context) {
+    final p = DndPalette.of(context);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 9),
+      decoration: BoxDecoration(
+        color: p.surface,
+        borderRadius: BorderRadius.circular(9),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            label.toUpperCase(),
+            style: TextStyle(
+              fontFamily: 'Inter',
+              fontSize: 9.5,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 0.55,
+              color: p.textMuted,
+            ),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            value,
+            style: TextStyle(
+              fontFamily: 'Inter',
+              fontSize: 14,
+              fontWeight: FontWeight.w600,
+              height: 1.25,
+              color: p.textPrimary,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _AbilityTile extends StatelessWidget {
+  final String label;
+  final int score;
+  final String modifier;
+
+  const _AbilityTile({
+    required this.label,
+    required this.score,
+    required this.modifier,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final p = DndPalette.of(context);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
+      decoration: BoxDecoration(
+        color: p.surface,
+        borderRadius: BorderRadius.circular(9),
+      ),
+      child: Column(
+        children: [
+          Text(
+            label,
+            style: TextStyle(
+              fontFamily: 'Inter',
+              fontSize: 10,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 0.5,
+              color: p.gold,
+            ),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            '$score',
+            style: TextStyle(
+              fontFamily: 'Inter',
+              fontSize: 16,
+              fontWeight: FontWeight.w700,
+              height: 1.15,
+              color: p.textPrimary,
+            ),
+          ),
+          Text(
+            modifier,
+            style: TextStyle(
+              fontFamily: 'Inter',
+              fontSize: 11,
+              fontWeight: FontWeight.w500,
+              color: p.textSecondary,
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

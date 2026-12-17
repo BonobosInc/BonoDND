@@ -1,9 +1,33 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:dnd/classes/creator/creator_mechanics.dart';
+import 'package:dnd/classes/wiki_catalog.dart';
 import 'package:dnd/widgets/dnd_components.dart';
 import 'package:dnd/widgets/dnd_icon.dart';
 import 'package:dnd/classes/wiki_classes.dart';
 import 'package:dnd/l10n/app_localizations.dart';
+import 'package:dnd/views/wiki/wiki_description_view.dart';
+import 'package:dnd/views/wiki/wiki_detail_data.dart';
+import 'package:dnd/views/wiki/wiki_detail_layout.dart';
 import 'package:dnd/views/wiki/wiki_detail_shared.dart';
+
+String _raceSizeLabel(String raw) {
+  switch (raw.trim().toUpperCase()) {
+    case 'T':
+      return 'Tiny';
+    case 'S':
+      return 'Small';
+    case 'M':
+      return 'Medium';
+    case 'L':
+      return 'Large';
+    case 'H':
+      return 'Huge';
+    case 'G':
+      return 'Gargantuan';
+    default:
+      return raw.trim();
+  }
+}
 
 class RaceDetailPage extends StatefulWidget {
   final RaceData raceData;
@@ -26,17 +50,58 @@ class RaceDetailPage extends StatefulWidget {
 class RaceDetailPageState extends State<RaceDetailPage> {
   final Set<FeatureData> selectedTraits = {};
 
+  List<WikiFact> _facts(AppLocalizations loc) {
+    final race = widget.raceData;
+    final mechanics = CreatorMechanics.forRace(race);
+    final facts = <WikiFact>[];
+    if (race.size.trim().isNotEmpty) {
+      facts.add(WikiFact(loc.size, _raceSizeLabel(race.size)));
+    }
+    if (race.speed > 0) {
+      facts.add(WikiFact(loc.movement, '${race.speed} ft'));
+    }
+    final ability = formatWikiAbilityRules(mechanics.ability);
+    final abilityText = ability.isNotEmpty ? ability : race.ability.trim();
+    if (abilityText.isNotEmpty) {
+      facts.add(WikiFact(loc.abilityscoreincrease, abilityText));
+    }
+    final grouped = groupWikiProficiencyGrants(mechanics.proficiencyGrants);
+    if (grouped.isNotEmpty) {
+      for (final entry in grouped.entries) {
+        facts.add(
+          WikiFact(wikiProficiencyLabel(loc, entry.key), entry.value.join(' · ')),
+        );
+      }
+    } else if (race.proficiency.trim().isNotEmpty) {
+      facts.add(WikiFact(loc.skills, race.proficiency.trim()));
+    }
+    if (race.spellAbility.trim().isNotEmpty) {
+      facts.add(
+        WikiFact(
+          loc.spellcastingability,
+          formatWikiSpellcastingAbility(loc, race.spellAbility),
+        ),
+      );
+    }
+    return facts;
+  }
+
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    final loc = AppLocalizations.of(context)!;
+    final race = widget.raceData;
+    final meta = wikiEntryMeta(race);
+    return WikiDetailScaffold(
+      entry: race,
+      category: WikiCategory.races,
       appBar: DndAppBar(
-        title: widget.raceData.name,
+        title: race.name,
         iconAsset: DndIcons.person,
         actions: widget.importFeat
             ? [
                 IconButton(
                   icon: const Icon(Icons.check),
-                  tooltip: AppLocalizations.of(context)!.done,
+                  tooltip: loc.done,
                   onPressed: () {
                     Navigator.of(context).pop();
                     Navigator.of(context).pop(selectedTraits.toList());
@@ -49,22 +114,21 @@ class RaceDetailPageState extends State<RaceDetailPage> {
                 if (widget.onEdit != null)
                   IconButton(
                     icon: const Icon(Icons.edit),
-                    tooltip: AppLocalizations.of(context)!.edit,
+                    tooltip: loc.edit,
                     onPressed: () {
                       Navigator.of(context).pop();
-                      widget.onEdit!(widget.raceData);
+                      widget.onEdit!(race);
                     },
                   ),
                 if (widget.onDelete != null)
                   IconButton(
                     icon: const Icon(Icons.delete),
-                    tooltip: AppLocalizations.of(context)!.delete,
+                    tooltip: loc.delete,
                     onPressed: () async {
-                      final loc = AppLocalizations.of(context)!;
                       final confirmed = await showDndConfirmDialog(
                         context,
                         title: loc.confirmdelete,
-                        message: '${loc.delete} "${widget.raceData.name}"?',
+                        message: '${loc.delete} "${race.name}"?',
                         confirmLabel: loc.delete,
                         cancelLabel: loc.abort,
                         iconAsset: DndIcons.close,
@@ -73,77 +137,58 @@ class RaceDetailPageState extends State<RaceDetailPage> {
                       if (confirmed == true) {
                         if (!context.mounted) return;
                         Navigator.of(context).pop();
-                        widget.onDelete!(widget.raceData.name);
+                        widget.onDelete!(race.name);
                       }
                     },
                   ),
               ],
       ),
       bottomNavigationBar: buildWikiPickerBottomBar(context),
-      body: ListView(
-        padding: const EdgeInsets.all(8.0),
-        children: [
-          const WikiDetailHeader(),
-          _buildRaceInfo(),
-          _buildTraitsSection(context),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildRaceInfo() {
-    final loc = AppLocalizations.of(context)!;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          widget.raceData.name,
-          style: Theme.of(context).textTheme.headlineMedium,
-        ),
-        const SizedBox(height: 10),
-        Text('${loc.size}: ${widget.raceData.size}'),
-        Text('${loc.movement}: ${widget.raceData.speed} ft'),
-        Text('${loc.abilityscoreincrease}: ${widget.raceData.ability}'),
-        Text('${loc.skills}: ${widget.raceData.proficiency}'),
-        Text('${loc.spellcastingability}: ${widget.raceData.spellAbility}'),
-        const SizedBox(height: 10),
+      badges: [
+        if (race.size.trim().isNotEmpty) WikiHeroBadge(_raceSizeLabel(race.size)),
+        if (race.speed > 0) WikiHeroBadge('${race.speed} ft'),
       ],
-    );
-  }
-
-  Widget _buildTraitsSection(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: widget.raceData.traits.map((trait) {
-        return ListTile(
-          title: Text(
-            trait.name,
-            style: const TextStyle(fontWeight: FontWeight.bold),
-          ),
-          leading: widget.importFeat
-              ? Checkbox(
-                  value: selectedTraits.contains(trait),
-                  onChanged: (isSelected) {
-                    onTraitSelected(trait, isSelected ?? false);
-                  },
-                )
-              : null,
-          onTap: () {
-            Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (context) => wrapWithWikiDetailScope(
-                  this.context,
-                  TraitDetailPage(
-                    traitData: trait,
-                    importFeat: widget.importFeat,
+      facts: _facts(loc),
+      stripTrailingSource: meta != null,
+      sections: [
+        if (race.traits.isNotEmpty)
+          WikiSectionData(
+            id: 'traits',
+            title: loc.traits,
+            icon: Icons.auto_awesome_rounded,
+            child: WikiListPanel(
+              children: [
+                for (final trait in race.traits)
+                  WikiListRow(
+                    title: trait.name,
+                    subtitle: trait.description,
+                    leading: widget.importFeat
+                        ? Checkbox(
+                            value: selectedTraits.contains(trait),
+                            onChanged: (isSelected) {
+                              onTraitSelected(trait, isSelected ?? false);
+                            },
+                          )
+                        : null,
+                    onTap: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => wrapWithWikiDetailScope(
+                            this.context,
+                            TraitDetailPage(
+                              traitData: trait,
+                              importFeat: widget.importFeat,
+                            ),
+                          ),
+                        ),
+                      );
+                    },
                   ),
-                ),
-              ),
-            );
-          },
-        );
-      }).toList(),
+              ],
+            ),
+          ),
+      ],
     );
   }
 
@@ -173,27 +218,29 @@ class TraitDetailPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final loc = AppLocalizations.of(context)!;
-    return Scaffold(
+    final scope = WikiDetailScope.maybeOf(context);
+    final parentName = scope == null ? '' : wikiEntryName(scope.entry);
+    final parentContext = parentName.trim().isEmpty
+        ? null
+        : '$parentName · ${loc.race} · ${loc.trait}';
+    final stripSource = scope != null && wikiEntryMeta(scope.entry) != null;
+    return WikiDetailScaffold(
       appBar: DndAppBar(title: traitData.name, iconAsset: DndIcons.star),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(8.0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              traitData.name,
-              style: Theme.of(context).textTheme.headlineMedium,
-            ),
-            const SizedBox(height: 10),
-            Text(
-              '${loc.description}:',
-              style: const TextStyle(fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 5),
-            WikiLinkedText(traitData.description),
-          ],
+      categoryLabel: loc.trait,
+      parentContext: parentContext,
+      showRelated: false,
+      stripTrailingSource: stripSource,
+      sections: [
+        WikiSectionData(
+          id: 'description',
+          title: loc.description,
+          icon: Icons.notes_rounded,
+          child: WikiFormattedDescription(
+            traitData.description,
+            stripTrailingSource: stripSource,
+          ),
         ),
-      ),
+      ],
       floatingActionButton: importFeat
           ? FloatingActionButton(
               onPressed: () async {

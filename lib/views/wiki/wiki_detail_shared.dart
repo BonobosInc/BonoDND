@@ -1,13 +1,9 @@
 import 'package:dnd/classes/wiki_catalog.dart';
-import 'package:dnd/classes/wiki_classes.dart';
 import 'package:dnd/classes/wiki_links.dart';
 import 'package:dnd/classes/wiki_picker.dart';
-import 'package:dnd/classes/wiki_provenance.dart';
 import 'package:dnd/classes/wiki_user_state.dart';
 import 'package:dnd/l10n/app_localizations.dart';
 import 'package:dnd/theme/dnd_palette.dart';
-import 'package:dnd/views/wiki/wiki_provenance_ui.dart';
-import 'package:dnd/widgets/dnd_components.dart';
 import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -164,424 +160,12 @@ Widget wrapWithWikiDetailScope(BuildContext context, Widget child) {
   );
 }
 
-class _WikiRelatedLink {
-  final WikiCategory category;
-  final dynamic entry;
-  final String label;
-
-  const _WikiRelatedLink(this.category, this.entry, this.label);
-}
-
-class WikiDetailHeader extends StatefulWidget {
-  const WikiDetailHeader({super.key});
-
-  @override
-  State<WikiDetailHeader> createState() => _WikiDetailHeaderState();
-}
-
-class _WikiDetailHeaderState extends State<WikiDetailHeader> {
-  WikiDetailScope? _scope;
-  bool _loading = false;
-  List<dynamic> _siblings = const [];
-  List<_WikiRelatedLink> _related = const [];
-  List<_WikiRelatedLink> _classSpells = const [];
-  String? _classSpellName;
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    final scope = WikiDetailScope.maybeOf(context);
-    if (!identical(scope, _scope)) {
-      _scope = scope;
-      _load();
-    }
-  }
-
-  Future<void> _load() async {
-    final scope = _scope;
-    final catalog = scope?.catalog;
-    if (scope == null || catalog == null || _loading) return;
-    _loading = true;
-    try {
-      final category = scope.category;
-      final entry = scope.entry;
-      final entryName = normalizeWikiName(wikiEntryName(entry));
-      final siblings = (await catalog.entries(category))
-          .where((item) => normalizeWikiName(wikiEntryName(item)) == entryName)
-          .toList();
-      final related = <_WikiRelatedLink>[];
-      var classSpells = <_WikiRelatedLink>[];
-      String? classSpellName;
-      if (entry is SpellData) {
-        final classEntries = await catalog.entries(WikiCategory.classes);
-        final seen = <String>{};
-        for (final rawClassName in entry.classes) {
-          final className = rawClassName
-              .replaceAll(RegExp(r'\s*\([^)]*\)\s*$'), '')
-              .trim();
-          if (className.isEmpty) continue;
-          final normalized = normalizeWikiName(className);
-          if (!seen.add(normalized)) continue;
-          final candidates = classEntries
-              .where(
-                (item) => normalizeWikiName(wikiEntryName(item)) == normalized,
-              )
-              .toList();
-          final match = _pickSameSource(candidates, entry);
-          if (match != null) {
-            related.add(
-              _WikiRelatedLink(
-                WikiCategory.classes,
-                match,
-                wikiEntryName(match),
-              ),
-            );
-          }
-        }
-      } else if (entry is ClassData) {
-        final className = normalizeWikiName(entry.name);
-        final spells = await catalog.entries(WikiCategory.spells);
-        final matches = <_WikiRelatedLink>[];
-        for (final spell in spells) {
-          if (spell is! SpellData) continue;
-          final hasClass = spell.classes.any((raw) {
-            final base = raw.replaceAll(RegExp(r'\s*\([^)]*\)\s*$'), '').trim();
-            return normalizeWikiName(base) == className;
-          });
-          if (hasClass) {
-            matches.add(
-              _WikiRelatedLink(WikiCategory.spells, spell, spell.name),
-            );
-          }
-        }
-        matches.sort(
-          (a, b) => a.label.toLowerCase().compareTo(b.label.toLowerCase()),
-        );
-        classSpells = matches;
-        classSpellName = entry.name;
-      }
-      if (!mounted) return;
-      setState(() {
-        _siblings = siblings;
-        _related = related;
-        _classSpells = classSpells;
-        _classSpellName = classSpellName;
-      });
-    } catch (_) {
-      // Keep the header usable even if auxiliary lookups fail.
-    } finally {
-      _loading = false;
-    }
-  }
-
-  dynamic _pickSameSource(List<dynamic> candidates, dynamic current) {
-    if (candidates.isEmpty) return null;
-    if (candidates.length == 1) return candidates.first;
-    final source = wikiEntryMetaOrDefault(current).sourceKey;
-    if (source.isNotEmpty) {
-      final same = candidates
-          .where(
-            (candidate) =>
-                wikiEntryMetaOrDefault(candidate).hasSourceKey(source),
-          )
-          .toList();
-      if (same.length == 1) return same.first;
-    }
-    return null;
-  }
-
-  Widget _metaRow(Key key, String label, String value) {
-    final p = DndPalette.of(context);
-    return Container(
-      key: key,
-      padding: const EdgeInsets.symmetric(vertical: 2),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          SizedBox(
-            width: 96,
-            child: Text(
-              label,
-              style: TextStyle(
-                fontFamily: 'Inter',
-                fontSize: 11.5,
-                fontWeight: FontWeight.w600,
-                color: p.textMuted,
-              ),
-            ),
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Text(
-              value,
-              style: TextStyle(
-                fontFamily: 'Inter',
-                fontSize: 12.5,
-                fontWeight: FontWeight.w500,
-                height: 1.3,
-                color: p.textPrimary,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  String _versionLabel(dynamic entry, AppLocalizations loc) {
-    final meta = wikiEntryMeta(entry);
-    if (meta == null) return wikiSourceBadgeLabel(entry, loc);
-    final base = meta.primaryLabel.trim();
-    var label = base.isEmpty
-        ? (meta.isUser ? loc.wikiCustomSource : loc.wikiUnspecified)
-        : base;
-    final edition = meta.edition.trim();
-    if (edition.isNotEmpty && !label.contains(edition)) {
-      label = '$label ($edition)';
-    }
-    if (meta.modified) label = '$label — ${loc.wikiModified}';
-    return label;
-  }
-
-  bool _isCurrentEntry(dynamic sibling, dynamic entry) {
-    if (identical(sibling, entry)) return true;
-    final siblingId = wikiEntryId(sibling);
-    return siblingId != null && siblingId == wikiEntryId(entry);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final scope = _scope ?? WikiDetailScope.maybeOf(context);
-    if (scope == null) return const SizedBox.shrink();
-    final loc = AppLocalizations.of(context)!;
-    final p = DndPalette.of(context);
-    final entry = scope.entry;
-    final meta = wikiEntryMeta(entry);
-    final showUnspecifiedSource = meta == null || meta.allSources.isEmpty;
-    var sourceLabel = showUnspecifiedSource
-        ? (meta?.isUser == true ? loc.wikiCustomSource : loc.wikiUnspecified)
-        : meta.primaryLabel.trim();
-    if (sourceLabel.isEmpty) sourceLabel = loc.wikiUnspecified;
-    if (meta?.modified == true) {
-      sourceLabel = '$sourceLabel — ${loc.wikiModified}';
-    }
-    final editionLabel = wikiEditionLabel(entry, loc);
-    final extraSources = meta?.extraSources ?? const <WikiSourceRef>[];
-    final otherVersions = _siblings
-        .where((sibling) => !_isCurrentEntry(sibling, entry))
-        .toList();
-
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(8, 8, 8, 0),
-      child: DndCard(
-        padding: const EdgeInsets.all(12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            _metaRow(
-              const ValueKey('wiki-meta-source'),
-              loc.wikiSource,
-              sourceLabel,
-            ),
-            _metaRow(
-              const ValueKey('wiki-meta-edition'),
-              loc.wikiEdition,
-              editionLabel,
-            ),
-            if (extraSources.isNotEmpty)
-              _metaRow(
-                const ValueKey('wiki-meta-additional-sources'),
-                loc.wikiImportAdditionalSources,
-                extraSources
-                    .map((ref) => ref.displayLabel)
-                    .where((label) => label.trim().isNotEmpty)
-                    .join(', '),
-              ),
-            if (otherVersions.isNotEmpty) ...[
-              const SizedBox(height: 10),
-              Text(
-                loc.wikiOtherVersions,
-                style: TextStyle(
-                  fontFamily: 'Inter',
-                  fontSize: 11.5,
-                  fontWeight: FontWeight.w600,
-                  color: p.textMuted,
-                ),
-              ),
-              const SizedBox(height: 6),
-              Wrap(
-                spacing: 8,
-                runSpacing: 6,
-                children: [
-                  for (final sibling in otherVersions)
-                    _VersionChip(
-                      key: ValueKey(
-                        'wiki-version-${wikiEntryId(sibling) ?? _versionLabel(sibling, loc)}',
-                      ),
-                      label: _versionLabel(sibling, loc),
-                      onTap: () => scope.onSwitchEntry?.call(sibling),
-                    ),
-                ],
-              ),
-            ],
-            if (_related.isNotEmpty) ...[
-              const SizedBox(height: 12),
-              Row(
-                children: [
-                  Icon(Icons.link_rounded, size: 16, color: p.gold),
-                  const SizedBox(width: 6),
-                  Text(
-                    loc.wikiRelated,
-                    style: TextStyle(
-                      fontFamily: 'Cinzel',
-                      fontSize: 14,
-                      fontWeight: FontWeight.w600,
-                      color: p.textPrimary,
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 6),
-              Wrap(
-                spacing: 8,
-                runSpacing: 6,
-                children: [
-                  for (final link in _related)
-                    ActionChip(
-                      label: Text(link.label),
-                      avatar: Icon(
-                        Icons.chevron_right_rounded,
-                        size: 16,
-                        color: p.gold,
-                      ),
-                      onPressed: () =>
-                          scope.onOpenEntry?.call(link.category, link.entry),
-                      backgroundColor: p.surfaceAlt,
-                      side: BorderSide(color: p.border),
-                      labelStyle: TextStyle(
-                        fontFamily: 'Inter',
-                        fontSize: 12.5,
-                        color: p.textPrimary,
-                      ),
-                    ),
-                ],
-              ),
-            ],
-            if (_classSpells.isNotEmpty) ...[
-              const SizedBox(height: 8),
-              Theme(
-                data: Theme.of(context)
-                    .copyWith(dividerColor: Colors.transparent),
-                child: ExpansionTile(
-                  tilePadding: EdgeInsets.zero,
-                  childrenPadding: const EdgeInsets.only(bottom: 6),
-                  leading: Icon(
-                    Icons.auto_fix_high_rounded,
-                    size: 18,
-                    color: p.gold,
-                  ),
-                  title: Text(
-                    '${loc.wikiSpellsForClass} · $_classSpellName (${_classSpells.length})',
-                    style: TextStyle(
-                      fontFamily: 'Inter',
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
-                      color: p.textPrimary,
-                    ),
-                  ),
-                  children: [
-                    Align(
-                      alignment: Alignment.centerLeft,
-                      child: Wrap(
-                        spacing: 6,
-                        runSpacing: 6,
-                        children: [
-                          for (final link in _classSpells)
-                            ActionChip(
-                              label: Text(link.label),
-                              onPressed: () => scope.onOpenEntry?.call(
-                                link.category,
-                                link.entry,
-                              ),
-                              backgroundColor: p.surfaceAlt,
-                              side: BorderSide(color: p.border),
-                              labelStyle: TextStyle(
-                                fontFamily: 'Inter',
-                                fontSize: 12,
-                                color: p.textSecondary,
-                              ),
-                              visualDensity: VisualDensity.compact,
-                            ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _VersionChip extends StatelessWidget {
-  final String label;
-  final VoidCallback onTap;
-
-  const _VersionChip({
-    super.key,
-    required this.label,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final p = DndPalette.of(context);
-    return Semantics(
-      button: true,
-      child: Material(
-        color: p.surfaceAlt,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(DndRadius.pill),
-          side: BorderSide(color: p.border),
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(Icons.swap_horiz_rounded, size: 14, color: p.gold),
-                const SizedBox(width: 6),
-                Text(
-                  label,
-                  style: TextStyle(
-                    fontFamily: 'Inter',
-                    fontSize: 12,
-                    fontWeight: FontWeight.w500,
-                    color: p.textPrimary,
-                  ),
-                ),
-                const SizedBox(width: 2),
-                Icon(Icons.chevron_right_rounded, size: 16, color: p.textMuted),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 /// Renders description text with conservative inline auto-links to unique
 /// entries. Links prefer the same source as the current entry.
 class WikiLinkedText extends StatefulWidget {
   final String text;
   final TextStyle? style;
+  final List<InlineSpan> leadingSpans;
   final int? maxLines;
   final TextOverflow? overflow;
 
@@ -589,6 +173,7 @@ class WikiLinkedText extends StatefulWidget {
     this.text, {
     super.key,
     this.style,
+    this.leadingSpans = const [],
     this.maxLines,
     this.overflow,
   });
@@ -645,9 +230,22 @@ class _WikiLinkedTextState extends State<WikiLinkedText> {
         );
     final index = _index;
     if (index == null || scope == null || widget.text.isEmpty) {
-      return Text(
-        widget.text,
-        style: baseStyle,
+      if (widget.leadingSpans.isEmpty) {
+        return Text(
+          widget.text,
+          style: baseStyle,
+          maxLines: widget.maxLines,
+          overflow: widget.overflow,
+        );
+      }
+      return Text.rich(
+        TextSpan(
+          style: baseStyle,
+          children: [
+            ...widget.leadingSpans,
+            TextSpan(text: widget.text),
+          ],
+        ),
         maxLines: widget.maxLines,
         overflow: widget.overflow,
       );
@@ -657,7 +255,7 @@ class _WikiLinkedTextState extends State<WikiLinkedText> {
       recognizer.dispose();
     }
     _recognizers.clear();
-    final spans = <InlineSpan>[];
+    final spans = <InlineSpan>[...widget.leadingSpans];
     for (final part in parts) {
       if (!part.isLink) {
         spans.add(TextSpan(text: part.text));

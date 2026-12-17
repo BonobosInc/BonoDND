@@ -1337,10 +1337,14 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(ValueKey('wiki-entry-${_keyFor(battleaxe)}')));
     await tester.pumpAndSettle();
-    expect(find.text('Damage: 1d8'), findsOneWidget);
-    expect(find.text('Versatile: 1d10'), findsOneWidget);
-    expect(find.text('Damage Type: Slashing'), findsOneWidget);
-    expect(find.text('Properties: Versatile'), findsOneWidget);
+    expect(find.text('DAMAGE'), findsOneWidget);
+    expect(find.text('1d8'), findsWidgets);
+    expect(find.text('VERSATILE'), findsOneWidget);
+    expect(find.text('1d10'), findsWidgets);
+    expect(find.text('DAMAGE TYPE'), findsOneWidget);
+    expect(find.text('Slashing'), findsOneWidget);
+    expect(find.text('PROPERTIES'), findsOneWidget);
+    expect(find.text('Versatile'), findsOneWidget);
     expect(find.text("Player's Handbook (2014)"), findsWidgets);
     expect(find.text('A versatile battleaxe.'), findsOneWidget);
     final detailAction = find.byKey(
@@ -1431,7 +1435,7 @@ void main() {
     );
     await tester.pumpWidget(_app(ItemDetailPage(item: potion)));
     await tester.pumpAndSettle();
-    expect(find.text('Potion of Healing'), findsOneWidget);
+    expect(find.text('Potion of Healing'), findsWidgets);
     expect(find.text('Restores hit points.'), findsOneWidget);
     expect(find.textContaining('Damage:'), findsNothing);
     expect(find.textContaining('Versatile:'), findsNothing);

@@ -2157,6 +2157,48 @@ class AppLocalizationsEn extends AppLocalizations {
   String get wikiOtherVersions => 'Other versions';
 
   @override
+  String get wikiOverview => 'Overview';
+
+  @override
+  String get wikiAtAGlance => 'At a glance';
+
+  @override
+  String get wikiContents => 'Contents';
+
+  @override
+  String get wikiFeatures => 'Features';
+
+  @override
+  String get wikiClassFeatures => 'Class Features';
+
+  @override
+  String get wikiSpellcasting => 'Spellcasting';
+
+  @override
+  String get wikiStartingEquipment => 'Starting Equipment';
+
+  @override
+  String get wikiStartingWealth => 'Starting Wealth';
+
+  @override
+  String get wikiStatistics => 'Statistics';
+
+  @override
+  String get wikiStealth => 'Stealth';
+
+  @override
+  String get wikiDetails => 'Details';
+
+  @override
+  String get wikiBenefits => 'Benefits';
+
+  @override
+  String get wikiSpecialRules => 'Special Rules';
+
+  @override
+  String get wikiEnvironment => 'Environment';
+
+  @override
   String get wikiSpellsForClass => 'Spells';
 
   @override

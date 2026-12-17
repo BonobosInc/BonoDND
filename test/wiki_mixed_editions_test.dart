@@ -201,7 +201,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('new fireball text'), findsOneWidget);
     expect(find.text('Related'), findsOneWidget);
-    expect(find.text('Wizard'), findsOneWidget);
+    expect(find.widgetWithText(ActionChip, 'Wizard'), findsOneWidget);
 
     // Source/edition metadata is static and labelled, not a button.
     final sourceMeta = find.byKey(const ValueKey('wiki-meta-source'));

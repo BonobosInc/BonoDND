@@ -4193,6 +4193,90 @@ abstract class AppLocalizations {
   /// **'Andere Versionen'**
   String get wikiOtherVersions;
 
+  /// No description provided for @wikiOverview.
+  ///
+  /// In de, this message translates to:
+  /// **'Übersicht'**
+  String get wikiOverview;
+
+  /// No description provided for @wikiAtAGlance.
+  ///
+  /// In de, this message translates to:
+  /// **'Auf einen Blick'**
+  String get wikiAtAGlance;
+
+  /// No description provided for @wikiContents.
+  ///
+  /// In de, this message translates to:
+  /// **'Inhalt'**
+  String get wikiContents;
+
+  /// No description provided for @wikiFeatures.
+  ///
+  /// In de, this message translates to:
+  /// **'Merkmale'**
+  String get wikiFeatures;
+
+  /// No description provided for @wikiClassFeatures.
+  ///
+  /// In de, this message translates to:
+  /// **'Klassenmerkmale'**
+  String get wikiClassFeatures;
+
+  /// No description provided for @wikiSpellcasting.
+  ///
+  /// In de, this message translates to:
+  /// **'Zauberwirken'**
+  String get wikiSpellcasting;
+
+  /// No description provided for @wikiStartingEquipment.
+  ///
+  /// In de, this message translates to:
+  /// **'Startausrüstung'**
+  String get wikiStartingEquipment;
+
+  /// No description provided for @wikiStartingWealth.
+  ///
+  /// In de, this message translates to:
+  /// **'Startvermögen'**
+  String get wikiStartingWealth;
+
+  /// No description provided for @wikiStatistics.
+  ///
+  /// In de, this message translates to:
+  /// **'Werte'**
+  String get wikiStatistics;
+
+  /// No description provided for @wikiStealth.
+  ///
+  /// In de, this message translates to:
+  /// **'Heimlichkeit'**
+  String get wikiStealth;
+
+  /// No description provided for @wikiDetails.
+  ///
+  /// In de, this message translates to:
+  /// **'Details'**
+  String get wikiDetails;
+
+  /// No description provided for @wikiBenefits.
+  ///
+  /// In de, this message translates to:
+  /// **'Vorteile'**
+  String get wikiBenefits;
+
+  /// No description provided for @wikiSpecialRules.
+  ///
+  /// In de, this message translates to:
+  /// **'Besondere Regeln'**
+  String get wikiSpecialRules;
+
+  /// No description provided for @wikiEnvironment.
+  ///
+  /// In de, this message translates to:
+  /// **'Umgebung'**
+  String get wikiEnvironment;
+
   /// No description provided for @wikiSpellsForClass.
   ///
   /// In de, this message translates to:
