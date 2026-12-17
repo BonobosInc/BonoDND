@@ -856,27 +856,36 @@ class DndCircularProgressIndicator extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = DndPalette.of(context);
     final activeColor = color ?? p.gold;
-    final compact = size == DndSpinnerSize.compact;
     final strokeWidth = switch (size) {
       DndSpinnerSize.compact => 2.5,
       DndSpinnerSize.medium => 3.0,
       DndSpinnerSize.large => 4.0,
     };
+    final amplitude = switch (size) {
+      DndSpinnerSize.compact => 0.55,
+      DndSpinnerSize.medium => 0.75,
+      DndSpinnerSize.large => 0.9,
+    };
+    final gapSize = switch (size) {
+      DndSpinnerSize.compact => 2.0,
+      DndSpinnerSize.medium => 2.5,
+      DndSpinnerSize.large => 3.5,
+    };
     final wavelength = switch (size) {
-      DndSpinnerSize.compact => 4.7,
-      DndSpinnerSize.medium => 6.6,
-      DndSpinnerSize.large => 7.4,
+      DndSpinnerSize.compact => 5.0,
+      DndSpinnerSize.medium => 7.6,
+      DndSpinnerSize.large => 7.5,
     };
     return M3EProgressIndicator.circularWavy(
       value: value,
       size: size.diameter,
       color: activeColor,
-      trackColor: activeColor.withValues(alpha: 0.20),
+      trackColor: activeColor.withValues(alpha: 0.28),
       strokeWidth: strokeWidth,
       trackStrokeWidth: strokeWidth,
       showTrack: true,
-      gapSize: compact ? 2.5 : 4,
-      amplitude: compact ? 1.0 : 1.6,
+      gapSize: gapSize,
+      amplitude: amplitude,
       wavelength: wavelength,
     );
   }

@@ -586,21 +586,25 @@ void main() {
         expect(indicator.showTrack, isTrue);
         expect(
           indicator.trackColor,
-          indicator.color!.withValues(alpha: 0.20),
+          indicator.color!.withValues(alpha: 0.28),
         );
       }
 
       expect(indicators[0].size, 18);
       expect(indicators[0].strokeWidth, 2.5);
       expect(indicators[0].color, DndPalette.dark.gold);
-      expect(indicators[0].gapSize, 2.5);
+      expect(indicators[0].gapSize, 2);
+      expect(indicators[0].amplitude, 0.55);
       expect(indicators[0].value, isNull);
       expect(indicators[1].size, 24);
       expect(indicators[1].strokeWidth, 3);
       expect(indicators[1].color, const Color(0xFF112233));
-      expect(indicators[1].gapSize, 4);
+      expect(indicators[1].gapSize, 2.5);
+      expect(indicators[1].amplitude, 0.75);
       expect(indicators[2].size, 40);
       expect(indicators[2].strokeWidth, 4);
+      expect(indicators[2].gapSize, 3.5);
+      expect(indicators[2].amplitude, 0.9);
       expect(indicators[3].size, 18);
       expect(indicators[3].strokeWidth, 2.5);
       expect(indicators[3].color, DndPalette.dark.onGold);
