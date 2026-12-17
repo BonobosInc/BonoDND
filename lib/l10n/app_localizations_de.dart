@@ -2170,6 +2170,9 @@ class AppLocalizationsDe extends AppLocalizations {
   String get wikiRelated => 'Verwandt';
 
   @override
+  String get wikiOtherVersions => 'Andere Versionen';
+
+  @override
   String get wikiSpellsForClass => 'Zauber';
 
   @override

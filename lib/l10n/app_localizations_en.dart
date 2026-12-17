@@ -2154,6 +2154,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get wikiRelated => 'Related';
 
   @override
+  String get wikiOtherVersions => 'Other versions';
+
+  @override
   String get wikiSpellsForClass => 'Spells';
 
   @override

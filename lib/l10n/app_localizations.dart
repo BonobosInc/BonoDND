@@ -4187,6 +4187,12 @@ abstract class AppLocalizations {
   /// **'Verwandt'**
   String get wikiRelated;
 
+  /// No description provided for @wikiOtherVersions.
+  ///
+  /// In de, this message translates to:
+  /// **'Andere Versionen'**
+  String get wikiOtherVersions;
+
   /// No description provided for @wikiSpellsForClass.
   ///
   /// In de, this message translates to:

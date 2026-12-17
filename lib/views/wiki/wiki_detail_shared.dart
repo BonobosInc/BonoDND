@@ -290,27 +290,63 @@ class _WikiDetailHeaderState extends State<WikiDetailHeader> {
     return null;
   }
 
-  Widget _chip(String label, {bool emphasized = false}) {
+  Widget _metaRow(Key key, String label, String value) {
     final p = DndPalette.of(context);
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
-      decoration: BoxDecoration(
-        color: emphasized
-            ? p.gold.withValues(alpha: p.isDark ? 0.18 : 0.12)
-            : p.surfaceAlt,
-        borderRadius: BorderRadius.circular(DndRadius.pill),
-        border: Border.all(color: emphasized ? p.gold : p.border),
-      ),
-      child: Text(
-        label,
-        style: TextStyle(
-          fontFamily: 'Inter',
-          fontSize: 11.5,
-          fontWeight: emphasized ? FontWeight.w600 : FontWeight.w500,
-          color: emphasized ? p.textPrimary : p.textSecondary,
-        ),
+      key: key,
+      padding: const EdgeInsets.symmetric(vertical: 2),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(
+            width: 96,
+            child: Text(
+              label,
+              style: TextStyle(
+                fontFamily: 'Inter',
+                fontSize: 11.5,
+                fontWeight: FontWeight.w600,
+                color: p.textMuted,
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              value,
+              style: TextStyle(
+                fontFamily: 'Inter',
+                fontSize: 12.5,
+                fontWeight: FontWeight.w500,
+                height: 1.3,
+                color: p.textPrimary,
+              ),
+            ),
+          ),
+        ],
       ),
     );
+  }
+
+  String _versionLabel(dynamic entry, AppLocalizations loc) {
+    final meta = wikiEntryMeta(entry);
+    if (meta == null) return wikiSourceBadgeLabel(entry, loc);
+    final base = meta.primaryLabel.trim();
+    var label = base.isEmpty
+        ? (meta.isUser ? loc.wikiCustomSource : loc.wikiUnspecified)
+        : base;
+    final edition = meta.edition.trim();
+    if (edition.isNotEmpty && !label.contains(edition)) {
+      label = '$label ($edition)';
+    }
+    if (meta.modified) label = '$label — ${loc.wikiModified}';
+    return label;
+  }
+
+  bool _isCurrentEntry(dynamic sibling, dynamic entry) {
+    if (identical(sibling, entry)) return true;
+    final siblingId = wikiEntryId(sibling);
+    return siblingId != null && siblingId == wikiEntryId(entry);
   }
 
   @override
@@ -322,10 +358,18 @@ class _WikiDetailHeaderState extends State<WikiDetailHeader> {
     final entry = scope.entry;
     final meta = wikiEntryMeta(entry);
     final showUnspecifiedSource = meta == null || meta.allSources.isEmpty;
-    final sourceLabel = showUnspecifiedSource
+    var sourceLabel = showUnspecifiedSource
         ? (meta?.isUser == true ? loc.wikiCustomSource : loc.wikiUnspecified)
-        : wikiSourceBadgeLabel(entry, loc);
+        : meta.primaryLabel.trim();
+    if (sourceLabel.isEmpty) sourceLabel = loc.wikiUnspecified;
+    if (meta?.modified == true) {
+      sourceLabel = '$sourceLabel — ${loc.wikiModified}';
+    }
     final editionLabel = wikiEditionLabel(entry, loc);
+    final extraSources = meta?.extraSources ?? const <WikiSourceRef>[];
+    final otherVersions = _siblings
+        .where((sibling) => !_isCurrentEntry(sibling, entry))
+        .toList();
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(8, 8, 8, 0),
@@ -334,38 +378,48 @@ class _WikiDetailHeaderState extends State<WikiDetailHeader> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Wrap(
-              spacing: 8,
-              runSpacing: 6,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                _chip(sourceLabel, emphasized: !showUnspecifiedSource),
-                _chip(editionLabel),
-                if (meta?.isUser == true)
-                  _chip(loc.wikiCustomSource, emphasized: true),
-              ],
+            _metaRow(
+              const ValueKey('wiki-meta-source'),
+              loc.wikiSource,
+              sourceLabel,
             ),
-            if (_siblings.length > 1) ...[
+            _metaRow(
+              const ValueKey('wiki-meta-edition'),
+              loc.wikiEdition,
+              editionLabel,
+            ),
+            if (extraSources.isNotEmpty)
+              _metaRow(
+                const ValueKey('wiki-meta-additional-sources'),
+                loc.wikiImportAdditionalSources,
+                extraSources
+                    .map((ref) => ref.displayLabel)
+                    .where((label) => label.trim().isNotEmpty)
+                    .join(', '),
+              ),
+            if (otherVersions.isNotEmpty) ...[
               const SizedBox(height: 10),
+              Text(
+                loc.wikiOtherVersions,
+                style: TextStyle(
+                  fontFamily: 'Inter',
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w600,
+                  color: p.textMuted,
+                ),
+              ),
+              const SizedBox(height: 6),
               Wrap(
                 spacing: 8,
                 runSpacing: 6,
                 children: [
-                  for (final sibling in _siblings)
+                  for (final sibling in otherVersions)
                     _VersionChip(
-                      label: wikiSourceBadgeLabel(sibling, loc),
-                      selected:
-                          identical(sibling, entry) ||
-                          (wikiEntryId(sibling) != null &&
-                              wikiEntryId(sibling) == wikiEntryId(entry)),
-                      onTap: () {
-                        if (identical(sibling, entry) ||
-                            (wikiEntryId(sibling) != null &&
-                                wikiEntryId(sibling) == wikiEntryId(entry))) {
-                          return;
-                        }
-                        scope.onSwitchEntry?.call(sibling);
-                      },
+                      key: ValueKey(
+                        'wiki-version-${wikiEntryId(sibling) ?? _versionLabel(sibling, loc)}',
+                      ),
+                      label: _versionLabel(sibling, loc),
+                      onTap: () => scope.onSwitchEntry?.call(sibling),
                     ),
                 ],
               ),
@@ -474,38 +528,47 @@ class _WikiDetailHeaderState extends State<WikiDetailHeader> {
 
 class _VersionChip extends StatelessWidget {
   final String label;
-  final bool selected;
   final VoidCallback onTap;
 
   const _VersionChip({
+    super.key,
     required this.label,
-    required this.selected,
     required this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
     final p = DndPalette.of(context);
-    return Material(
-      color: selected
-          ? p.gold.withValues(alpha: p.isDark ? 0.2 : 0.14)
-          : p.surfaceAlt,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(DndRadius.pill),
-        side: BorderSide(color: selected ? p.gold : p.border),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-          child: Text(
-            label,
-            style: TextStyle(
-              fontFamily: 'Inter',
-              fontSize: 12,
-              fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
-              color: selected ? p.textPrimary : p.textSecondary,
+    return Semantics(
+      button: true,
+      child: Material(
+        color: p.surfaceAlt,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(DndRadius.pill),
+          side: BorderSide(color: p.border),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Icons.swap_horiz_rounded, size: 14, color: p.gold),
+                const SizedBox(width: 6),
+                Text(
+                  label,
+                  style: TextStyle(
+                    fontFamily: 'Inter',
+                    fontSize: 12,
+                    fontWeight: FontWeight.w500,
+                    color: p.textPrimary,
+                  ),
+                ),
+                const SizedBox(width: 2),
+                Icon(Icons.chevron_right_rounded, size: 16, color: p.textMuted),
+              ],
             ),
           ),
         ),

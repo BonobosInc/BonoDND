@@ -203,10 +203,48 @@ void main() {
     expect(find.text('Related'), findsOneWidget);
     expect(find.text('Wizard'), findsOneWidget);
 
-    // Switch to the 2014 version via the header version chip.
-    await tester.tap(find.text("Player's Handbook (2014)"));
+    // Source/edition metadata is static and labelled, not a button.
+    final sourceMeta = find.byKey(const ValueKey('wiki-meta-source'));
+    expect(sourceMeta, findsOneWidget);
+    expect(
+      find.descendant(
+        of: sourceMeta,
+        matching: find.text("Player's Handbook (2024)"),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: sourceMeta, matching: find.byType(InkWell)),
+      findsNothing,
+    );
+    expect(
+      find.byKey(const ValueKey('wiki-meta-edition')),
+      findsOneWidget,
+    );
+
+    // Only the other version is offered as a clickable switch.
+    expect(find.text('Other versions'), findsOneWidget);
+    expect(find.byKey(const ValueKey('wiki-version-2')), findsNothing);
+    final otherVersion = find.byKey(const ValueKey('wiki-version-1'));
+    expect(otherVersion, findsOneWidget);
+    expect(
+      find.descendant(of: otherVersion, matching: find.byType(InkWell)),
+      findsOneWidget,
+    );
+
+    // Switch to the 2014 version via the explicit other-version control.
+    await tester.tap(otherVersion);
     await tester.pumpAndSettle();
     expect(find.text('old fireball text'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: sourceMeta,
+        matching: find.text("Player's Handbook (2014)"),
+      ),
+      findsOneWidget,
+    );
+    expect(find.byKey(const ValueKey('wiki-version-1')), findsNothing);
+    expect(find.byKey(const ValueKey('wiki-version-2')), findsOneWidget);
     expect(tester.takeException(), isNull);
 
     // Navigate back to the hub and follow an inline auto-link.

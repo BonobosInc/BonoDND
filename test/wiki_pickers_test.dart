@@ -1581,6 +1581,8 @@ void main() {
     expect(de.wikiSelect, 'Auswählen');
     expect(en.wikiSelected, 'Selected');
     expect(de.wikiSelected, 'Ausgewählt');
+    expect(en.wikiOtherVersions, 'Other versions');
+    expect(de.wikiOtherVersions, 'Andere Versionen');
     expect(en.wikiImportedCount('2', en.weapons), '2 Weapons imported');
     expect(de.wikiImportedCount('2', de.weapons), '2 Waffen importiert');
     expect(en.wikiCreatorSpellContext('Wizard', '2'), contains('Wizard'));
