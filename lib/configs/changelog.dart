@@ -34,6 +34,16 @@ class ChangelogRelease {
 /// [ChangelogRelease] entry here with short DE/EN items per category.
 const List<ChangelogRelease> changelogReleases = [
   ChangelogRelease(
+    version: '4.8.1',
+    entries: [
+      ChangelogEntry(
+        category: ChangelogCategory.fixes,
+        de: 'Behoben: Seitenübergänge wirkten beim Zurücknavigieren ruckartig und schnappten zurück; Seiten blenden jetzt sauber und ohne horizontales Verschieben über.',
+        en: 'Fixed page transitions feeling jerky and snapping back when navigating back; pages now fade cleanly without horizontal movement.',
+      ),
+    ],
+  ),
+  ChangelogRelease(
     version: '4.8.0',
     entries: [
       ChangelogEntry(
