@@ -942,6 +942,64 @@
     "noteSizeMedium": "Mittel",
     "noteSizeFull": "Volle Breite",
     "noteEditDrawing": "Zeichnung bearbeiten",
+    "wikiSelect": "Auswählen",
+    "wikiSelected": "Ausgewählt",
+    "wikiClearSelection": "Leeren",
+    "wikiSelectedCount": "{count} ausgewählt",
+    "@wikiSelectedCount": {
+        "placeholders": {
+            "count": {}
+        }
+    },
+    "wikiImportCount": "{count} {items} importieren",
+    "@wikiImportCount": {
+        "placeholders": {
+            "count": {},
+            "items": {}
+        }
+    },
+    "wikiSelectCount": "{count} {items} auswählen",
+    "@wikiSelectCount": {
+        "placeholders": {
+            "count": {},
+            "items": {}
+        }
+    },
+    "wikiImportedCount": "{count} {items} importiert",
+    "@wikiImportedCount": {
+        "placeholders": {
+            "count": {},
+            "items": {}
+        }
+    },
+    "wikiAddedCount": "{count} {items} hinzugefügt",
+    "@wikiAddedCount": {
+        "placeholders": {
+            "count": {},
+            "items": {}
+        }
+    },
+    "wikiVersatile": "Vielseitig",
+    "wikiProperties": "Eigenschaften",
+    "wikiMagicItem": "Magischer Gegenstand",
+    "wikiWeaponType": "Waffentyp",
+    "wikiMelee": "Nahkampf",
+    "wikiRanged": "Fernkampf",
+    "wikiImportSpellsTitle": "Zauber importieren",
+    "wikiImportItemsTitle": "Gegenstände importieren",
+    "wikiImportCreaturesTitle": "Kreaturen importieren",
+    "wikiImportWeaponsTitle": "Waffen importieren",
+    "wikiImportSpellsFromWiki": "Zauber aus Wiki importieren",
+    "wikiImportWeaponsFromWiki": "Waffen aus Wiki importieren",
+    "wikiNewSpell": "Neuer Zauber",
+    "wikiNewWeapon": "Neue Waffe",
+    "wikiCreatorSpellContext": "Es werden nur {className}-Zauber bis Grad {maxLevel} angezeigt",
+    "@wikiCreatorSpellContext": {
+        "placeholders": {
+            "className": {},
+            "maxLevel": {}
+        }
+    },
     "archiveFormatTitle": "BonoDND-Archiv",
     "archiveFormatSubtitle": "Charakter, Notizen und Medien (.bdnd.zip)"
 }

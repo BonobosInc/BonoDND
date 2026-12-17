@@ -1,6 +1,8 @@
 import 'package:dnd/classes/profile_manager.dart';
+import 'package:dnd/classes/wiki_catalog.dart';
 import 'package:dnd/classes/wiki_classes.dart';
 import 'package:dnd/classes/wiki_parser.dart';
+import 'package:dnd/views/wiki/wiki_picker.dart';
 import 'package:dnd/configs/colours.dart';
 import 'package:dnd/l10n/app_localizations.dart';
 import 'package:dnd/theme/dnd_palette.dart';
@@ -13,8 +15,11 @@ import 'package:material_ui/material_ui.dart';
 class CharacterCreatorPage extends StatefulWidget {
   final WikiParser wikiParser;
   final ProfileManager profileManager;
-  const CharacterCreatorPage(
-      {super.key, required this.wikiParser, required this.profileManager});
+  const CharacterCreatorPage({
+    super.key,
+    required this.wikiParser,
+    required this.profileManager,
+  });
 
   @override
   State<CharacterCreatorPage> createState() => _CharacterCreatorPageState();
@@ -22,13 +27,6 @@ class CharacterCreatorPage extends StatefulWidget {
 
 class _CharacterCreatorPageState extends State<CharacterCreatorPage> {
   final TextEditingController _nameController = TextEditingController();
-
-  List<RaceData> races = [];
-  List<ClassData> classes = [];
-  List<BackgroundData> backgrounds = [];
-  List<FeatData> feats = [];
-  List<SpellData> spells = [];
-  List<ItemData> items = [];
 
   bool raceSelected = false;
   bool classSelected = false;
@@ -66,20 +64,33 @@ class _CharacterCreatorPageState extends State<CharacterCreatorPage> {
     super.dispose();
   }
 
-  @override
-  void initState() {
-    _loadData();
-    super.initState();
+  int _maxSpellLevelFor(ClassData classData, int level) {
+    final autolevels = classData.autolevels;
+    if (autolevels.isEmpty) return -1;
+    final autolevel = autolevels.firstWhere(
+      (entry) => int.tryParse(entry.level) == level && entry.slots != null,
+      orElse: () => autolevels.firstWhere(
+        (entry) => entry.slots != null,
+        orElse: () => autolevels.first,
+      ),
+    );
+    final slots = autolevel.slots?.slots;
+    if (slots == null || slots.isEmpty) return -1;
+    var maxLevel = -1;
+    for (var i = 0; i < slots.length; i++) {
+      if (slots[i] > 0) maxLevel = i;
+    }
+    return maxLevel;
   }
 
-  Future<void> _loadData() async {
-    races = await widget.wikiParser.races;
-    classes = await widget.wikiParser.classes;
-    backgrounds = await widget.wikiParser.backgrounds;
-    feats = await widget.wikiParser.feats;
-    spells = await widget.wikiParser.spells;
-    items = await widget.wikiParser.items;
-    setState(() {});
+  bool _isEligibleCreatorSpell(
+    SpellData spell,
+    ClassData classData,
+    int maxLevel,
+  ) {
+    if (!spell.classes.contains(classData.name)) return false;
+    final spellLevel = int.tryParse(spell.level) ?? 0;
+    return spellLevel <= maxLevel;
   }
 
   bool _hasSpells() {
@@ -87,7 +98,9 @@ class _CharacterCreatorPageState extends State<CharacterCreatorPage> {
     // Check if class has spellcasting ability defined
     if (_selectedClass!.spellAbility.isNotEmpty) return true;
     // Fallback: check if any autolevel has slots defined
-    return _selectedClass!.autolevels.any((al) => al.slots != null && al.slots!.slots.isNotEmpty);
+    return _selectedClass!.autolevels.any(
+      (al) => al.slots != null && al.slots!.slots.isNotEmpty,
+    );
   }
 
   int _completedSteps() {
@@ -118,7 +131,8 @@ class _CharacterCreatorPageState extends State<CharacterCreatorPage> {
     }
 
     // Check required steps including spell selection for spellcasting classes
-    bool allStepsComplete = raceSelected &&
+    bool allStepsComplete =
+        raceSelected &&
         classSelected &&
         backgroundSelected &&
         skillsSelected &&
@@ -127,28 +141,28 @@ class _CharacterCreatorPageState extends State<CharacterCreatorPage> {
         hpSet;
 
     if (!allStepsComplete) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(loc.completeallsteps)),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(loc.completeallsteps)));
       return;
     }
 
     setState(() => _isSaving = true);
     try {
       await widget.profileManager.characterCreator(
-          name,
-          _selectedRace!,
-          _selectedClass!,
-          _selectedBackground!,
-          _selectedFeat,
-          _selectedFinalScores!,
-          _selectedLevel,
-          _selectedHP!,
-          _selectedProficiencies,
-          _selectedExpertise,
-          _selectedSavingThrows,
-          _selectedSpells,
-          _selectedItems);
+        name,
+        _selectedRace!,
+        _selectedClass!,
+        _selectedBackground!,
+        _selectedFeat,
+        _selectedFinalScores!,
+        _selectedLevel,
+        _selectedHP!,
+        _selectedProficiencies,
+        _selectedExpertise,
+        _selectedSavingThrows,
+        _selectedSpells,
+        _selectedItems,
+      );
       if (!mounted) return;
       Navigator.of(context).pop(true);
     } catch (_) {
@@ -162,13 +176,15 @@ class _CharacterCreatorPageState extends State<CharacterCreatorPage> {
     Navigator.of(context)
         .push<T>(MaterialPageRoute(builder: (_) => page))
         .then((result) {
-      onReturn(result);
-    });
+          onReturn(result);
+        });
   }
 
   String _stepIcon(AppLocalizations loc, String title) {
     if (title == loc.chooserace) return DndIcons.person;
-    if (title == loc.chooseclass) return DndIcons.classIcon(_selectedClass?.name);
+    if (title == loc.chooseclass) {
+      return DndIcons.classIcon(_selectedClass?.name);
+    }
     if (title == loc.choosebackground) return DndIcons.book;
     if (title == loc.choosefeat) return DndIcons.star;
     if (title == loc.chooseskills) return DndIcons.skillCheck;
@@ -200,9 +216,7 @@ class _CharacterCreatorPageState extends State<CharacterCreatorPage> {
             asset: iconAsset,
             size: 42,
             iconSize: 22,
-            color: !enabled
-                ? p.textMuted
-                : (completed ? p.accentTeal : p.gold),
+            color: !enabled ? p.textMuted : (completed ? p.accentTeal : p.gold),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -284,34 +298,37 @@ class _CharacterCreatorPageState extends State<CharacterCreatorPage> {
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 8.0),
                 child: DropdownButton<int>(
-                // ignore: deprecated_member_use
-                value: _selectedLevel,
-                borderRadius: BorderRadius.circular(12),
-                dropdownColor: AppColors.dialogBackground,
-                underline: Container(),
-                icon: Icon(Icons.arrow_drop_down,
-                    color: AppColors.textColorLight),
-                items: List.generate(20, (index) => index + 1)
-                    .map((level) => DropdownMenuItem<int>(
+                  // ignore: deprecated_member_use
+                  value: _selectedLevel,
+                  borderRadius: BorderRadius.circular(12),
+                  dropdownColor: AppColors.dialogBackground,
+                  underline: Container(),
+                  icon: Icon(
+                    Icons.arrow_drop_down,
+                    color: AppColors.textColorLight,
+                  ),
+                  items: List.generate(20, (index) => index + 1)
+                      .map(
+                        (level) => DropdownMenuItem<int>(
                           value: level,
                           child: Text(
                             'Level $level',
-                            style: TextStyle(
-                              color: AppColors.textColorLight,
-                            ),
+                            style: TextStyle(color: AppColors.textColorLight),
                           ),
-                        ))
-                    .toList(),
-                onChanged: (value) {
-                  if (value != null) {
-                    setState(() {
-                      _selectedLevel = value;
-                    });
-                  }
-                },
-                selectedItemBuilder: (BuildContext context) {
-                  return List.generate(20, (index) => index + 1)
-                      .map((level) => Center(
+                        ),
+                      )
+                      .toList(),
+                  onChanged: (value) {
+                    if (value != null) {
+                      setState(() {
+                        _selectedLevel = value;
+                      });
+                    }
+                  },
+                  selectedItemBuilder: (BuildContext context) {
+                    return List.generate(20, (index) => index + 1)
+                        .map(
+                          (level) => Center(
                             child: Text(
                               'Lvl $level',
                               style: TextStyle(
@@ -319,10 +336,11 @@ class _CharacterCreatorPageState extends State<CharacterCreatorPage> {
                                 fontWeight: FontWeight.bold,
                               ),
                             ),
-                          ))
-                      .toList();
-                },
-              ),
+                          ),
+                        )
+                        .toList();
+                  },
+                ),
               ),
             ),
             IconButton(
@@ -348,301 +366,359 @@ class _CharacterCreatorPageState extends State<CharacterCreatorPage> {
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 900),
                 child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              DndCard(
-                accentColor: AppColors.palette.gold,
-                padding: const EdgeInsets.all(16.0),
-                child: TextField(
-                  controller: _nameController,
-                  textInputAction: TextInputAction.next,
-                  onChanged: (_) {
-                    if (_nameError != null) {
-                      setState(() => _nameError = null);
-                    }
-                  },
-                  style: const TextStyle(
-                    fontFamily: 'Cinzel',
-                    fontSize: 18,
-                    fontWeight: FontWeight.w600,
-                  ),
-                  decoration: InputDecoration(
-                    labelText: loc.name,
-                    hintText: loc.entercharactername,
-                    errorText: _nameError,
-                    prefixIcon: Padding(
-                      padding: const EdgeInsets.all(14),
-                      child: DndIcon(
-                        DndIcons.person,
-                        size: 19,
-                        color: AppColors.palette.gold,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 12),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 4),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Text(
-                      '${_completedSteps()} / ${_totalSteps()} ${loc.stepsComplete}',
-                      style: TextStyle(
-                        fontFamily: 'Inter',
-                        fontSize: 12,
-                        fontWeight: FontWeight.w500,
-                        color: AppColors.palette.textSecondary,
+                    DndCard(
+                      accentColor: AppColors.palette.gold,
+                      padding: const EdgeInsets.all(16.0),
+                      child: TextField(
+                        controller: _nameController,
+                        textInputAction: TextInputAction.next,
+                        onChanged: (_) {
+                          if (_nameError != null) {
+                            setState(() => _nameError = null);
+                          }
+                        },
+                        style: const TextStyle(
+                          fontFamily: 'Cinzel',
+                          fontSize: 18,
+                          fontWeight: FontWeight.w600,
+                        ),
+                        decoration: InputDecoration(
+                          labelText: loc.name,
+                          hintText: loc.entercharactername,
+                          errorText: _nameError,
+                          prefixIcon: Padding(
+                            padding: const EdgeInsets.all(14),
+                            child: DndIcon(
+                              DndIcons.person,
+                              size: 19,
+                              color: AppColors.palette.gold,
+                            ),
+                          ),
+                        ),
                       ),
                     ),
-                    const SizedBox(height: 6),
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(4),
-                      child: LinearProgressIndicator(
-                        value: _totalSteps() > 0
-                            ? _completedSteps() / _totalSteps()
-                            : 0,
-                        minHeight: 6,
+                    const SizedBox(height: 12),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 4),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            '${_completedSteps()} / ${_totalSteps()} ${loc.stepsComplete}',
+                            style: TextStyle(
+                              fontFamily: 'Inter',
+                              fontSize: 12,
+                              fontWeight: FontWeight.w500,
+                              color: AppColors.palette.textSecondary,
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(4),
+                            child: LinearProgressIndicator(
+                              value: _totalSteps() > 0
+                                  ? _completedSteps() / _totalSteps()
+                                  : 0,
+                              minHeight: 6,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+
+                    // Race Tile - always enabled
+                    _buildStepTile(
+                      title: loc.chooserace,
+                      subtitle: _selectedRace?.name,
+                      completed: raceSelected,
+                      enabled: true,
+                      onTap: () async {
+                        final race = await pushWikiSinglePicker<RaceData>(
+                          context: context,
+                          parser: widget.wikiParser,
+                          category: WikiCategory.races,
+                          title: loc.chooserace,
+                        );
+                        if (race != null && mounted) {
+                          setState(() {
+                            raceSelected = true;
+                            _selectedRace = race;
+                          });
+                        }
+                      },
+                    ),
+
+                    // Class Tile - enabled if race selected
+                    _buildStepTile(
+                      title: loc.chooseclass,
+                      subtitle: _selectedClass?.name,
+                      completed: classSelected,
+                      enabled: raceSelected,
+                      onTap: () async {
+                        final classData = await pushWikiSinglePicker<ClassData>(
+                          context: context,
+                          parser: widget.wikiParser,
+                          category: WikiCategory.classes,
+                          title: loc.chooseclass,
+                        );
+                        if (classData != null && mounted) {
+                          setState(() {
+                            classSelected = true;
+                            _selectedClass = classData;
+                          });
+                        }
+                      },
+                    ),
+
+                    // Background Tile - enabled if class selected
+                    _buildStepTile(
+                      title: loc.choosebackground,
+                      subtitle: _selectedBackground?.name,
+                      completed: backgroundSelected,
+                      enabled: classSelected,
+                      onTap: () async {
+                        final background =
+                            await pushWikiSinglePicker<BackgroundData>(
+                              context: context,
+                              parser: widget.wikiParser,
+                              category: WikiCategory.backgrounds,
+                              title: loc.choosebackground,
+                            );
+                        if (background != null && mounted) {
+                          setState(() {
+                            backgroundSelected = true;
+                            _selectedBackground = background;
+                          });
+                        }
+                      },
+                    ),
+
+                    // Feat Tile - enabled if background selected
+                    _buildStepTile(
+                      title: loc.choosefeat,
+                      subtitle: _selectedFeat != null
+                          ? '${_selectedFeat!.name}${_selectedFeat!.modifier != null && _selectedFeat!.modifier!.isNotEmpty ? ' (${_selectedFeat!.modifier})' : ''}'
+                          : null,
+                      completed: featSelected,
+                      enabled: classSelected,
+                      onTap: () async {
+                        final feat = await pushWikiSinglePicker<FeatData>(
+                          context: context,
+                          parser: widget.wikiParser,
+                          category: WikiCategory.feats,
+                          title: loc.choosefeat,
+                        );
+                        if (feat != null && mounted) {
+                          setState(() {
+                            featSelected = true;
+                            _selectedFeat = feat;
+                          });
+                        }
+                      },
+                    ),
+
+                    // Skill Selection Tile - enabled if class selected
+                    _buildStepTile(
+                      title: loc.chooseskills,
+                      subtitle: skillsSelected
+                          ? '${_selectedProficiencies?.values.where((v) => v).length ?? 0} proficiencies'
+                          : null,
+                      completed: skillsSelected,
+                      enabled: classSelected,
+                      onTap: () => _navigateTo<Map<String, dynamic>>(
+                        SkillSelectionPage(
+                          classData: _selectedClass!,
+                          featData: _selectedFeat,
+                          backgroundData: _selectedBackground,
+                          raceData: _selectedRace,
+                          initialSelectedSkills:
+                              _skillSelectionState?['proficiencies'],
+                          initialSelectedExpertise:
+                              _skillSelectionState?['expertise'],
+                        ),
+                        (result) {
+                          if (result != null) {
+                            setState(() {
+                              _skillSelectionState = result;
+                              _selectedProficiencies =
+                                  result['proficiencies'] as Map<String, bool>?;
+                              _selectedExpertise =
+                                  result['expertise'] as Map<String, bool>?;
+                              _selectedSavingThrows =
+                                  result['savingThrows'] as List<String>?;
+
+                              // Mark as skills selected if any selections exist
+                              skillsSelected =
+                                  _selectedProficiencies != null &&
+                                  _selectedProficiencies!.values.any((v) => v);
+                            });
+                          }
+                        },
+                      ),
+                    ),
+
+                    // Ability Scores Tile - enabled if skills selected
+                    _buildStepTile(
+                      title: loc.setabilityscores,
+                      completed: abilityScoresSet,
+                      enabled: skillsSelected,
+                      onTap: () => _navigateTo<Map<String, dynamic>>(
+                        AbilityScoresPage(
+                          bonusInput: _selectedRace?.ability ?? "",
+                          initialAbilityScores:
+                              _abilityScoreState?['abilityScores'],
+                          initialMethod: _abilityScoreState?['method'],
+                          initialRolledValues:
+                              _abilityScoreState?['rolledValues'],
+                          initialRolledAssignments:
+                              _abilityScoreState?['rolledAssignments'],
+                          initialBonusAssignments:
+                              _abilityScoreState?['bonusAssignments'],
+                          initialPointBuyScores:
+                              _abilityScoreState?['pointBuyScores'],
+                        ),
+                        (result) {
+                          if (result != null) {
+                            setState(() {
+                              _abilityScoreState = result;
+                              _selectedFinalScores =
+                                  result['finalScores'] as Map<String, int>?;
+
+                              // Mark as set if all scores are valid
+                              abilityScoresSet =
+                                  _selectedFinalScores != null &&
+                                  _selectedFinalScores!.length == 6 &&
+                                  !_selectedFinalScores!.values.any(
+                                    (v) => v < 0,
+                                  );
+                            });
+                          }
+                        },
+                      ),
+                    ),
+
+                    // Spells Tile - enabled if ability scores set (only for spellcasting classes)
+                    if (_hasSpells())
+                      _buildStepTile(
+                        title: loc.choosespells,
+                        subtitle: _selectedSpells.isNotEmpty
+                            ? '${_selectedSpells.length} ${loc.spells.toLowerCase()}'
+                            : null,
+                        completed: spellsSelected,
+                        enabled: abilityScoresSet && classSelected,
+                        onTap: () async {
+                          final classData = _selectedClass!;
+                          final maxSpellLevel = _maxSpellLevelFor(
+                            classData,
+                            _selectedLevel,
+                          );
+                          final selectedSpells =
+                              await pushWikiMultiPicker<SpellData>(
+                                context: context,
+                                parser: widget.wikiParser,
+                                category: WikiCategory.spells,
+                                title: loc.choosespells,
+                                banner: WikiPickerBanner(
+                                  message: loc.wikiCreatorSpellContext(
+                                    classData.name,
+                                    '${maxSpellLevel < 0 ? 0 : maxSpellLevel}',
+                                  ),
+                                ),
+                                entryFilter: (entry) =>
+                                    entry is SpellData &&
+                                    _isEligibleCreatorSpell(
+                                      entry,
+                                      classData,
+                                      maxSpellLevel,
+                                    ),
+                                initialSelection: _selectedSpells,
+                                confirmLabel: (count, l) => l.wikiSelectCount(
+                                  '$count',
+                                  count == 1 ? l.spell : l.spells,
+                                ),
+                              );
+                          if (selectedSpells != null && mounted) {
+                            setState(() {
+                              spellsSelected = true;
+                              _selectedSpells = selectedSpells;
+                            });
+                          }
+                        },
+                      ),
+
+                    // Items Tile - enabled if ability scores set (or spells if applicable)
+                    _buildStepTile(
+                      title: loc.chooseitems,
+                      subtitle: _selectedItems.isNotEmpty
+                          ? '${_selectedItems.length} ${loc.items}'
+                          : null,
+                      completed: itemsSelected,
+                      enabled: (_hasSpells()
+                          ? spellsSelected
+                          : abilityScoresSet),
+                      onTap: () async {
+                        final selectedItems =
+                            await pushWikiMultiPicker<ItemData>(
+                              context: context,
+                              parser: widget.wikiParser,
+                              category: WikiCategory.items,
+                              title: loc.chooseitems,
+                              initialSelection: _selectedItems,
+                              confirmLabel: (count, l) => l.wikiSelectCount(
+                                '$count',
+                                count == 1 ? l.item : l.items,
+                              ),
+                            );
+                        if (selectedItems != null && mounted) {
+                          setState(() {
+                            itemsSelected = true;
+                            _selectedItems = selectedItems;
+                          });
+                        }
+                      },
+                    ),
+
+                    // HP Tile - enabled if items selected
+                    _buildStepTile(
+                      title: loc.setHitPoints,
+                      subtitle: _selectedHP != null
+                          ? loc.hpDisplay(_selectedHP!)
+                          : null,
+                      completed: hpSet,
+                      enabled: itemsSelected && classSelected,
+                      onTap: () => _navigateTo<Map<String, dynamic>>(
+                        HPSelectionPage(
+                          classData: _selectedClass!,
+                          level: _selectedLevel,
+                          constitutionModifier: _selectedFinalScores != null
+                              ? ((_selectedFinalScores!['CON'] ?? 10) - 10) ~/ 2
+                              : 0,
+                          initialMethod: _hpSelectionState?['method'],
+                          initialRolledHP: _hpSelectionState?['rolledHP'],
+                          initialCustomHP: _hpSelectionState?['customHP'],
+                        ),
+                        (result) {
+                          if (result != null) {
+                            setState(() {
+                              _hpSelectionState = result;
+                              _selectedHP = result['hp'] as int?;
+                              hpSet = _selectedHP != null && _selectedHP! > 0;
+                            });
+                          }
+                        },
                       ),
                     ),
                   ],
-                ),
-              ),
-              const SizedBox(height: 16),
-
-              // Race Tile - always enabled
-              _buildStepTile(
-                title: loc.chooserace,
-                subtitle: _selectedRace?.name,
-                completed: raceSelected,
-                enabled: true,
-                onTap: () => _navigateTo<RaceData>(
-                  RacePage(races: races),
-                  (race) {
-                    if (race != null) {
-                      setState(() {
-                        raceSelected = true;
-                        _selectedRace = race;
-                      });
-                    }
-                  },
-                ),
-              ),
-
-              // Class Tile - enabled if race selected
-              _buildStepTile(
-                title: loc.chooseclass,
-                subtitle: _selectedClass?.name,
-                completed: classSelected,
-                enabled: raceSelected,
-                onTap: () => _navigateTo<ClassData>(
-                  ClassPage(classes: classes),
-                  (classData) {
-                    if (classData != null) {
-                      setState(() {
-                        classSelected = true;
-                        _selectedClass = classData;
-                      });
-                    }
-                  },
-                ),
-              ),
-
-              // Background Tile - enabled if class selected
-              _buildStepTile(
-                title: loc.choosebackground,
-                subtitle: _selectedBackground?.name,
-                completed: backgroundSelected,
-                enabled: classSelected,
-                onTap: () => _navigateTo<BackgroundData>(
-                  BackgroundPage(backgrounds: backgrounds),
-                  (background) {
-                    if (background != null) {
-                      setState(() {
-                        backgroundSelected = true;
-                        _selectedBackground = background;
-                      });
-                    }
-                  },
-                ),
-              ),
-
-              // Feat Tile - enabled if background selected
-              _buildStepTile(
-                title: loc.choosefeat,
-                subtitle: _selectedFeat != null
-                    ? '${_selectedFeat!.name}${_selectedFeat!.modifier != null && _selectedFeat!.modifier!.isNotEmpty ? ' (${_selectedFeat!.modifier})' : ''}'
-                    : null,
-                completed: featSelected,
-                enabled: classSelected,
-                onTap: () => _navigateTo<FeatData>(
-                  FeatPage(feats: feats),
-                  (feat) {
-                    if (feat != null) {
-                      setState(() {
-                        featSelected = true;
-                        _selectedFeat = feat;
-                      });
-                    }
-                  },
-                ),
-              ),
-
-              // Skill Selection Tile - enabled if class selected
-              _buildStepTile(
-                title: loc.chooseskills,
-                subtitle: skillsSelected
-                    ? '${_selectedProficiencies?.values.where((v) => v).length ?? 0} proficiencies'
-                    : null,
-                completed: skillsSelected,
-                enabled: classSelected,
-                onTap: () => _navigateTo<Map<String, dynamic>>(
-                  SkillSelectionPage(
-                    classData: _selectedClass!,
-                    featData: _selectedFeat,
-                    backgroundData: _selectedBackground,
-                    raceData: _selectedRace,
-                    initialSelectedSkills: _skillSelectionState?['proficiencies'],
-                    initialSelectedExpertise: _skillSelectionState?['expertise'],
-                  ),
-                  (result) {
-                    if (result != null) {
-                      setState(() {
-                        _skillSelectionState = result;
-                        _selectedProficiencies =
-                            result['proficiencies'] as Map<String, bool>?;
-                        _selectedExpertise =
-                            result['expertise'] as Map<String, bool>?;
-                        _selectedSavingThrows =
-                            result['savingThrows'] as List<String>?;
-                        
-                        // Mark as skills selected if any selections exist
-                        skillsSelected = _selectedProficiencies != null && _selectedProficiencies!.values.any((v) => v);
-                      });
-                    }
-                  },
-                ),
-              ),
-
-              // Ability Scores Tile - enabled if skills selected
-              _buildStepTile(
-                title: loc.setabilityscores,
-                completed: abilityScoresSet,
-                enabled: skillsSelected,
-                onTap: () => _navigateTo<Map<String, dynamic>>(
-                  AbilityScoresPage(
-                    bonusInput: _selectedRace?.ability ?? "",
-                    initialAbilityScores: _abilityScoreState?['abilityScores'],
-                    initialMethod: _abilityScoreState?['method'],
-                    initialRolledValues: _abilityScoreState?['rolledValues'],
-                    initialRolledAssignments: _abilityScoreState?['rolledAssignments'],
-                    initialBonusAssignments: _abilityScoreState?['bonusAssignments'],
-                    initialPointBuyScores: _abilityScoreState?['pointBuyScores'],
-                  ),
-                  (result) {
-                    if (result != null) {
-                      setState(() {
-                        _abilityScoreState = result;
-                        _selectedFinalScores = result['finalScores'] as Map<String, int>?;
-                        
-                        // Mark as set if all scores are valid
-                        abilityScoresSet = _selectedFinalScores != null && 
-                                           _selectedFinalScores!.length == 6 && 
-                                           !_selectedFinalScores!.values.any((v) => v < 0);
-                      });
-                    }
-                  },
-                ),
-              ),
-
-              // Spells Tile - enabled if ability scores set (only for spellcasting classes)
-              if (_hasSpells())
-                _buildStepTile(
-                  title: loc.choosespells,
-                  subtitle: _selectedSpells.isNotEmpty
-                      ? '${_selectedSpells.length} ${loc.spells.toLowerCase()}'
-                      : null,
-                  completed: spellsSelected,
-                  enabled: abilityScoresSet && classSelected,
-                  onTap: () => _navigateTo<List<SpellData>>(
-                    SpellSelectionPage(
-                      allSpells: spells,
-                      classData: _selectedClass!,
-                      characterLevel: _selectedLevel,
-                      initialSelection: _selectedSpells,
-                    ),
-                    (selectedSpells) {
-                      if (selectedSpells != null) {
-                        setState(() {
-                          spellsSelected = true;
-                          _selectedSpells = selectedSpells;
-                        });
-                      }
-                    },
-                  ),
-                ),
-
-              // Items Tile - enabled if ability scores set (or spells if applicable)
-              _buildStepTile(
-                title: loc.chooseitems,
-                subtitle: _selectedItems.isNotEmpty
-                    ? '${_selectedItems.length} ${loc.items}'
-                    : null,
-                completed: itemsSelected,
-                enabled: (_hasSpells() ? spellsSelected : abilityScoresSet),
-                onTap: () => _navigateTo<List<ItemData>>(
-                  ItemSelectionPage(
-                    allItems: items,
-                    initialSelection: _selectedItems,
-                  ),
-                  (selectedItems) {
-                    if (selectedItems != null) {
-                      setState(() {
-                        itemsSelected = true;
-                        _selectedItems = selectedItems;
-                      });
-                    }
-                  },
-                ),
-              ),
-
-              // HP Tile - enabled if items selected
-              _buildStepTile(
-                title: loc.setHitPoints,
-                subtitle: _selectedHP != null ? loc.hpDisplay(_selectedHP!) : null,
-                completed: hpSet,
-                enabled: itemsSelected && classSelected,
-                onTap: () => _navigateTo<Map<String, dynamic>>(
-                  HPSelectionPage(
-                    classData: _selectedClass!,
-                    level: _selectedLevel,
-                    constitutionModifier: _selectedFinalScores != null
-                        ? ((_selectedFinalScores!['CON'] ?? 10) - 10) ~/ 2
-                        : 0,
-                    initialMethod: _hpSelectionState?['method'],
-                    initialRolledHP: _hpSelectionState?['rolledHP'],
-                    initialCustomHP: _hpSelectionState?['customHP'],
-                  ),
-                  (result) {
-                    if (result != null) {
-                      setState(() {
-                        _hpSelectionState = result;
-                        _selectedHP = result['hp'] as int?;
-                        hpSet = _selectedHP != null && _selectedHP! > 0;
-                      });
-                    }
-                  },
-                ),
-              ),
-            ],
-                ),  // Column
-              ),  // ConstrainedBox
-            ),  // Center
-          ),  // SingleChildScrollView
-        ),  // DndBackdrop
-      ),  // Scaffold
-    );  // PopScope
+                ), // Column
+              ), // ConstrainedBox
+            ), // Center
+          ), // SingleChildScrollView
+        ), // DndBackdrop
+      ), // Scaffold
+    ); // PopScope
   }
 
   Future<bool> _showExitConfirmationDialog(BuildContext context) async {

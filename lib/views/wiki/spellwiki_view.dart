@@ -6,6 +6,7 @@ import 'package:dnd/widgets/dnd_icon.dart';
 import 'package:dnd/classes/wiki_classes.dart';
 import 'package:dnd/l10n/app_localizations.dart';
 import 'package:dnd/views/wiki/wiki_detail_shared.dart';
+import 'package:dnd/views/wiki/wiki_shared.dart';
 import 'package:dnd/views/wiki/wiki_provenance_ui.dart';
 
 class SpellDetailPage extends StatelessWidget {
@@ -56,24 +57,24 @@ class SpellDetailPage extends StatelessWidget {
       appBar: DndAppBar(
         title: spellData.name,
         iconAsset: DndIcons.spell,
-        actions: importspell
+        actions: importspell || (onEdit == null && onDelete == null)
             ? null
             : [
-                IconButton(
-                  icon: const Icon(Icons.edit),
-                  tooltip: AppLocalizations.of(context)!.edit,
-                  onPressed: () {
-                    if (onEdit != null) {
+                if (onEdit != null)
+                  IconButton(
+                    icon: const Icon(Icons.edit),
+                    tooltip: AppLocalizations.of(context)!.edit,
+                    onPressed: () {
                       Navigator.of(context).pop();
                       onEdit!(spellData);
-                    }
-                  },
-                ),
-                IconButton(
-                  icon: const Icon(Icons.delete),
-                  tooltip: AppLocalizations.of(context)!.delete,
-                  onPressed: () async {
-                    final confirmed = await showDndConfirmDialog(
+                    },
+                  ),
+                if (onDelete != null)
+                  IconButton(
+                    icon: const Icon(Icons.delete),
+                    tooltip: AppLocalizations.of(context)!.delete,
+                    onPressed: () async {
+                      final confirmed = await showDndConfirmDialog(
                         context,
                         title: loc.confirmdelete,
                         message: '${loc.delete} "${spellData.name}"?',
@@ -82,15 +83,16 @@ class SpellDetailPage extends StatelessWidget {
                         iconAsset: DndIcons.close,
                         destructive: true,
                       );
-                    if (confirmed == true && onDelete != null) {
-                      if (!context.mounted) return;
-                      Navigator.of(context).pop();
-                      onDelete!(spellData.name);
-                    }
-                  },
-                ),
+                      if (confirmed == true) {
+                        if (!context.mounted) return;
+                        Navigator.of(context).pop();
+                        onDelete!(spellData.name);
+                      }
+                    },
+                  ),
               ],
       ),
+      bottomNavigationBar: buildWikiPickerBottomBar(context),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(8.0),
         child: Column(
@@ -103,8 +105,7 @@ class SpellDetailPage extends StatelessWidget {
             ),
             const SizedBox(height: 10),
             Text('${loc.level}: ${spellData.level}'),
-            Text(
-                '${loc.school}: ${getSchoolFullName(spellData.school, context)}'),
+            Text('${loc.school}: ${spellSchoolLabel(loc, spellData.school)}'),
             Text('${loc.castingtime}: ${spellData.time}'),
             Text('${loc.range}: ${spellData.range}'),
             Text('${loc.duration}: ${spellData.duration}'),
@@ -220,7 +221,9 @@ class ClassSpellsPageState extends State<ClassSpellsPage> {
                   border: InputBorder.none,
                   hintStyle: TextStyle(color: Theme.of(context).hintColor),
                 ),
-                style: TextStyle(color: Theme.of(context).colorScheme.onSurface),
+                style: TextStyle(
+                  color: Theme.of(context).colorScheme.onSurface,
+                ),
               )
             : Text('${widget.className} ${loc.spell}'),
         actions: [
@@ -340,7 +343,9 @@ class AllSpellsPageState extends State<AllSpellsPage> {
                   border: InputBorder.none,
                   hintStyle: TextStyle(color: Theme.of(context).hintColor),
                 ),
-                style: TextStyle(color: Theme.of(context).colorScheme.onSurface),
+                style: TextStyle(
+                  color: Theme.of(context).colorScheme.onSurface,
+                ),
               )
             : Text(loc.allspells),
         actions: [
@@ -410,10 +415,9 @@ Widget buildSpellCollapsibleSections(
     sortedLevels.add("Zaubertrick");
   }
 
-  final otherLevels = groupedSpells.keys
-      .where((level) => level != "Zaubertrick")
-      .toList()
-    ..sort();
+  final otherLevels =
+      groupedSpells.keys.where((level) => level != "Zaubertrick").toList()
+        ..sort();
   sortedLevels.addAll(otherLevels);
 
   return ListView(
@@ -521,10 +525,7 @@ class ClassSelectionPage extends StatelessWidget {
         groupedSpells.keys.where((name) => name.isNotEmpty).toList()..sort();
 
     return Scaffold(
-      appBar: DndAppBar(
-        title: loc.chooseclass,
-        iconAsset: DndIcons.spellbook,
-      ),
+      appBar: DndAppBar(title: loc.chooseclass, iconAsset: DndIcons.spellbook),
       body: ListView(
         children: [
           ListTile(
@@ -574,7 +575,9 @@ class ClassSelectionPage extends StatelessWidget {
 }
 
 Future<Spell?> _showAddSpellDialog(
-    BuildContext context, SpellData? spellData) async {
+  BuildContext context,
+  SpellData? spellData,
+) async {
   const bool isNewSpell = true;
 
   String name = spellData?.name ?? '';
@@ -608,15 +611,21 @@ Future<Spell?> _showAddSpellDialog(
 }
 
 Future<Spell?> _showSpellDialog(
-    BuildContext context, Spell spell, bool isNewSpell) {
+  BuildContext context,
+  Spell spell,
+  bool isNewSpell,
+) {
   final loc = AppLocalizations.of(context)!;
-  final TextEditingController descriptionController =
-      TextEditingController(text: spell.description);
+  final TextEditingController descriptionController = TextEditingController(
+    text: spell.description,
+  );
 
-  final TextEditingController reachController =
-      TextEditingController(text: spell.reach);
-  final TextEditingController durationController =
-      TextEditingController(text: spell.duration);
+  final TextEditingController reachController = TextEditingController(
+    text: spell.reach,
+  );
+  final TextEditingController durationController = TextEditingController(
+    text: spell.duration,
+  );
 
   return showDialog<Spell>(
     context: context,
@@ -624,8 +633,13 @@ Future<Spell?> _showSpellDialog(
       return AlertDialog(
         title: Text(loc.editSpell),
         content: SingleChildScrollView(
-          child: _buildSpellDetailForm(spell, descriptionController,
-              reachController, durationController, loc),
+          child: _buildSpellDetailForm(
+            spell,
+            descriptionController,
+            reachController,
+            durationController,
+            loc,
+          ),
         ),
         actions: [
           SizedBox(
@@ -654,11 +668,12 @@ Future<Spell?> _showSpellDialog(
 }
 
 Widget _buildSpellDetailForm(
-    Spell spell,
-    TextEditingController descriptionController,
-    TextEditingController reach,
-    TextEditingController duration,
-    AppLocalizations loc) {
+  Spell spell,
+  TextEditingController descriptionController,
+  TextEditingController reach,
+  TextEditingController duration,
+  AppLocalizations loc,
+) {
   return Column(
     mainAxisSize: MainAxisSize.min,
     children: [
@@ -728,7 +743,10 @@ Widget _buildLevelDropdown(Spell spell, AppLocalizations loc) {
 }
 
 Widget _buildDescriptionTextField(
-    TextEditingController controller, String label, int maxLines) {
+  TextEditingController controller,
+  String label,
+  int maxLines,
+) {
   return TextField(
     controller: controller,
     maxLines: maxLines,

@@ -942,6 +942,64 @@
     "noteSizeMedium": "Medium",
     "noteSizeFull": "Full width",
     "noteEditDrawing": "Edit drawing",
+    "wikiSelect": "Select",
+    "wikiSelected": "Selected",
+    "wikiClearSelection": "Clear",
+    "wikiSelectedCount": "{count} selected",
+    "@wikiSelectedCount": {
+        "placeholders": {
+            "count": {}
+        }
+    },
+    "wikiImportCount": "Import {count} {items}",
+    "@wikiImportCount": {
+        "placeholders": {
+            "count": {},
+            "items": {}
+        }
+    },
+    "wikiSelectCount": "Select {count} {items}",
+    "@wikiSelectCount": {
+        "placeholders": {
+            "count": {},
+            "items": {}
+        }
+    },
+    "wikiImportedCount": "{count} {items} imported",
+    "@wikiImportedCount": {
+        "placeholders": {
+            "count": {},
+            "items": {}
+        }
+    },
+    "wikiAddedCount": "{count} {items} added",
+    "@wikiAddedCount": {
+        "placeholders": {
+            "count": {},
+            "items": {}
+        }
+    },
+    "wikiVersatile": "Versatile",
+    "wikiProperties": "Properties",
+    "wikiMagicItem": "Magic item",
+    "wikiWeaponType": "Weapon type",
+    "wikiMelee": "Melee",
+    "wikiRanged": "Ranged",
+    "wikiImportSpellsTitle": "Import spells",
+    "wikiImportItemsTitle": "Import items",
+    "wikiImportCreaturesTitle": "Import creatures",
+    "wikiImportWeaponsTitle": "Import weapons",
+    "wikiImportSpellsFromWiki": "Import Spells from Wiki",
+    "wikiImportWeaponsFromWiki": "Import Weapons from Wiki",
+    "wikiNewSpell": "New Spell",
+    "wikiNewWeapon": "New Weapon",
+    "wikiCreatorSpellContext": "Only {className} spells up to level {maxLevel} are shown",
+    "@wikiCreatorSpellContext": {
+        "placeholders": {
+            "className": {},
+            "maxLevel": {}
+        }
+    },
     "archiveFormatTitle": "BonoDND Archive",
     "archiveFormatSubtitle": "Profile, notes and media (.bdnd.zip)"
 }

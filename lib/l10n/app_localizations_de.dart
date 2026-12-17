@@ -2393,6 +2393,87 @@ class AppLocalizationsDe extends AppLocalizations {
   String get noteEditDrawing => 'Zeichnung bearbeiten';
 
   @override
+  String get wikiSelect => 'Auswählen';
+
+  @override
+  String get wikiSelected => 'Ausgewählt';
+
+  @override
+  String get wikiClearSelection => 'Leeren';
+
+  @override
+  String wikiSelectedCount(Object count) {
+    return '$count ausgewählt';
+  }
+
+  @override
+  String wikiImportCount(Object count, Object items) {
+    return '$count $items importieren';
+  }
+
+  @override
+  String wikiSelectCount(Object count, Object items) {
+    return '$count $items auswählen';
+  }
+
+  @override
+  String wikiImportedCount(Object count, Object items) {
+    return '$count $items importiert';
+  }
+
+  @override
+  String wikiAddedCount(Object count, Object items) {
+    return '$count $items hinzugefügt';
+  }
+
+  @override
+  String get wikiVersatile => 'Vielseitig';
+
+  @override
+  String get wikiProperties => 'Eigenschaften';
+
+  @override
+  String get wikiMagicItem => 'Magischer Gegenstand';
+
+  @override
+  String get wikiWeaponType => 'Waffentyp';
+
+  @override
+  String get wikiMelee => 'Nahkampf';
+
+  @override
+  String get wikiRanged => 'Fernkampf';
+
+  @override
+  String get wikiImportSpellsTitle => 'Zauber importieren';
+
+  @override
+  String get wikiImportItemsTitle => 'Gegenstände importieren';
+
+  @override
+  String get wikiImportCreaturesTitle => 'Kreaturen importieren';
+
+  @override
+  String get wikiImportWeaponsTitle => 'Waffen importieren';
+
+  @override
+  String get wikiImportSpellsFromWiki => 'Zauber aus Wiki importieren';
+
+  @override
+  String get wikiImportWeaponsFromWiki => 'Waffen aus Wiki importieren';
+
+  @override
+  String get wikiNewSpell => 'Neuer Zauber';
+
+  @override
+  String get wikiNewWeapon => 'Neue Waffe';
+
+  @override
+  String wikiCreatorSpellContext(Object className, Object maxLevel) {
+    return 'Es werden nur $className-Zauber bis Grad $maxLevel angezeigt';
+  }
+
+  @override
   String get archiveFormatTitle => 'BonoDND-Archiv';
 
   @override

@@ -1,4 +1,5 @@
 import 'dart:io';
+
 import 'package:dnd/views/character/mainstats_view.dart';
 import 'package:dnd/views/character/stats_view.dart';
 import 'package:dnd/views/settings_view.dart';
@@ -18,7 +19,9 @@ import 'package:dnd/views/weapon_view.dart';
 import 'package:dnd/views/wiki_view.dart';
 import 'package:dnd/configs/defines.dart';
 import 'package:dnd/configs/colours.dart';
+
 import 'spell_view.dart';
+
 import 'package:path_provider/path_provider.dart';
 import 'package:dnd/l10n/app_localizations.dart';
 import 'package:dnd/theme/dnd_palette.dart';
@@ -87,11 +90,16 @@ class CharacterViewState extends State<CharacterView> {
   static const int _tabCount = 5;
 
   int _selectedTabIndex = _characterTabIndex;
-  final List<GlobalKey<NavigatorState>> _tabNavigatorKeys =
-      List.generate(_tabCount, (_) => GlobalKey<NavigatorState>());
+  final List<GlobalKey<NavigatorState>> _tabNavigatorKeys = List.generate(
+    _tabCount,
+    (_) => GlobalKey<NavigatorState>(),
+  );
   final List<bool> _tabBuilt = <bool>[false, false, true, false, false];
-  final List<Widget?> _tabWidgets =
-      List<Widget?>.filled(_tabCount, null, growable: false);
+  final List<Widget?> _tabWidgets = List<Widget?>.filled(
+    _tabCount,
+    null,
+    growable: false,
+  );
   final GlobalKey<StatsPageState> _statsPageKey = GlobalKey<StatsPageState>();
 
   @override
@@ -108,8 +116,8 @@ class CharacterViewState extends State<CharacterView> {
   Future<void> _loadCharacterData() async {
     final loc = AppLocalizations.of(context)!;
 
-    List<Map<String, dynamic>> result =
-        await widget.profileManager.getProfileInfo();
+    List<Map<String, dynamic>> result = await widget.profileManager
+        .getProfileInfo();
     List<Map<String, dynamic>> stats = await widget.profileManager.getStats();
 
     if (result.isNotEmpty) {
@@ -135,7 +143,8 @@ class CharacterViewState extends State<CharacterView> {
       final tempHp = mainStatsPageKey.currentState?.tempHP;
       final ac = mainStatsPageKey.currentState?.armor;
       debugPrint(
-          '📤 sendStatsToServer: HP=$hp, maxHP=$maxHp, tempHP=$tempHp, AC=$ac');
+        '📤 sendStatsToServer: HP=$hp, maxHP=$maxHp, tempHP=$tempHp, AC=$ac',
+      );
       if (hp != null && ac != null) {
         await _sessionManager.client!.sendStats({
           'HP': hp,
@@ -164,7 +173,11 @@ class CharacterViewState extends State<CharacterView> {
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     IconButton(
-                      icon: Icon(Icons.remove, size: 24, color: AppColors.warningColor),
+                      icon: Icon(
+                        Icons.remove,
+                        size: 24,
+                        color: AppColors.warningColor,
+                      ),
                       onPressed: () {
                         if (tempLevel > 1) {
                           setStateDialog(() {
@@ -178,7 +191,11 @@ class CharacterViewState extends State<CharacterView> {
                       style: const TextStyle(fontSize: 20),
                     ),
                     IconButton(
-                      icon: Icon(Icons.add, size: 24, color: AppColors.currentHealth),
+                      icon: Icon(
+                        Icons.add,
+                        size: 24,
+                        color: AppColors.currentHealth,
+                      ),
                       onPressed: () {
                         if (tempLevel < 20) {
                           setStateDialog(() {
@@ -235,8 +252,9 @@ class CharacterViewState extends State<CharacterView> {
       context: context,
       builder: (BuildContext context) {
         int tempXP = xp;
-        TextEditingController controller =
-            TextEditingController(text: tempXP.toString());
+        TextEditingController controller = TextEditingController(
+          text: tempXP.toString(),
+        );
 
         return AlertDialog(
           title: Text(loc.xp),
@@ -309,8 +327,10 @@ class CharacterViewState extends State<CharacterView> {
 
   Future<void> _longRest() async {
     final loc = AppLocalizations.of(context)!;
-    final shouldProceed =
-        await _showConfirmationDialog(loc.longrest, loc.longrestconfirm);
+    final shouldProceed = await _showConfirmationDialog(
+      loc.longrest,
+      loc.longrestconfirm,
+    );
 
     if (!shouldProceed) return;
 
@@ -328,11 +348,15 @@ class CharacterViewState extends State<CharacterView> {
     final updatedHitDice = (currentHD + hitDiceToAdd).clamp(0, maxHD);
 
     widget.profileManager.updateStats(
-        field: Defines.statCurrentHP, value: stats.first[Defines.statMaxHP]);
+      field: Defines.statCurrentHP,
+      value: stats.first[Defines.statMaxHP],
+    );
     widget.profileManager.updateStats(field: Defines.statTempHP, value: 0);
 
-    widget.profileManager
-        .updateStats(field: Defines.statCurrentHitDice, value: updatedHitDice);
+    widget.profileManager.updateStats(
+      field: Defines.statCurrentHitDice,
+      value: updatedHitDice,
+    );
 
     final spellSlots = await _getSpellSlots();
     for (var spellSlot in spellSlots) {
@@ -359,8 +383,10 @@ class CharacterViewState extends State<CharacterView> {
 
   Future<void> _shortRest() async {
     final loc = AppLocalizations.of(context)!;
-    final shouldProceed =
-        await _showConfirmationDialog(loc.shortrest, loc.shortrestconfirm);
+    final shouldProceed = await _showConfirmationDialog(
+      loc.shortrest,
+      loc.shortrestconfirm,
+    );
 
     if (!shouldProceed) return;
 
@@ -689,6 +715,7 @@ class CharacterViewState extends State<CharacterView> {
               case _weaponsTabIndex:
                 return WeaponPage(
                   profileManager: widget.profileManager,
+                  wikiParser: widget.wikiParser,
                   leading: _buildHomeButton(),
                 );
               case _equipmentTabIndex:
@@ -719,9 +746,7 @@ class CharacterViewState extends State<CharacterView> {
     return DecoratedBox(
       decoration: BoxDecoration(
         color: p.surface,
-        border: Border(
-          top: BorderSide(color: p.border.withValues(alpha: 0.7)),
-        ),
+        border: Border(top: BorderSide(color: p.border.withValues(alpha: 0.7))),
       ),
       child: Align(
         alignment: Alignment.topCenter,
@@ -738,16 +763,8 @@ class CharacterViewState extends State<CharacterView> {
             labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
             destinations: [
               NavigationDestination(
-                icon: DndIcon(
-                  DndIcons.spell,
-                  size: 23,
-                  color: p.textSecondary,
-                ),
-                selectedIcon: DndIcon(
-                  DndIcons.spell,
-                  size: 23,
-                  color: p.gold,
-                ),
+                icon: DndIcon(DndIcons.spell, size: 23, color: p.textSecondary),
+                selectedIcon: DndIcon(DndIcons.spell, size: 23, color: p.gold),
                 label: loc.navSpells,
               ),
               NavigationDestination(
@@ -939,171 +956,170 @@ class CharacterViewState extends State<CharacterView> {
           automaticallyImplyLeading: false,
           leading: _buildHomeButton(),
           titleSpacing: 0,
-            flexibleSpace: DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [
-                    Color.alphaBlend(
-                      p.gold.withValues(alpha: p.isDark ? 0.05 : 0.08),
-                      p.surface,
-                    ),
+          flexibleSpace: DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [
+                  Color.alphaBlend(
+                    p.gold.withValues(alpha: p.isDark ? 0.05 : 0.08),
                     p.surface,
-                  ],
-                ),
-                border: Border(
-                  bottom: BorderSide(color: p.border.withValues(alpha: 0.7)),
-                ),
-              ),
-            ),
-            title: Row(
-              children: [
-                _buildAvatar(context),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        name,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontFamily: 'Cinzel',
-                          fontSize: 19,
-                          fontWeight: FontWeight.w600,
-                          letterSpacing: 0.3,
-                          color: p.textPrimary,
-                        ),
-                      ),
-                      if (level > 0 || xp > 0)
-                        FittedBox(
-                          fit: BoxFit.scaleDown,
-                          alignment: Alignment.centerLeft,
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              _buildEditableMeta(
-                                context,
-                                label: '${loc.level} $level',
-                                tooltip: '${loc.edit} ${loc.level}',
-                                onTap: _showLevelDialog,
-                              ),
-                              Padding(
-                                padding:
-                                    const EdgeInsets.symmetric(horizontal: 4),
-                                child: Text(
-                                  '·',
-                                  style: TextStyle(
-                                    fontFamily: 'Inter',
-                                    fontSize: 11.5,
-                                    color: p.textMuted,
-                                  ),
-                                ),
-                              ),
-                              _buildEditableMeta(
-                                context,
-                                label: '${loc.xp} $xp',
-                                tooltip: '${loc.edit} ${loc.xp}',
-                                onTap: _showXPDialog,
-                              ),
-                            ],
-                          ),
-                        ),
-                    ],
                   ),
-                ),
-                const SizedBox(width: 8),
-              ],
-            ),
-            actions: [
-              _buildRestActions(loc, p),
-            ],
-            bottom: PreferredSize(
-              preferredSize: const Size.fromHeight(46),
-              child: LayoutBuilder(
-                builder: (context, constraints) {
-                  if (constraints.maxWidth < 820) {
-                    return TabBar(
-                      indicatorSize: TabBarIndicatorSize.tab,
-                      tabs: [
-                        Tab(
-                          height: 42,
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              DndIcon(DndIcons.gameCombat, size: 17),
-                              const SizedBox(width: 6),
-                              Text(loc.tabCombat),
-                            ],
-                          ),
-                        ),
-                        Tab(
-                          height: 42,
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              DndIcon(DndIcons.character, size: 17),
-                              const SizedBox(width: 6),
-                              Text(loc.tabStats),
-                            ],
-                          ),
-                        ),
-                      ],
-                    );
-                  }
-                  return const SizedBox.shrink();
-                },
+                  p.surface,
+                ],
+              ),
+              border: Border(
+                bottom: BorderSide(color: p.border.withValues(alpha: 0.7)),
               ),
             ),
           ),
-          body: DndBackdrop(
-            child: LayoutBuilder(
-              builder: (context, constraints) {
-                final isWideScreen = constraints.maxWidth >= 820;
-                if (isWideScreen) {
-                  return Row(
-                    children: [
-                      Expanded(
-                        flex: 11,
-                        child: MainStatsPage(
-                          key: mainStatsPageKey,
-                          profileManager: widget.profileManager,
-                          wikiParser: widget.wikiParser,
-                          onStatsChanged: sendStatsToServer,
+          title: Row(
+            children: [
+              _buildAvatar(context),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontFamily: 'Cinzel',
+                        fontSize: 19,
+                        fontWeight: FontWeight.w600,
+                        letterSpacing: 0.3,
+                        color: p.textPrimary,
+                      ),
+                    ),
+                    if (level > 0 || xp > 0)
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            _buildEditableMeta(
+                              context,
+                              label: '${loc.level} $level',
+                              tooltip: '${loc.edit} ${loc.level}',
+                              onTap: _showLevelDialog,
+                            ),
+                            Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 4,
+                              ),
+                              child: Text(
+                                '·',
+                                style: TextStyle(
+                                  fontFamily: 'Inter',
+                                  fontSize: 11.5,
+                                  color: p.textMuted,
+                                ),
+                              ),
+                            ),
+                            _buildEditableMeta(
+                              context,
+                              label: '${loc.xp} $xp',
+                              tooltip: '${loc.edit} ${loc.xp}',
+                              onTap: _showXPDialog,
+                            ),
+                          ],
                         ),
                       ),
-                      Container(width: 1, color: p.divider),
-                      Expanded(
-                        flex: 10,
-                        child: StatsPage(
-                          key: _statsPageKey,
-                          profileManager: widget.profileManager,
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+            ],
+          ),
+          actions: [_buildRestActions(loc, p)],
+          bottom: PreferredSize(
+            preferredSize: const Size.fromHeight(46),
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                if (constraints.maxWidth < 820) {
+                  return TabBar(
+                    indicatorSize: TabBarIndicatorSize.tab,
+                    tabs: [
+                      Tab(
+                        height: 42,
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            DndIcon(DndIcons.gameCombat, size: 17),
+                            const SizedBox(width: 6),
+                            Text(loc.tabCombat),
+                          ],
+                        ),
+                      ),
+                      Tab(
+                        height: 42,
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            DndIcon(DndIcons.character, size: 17),
+                            const SizedBox(width: 6),
+                            Text(loc.tabStats),
+                          ],
                         ),
                       ),
                     ],
                   );
                 }
-                return TabBarView(
-                  children: [
-                    MainStatsPage(
-                      key: mainStatsPageKey,
-                      profileManager: widget.profileManager,
-                      wikiParser: widget.wikiParser,
-                      onStatsChanged: sendStatsToServer,
-                    ),
-                    StatsPage(
-                      key: _statsPageKey,
-                      profileManager: widget.profileManager,
-                    ),
-                  ],
-                );
+                return const SizedBox.shrink();
               },
             ),
           ),
         ),
+        body: DndBackdrop(
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final isWideScreen = constraints.maxWidth >= 820;
+              if (isWideScreen) {
+                return Row(
+                  children: [
+                    Expanded(
+                      flex: 11,
+                      child: MainStatsPage(
+                        key: mainStatsPageKey,
+                        profileManager: widget.profileManager,
+                        wikiParser: widget.wikiParser,
+                        onStatsChanged: sendStatsToServer,
+                      ),
+                    ),
+                    Container(width: 1, color: p.divider),
+                    Expanded(
+                      flex: 10,
+                      child: StatsPage(
+                        key: _statsPageKey,
+                        profileManager: widget.profileManager,
+                      ),
+                    ),
+                  ],
+                );
+              }
+              return TabBarView(
+                children: [
+                  MainStatsPage(
+                    key: mainStatsPageKey,
+                    profileManager: widget.profileManager,
+                    wikiParser: widget.wikiParser,
+                    onStatsChanged: sendStatsToServer,
+                  ),
+                  StatsPage(
+                    key: _statsPageKey,
+                    profileManager: widget.profileManager,
+                  ),
+                ],
+              );
+            },
+          ),
+        ),
+      ),
     );
   }
 }
@@ -1124,9 +1140,7 @@ class _CharacterNavMedallion extends StatelessWidget {
       decoration: BoxDecoration(
         shape: BoxShape.circle,
         color: p.gold.withValues(
-          alpha: selected
-              ? (p.isDark ? 0.24 : 0.20)
-              : (p.isDark ? 0.10 : 0.08),
+          alpha: selected ? (p.isDark ? 0.24 : 0.20) : (p.isDark ? 0.10 : 0.08),
         ),
         border: Border.all(
           color: p.gold.withValues(alpha: selected ? 0.95 : 0.55),
@@ -1315,12 +1329,14 @@ class _AnimatedTabSwitcherState extends State<_AnimatedTabSwitcher>
     for (var i = 0; i < widget.children.length; i++) {
       final child = widget.children[i];
       if (child == null) continue;
-      layers.add(_TabLayer(
-        index: i,
-        child: child,
-        isActive: i == active,
-        isPrevious: !reduceMotion && i == previous && i != active,
-      ));
+      layers.add(
+        _TabLayer(
+          index: i,
+          child: child,
+          isActive: i == active,
+          isPrevious: !reduceMotion && i == previous && i != active,
+        ),
+      );
     }
 
     int rank(_TabLayer layer) {
@@ -1370,10 +1386,7 @@ class _AnimatedTabSwitcherState extends State<_AnimatedTabSwitcher>
           final offset = layer.isActive
               ? Offset(_direction * 0.06 * (1 - progress), 0)
               : Offset(-_direction * 0.03 * progress, 0);
-          return FractionalTranslation(
-            translation: offset,
-            child: child,
-          );
+          return FractionalTranslation(translation: offset, child: child);
         },
       ),
     );

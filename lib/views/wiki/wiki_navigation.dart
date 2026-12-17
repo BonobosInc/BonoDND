@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:dnd/classes/wiki_catalog.dart';
 import 'package:dnd/classes/wiki_classes.dart';
+import 'package:dnd/classes/wiki_picker.dart';
 import 'package:dnd/classes/wiki_user_state.dart';
 import 'package:dnd/views/wiki/background_view.dart';
 import 'package:dnd/views/wiki/classes_view.dart';
@@ -14,15 +15,26 @@ import 'package:dnd/views/wiki/wiki_detail_shared.dart';
 class WikiEntryCallbacks {
   final bool importFeat;
   final WikiCatalog? catalog;
+  final WikiPickerSession? picker;
   final void Function(dynamic entry)? onEdit;
   final Future<void> Function(WikiCategory category, dynamic entry)? onDelete;
 
   const WikiEntryCallbacks({
     this.importFeat = false,
     this.catalog,
+    this.picker,
     this.onEdit,
     this.onDelete,
   });
+
+  WikiEntryCallbacks withoutPicker() {
+    return WikiEntryCallbacks(
+      importFeat: importFeat,
+      catalog: catalog,
+      onEdit: onEdit,
+      onDelete: onDelete,
+    );
+  }
 }
 
 Widget _buildDetailBody(dynamic entry, WikiEntryCallbacks callbacks) {
@@ -131,17 +143,23 @@ class _WikiDetailHost extends StatelessWidget {
       entry: entry,
       catalog: callbacks.catalog,
       userState: userState,
+      picker: callbacks.picker,
       onOpenEntry: (targetCategory, targetEntry) {
+        final picker = callbacks.picker;
+        final effectiveCallbacks =
+            picker != null && targetCategory != picker.category
+            ? callbacks.withoutPicker()
+            : callbacks;
         openWikiEntry(
           context,
           category: targetCategory,
           entry: targetEntry,
-          callbacks: callbacks,
-          userState: userState,
+          callbacks: effectiveCallbacks,
+          userState: picker == null ? userState : null,
         );
       },
       onSwitchEntry: (targetEntry) {
-        if (userState != null) {
+        if (userState != null && callbacks.picker == null) {
           userState!.recordRecent(category, targetEntry);
         }
         Navigator.of(context).pushReplacement(

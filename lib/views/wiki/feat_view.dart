@@ -55,32 +55,34 @@ class FeatDetailPageState extends State<FeatDetailPage> {
                 ),
               ]
             : widget.characterCreator
-                ? [
-                    IconButton(
-                      icon: const Icon(Icons.check),
-                      tooltip: AppLocalizations.of(context)!.done,
-                      onPressed: () {
-                        Navigator.of(context).pop();
-                        Navigator.of(context).pop(feat);
-                      },
-                    ),
-                  ]
-                : [
-                    IconButton(
-                      icon: const Icon(Icons.edit),
-                      tooltip: AppLocalizations.of(context)!.edit,
-                      onPressed: () {
-                        if (widget.onEdit != null) {
-                          Navigator.of(context).pop();
-                          widget.onEdit!(feat);
-                        }
-                      },
-                    ),
-                    IconButton(
-                      icon: const Icon(Icons.delete),
-                      tooltip: AppLocalizations.of(context)!.delete,
-                      onPressed: () async {
-                        final confirmed = await showDndConfirmDialog(
+            ? [
+                IconButton(
+                  icon: const Icon(Icons.check),
+                  tooltip: AppLocalizations.of(context)!.done,
+                  onPressed: () {
+                    Navigator.of(context).pop();
+                    Navigator.of(context).pop(feat);
+                  },
+                ),
+              ]
+            : (widget.onEdit == null && widget.onDelete == null)
+            ? const []
+            : [
+                if (widget.onEdit != null)
+                  IconButton(
+                    icon: const Icon(Icons.edit),
+                    tooltip: AppLocalizations.of(context)!.edit,
+                    onPressed: () {
+                      Navigator.of(context).pop();
+                      widget.onEdit!(feat);
+                    },
+                  ),
+                if (widget.onDelete != null)
+                  IconButton(
+                    icon: const Icon(Icons.delete),
+                    tooltip: AppLocalizations.of(context)!.delete,
+                    onPressed: () async {
+                      final confirmed = await showDndConfirmDialog(
                         context,
                         title: loc.confirmdelete,
                         message: '${loc.delete} "${feat.name}"?',
@@ -89,25 +91,23 @@ class FeatDetailPageState extends State<FeatDetailPage> {
                         iconAsset: DndIcons.close,
                         destructive: true,
                       );
-                        if (confirmed == true && widget.onDelete != null) {
-                          if (!context.mounted) return;
-                          Navigator.of(context).pop();
-                          widget.onDelete!(feat.name);
-                        }
-                      },
-                    ),
-                  ],
+                      if (confirmed == true) {
+                        if (!context.mounted) return;
+                        Navigator.of(context).pop();
+                        widget.onDelete!(feat.name);
+                      }
+                    },
+                  ),
+              ],
       ),
+      bottomNavigationBar: buildWikiPickerBottomBar(context),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(12.0),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const WikiDetailHeader(),
-            Text(
-              feat.name,
-              style: Theme.of(context).textTheme.headlineMedium,
-            ),
+            Text(feat.name, style: Theme.of(context).textTheme.headlineMedium),
             const SizedBox(height: 12),
             if (feat.prerequisite != null && feat.prerequisite!.isNotEmpty)
               Padding(
@@ -119,10 +119,7 @@ class FeatDetailPageState extends State<FeatDetailPage> {
               ),
             Text(
               loc.description,
-              style: const TextStyle(
-                fontWeight: FontWeight.bold,
-                fontSize: 16,
-              ),
+              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
             ),
             const SizedBox(height: 4),
             WikiLinkedText(feat.text, style: const TextStyle(fontSize: 16)),

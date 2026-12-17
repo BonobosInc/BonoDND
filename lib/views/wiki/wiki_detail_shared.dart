@@ -1,6 +1,7 @@
 import 'package:dnd/classes/wiki_catalog.dart';
 import 'package:dnd/classes/wiki_classes.dart';
 import 'package:dnd/classes/wiki_links.dart';
+import 'package:dnd/classes/wiki_picker.dart';
 import 'package:dnd/classes/wiki_provenance.dart';
 import 'package:dnd/classes/wiki_user_state.dart';
 import 'package:dnd/l10n/app_localizations.dart';
@@ -16,6 +17,7 @@ class WikiDetailScope extends InheritedWidget {
   final dynamic entry;
   final WikiCatalog? catalog;
   final WikiUserState? userState;
+  final WikiPickerSession? picker;
   final void Function(WikiCategory category, dynamic entry)? onOpenEntry;
   final void Function(dynamic entry)? onSwitchEntry;
 
@@ -25,6 +27,7 @@ class WikiDetailScope extends InheritedWidget {
     required this.entry,
     required this.catalog,
     required this.userState,
+    this.picker,
     required this.onOpenEntry,
     required this.onSwitchEntry,
     required super.child,
@@ -45,7 +48,102 @@ class WikiDetailScope extends InheritedWidget {
     return oldWidget.entry != entry ||
         oldWidget.category != category ||
         oldWidget.catalog != catalog ||
-        oldWidget.userState != userState;
+        oldWidget.userState != userState ||
+        oldWidget.picker != picker;
+  }
+}
+
+/// Bottom action bar for picker detail pages. Returns null outside pickers or
+/// when the entry is not eligible for the active picker (for example a linked
+/// non-weapon item opened from a weapon detail page).
+Widget? buildWikiPickerBottomBar(BuildContext context) {
+  final scope = WikiDetailScope.maybeOf(context);
+  final session = scope?.picker;
+  if (scope == null || session == null || !session.acceptsEntry(scope.entry)) {
+    return null;
+  }
+  return _WikiPickerDetailBar(scope: scope, session: session);
+}
+
+class _WikiPickerDetailBar extends StatelessWidget {
+  final WikiDetailScope scope;
+  final WikiPickerSession session;
+
+  const _WikiPickerDetailBar({required this.scope, required this.session});
+
+  @override
+  Widget build(BuildContext context) {
+    final loc = AppLocalizations.of(context)!;
+    final p = DndPalette.of(context);
+    final entry = scope.entry;
+    final selected =
+        session.mode == WikiPickerMode.multi && session.isSelected(entry);
+    final buttonStyle = ButtonStyle(
+      minimumSize: const WidgetStatePropertyAll(Size.fromHeight(46)),
+      padding: const WidgetStatePropertyAll(
+        EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+      ),
+      textStyle: const WidgetStatePropertyAll(
+        TextStyle(
+          fontFamily: 'Inter',
+          fontSize: 14.5,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
+    );
+
+    final Widget action;
+    if (session.mode == WikiPickerMode.single) {
+      action = FilledButton.icon(
+        key: const ValueKey('wiki-picker-detail-action'),
+        style: buttonStyle,
+        onPressed: () => Navigator.of(context).pop(entry),
+        icon: const Icon(Icons.check_rounded, size: 19),
+        label: Text(loc.wikiSelect),
+      );
+    } else if (selected) {
+      action = OutlinedButton.icon(
+        key: const ValueKey('wiki-picker-detail-action'),
+        style: buttonStyle,
+        onPressed: () {
+          session.setSelected(entry, false);
+          Navigator.of(context).pop();
+        },
+        icon: const Icon(Icons.check_circle_rounded, size: 19),
+        label: Text(loc.wikiSelected),
+      );
+    } else {
+      action = FilledButton.icon(
+        key: const ValueKey('wiki-picker-detail-action'),
+        style: buttonStyle,
+        onPressed: () {
+          session.setSelected(entry, true);
+          Navigator.of(context).pop();
+        },
+        icon: const Icon(Icons.add_rounded, size: 19),
+        label: Text(loc.wikiSelect),
+      );
+    }
+
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: p.surface,
+        border: Border(top: BorderSide(color: p.border)),
+      ),
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+          child: Center(
+            heightFactor: 1,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 900),
+              child: SizedBox(width: double.infinity, child: action),
+            ),
+          ),
+        ),
+      ),
+    );
   }
 }
 
@@ -59,6 +157,7 @@ Widget wrapWithWikiDetailScope(BuildContext context, Widget child) {
     entry: scope.entry,
     catalog: scope.catalog,
     userState: scope.userState,
+    picker: scope.picker,
     onOpenEntry: scope.onOpenEntry,
     onSwitchEntry: scope.onSwitchEntry,
     child: child,
@@ -146,18 +245,12 @@ class _WikiDetailHeaderState extends State<WikiDetailHeader> {
         for (final spell in spells) {
           if (spell is! SpellData) continue;
           final hasClass = spell.classes.any((raw) {
-            final base = raw
-                .replaceAll(RegExp(r'\s*\([^)]*\)\s*$'), '')
-                .trim();
+            final base = raw.replaceAll(RegExp(r'\s*\([^)]*\)\s*$'), '').trim();
             return normalizeWikiName(base) == className;
           });
           if (hasClass) {
             matches.add(
-              _WikiRelatedLink(
-                WikiCategory.spells,
-                spell,
-                spell.name,
-              ),
+              _WikiRelatedLink(WikiCategory.spells, spell, spell.name),
             );
           }
         }
@@ -228,8 +321,7 @@ class _WikiDetailHeaderState extends State<WikiDetailHeader> {
     final p = DndPalette.of(context);
     final entry = scope.entry;
     final meta = wikiEntryMeta(entry);
-    final showUnspecifiedSource =
-        meta == null || meta.allSources.isEmpty;
+    final showUnspecifiedSource = meta == null || meta.allSources.isEmpty;
     final sourceLabel = showUnspecifiedSource
         ? (meta?.isUser == true ? loc.wikiCustomSource : loc.wikiUnspecified)
         : wikiSourceBadgeLabel(entry, loc);
@@ -262,7 +354,8 @@ class _WikiDetailHeaderState extends State<WikiDetailHeader> {
                   for (final sibling in _siblings)
                     _VersionChip(
                       label: wikiSourceBadgeLabel(sibling, loc),
-                      selected: identical(sibling, entry) ||
+                      selected:
+                          identical(sibling, entry) ||
                           (wikiEntryId(sibling) != null &&
                               wikiEntryId(sibling) == wikiEntryId(entry)),
                       onTap: () {
@@ -307,10 +400,8 @@ class _WikiDetailHeaderState extends State<WikiDetailHeader> {
                         size: 16,
                         color: p.gold,
                       ),
-                      onPressed: () => scope.onOpenEntry?.call(
-                        link.category,
-                        link.entry,
-                      ),
+                      onPressed: () =>
+                          scope.onOpenEntry?.call(link.category, link.entry),
                       backgroundColor: p.surfaceAlt,
                       side: BorderSide(color: p.border),
                       labelStyle: TextStyle(
@@ -325,11 +416,16 @@ class _WikiDetailHeaderState extends State<WikiDetailHeader> {
             if (_classSpells.isNotEmpty) ...[
               const SizedBox(height: 8),
               Theme(
-                data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+                data: Theme.of(context)
+                    .copyWith(dividerColor: Colors.transparent),
                 child: ExpansionTile(
                   tilePadding: EdgeInsets.zero,
                   childrenPadding: const EdgeInsets.only(bottom: 6),
-                  leading: Icon(Icons.auto_fix_high_rounded, size: 18, color: p.gold),
+                  leading: Icon(
+                    Icons.auto_fix_high_rounded,
+                    size: 18,
+                    color: p.gold,
+                  ),
                   title: Text(
                     '${loc.wikiSpellsForClass} · $_classSpellName (${_classSpells.length})',
                     style: TextStyle(
@@ -447,7 +543,9 @@ class _WikiLinkedTextState extends State<WikiLinkedText> {
   void didChangeDependencies() {
     super.didChangeDependencies();
     final catalog = WikiDetailScope.maybeOf(context)?.catalog;
-    if (catalog == null || identical(catalog, _loadingCatalog) || _index != null) {
+    if (catalog == null ||
+        identical(catalog, _loadingCatalog) ||
+        _index != null) {
       return;
     }
     _loadingCatalog = catalog;

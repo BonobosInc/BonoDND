@@ -4601,6 +4601,144 @@ abstract class AppLocalizations {
   /// **'Zeichnung bearbeiten'**
   String get noteEditDrawing;
 
+  /// No description provided for @wikiSelect.
+  ///
+  /// In de, this message translates to:
+  /// **'Auswählen'**
+  String get wikiSelect;
+
+  /// No description provided for @wikiSelected.
+  ///
+  /// In de, this message translates to:
+  /// **'Ausgewählt'**
+  String get wikiSelected;
+
+  /// No description provided for @wikiClearSelection.
+  ///
+  /// In de, this message translates to:
+  /// **'Leeren'**
+  String get wikiClearSelection;
+
+  /// No description provided for @wikiSelectedCount.
+  ///
+  /// In de, this message translates to:
+  /// **'{count} ausgewählt'**
+  String wikiSelectedCount(Object count);
+
+  /// No description provided for @wikiImportCount.
+  ///
+  /// In de, this message translates to:
+  /// **'{count} {items} importieren'**
+  String wikiImportCount(Object count, Object items);
+
+  /// No description provided for @wikiSelectCount.
+  ///
+  /// In de, this message translates to:
+  /// **'{count} {items} auswählen'**
+  String wikiSelectCount(Object count, Object items);
+
+  /// No description provided for @wikiImportedCount.
+  ///
+  /// In de, this message translates to:
+  /// **'{count} {items} importiert'**
+  String wikiImportedCount(Object count, Object items);
+
+  /// No description provided for @wikiAddedCount.
+  ///
+  /// In de, this message translates to:
+  /// **'{count} {items} hinzugefügt'**
+  String wikiAddedCount(Object count, Object items);
+
+  /// No description provided for @wikiVersatile.
+  ///
+  /// In de, this message translates to:
+  /// **'Vielseitig'**
+  String get wikiVersatile;
+
+  /// No description provided for @wikiProperties.
+  ///
+  /// In de, this message translates to:
+  /// **'Eigenschaften'**
+  String get wikiProperties;
+
+  /// No description provided for @wikiMagicItem.
+  ///
+  /// In de, this message translates to:
+  /// **'Magischer Gegenstand'**
+  String get wikiMagicItem;
+
+  /// No description provided for @wikiWeaponType.
+  ///
+  /// In de, this message translates to:
+  /// **'Waffentyp'**
+  String get wikiWeaponType;
+
+  /// No description provided for @wikiMelee.
+  ///
+  /// In de, this message translates to:
+  /// **'Nahkampf'**
+  String get wikiMelee;
+
+  /// No description provided for @wikiRanged.
+  ///
+  /// In de, this message translates to:
+  /// **'Fernkampf'**
+  String get wikiRanged;
+
+  /// No description provided for @wikiImportSpellsTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Zauber importieren'**
+  String get wikiImportSpellsTitle;
+
+  /// No description provided for @wikiImportItemsTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Gegenstände importieren'**
+  String get wikiImportItemsTitle;
+
+  /// No description provided for @wikiImportCreaturesTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Kreaturen importieren'**
+  String get wikiImportCreaturesTitle;
+
+  /// No description provided for @wikiImportWeaponsTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Waffen importieren'**
+  String get wikiImportWeaponsTitle;
+
+  /// No description provided for @wikiImportSpellsFromWiki.
+  ///
+  /// In de, this message translates to:
+  /// **'Zauber aus Wiki importieren'**
+  String get wikiImportSpellsFromWiki;
+
+  /// No description provided for @wikiImportWeaponsFromWiki.
+  ///
+  /// In de, this message translates to:
+  /// **'Waffen aus Wiki importieren'**
+  String get wikiImportWeaponsFromWiki;
+
+  /// No description provided for @wikiNewSpell.
+  ///
+  /// In de, this message translates to:
+  /// **'Neuer Zauber'**
+  String get wikiNewSpell;
+
+  /// No description provided for @wikiNewWeapon.
+  ///
+  /// In de, this message translates to:
+  /// **'Neue Waffe'**
+  String get wikiNewWeapon;
+
+  /// No description provided for @wikiCreatorSpellContext.
+  ///
+  /// In de, this message translates to:
+  /// **'Es werden nur {className}-Zauber bis Grad {maxLevel} angezeigt'**
+  String wikiCreatorSpellContext(Object className, Object maxLevel);
+
   /// No description provided for @archiveFormatTitle.
   ///
   /// In de, this message translates to:

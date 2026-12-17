@@ -2374,6 +2374,87 @@ class AppLocalizationsEn extends AppLocalizations {
   String get noteEditDrawing => 'Edit drawing';
 
   @override
+  String get wikiSelect => 'Select';
+
+  @override
+  String get wikiSelected => 'Selected';
+
+  @override
+  String get wikiClearSelection => 'Clear';
+
+  @override
+  String wikiSelectedCount(Object count) {
+    return '$count selected';
+  }
+
+  @override
+  String wikiImportCount(Object count, Object items) {
+    return 'Import $count $items';
+  }
+
+  @override
+  String wikiSelectCount(Object count, Object items) {
+    return 'Select $count $items';
+  }
+
+  @override
+  String wikiImportedCount(Object count, Object items) {
+    return '$count $items imported';
+  }
+
+  @override
+  String wikiAddedCount(Object count, Object items) {
+    return '$count $items added';
+  }
+
+  @override
+  String get wikiVersatile => 'Versatile';
+
+  @override
+  String get wikiProperties => 'Properties';
+
+  @override
+  String get wikiMagicItem => 'Magic item';
+
+  @override
+  String get wikiWeaponType => 'Weapon type';
+
+  @override
+  String get wikiMelee => 'Melee';
+
+  @override
+  String get wikiRanged => 'Ranged';
+
+  @override
+  String get wikiImportSpellsTitle => 'Import spells';
+
+  @override
+  String get wikiImportItemsTitle => 'Import items';
+
+  @override
+  String get wikiImportCreaturesTitle => 'Import creatures';
+
+  @override
+  String get wikiImportWeaponsTitle => 'Import weapons';
+
+  @override
+  String get wikiImportSpellsFromWiki => 'Import Spells from Wiki';
+
+  @override
+  String get wikiImportWeaponsFromWiki => 'Import Weapons from Wiki';
+
+  @override
+  String get wikiNewSpell => 'New Spell';
+
+  @override
+  String get wikiNewWeapon => 'New Weapon';
+
+  @override
+  String wikiCreatorSpellContext(Object className, Object maxLevel) {
+    return 'Only $className spells up to level $maxLevel are shown';
+  }
+
+  @override
   String get archiveFormatTitle => 'BonoDND Archive';
 
   @override

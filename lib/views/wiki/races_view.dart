@@ -46,33 +46,35 @@ class RaceDetailPageState extends State<RaceDetailPage> {
                 ),
               ]
             : widget.characterCreator
-                ? [
-                    IconButton(
-                      icon: const Icon(Icons.check),
-                      tooltip: AppLocalizations.of(context)!.done,
-                      onPressed: () {
-                        Navigator.of(context).pop();
-                        Navigator.of(context).pop(widget.raceData);
-                      },
-                    ),
-                  ]
-                : [
-                    IconButton(
-                      icon: const Icon(Icons.edit),
-                      tooltip: AppLocalizations.of(context)!.edit,
-                      onPressed: () {
-                        if (widget.onEdit != null) {
-                          Navigator.of(context).pop();
-                          widget.onEdit!(widget.raceData);
-                        }
-                      },
-                    ),
-                    IconButton(
-                      icon: const Icon(Icons.delete),
-                      tooltip: AppLocalizations.of(context)!.delete,
-                      onPressed: () async {
-                        final loc = AppLocalizations.of(context)!;
-                        final confirmed = await showDndConfirmDialog(
+            ? [
+                IconButton(
+                  icon: const Icon(Icons.check),
+                  tooltip: AppLocalizations.of(context)!.done,
+                  onPressed: () {
+                    Navigator.of(context).pop();
+                    Navigator.of(context).pop(widget.raceData);
+                  },
+                ),
+              ]
+            : (widget.onEdit == null && widget.onDelete == null)
+            ? const []
+            : [
+                if (widget.onEdit != null)
+                  IconButton(
+                    icon: const Icon(Icons.edit),
+                    tooltip: AppLocalizations.of(context)!.edit,
+                    onPressed: () {
+                      Navigator.of(context).pop();
+                      widget.onEdit!(widget.raceData);
+                    },
+                  ),
+                if (widget.onDelete != null)
+                  IconButton(
+                    icon: const Icon(Icons.delete),
+                    tooltip: AppLocalizations.of(context)!.delete,
+                    onPressed: () async {
+                      final loc = AppLocalizations.of(context)!;
+                      final confirmed = await showDndConfirmDialog(
                         context,
                         title: loc.confirmdelete,
                         message: '${loc.delete} "${widget.raceData.name}"?',
@@ -81,15 +83,16 @@ class RaceDetailPageState extends State<RaceDetailPage> {
                         iconAsset: DndIcons.close,
                         destructive: true,
                       );
-                        if (confirmed == true && widget.onDelete != null) {
-                          if (!context.mounted) return;
-                          Navigator.of(context).pop();
-                          widget.onDelete!(widget.raceData.name);
-                        }
-                      },
-                    ),
-                  ],
+                      if (confirmed == true) {
+                        if (!context.mounted) return;
+                        Navigator.of(context).pop();
+                        widget.onDelete!(widget.raceData.name);
+                      }
+                    },
+                  ),
+              ],
       ),
+      bottomNavigationBar: buildWikiPickerBottomBar(context),
       body: ListView(
         padding: const EdgeInsets.all(8.0),
         children: [
@@ -184,10 +187,7 @@ class TraitDetailPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final loc = AppLocalizations.of(context)!;
     return Scaffold(
-      appBar: DndAppBar(
-        title: traitData.name,
-        iconAsset: DndIcons.star,
-      ),
+      appBar: DndAppBar(title: traitData.name, iconAsset: DndIcons.star),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(8.0),
         child: Column(
@@ -198,8 +198,10 @@ class TraitDetailPage extends StatelessWidget {
               style: Theme.of(context).textTheme.headlineMedium,
             ),
             const SizedBox(height: 10),
-            Text('${loc.description}:',
-                style: const TextStyle(fontWeight: FontWeight.bold)),
+            Text(
+              '${loc.description}:',
+              style: const TextStyle(fontWeight: FontWeight.bold),
+            ),
             const SizedBox(height: 5),
             WikiLinkedText(traitData.description),
           ],
@@ -223,7 +225,9 @@ class TraitDetailPage extends StatelessWidget {
   }
 
   Future<FeatureData?> _showAddTraitDialog(
-      BuildContext context, FeatureData traitData) async {
+    BuildContext context,
+    FeatureData traitData,
+  ) async {
     final loc = AppLocalizations.of(context)!;
     return showDialog<FeatureData?>(
       context: context,

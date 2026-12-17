@@ -1,7 +1,8 @@
 import 'package:dnd/classes/character_data_source.dart';
+import 'package:dnd/classes/wiki_catalog.dart';
 import 'package:dnd/classes/wiki_classes.dart';
 import 'package:dnd/classes/wiki_parser.dart';
-import 'package:dnd/views/wiki/spellwiki_view.dart';
+import 'package:dnd/views/wiki/wiki_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:dnd/configs/defines.dart';
 import 'package:dnd/l10n/app_localizations.dart';
@@ -26,7 +27,6 @@ class SpellEditingPage extends StatefulWidget {
 
 class SpellEditingPageState extends State<SpellEditingPage> {
   final List<Spell> spells = [];
-  List<SpellData> spellsData = [];
 
   late Map<String, String> statusMapping;
 
@@ -45,33 +45,29 @@ class SpellEditingPageState extends State<SpellEditingPage> {
       });
 
       _fetchSpells();
-      _loadSpells();
     });
   }
 
-  Future<void> _loadSpells() async {
-    spellsData = await widget.wikiParser.spells;
-    if (mounted) setState(() {});
-  }
-
   Future<void> _fetchSpells() async {
-    List<Map<String, dynamic>> fetchedSpells =
-        await widget.profileManager.getAllSpells();
+    List<Map<String, dynamic>> fetchedSpells = await widget.profileManager
+        .getAllSpells();
     if (!mounted) return;
     final loc = AppLocalizations.of(context)!;
 
     setState(() {
       spells.clear();
       for (var spell in fetchedSpells) {
-        spells.add(Spell(
-          name: spell['spellname'],
-          description: spell['description'] ?? '',
-          status: spell['status'] ?? loc.unknown,
-          level: spell['level'] is int ? spell['level'] : 0,
-          reach: spell['reach'] ?? '',
-          duration: spell['duration'] ?? '',
-          uuid: spell['ID'],
-        ));
+        spells.add(
+          Spell(
+            name: spell['spellname'],
+            description: spell['description'] ?? '',
+            status: spell['status'] ?? loc.unknown,
+            level: spell['level'] is int ? spell['level'] : 0,
+            reach: spell['reach'] ?? '',
+            duration: spell['duration'] ?? '',
+            uuid: spell['ID'],
+          ),
+        );
       }
       spells.sort((a, b) => a.level.compareTo(b.level));
     });
@@ -86,10 +82,48 @@ class SpellEditingPageState extends State<SpellEditingPage> {
         title: loc.editspells,
         iconAsset: DndIcons.spellbook,
         actions: [
-          IconButton(
-            icon: Icon(Icons.add_rounded, color: p.gold),
+          PopupMenuButton<String>(
             tooltip: loc.add,
-            onPressed: _navigateToClassSelectionPage,
+            icon: Icon(Icons.add_rounded, color: p.gold),
+            onSelected: (value) {
+              if (value == 'new') {
+                _showAddSpellDialog();
+              } else if (value == 'wiki') {
+                _importSpellsFromWiki();
+              }
+            },
+            itemBuilder: (context) => [
+              PopupMenuItem(
+                value: 'new',
+                child: Row(
+                  children: [
+                    Icon(Icons.add_rounded, size: 18, color: p.textSecondary),
+                    const SizedBox(width: 10),
+                    Flexible(
+                      child: Text(
+                        loc.wikiNewSpell,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              PopupMenuItem(
+                value: 'wiki',
+                child: Row(
+                  children: [
+                    DndIcon(DndIcons.book, size: 18, color: p.textSecondary),
+                    const SizedBox(width: 10),
+                    Flexible(
+                      child: Text(
+                        loc.wikiImportSpellsFromWiki,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
           ),
         ],
       ),
@@ -102,13 +136,130 @@ class SpellEditingPageState extends State<SpellEditingPage> {
                     title: loc.spells,
                     message: loc.noSpellsYet,
                     actionLabel: loc.add,
-                    onAction: _navigateToClassSelectionPage,
+                    onAction: () => _showAddOptionsSheet(context),
                   ),
                 ),
               )
             : _buildSpellList(),
       ),
     );
+  }
+
+  Future<void> _showAddOptionsSheet(BuildContext context) async {
+    final loc = AppLocalizations.of(context)!;
+    final p = DndPalette.of(context);
+    final choice = await showModalBottomSheet<String>(
+      context: context,
+      showDragHandle: true,
+      builder: (sheetContext) {
+        Widget option({
+          required IconData icon,
+          required String label,
+          required String value,
+        }) {
+          return ListTile(
+            contentPadding: const EdgeInsets.symmetric(horizontal: 8),
+            leading: Container(
+              width: 42,
+              height: 42,
+              decoration: BoxDecoration(
+                color: p.gold.withValues(alpha: p.isDark ? 0.16 : 0.12),
+                borderRadius: BorderRadius.circular(DndRadius.md),
+              ),
+              child: Icon(icon, color: p.gold, size: 22),
+            ),
+            title: Text(
+              label,
+              style: TextStyle(
+                fontFamily: 'Inter',
+                fontSize: 15,
+                fontWeight: FontWeight.w600,
+                color: p.textPrimary,
+              ),
+            ),
+            onTap: () => Navigator.of(sheetContext).pop(value),
+          );
+        }
+
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  loc.addSpell,
+                  style: TextStyle(
+                    fontFamily: 'Cinzel',
+                    fontSize: 18,
+                    fontWeight: FontWeight.w600,
+                    color: p.textPrimary,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                option(
+                  icon: Icons.add_rounded,
+                  label: loc.wikiNewSpell,
+                  value: 'new',
+                ),
+                const SizedBox(height: 4),
+                option(
+                  icon: Icons.menu_book_rounded,
+                  label: loc.wikiImportSpellsFromWiki,
+                  value: 'wiki',
+                ),
+                const SizedBox(height: 6),
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: TextButton(
+                    onPressed: () => Navigator.of(sheetContext).pop(),
+                    child: Text(loc.abort),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+    if (!mounted) return;
+    if (choice == 'new') {
+      _showAddSpellDialog();
+    } else if (choice == 'wiki') {
+      await _importSpellsFromWiki();
+    }
+  }
+
+  Future<void> _importSpellsFromWiki() async {
+    final loc = AppLocalizations.of(context)!;
+    final selected = await pushWikiMultiPicker<SpellData>(
+      context: context,
+      parser: widget.wikiParser,
+      category: WikiCategory.spells,
+      title: loc.wikiImportSpellsTitle,
+      confirmLabel: (count, l) =>
+          l.wikiImportCount('$count', count == 1 ? l.spell : l.spells),
+    );
+    if (selected == null || selected.isEmpty || !mounted) return;
+    for (final spellData in selected) {
+      final spell = _convertSpellDataToSpell(spellData);
+      final finalDescription = spell.description.isEmpty
+          ? loc.nodescription
+          : spell.description;
+      await widget.profileManager.addSpell(
+        spellName: spell.name,
+        status: spell.status,
+        level: spell.level,
+        description: finalDescription,
+        reach: spell.reach ?? '',
+        duration: spell.duration ?? '',
+      );
+    }
+    await _fetchSpells();
+    if (!mounted) return;
+    final noun = selected.length == 1 ? loc.spell : loc.spells;
+    showDndSnackBar(context, loc.wikiImportedCount('${selected.length}', noun));
   }
 
   Widget _buildSpellList() {
@@ -139,7 +290,9 @@ class SpellEditingPageState extends State<SpellEditingPage> {
                       child: ExpansionTile(
                         initiallyExpanded: true,
                         tilePadding: const EdgeInsets.symmetric(
-                            horizontal: 14, vertical: 2),
+                          horizontal: 14,
+                          vertical: 2,
+                        ),
                         leading: DndIconBadge(
                           asset: DndIcons.spell,
                           size: 34,
@@ -156,16 +309,14 @@ class SpellEditingPageState extends State<SpellEditingPage> {
                           ),
                         ),
                         children: [
-                          for (int i = 0;
-                              i < groupedSpells[level]!.length;
-                              i++) ...[
+                          for (
+                            int i = 0;
+                            i < groupedSpells[level]!.length;
+                            i++
+                          ) ...[
                             _buildSpellTile(groupedSpells[level]![i]),
                             if (i != groupedSpells[level]!.length - 1)
-                              Divider(
-                                height: 1,
-                                indent: 50,
-                                color: p.divider,
-                              ),
+                              Divider(height: 1, indent: 50, color: p.divider),
                           ],
                         ],
                       ),
@@ -186,11 +337,7 @@ class SpellEditingPageState extends State<SpellEditingPage> {
     return ListTile(
       contentPadding: const EdgeInsets.symmetric(horizontal: 16),
       leading: DndIcon(DndIcons.spell, size: 19, color: p.gold),
-      title: Text(
-        spell.name,
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-      ),
+      title: Text(spell.name, maxLines: 1, overflow: TextOverflow.ellipsis),
       subtitle: Padding(
         padding: const EdgeInsets.only(top: 4),
         child: Align(
@@ -236,45 +383,19 @@ class SpellEditingPageState extends State<SpellEditingPage> {
     );
   }
 
-  void _navigateToClassSelectionPage() async {
-    if (spellsData.isEmpty) {
-      _showAddSpellDialog();
-    } else {
-      final result = await Navigator.push(
-        context,
-        MaterialPageRoute(
-          builder: (context) => ClassSelectionPage(spells: spellsData),
-        ),
-      );
-
-      if (result != null) {
-        if (result is List<SpellData>) {
-          for (var spellData in result) {
-            final spell = _convertSpellDataToSpell(spellData);
-            _addSpell(spell, spell.description, spell.reach, spell.duration);
-          }
-        } else if (result is SpellData) {
-          final spell = _convertSpellDataToSpell(result);
-          _addSpell(spell, spell.description, spell.reach, spell.duration);
-        } else if (result is Spell) {
-          _addSpell(result, result.description, result.reach, result.duration);
-        }
-      }
-    }
-  }
-
   void _showAddSpellDialog() {
     var newspell = true;
     _showSpellDialog(
-        Spell(
-          name: '',
-          description: '',
-          status: Defines.spellKnown,
-          level: Defines.spellZero,
-          reach: '',
-          duration: '',
-        ),
-        newspell);
+      Spell(
+        name: '',
+        description: '',
+        status: Defines.spellKnown,
+        level: Defines.spellZero,
+        reach: '',
+        duration: '',
+      ),
+      newspell,
+    );
   }
 
   void _showSpellDetails(Spell spell) {
@@ -284,14 +405,18 @@ class SpellEditingPageState extends State<SpellEditingPage> {
 
   void _showSpellDialog(Spell spell, bool newSpell) {
     final loc = AppLocalizations.of(context)!;
-    final TextEditingController nameController =
-        TextEditingController(text: spell.name);
-    final TextEditingController descriptionController =
-        TextEditingController(text: spell.description);
-    final TextEditingController reachController =
-        TextEditingController(text: spell.reach);
-    final TextEditingController durationController =
-        TextEditingController(text: spell.duration);
+    final TextEditingController nameController = TextEditingController(
+      text: spell.name,
+    );
+    final TextEditingController descriptionController = TextEditingController(
+      text: spell.description,
+    );
+    final TextEditingController reachController = TextEditingController(
+      text: spell.reach,
+    );
+    final TextEditingController durationController = TextEditingController(
+      text: spell.duration,
+    );
 
     showDialog(
       context: context,
@@ -313,11 +438,19 @@ class SpellEditingPageState extends State<SpellEditingPage> {
               spell.name = trimmedName;
               try {
                 if (newSpell) {
-                  await _addSpell(spell, descriptionController.text,
-                      reachController.text, durationController.text);
+                  await _addSpell(
+                    spell,
+                    descriptionController.text,
+                    reachController.text,
+                    durationController.text,
+                  );
                 } else {
-                  await _updateSpell(spell, descriptionController.text,
-                      reachController.text, durationController.text);
+                  await _updateSpell(
+                    spell,
+                    descriptionController.text,
+                    reachController.text,
+                    durationController.text,
+                  );
                 }
                 if (!mounted) return;
                 if (dialogContext.mounted) {
@@ -352,8 +485,9 @@ class SpellEditingPageState extends State<SpellEditingPage> {
               ),
               actions: [
                 TextButton(
-                  onPressed:
-                      isSaving ? null : () => Navigator.of(context).pop(),
+                  onPressed: isSaving
+                      ? null
+                      : () => Navigator.of(context).pop(),
                   child: Text(loc.abort),
                 ),
                 FilledButton(
@@ -438,7 +572,10 @@ class SpellEditingPageState extends State<SpellEditingPage> {
   }
 
   Widget _buildDescriptionTextField(
-      TextEditingController controller, String label, int maxLines) {
+    TextEditingController controller,
+    String label,
+    int maxLines,
+  ) {
     return TextField(
       controller: controller,
       maxLines: maxLines,
@@ -502,10 +639,15 @@ class SpellEditingPageState extends State<SpellEditingPage> {
   }
 
   Future<void> _updateSpell(
-      Spell spell, String description, String? reach, String? duration) async {
+    Spell spell,
+    String description,
+    String? reach,
+    String? duration,
+  ) async {
     final loc = AppLocalizations.of(context)!;
-    final finalDescription =
-        description.isEmpty ? loc.nodescription : description;
+    final finalDescription = description.isEmpty
+        ? loc.nodescription
+        : description;
 
     final finalReach = reach ?? "";
     final finalDuration = duration ?? "";
@@ -523,10 +665,15 @@ class SpellEditingPageState extends State<SpellEditingPage> {
   }
 
   Future<void> _addSpell(
-      Spell spell, String description, String? reach, String? duration) async {
+    Spell spell,
+    String description,
+    String? reach,
+    String? duration,
+  ) async {
     final loc = AppLocalizations.of(context)!;
-    final finalDescription =
-        description.isEmpty ? loc.nodescription : description;
+    final finalDescription = description.isEmpty
+        ? loc.nodescription
+        : description;
 
     final finalReach = spell.reach ?? "";
     final finalDuration = spell.duration ?? "";

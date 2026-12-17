@@ -1,13 +1,17 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:dnd/configs/colours.dart';
 import 'package:dnd/classes/server.dart';
+import 'package:dnd/classes/wiki_catalog.dart';
 import 'package:dnd/classes/wiki_parser.dart';
 import 'package:dnd/classes/wiki_classes.dart';
 import 'package:dnd/views/wiki/creatures_view.dart';
+import 'package:dnd/views/wiki/wiki_picker.dart';
+import 'package:dnd/widgets/dnd_feedback.dart';
 import 'package:dnd/l10n/app_localizations.dart';
 import 'package:dnd/theme/dnd_palette.dart';
 import 'package:dnd/widgets/dnd_components.dart';
 import 'package:dnd/widgets/dnd_icon.dart';
+
 import 'dart:async';
 
 class HostPage extends StatefulWidget {
@@ -161,7 +165,7 @@ class _HostPageState extends State<HostPage> {
                                     setState(() {
                                       _currentTurnIndex =
                                           (_currentTurnIndex + 1) %
-                                              totalCombatants;
+                                          totalCombatants;
                                     });
                                   }
                                 : null,
@@ -190,8 +194,7 @@ class _HostPageState extends State<HostPage> {
                         itemCount: players.length,
                         itemBuilder: (context, index) {
                           final player = players[index];
-                          final currentInitiative =
-                              player['initiative'] ?? 0;
+                          final currentInitiative = player['initiative'] ?? 0;
                           final isCurrentTurn = index == _currentTurnIndex;
                           final isMonster = player['isMonster'] == true;
                           final hpText = isMonster
@@ -215,9 +218,7 @@ class _HostPageState extends State<HostPage> {
                                             : DndIcons.person,
                                         size: 38,
                                         iconSize: 20,
-                                        color: isMonster
-                                            ? p.damage
-                                            : p.health,
+                                        color: isMonster ? p.damage : p.health,
                                       ),
                                       const SizedBox(width: 10),
                                       Expanded(
@@ -229,7 +230,8 @@ class _HostPageState extends State<HostPage> {
                                             InkWell(
                                               onTap: isMonster
                                                   ? () => _showMonsterDetails(
-                                                      player)
+                                                      player,
+                                                    )
                                                   : null,
                                               child: Text(
                                                 player['name'] ?? 'Unknown',
@@ -248,7 +250,8 @@ class _HostPageState extends State<HostPage> {
                                             if (isCurrentTurn)
                                               Padding(
                                                 padding: const EdgeInsets.only(
-                                                    top: 4),
+                                                  top: 4,
+                                                ),
                                                 child: DndBadge(
                                                   label: loc.currentTurn,
                                                   iconAsset: DndIcons.star,
@@ -260,19 +263,24 @@ class _HostPageState extends State<HostPage> {
                                       ),
                                       if (isMonster)
                                         IconButton(
-                                          icon: Icon(Icons.close_rounded,
-                                              color: p.textSecondary,
-                                              size: 18),
+                                          icon: Icon(
+                                            Icons.close_rounded,
+                                            color: p.textSecondary,
+                                            size: 18,
+                                          ),
                                           tooltip: loc.delete,
                                           onPressed: () {
-                                            widget.server
-                                                .removeMonster(player['name']);
+                                            widget.server.removeMonster(
+                                              player['name'],
+                                            );
                                           },
                                         ),
                                       GestureDetector(
                                         onTap: () {
-                                          _showInitiativeDialog(player['name'],
-                                              currentInitiative);
+                                          _showInitiativeDialog(
+                                            player['name'],
+                                            currentInitiative,
+                                          );
                                         },
                                         child: DndBadge(
                                           label:
@@ -301,16 +309,18 @@ class _HostPageState extends State<HostPage> {
                                         _buildHPButton(
                                           icon: Icons.remove_rounded,
                                           onPressed: () => _adjustMonsterHP(
-                                              player['name'],
-                                              player['hp'],
-                                              player['maxHp'],
-                                              -1),
+                                            player['name'],
+                                            player['hp'],
+                                            player['maxHp'],
+                                            -1,
+                                          ),
                                           onLongPressStart: (_) =>
                                               _startContinuousHPAdjustment(
-                                                  player['name'],
-                                                  player['hp'],
-                                                  player['maxHp'],
-                                                  -1),
+                                                player['name'],
+                                                player['hp'],
+                                                player['maxHp'],
+                                                -1,
+                                              ),
                                           onLongPressEnd: (_) =>
                                               _stopContinuousHPAdjustment(),
                                         ),
@@ -318,16 +328,18 @@ class _HostPageState extends State<HostPage> {
                                         _buildHPButton(
                                           icon: Icons.add_rounded,
                                           onPressed: () => _adjustMonsterHP(
-                                              player['name'],
-                                              player['hp'],
-                                              player['maxHp'],
-                                              1),
+                                            player['name'],
+                                            player['hp'],
+                                            player['maxHp'],
+                                            1,
+                                          ),
                                           onLongPressStart: (_) =>
                                               _startContinuousHPAdjustment(
-                                                  player['name'],
-                                                  player['hp'],
-                                                  player['maxHp'],
-                                                  1),
+                                                player['name'],
+                                                player['hp'],
+                                                player['maxHp'],
+                                                1,
+                                              ),
                                           onLongPressEnd: (_) =>
                                               _stopContinuousHPAdjustment(),
                                         ),
@@ -360,31 +372,21 @@ class _HostPageState extends State<HostPage> {
 
   Future<void> _addMonster() async {
     if (widget.wikiParser == null) return;
-
-    final creatures = await widget.wikiParser!.creatures;
-    if (!mounted) return;
-
-    final result = await Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (context) => AllCreaturesPage(
-          creatures: creatures,
-          importCreature: true,
-        ),
-      ),
+    final loc = AppLocalizations.of(context)!;
+    final result = await pushWikiMultiPicker<Creature>(
+      context: context,
+      parser: widget.wikiParser!,
+      category: WikiCategory.creatures,
+      title: loc.wikiImportCreaturesTitle,
+      confirmLabel: (count, l) =>
+          l.wikiImportCount('$count', count == 1 ? l.monster : l.monsters),
     );
-
-    if (result != null) {
-      if (result is Creature) {
-        // Single new creature
-        _addCreatureToInitiative(result);
-      } else if (result is List<Creature>) {
-        // Multiple selected creatures
-        for (final creature in result) {
-          _addCreatureToInitiative(creature);
-        }
-      }
+    if (result == null || result.isEmpty || !mounted) return;
+    for (final creature in result) {
+      _addCreatureToInitiative(creature);
     }
+    final noun = result.length == 1 ? loc.monster : loc.monsters;
+    showDndSnackBar(context, loc.wikiAddedCount('${result.length}', noun));
   }
 
   void _addCreatureToInitiative(Creature creature) {
@@ -415,9 +417,15 @@ class _HostPageState extends State<HostPage> {
       'senses': creature.senses,
       'languages': creature.languages,
       'cr': creature.cr,
-      'traits': creature.traits.map((t) => {'name': t.name, 'text': t.description}).toList(),
-      'actions': creature.actions.map((a) => {'name': a.name, 'text': a.description}).toList(),
-      'legendaryActions': creature.legendaryActions.map((l) => {'name': l.name, 'text': l.description}).toList(),
+      'traits': creature.traits
+          .map((t) => {'name': t.name, 'text': t.description})
+          .toList(),
+      'actions': creature.actions
+          .map((a) => {'name': a.name, 'text': a.description})
+          .toList(),
+      'legendaryActions': creature.legendaryActions
+          .map((l) => {'name': l.name, 'text': l.description})
+          .toList(),
     });
   }
 
@@ -447,9 +455,34 @@ class _HostPageState extends State<HostPage> {
       senses: monster['senses'] ?? '',
       languages: monster['languages'] ?? '',
       cr: monster['cr'] ?? '',
-      traits: (monster['traits'] as List?)?.map((t) => Trait(name: t['name'] ?? '', description: t['text'] ?? '')).toList() ?? [],
-      actions: (monster['actions'] as List?)?.map((a) => CAction(name: a['name'] ?? '', description: a['text'] ?? '')).toList() ?? [],
-      legendaryActions: (monster['legendaryActions'] as List?)?.map((l) => Legendary(name: l['name'] ?? '', description: l['text'] ?? '')).toList() ?? [],
+      traits:
+          (monster['traits'] as List?)
+              ?.map(
+                (t) =>
+                    Trait(name: t['name'] ?? '', description: t['text'] ?? ''),
+              )
+              .toList() ??
+          [],
+      actions:
+          (monster['actions'] as List?)
+              ?.map(
+                (a) => CAction(
+                  name: a['name'] ?? '',
+                  description: a['text'] ?? '',
+                ),
+              )
+              .toList() ??
+          [],
+      legendaryActions:
+          (monster['legendaryActions'] as List?)
+              ?.map(
+                (l) => Legendary(
+                  name: l['name'] ?? '',
+                  description: l['text'] ?? '',
+                ),
+              )
+              .toList() ??
+          [],
     );
 
     // Show custom dialog with edit options
@@ -501,7 +534,9 @@ class _HostPageState extends State<HostPage> {
               ),
               ListTile(
                 leading: const Icon(Icons.favorite),
-                title: Text('${loc.editHp} (${monster['hp']}/${monster['maxHp']})'),
+                title: Text(
+                  '${loc.editHp} (${monster['hp']}/${monster['maxHp']})',
+                ),
                 onTap: () {
                   Navigator.pop(context);
                   _editMonsterHP(monster);
@@ -615,8 +650,13 @@ class _HostPageState extends State<HostPage> {
             TextButton(
               onPressed: () {
                 final hp = int.tryParse(hpController.text) ?? monster['hp'];
-                final maxHp = int.tryParse(maxHpController.text) ?? monster['maxHp'];
-                widget.server.updateMonsterStats(monster['name'], hp: hp, maxHp: maxHp);
+                final maxHp =
+                    int.tryParse(maxHpController.text) ?? monster['maxHp'];
+                widget.server.updateMonsterStats(
+                  monster['name'],
+                  hp: hp,
+                  maxHp: maxHp,
+                );
                 Navigator.pop(context);
               },
               child: Text(loc.save),
@@ -694,12 +734,22 @@ class _HostPageState extends State<HostPage> {
     );
   }
 
-  void _adjustMonsterHP(String monsterName, int currentHP, int maxHP, int adjustment) {
+  void _adjustMonsterHP(
+    String monsterName,
+    int currentHP,
+    int maxHP,
+    int adjustment,
+  ) {
     final newHP = (currentHP + adjustment).clamp(0, maxHP);
     widget.server.updateMonsterStats(monsterName, hp: newHP);
   }
 
-  void _startContinuousHPAdjustment(String monsterName, int currentHP, int maxHP, int adjustment) {
+  void _startContinuousHPAdjustment(
+    String monsterName,
+    int currentHP,
+    int maxHP,
+    int adjustment,
+  ) {
     _adjustingMonsterName = monsterName;
     _adjustingMonsterHP = currentHP;
     _adjustmentAmount = adjustment;
@@ -708,10 +758,17 @@ class _HostPageState extends State<HostPage> {
     _adjustMonsterHP(monsterName, currentHP, maxHP, adjustment);
 
     // Start continuous adjustment after a delay
-    _hpAdjustmentTimer = Timer.periodic(const Duration(milliseconds: 100), (timer) {
+    _hpAdjustmentTimer = Timer.periodic(const Duration(milliseconds: 100), (
+      timer,
+    ) {
       if (_adjustingMonsterHP != null) {
         _adjustingMonsterHP = _adjustingMonsterHP! + _adjustmentAmount;
-        _adjustMonsterHP(_adjustingMonsterName!, _adjustingMonsterHP!, maxHP, 0);
+        _adjustMonsterHP(
+          _adjustingMonsterName!,
+          _adjustingMonsterHP!,
+          maxHP,
+          0,
+        );
       }
     });
   }
@@ -724,4 +781,3 @@ class _HostPageState extends State<HostPage> {
     _adjustmentAmount = 0;
   }
 }
-

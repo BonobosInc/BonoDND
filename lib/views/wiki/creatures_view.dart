@@ -99,9 +99,11 @@ class AllCreaturesPageState extends State<AllCreaturesPage> {
 
   List<Creature> _computeFilteredCreatures() {
     List<Creature> filteredList = widget.creatures
-        .where((creature) =>
-            creature.name.toLowerCase().contains(_searchText.toLowerCase()) &&
-            (_selectedCr == null || creature.cr == _selectedCr))
+        .where(
+          (creature) =>
+              creature.name.toLowerCase().contains(_searchText.toLowerCase()) &&
+              (_selectedCr == null || creature.cr == _selectedCr),
+        )
         .toList();
 
     if (_sortByCr) {
@@ -156,7 +158,9 @@ class AllCreaturesPageState extends State<AllCreaturesPage> {
                   border: InputBorder.none,
                   hintStyle: TextStyle(color: Theme.of(context).hintColor),
                 ),
-                style: TextStyle(color: Theme.of(context).colorScheme.onSurface),
+                style: TextStyle(
+                  color: Theme.of(context).colorScheme.onSurface,
+                ),
                 onChanged: (value) {
                   setState(() {
                     _searchText = value;
@@ -207,7 +211,11 @@ class AllCreaturesPageState extends State<AllCreaturesPage> {
                 child: Row(
                   children: [
                     if (_activeFilter == loc.sortbycr)
-                      Icon(Icons.check, size: 18, color: AppColors.palette.gold),
+                      Icon(
+                        Icons.check,
+                        size: 18,
+                        color: AppColors.palette.gold,
+                      ),
                     Text(loc.sortbycr),
                   ],
                 ),
@@ -217,7 +225,11 @@ class AllCreaturesPageState extends State<AllCreaturesPage> {
                 child: Row(
                   children: [
                     if (_activeFilter == loc.sortbyname)
-                      Icon(Icons.check, size: 18, color: AppColors.palette.gold),
+                      Icon(
+                        Icons.check,
+                        size: 18,
+                        color: AppColors.palette.gold,
+                      ),
                     Text(loc.sortbyname),
                   ],
                 ),
@@ -228,7 +240,11 @@ class AllCreaturesPageState extends State<AllCreaturesPage> {
                   child: Row(
                     children: [
                       if (_activeFilter == cr)
-                        Icon(Icons.check, size: 18, color: AppColors.palette.gold),
+                        Icon(
+                          Icons.check,
+                          size: 18,
+                          color: AppColors.palette.gold,
+                        ),
                       Text('CR: $cr'),
                     ],
                   ),
@@ -243,7 +259,7 @@ class AllCreaturesPageState extends State<AllCreaturesPage> {
               onPressed: () {
                 Navigator.of(context).pop(_selectedCreatures.toList());
               },
-            )
+            ),
         ],
       ),
       body: Column(
@@ -254,9 +270,7 @@ class AllCreaturesPageState extends State<AllCreaturesPage> {
               itemBuilder: (context, index) {
                 final creature = _filteredCreaturesCache[index];
                 return ListTile(
-                  title: Text(
-                    wikiPickerLabel(creature, widget.creatures, loc),
-                  ),
+                  title: Text(wikiPickerLabel(creature, widget.creatures, loc)),
                   subtitle: Text('CR: ${creature.cr}'),
                   trailing: widget.importCreature
                       ? GestureDetector(
@@ -296,11 +310,9 @@ class AllCreaturesPageState extends State<AllCreaturesPage> {
   }
 
   Future<Creature?> _showAddCreatureDialog(BuildContext context) async {
-    return await Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (context) => const CreateCreaturePage(),
-      ),
-    );
+    return await Navigator.of(
+      context,
+    ).push(MaterialPageRoute(builder: (context) => const CreateCreaturePage()));
   }
 }
 
@@ -315,38 +327,54 @@ class CreateCreaturePage extends StatefulWidget {
 }
 
 class CreateCreaturePageState extends State<CreateCreaturePage> {
-  late final TextEditingController _nameController =
-      TextEditingController(text: widget.creature?.name ?? '');
-  late final TextEditingController _sizeController =
-      TextEditingController(text: widget.creature?.size ?? '');
-  late final TextEditingController _typeController =
-      TextEditingController(text: widget.creature?.type ?? '');
-  late final TextEditingController _alignmentController =
-      TextEditingController(text: widget.creature?.alignment ?? '');
-  late final TextEditingController _acController =
-      TextEditingController(text: widget.creature?.ac.toString() ?? '');
-  late final TextEditingController _hpController =
-      TextEditingController(text: widget.creature?.maxHP.toString() ?? '');
-  late final TextEditingController _speedController =
-      TextEditingController(text: widget.creature?.speed ?? '');
-  late final TextEditingController _crController =
-      TextEditingController(text: widget.creature?.cr ?? '');
-  late final TextEditingController _strController =
-      TextEditingController(text: widget.creature?.str.toString() ?? '');
-  late final TextEditingController _dexController =
-      TextEditingController(text: widget.creature?.dex.toString() ?? '');
-  late final TextEditingController _conController =
-      TextEditingController(text: widget.creature?.con.toString() ?? '');
-  late final TextEditingController _intController =
-      TextEditingController(text: widget.creature?.intScore.toString() ?? '');
-  late final TextEditingController _wisController =
-      TextEditingController(text: widget.creature?.wis.toString() ?? '');
-  late final TextEditingController _chaController =
-      TextEditingController(text: widget.creature?.cha.toString() ?? '');
-  late final TextEditingController _savesController =
-      TextEditingController(text: widget.creature?.saves ?? '');
-  late final TextEditingController _skillsController =
-      TextEditingController(text: widget.creature?.skills ?? '');
+  late final TextEditingController _nameController = TextEditingController(
+    text: widget.creature?.name ?? '',
+  );
+  late final TextEditingController _sizeController = TextEditingController(
+    text: widget.creature?.size ?? '',
+  );
+  late final TextEditingController _typeController = TextEditingController(
+    text: widget.creature?.type ?? '',
+  );
+  late final TextEditingController _alignmentController = TextEditingController(
+    text: widget.creature?.alignment ?? '',
+  );
+  late final TextEditingController _acController = TextEditingController(
+    text: widget.creature?.ac.toString() ?? '',
+  );
+  late final TextEditingController _hpController = TextEditingController(
+    text: widget.creature?.maxHP.toString() ?? '',
+  );
+  late final TextEditingController _speedController = TextEditingController(
+    text: widget.creature?.speed ?? '',
+  );
+  late final TextEditingController _crController = TextEditingController(
+    text: widget.creature?.cr ?? '',
+  );
+  late final TextEditingController _strController = TextEditingController(
+    text: widget.creature?.str.toString() ?? '',
+  );
+  late final TextEditingController _dexController = TextEditingController(
+    text: widget.creature?.dex.toString() ?? '',
+  );
+  late final TextEditingController _conController = TextEditingController(
+    text: widget.creature?.con.toString() ?? '',
+  );
+  late final TextEditingController _intController = TextEditingController(
+    text: widget.creature?.intScore.toString() ?? '',
+  );
+  late final TextEditingController _wisController = TextEditingController(
+    text: widget.creature?.wis.toString() ?? '',
+  );
+  late final TextEditingController _chaController = TextEditingController(
+    text: widget.creature?.cha.toString() ?? '',
+  );
+  late final TextEditingController _savesController = TextEditingController(
+    text: widget.creature?.saves ?? '',
+  );
+  late final TextEditingController _skillsController = TextEditingController(
+    text: widget.creature?.skills ?? '',
+  );
   late final TextEditingController _resistancesController =
       TextEditingController(text: widget.creature?.resistances ?? '');
   late final TextEditingController _vulnerabilitiesController =
@@ -355,13 +383,16 @@ class CreateCreaturePageState extends State<CreateCreaturePage> {
       TextEditingController(text: widget.creature?.immunities ?? '');
   late final TextEditingController _conditionImmunitiesController =
       TextEditingController(text: widget.creature?.conditionImmunities ?? '');
-  late final TextEditingController _sensesController =
-      TextEditingController(text: widget.creature?.senses ?? '');
+  late final TextEditingController _sensesController = TextEditingController(
+    text: widget.creature?.senses ?? '',
+  );
   late final TextEditingController _passivePerceptionController =
       TextEditingController(
-          text: widget.creature?.passivePerception.toString() ?? '');
-  late final TextEditingController _languagesController =
-      TextEditingController(text: widget.creature?.languages ?? '');
+        text: widget.creature?.passivePerception.toString() ?? '',
+      );
+  late final TextEditingController _languagesController = TextEditingController(
+    text: widget.creature?.languages ?? '',
+  );
 
   late List<Trait> _traits;
   late List<CAction> _actions;
@@ -596,8 +627,9 @@ class CreateCreaturePageState extends State<CreateCreaturePage> {
                   Expanded(
                     child: TextField(
                       controller: _vulnerabilitiesController,
-                      decoration:
-                          InputDecoration(labelText: loc.vulnerabilities),
+                      decoration: InputDecoration(
+                        labelText: loc.vulnerabilities,
+                      ),
                     ),
                   ),
                 ],
@@ -615,8 +647,9 @@ class CreateCreaturePageState extends State<CreateCreaturePage> {
                   Expanded(
                     child: TextField(
                       controller: _conditionImmunitiesController,
-                      decoration:
-                          InputDecoration(labelText: loc.conditionImmunities),
+                      decoration: InputDecoration(
+                        labelText: loc.conditionImmunities,
+                      ),
                     ),
                   ),
                 ],
@@ -634,8 +667,9 @@ class CreateCreaturePageState extends State<CreateCreaturePage> {
                   Expanded(
                     child: TextField(
                       controller: _passivePerceptionController,
-                      decoration:
-                          InputDecoration(labelText: loc.passivePerception),
+                      decoration: InputDecoration(
+                        labelText: loc.passivePerception,
+                      ),
                       keyboardType: TextInputType.number,
                     ),
                   ),
@@ -944,10 +978,12 @@ class CreateCreaturePageState extends State<CreateCreaturePage> {
                 if (traitNameController.text.isNotEmpty &&
                     traitDescriptionController.text.isNotEmpty) {
                   setState(() {
-                    _traits.add(Trait(
-                      name: traitNameController.text,
-                      description: traitDescriptionController.text,
-                    ));
+                    _traits.add(
+                      Trait(
+                        name: traitNameController.text,
+                        description: traitDescriptionController.text,
+                      ),
+                    );
                   });
                   Navigator.of(context).pop();
                 }
@@ -1003,13 +1039,15 @@ class CreateCreaturePageState extends State<CreateCreaturePage> {
                 if (cActionNameController.text.isNotEmpty &&
                     cActionDescriptionController.text.isNotEmpty) {
                   setState(() {
-                    _actions.add(CAction(
-                      name: cActionNameController.text,
-                      description: cActionDescriptionController.text,
-                      attack: cActionAttackController.text.isNotEmpty
-                          ? cActionAttackController.text
-                          : null,
-                    ));
+                    _actions.add(
+                      CAction(
+                        name: cActionNameController.text,
+                        description: cActionDescriptionController.text,
+                        attack: cActionAttackController.text.isNotEmpty
+                            ? cActionAttackController.text
+                            : null,
+                      ),
+                    );
                   });
                   Navigator.of(context).pop();
                 }
@@ -1043,7 +1081,8 @@ class CreateCreaturePageState extends State<CreateCreaturePage> {
                 ),
                 const SizedBox(height: 16),
                 _buildDescriptionTextField(
-                    legendaryActionDescriptionController),
+                  legendaryActionDescriptionController,
+                ),
               ],
             ),
           ),
@@ -1059,10 +1098,12 @@ class CreateCreaturePageState extends State<CreateCreaturePage> {
                 if (legendaryActionNameController.text.isNotEmpty &&
                     legendaryActionDescriptionController.text.isNotEmpty) {
                   setState(() {
-                    _legendaryActions.add(Legendary(
-                      name: legendaryActionNameController.text,
-                      description: legendaryActionDescriptionController.text,
-                    ));
+                    _legendaryActions.add(
+                      Legendary(
+                        name: legendaryActionNameController.text,
+                        description: legendaryActionDescriptionController.text,
+                      ),
+                    );
                   });
                   Navigator.of(context).pop();
                 }
@@ -1080,8 +1121,8 @@ class CreateCreaturePageState extends State<CreateCreaturePage> {
     final String itemName = item is Trait
         ? item.name
         : item is CAction
-            ? item.name
-            : (item as Legendary).name;
+        ? item.name
+        : (item as Legendary).name;
     showDialog(
       context: context,
       builder: (BuildContext context) {
@@ -1117,7 +1158,10 @@ class CreateCreaturePageState extends State<CreateCreaturePage> {
   }
 
   Future<void> _showEditDialog(
-      BuildContext context, dynamic item, String type) async {
+    BuildContext context,
+    dynamic item,
+    String type,
+  ) async {
     final loc = AppLocalizations.of(context)!;
     final TextEditingController nameController = TextEditingController();
     final TextEditingController descriptionController = TextEditingController();
@@ -1171,8 +1215,9 @@ class CreateCreaturePageState extends State<CreateCreaturePage> {
                 if (type == 'action')
                   _buildTextField(
                     label: attackLabel,
-                    controller:
-                        TextEditingController(text: attackControllerText),
+                    controller: TextEditingController(
+                      text: attackControllerText,
+                    ),
                     onChanged: (value) {
                       attackControllerText = value;
                     },
@@ -1242,37 +1287,39 @@ class CreatureDetailPage extends StatelessWidget {
         title: creature.name,
         iconAsset: DndIcons.monster,
         actions: [
-          if (!statsMenu && !importCreature) ...[
-            IconButton(
-              icon: const Icon(Icons.edit),
-              tooltip: AppLocalizations.of(context)!.edit,
-              onPressed: () {
-                if (onEdit != null) {
+          if (!statsMenu &&
+              !importCreature &&
+              (onEdit != null || onDelete != null)) ...[
+            if (onEdit != null)
+              IconButton(
+                icon: const Icon(Icons.edit),
+                tooltip: AppLocalizations.of(context)!.edit,
+                onPressed: () {
                   Navigator.of(context).pop();
                   onEdit!(creature);
-                }
-              },
-            ),
-            IconButton(
-              icon: const Icon(Icons.delete),
-              tooltip: AppLocalizations.of(context)!.delete,
-              onPressed: () async {
-                final confirmed = await showDndConfirmDialog(
-                        context,
-                        title: loc.confirmdelete,
-                        message: '${loc.delete} "${creature.name}"?',
-                        confirmLabel: loc.delete,
-                        cancelLabel: loc.abort,
-                        iconAsset: DndIcons.close,
-                        destructive: true,
-                      );
-                if (confirmed == true && onDelete != null) {
-                  if (!context.mounted) return;
-                  Navigator.of(context).pop();
-                  onDelete!(creature.name);
-                }
-              },
-            ),
+                },
+              ),
+            if (onDelete != null)
+              IconButton(
+                icon: const Icon(Icons.delete),
+                tooltip: AppLocalizations.of(context)!.delete,
+                onPressed: () async {
+                  final confirmed = await showDndConfirmDialog(
+                    context,
+                    title: loc.confirmdelete,
+                    message: '${loc.delete} "${creature.name}"?',
+                    confirmLabel: loc.delete,
+                    cancelLabel: loc.abort,
+                    iconAsset: DndIcons.close,
+                    destructive: true,
+                  );
+                  if (confirmed == true) {
+                    if (!context.mounted) return;
+                    Navigator.of(context).pop();
+                    onDelete!(creature.name);
+                  }
+                },
+              ),
           ],
           if (statsMenu)
             IconButton(
@@ -1299,8 +1346,10 @@ class CreatureDetailPage extends StatelessWidget {
               icon: const Icon(Icons.add),
               tooltip: AppLocalizations.of(context)!.add,
               onPressed: () async {
-                final newCreature =
-                    await _showAddCreatureDialog(context, creature);
+                final newCreature = await _showAddCreatureDialog(
+                  context,
+                  creature,
+                );
                 if (newCreature != null && context.mounted) {
                   Navigator.of(context).pop();
                   Navigator.of(context).pop(newCreature);
@@ -1309,6 +1358,7 @@ class CreatureDetailPage extends StatelessWidget {
             ),
         ],
       ),
+      bottomNavigationBar: buildWikiPickerBottomBar(context),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(8.0),
         child: Column(
@@ -1352,8 +1402,12 @@ class CreatureDetailPage extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('${loc.ac}: ${creature.acText.isNotEmpty ? creature.acText : creature.ac}'),
-        Text('${loc.hp}: ${creature.hpText.isNotEmpty ? creature.hpText : creature.maxHP}'),
+        Text(
+          '${loc.ac}: ${creature.acText.isNotEmpty ? creature.acText : creature.ac}',
+        ),
+        Text(
+          '${loc.hp}: ${creature.hpText.isNotEmpty ? creature.hpText : creature.maxHP}',
+        ),
         Text('${loc.movement}: ${creature.speed}'),
       ],
     );
@@ -1408,7 +1462,8 @@ class CreatureDetailPage extends StatelessWidget {
 
   Widget _buildSavingThrowsSection(AppLocalizations loc) {
     return Text(
-        '${loc.savingThrows}: ${creature.saves.isNotEmpty ? creature.saves : 'None'}');
+      '${loc.savingThrows}: ${creature.saves.isNotEmpty ? creature.saves : 'None'}',
+    );
   }
 
   Widget _buildSensesLanguagesCrSection(AppLocalizations loc) {
@@ -1416,9 +1471,11 @@ class CreatureDetailPage extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-            '${loc.senses}: ${creature.senses.isNotEmpty ? creature.senses : 'None'}'),
+          '${loc.senses}: ${creature.senses.isNotEmpty ? creature.senses : 'None'}',
+        ),
         Text(
-            '${loc.languages}: ${creature.languages.isNotEmpty ? creature.languages : 'None'}'),
+          '${loc.languages}: ${creature.languages.isNotEmpty ? creature.languages : 'None'}',
+        ),
         Text('${loc.cr}: ${creature.cr.isNotEmpty ? creature.cr : 'N/A'}'),
       ],
     );
@@ -1492,8 +1549,9 @@ class CreatureDetailPage extends StatelessWidget {
           style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
         ),
         if (creature.legendaryActions.isEmpty) const Text('None'),
-        ...creature.legendaryActions
-            .map((legendary) => _buildLegendaryAction(legendary)),
+        ...creature.legendaryActions.map(
+          (legendary) => _buildLegendaryAction(legendary),
+        ),
       ],
     );
   }
@@ -1504,8 +1562,10 @@ class CreatureDetailPage extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(legendary.name,
-              style: const TextStyle(fontWeight: FontWeight.bold)),
+          Text(
+            legendary.name,
+            style: const TextStyle(fontWeight: FontWeight.bold),
+          ),
           WikiLinkedText(legendary.description),
         ],
       ),
@@ -1513,7 +1573,9 @@ class CreatureDetailPage extends StatelessWidget {
   }
 
   Future<Creature?> _showAddCreatureDialog(
-      BuildContext context, Creature creature) async {
+    BuildContext context,
+    Creature creature,
+  ) async {
     final loc = AppLocalizations.of(context)!;
     return showDialog<Creature?>(
       context: context,

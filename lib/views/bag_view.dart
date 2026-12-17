@@ -1,9 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:dnd/classes/character_data_source.dart';
+import 'package:dnd/classes/wiki_catalog.dart';
 import 'package:dnd/classes/wiki_parser.dart';
 import 'package:dnd/classes/wiki_classes.dart';
-import 'package:dnd/views/wiki/items_view.dart';
+import 'package:dnd/views/wiki/wiki_picker.dart';
 import 'package:dnd/configs/defines.dart';
 import 'package:dnd/configs/colours.dart';
 import 'package:dnd/l10n/app_localizations.dart';
@@ -65,8 +66,8 @@ class BagPageState extends State<BagPage> {
   }
 
   Future<void> _fetchItemTypes() async {
-    List<Map<String, dynamic>> types =
-        await widget.profileManager.getItemTypes();
+    List<Map<String, dynamic>> types = await widget.profileManager
+        .getItemTypes();
     setState(() {
       itemTypes = types;
     });
@@ -76,26 +77,26 @@ class BagPageState extends State<BagPage> {
     widget.profileManager
         .updateStats(field: Defines.statAttunmentCount, value: newCount)
         .then((_) {
-      _fetchAttunementCount();
-    });
+          _fetchAttunementCount();
+        });
   }
 
   Future<void> _loadCharacterData() async {
-    List<Map<String, dynamic>> result =
-        await widget.profileManager.getBagItems();
+    List<Map<String, dynamic>> result = await widget.profileManager
+        .getBagItems();
 
     if (result.isNotEmpty) {
       Map<String, dynamic> characterData = result.first;
       setState(() {
-        platinController.text =
-            (characterData[Defines.bagPlatin] ?? 0).toString();
+        platinController.text = (characterData[Defines.bagPlatin] ?? 0)
+            .toString();
         goldController.text = (characterData[Defines.bagGold] ?? 0).toString();
-        electrumController.text =
-            (characterData[Defines.bagElectrum] ?? 0).toString();
-        silverController.text =
-            (characterData[Defines.bagSilver] ?? 0).toString();
-        copperController.text =
-            (characterData[Defines.bagCopper] ?? 0).toString();
+        electrumController.text = (characterData[Defines.bagElectrum] ?? 0)
+            .toString();
+        silverController.text = (characterData[Defines.bagSilver] ?? 0)
+            .toString();
+        copperController.text = (characterData[Defines.bagCopper] ?? 0)
+            .toString();
       });
     }
   }
@@ -122,20 +123,22 @@ class BagPageState extends State<BagPage> {
   }
 
   Future<void> _fetchItems() async {
-    List<Map<String, dynamic>> fetchedItems =
-        await widget.profileManager.getItems();
+    List<Map<String, dynamic>> fetchedItems = await widget.profileManager
+        .getItems();
 
     setState(() {
       items.clear();
       for (var item in fetchedItems) {
-        items.add(Item(
-          name: item['itemname'],
-          description: item['description'] ?? '',
-          uuid: item['ID'],
-          type: item['type'] ?? 'Sonstige',
-          amount: item['amount'] ?? 1,
-          attunement: item['attunement'] ?? 0,
-        ));
+        items.add(
+          Item(
+            name: item['itemname'],
+            description: item['description'] ?? '',
+            uuid: item['ID'],
+            type: item['type'] ?? 'Sonstige',
+            amount: item['amount'] ?? 1,
+            attunement: item['attunement'] ?? 0,
+          ),
+        );
       }
       items.sort((a, b) => a.uuid.toString().compareTo(b.uuid.toString()));
     });
@@ -212,30 +215,45 @@ class BagPageState extends State<BagPage> {
                               spacing: spacing,
                               runSpacing: 12,
                               children: [
-                            SizedBox(
-                              width: w,
-                              child: _buildIntegerTextField(
-                                  loc.platinum, platinController, Defines.bagPlatin),
-                            ),
-                            SizedBox(
-                              width: w,
-                              child: _buildIntegerTextField(
-                                  loc.gold, goldController, Defines.bagGold),
-                            ),
-                            SizedBox(
-                              width: w,
-                              child: _buildIntegerTextField(loc.electrum,
-                                  electrumController, Defines.bagElectrum),
-                            ),
-                            SizedBox(
-                              width: w,
-                              child: _buildIntegerTextField(
-                                  loc.silver, silverController, Defines.bagSilver),
-                            ),
                                 SizedBox(
                                   width: w,
-                                  child: _buildIntegerTextField(loc.copper,
-                                      copperController, Defines.bagCopper),
+                                  child: _buildIntegerTextField(
+                                    loc.platinum,
+                                    platinController,
+                                    Defines.bagPlatin,
+                                  ),
+                                ),
+                                SizedBox(
+                                  width: w,
+                                  child: _buildIntegerTextField(
+                                    loc.gold,
+                                    goldController,
+                                    Defines.bagGold,
+                                  ),
+                                ),
+                                SizedBox(
+                                  width: w,
+                                  child: _buildIntegerTextField(
+                                    loc.electrum,
+                                    electrumController,
+                                    Defines.bagElectrum,
+                                  ),
+                                ),
+                                SizedBox(
+                                  width: w,
+                                  child: _buildIntegerTextField(
+                                    loc.silver,
+                                    silverController,
+                                    Defines.bagSilver,
+                                  ),
+                                ),
+                                SizedBox(
+                                  width: w,
+                                  child: _buildIntegerTextField(
+                                    loc.copper,
+                                    copperController,
+                                    Defines.bagCopper,
+                                  ),
                                 ),
                               ],
                             );
@@ -290,33 +308,36 @@ class BagPageState extends State<BagPage> {
                     SizedBox(
                       width: double.infinity,
                       child: DndCard(
-                      padding: const EdgeInsets.all(20),
-                      child: Column(
-                        children: [
-                          DndIconBadge(
-                              asset: DndIcons.backpack, size: 54, iconSize: 28),
-                          const SizedBox(height: 12),
-                          Text(
-                            loc.noItemsYet,
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              fontFamily: 'Inter',
-                              fontSize: 13.5,
-                              height: 1.45,
-                              color: p.textSecondary,
+                        padding: const EdgeInsets.all(20),
+                        child: Column(
+                          children: [
+                            DndIconBadge(
+                              asset: DndIcons.backpack,
+                              size: 54,
+                              iconSize: 28,
                             ),
-                          ),
-                          if (_editable) ...[
-                            const SizedBox(height: 14),
-                            DndPrimaryButton(
-                              label: loc.additem,
-                              iconAsset: DndIcons.pack,
-                              onPressed: _showAddItemDialog,
+                            const SizedBox(height: 12),
+                            Text(
+                              loc.noItemsYet,
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                fontFamily: 'Inter',
+                                fontSize: 13.5,
+                                height: 1.45,
+                                color: p.textSecondary,
+                              ),
                             ),
+                            if (_editable) ...[
+                              const SizedBox(height: 14),
+                              DndPrimaryButton(
+                                label: loc.additem,
+                                iconAsset: DndIcons.pack,
+                                onPressed: _showAddItemDialog,
+                              ),
+                            ],
                           ],
-                        ],
+                        ),
                       ),
-                    ),
                     )
                   else
                     _buildItemsTiles(loc),
@@ -355,9 +376,7 @@ class BagPageState extends State<BagPage> {
         TextField(
           controller: controller,
           keyboardType: TextInputType.number,
-          inputFormatters: [
-            FilteringTextInputFormatter.digitsOnly,
-          ],
+          inputFormatters: [FilteringTextInputFormatter.digitsOnly],
           textAlign: TextAlign.center,
           style: TextStyle(
             fontFamily: 'Cinzel',
@@ -411,12 +430,12 @@ class BagPageState extends State<BagPage> {
                               widget.profileManager
                                   .addItemType(typeName: newTypeController.text)
                                   .then((_) {
-                                _fetchItemTypes().then((_) {
-                                  setState(() {
-                                    newTypeController.clear();
+                                    _fetchItemTypes().then((_) {
+                                      setState(() {
+                                        newTypeController.clear();
+                                      });
+                                    });
                                   });
-                                });
-                              });
                             }
                           },
                         ),
@@ -448,16 +467,18 @@ class BagPageState extends State<BagPage> {
                                     ),
                                   )
                                 : IconButton(
-                                    icon: Icon(Icons.delete,
-                                        color: AppColors.textColorDark),
+                                    icon: Icon(
+                                      Icons.delete,
+                                      color: AppColors.textColorDark,
+                                    ),
                                     onPressed: () {
                                       widget.profileManager
                                           .removeItemType(type['ID'])
                                           .then((_) {
-                                        _fetchItemTypes().then((_) {
-                                          setState(() {});
-                                        });
-                                      });
+                                            _fetchItemTypes().then((_) {
+                                              setState(() {});
+                                            });
+                                          });
                                     },
                                   ),
                           );
@@ -487,45 +508,36 @@ class BagPageState extends State<BagPage> {
     final loc = AppLocalizations.of(context)!;
 
     if (widget.wikiParser == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(loc.wikiNotAvailable)),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(loc.wikiNotAvailable)));
       return;
     }
 
-    // Load items from wiki
-    final wikiItems = await widget.wikiParser!.items;
-    if (!mounted) return;
-
-    final selectedItems = await Navigator.push<List<ItemData>>(
-      context,
-      MaterialPageRoute(
-        builder: (context) => AllItemsPage(
-          items: wikiItems,
-          importItem: true,
-        ),
-      ),
+    final selectedItems = await pushWikiMultiPicker<ItemData>(
+      context: context,
+      parser: widget.wikiParser!,
+      category: WikiCategory.items,
+      title: loc.wikiImportItemsTitle,
+      confirmLabel: (count, l) =>
+          l.wikiImportCount('$count', count == 1 ? l.item : l.items),
     );
 
     if (selectedItems != null && selectedItems.isNotEmpty && mounted) {
       for (var wikiItem in selectedItems) {
-        // Add item to bag
         await widget.profileManager.addItem(
           itemname: wikiItem.name,
           description: wikiItem.text,
-          type: 'Sonstige', // Default type
+          type: 'Sonstige',
           amount: 1,
           attunement: 0,
         );
       }
-
-      // Refresh items list
       await _fetchItems();
-
       if (mounted) {
+        final noun = selectedItems.length == 1 ? loc.item : loc.items;
         showDndSnackBar(
           context,
-          '${selectedItems.length} ${selectedItems.length == 1 ? loc.item : loc.items} ${loc.imported}',
+          loc.wikiImportedCount('${selectedItems.length}', noun),
         );
       }
     }
@@ -534,13 +546,15 @@ class BagPageState extends State<BagPage> {
   void _showAddItemDialog() {
     var newItem = true;
     _showItemDialog(
-        Item(
-            name: '',
-            description: '',
-            type: 'Sonstige',
-            amount: 1,
-            attunement: 0),
-        newItem);
+      Item(
+        name: '',
+        description: '',
+        type: 'Sonstige',
+        amount: 1,
+        attunement: 0,
+      ),
+      newItem,
+    );
   }
 
   void _showItemDetails(Item item) {
@@ -550,12 +564,15 @@ class BagPageState extends State<BagPage> {
 
   void _showItemDialog(Item item, bool newItem) {
     final loc = AppLocalizations.of(context)!;
-    final TextEditingController nameController =
-        TextEditingController(text: item.name);
-    final TextEditingController descriptionController =
-        TextEditingController(text: item.description);
-    final TextEditingController attunementController =
-        TextEditingController(text: item.attunement?.toString());
+    final TextEditingController nameController = TextEditingController(
+      text: item.name,
+    );
+    final TextEditingController descriptionController = TextEditingController(
+      text: item.description,
+    );
+    final TextEditingController attunementController = TextEditingController(
+      text: item.attunement?.toString(),
+    );
 
     String? selectedType = item.type;
     int editedAmount = item.amount ?? 1;
@@ -583,7 +600,8 @@ class BagPageState extends State<BagPage> {
                 description: descriptionController.text,
                 type: selectedType,
                 amount: editedAmount,
-                attunement: attunementController.text.isNotEmpty &&
+                attunement:
+                    attunementController.text.isNotEmpty &&
                         attunementController.text != '0'
                     ? int.tryParse(attunementController.text) ?? 0
                     : 0,
@@ -596,7 +614,9 @@ class BagPageState extends State<BagPage> {
                   await _updateItem(updated, descriptionController.text, loc);
                 }
                 if (!mounted) return;
-                if (dialogContext.mounted) Navigator.of(dialogContext).pop(true);
+                if (dialogContext.mounted) {
+                  Navigator.of(dialogContext).pop(true);
+                }
                 showDndSnackBar(this.context, loc.saved);
               } catch (_) {
                 if (!mounted) return;
@@ -656,8 +676,7 @@ class BagPageState extends State<BagPage> {
                         attunementController.text != '0',
                     (value) {
                       setDialogState(() {
-                        final wasChecked =
-                            attunementController.text == '1';
+                        final wasChecked = attunementController.text == '1';
                         final isNowChecked = value == true;
 
                         if (!wasChecked &&
@@ -679,8 +698,7 @@ class BagPageState extends State<BagPage> {
                               ),
                               actions: [
                                 FilledButton(
-                                  onPressed: () =>
-                                      Navigator.of(context).pop(),
+                                  onPressed: () => Navigator.of(context).pop(),
                                   child: Text(loc.ok),
                                 ),
                               ],
@@ -779,9 +797,13 @@ class BagPageState extends State<BagPage> {
   }
 
   Future<void> _updateItem(
-      Item item, String description, AppLocalizations loc) async {
-    final finalDescription =
-        description.isEmpty ? loc.nodescription : description;
+    Item item,
+    String description,
+    AppLocalizations loc,
+  ) async {
+    final finalDescription = description.isEmpty
+        ? loc.nodescription
+        : description;
 
     await widget.profileManager.updateItem(
       itemname: item.name,
@@ -795,9 +817,13 @@ class BagPageState extends State<BagPage> {
   }
 
   Future<void> _addItem(
-      Item item, String description, AppLocalizations loc) async {
-    final finalDescription =
-        description.isEmpty ? loc.nodescription : description;
+    Item item,
+    String description,
+    AppLocalizations loc,
+  ) async {
+    final finalDescription = description.isEmpty
+        ? loc.nodescription
+        : description;
 
     await widget.profileManager.addItem(
       itemname: item.name,
@@ -821,7 +847,9 @@ class BagPageState extends State<BagPage> {
   }
 
   Widget _buildDescriptionTextField(
-      TextEditingController controller, AppLocalizations loc) {
+    TextEditingController controller,
+    AppLocalizations loc,
+  ) {
     return TextField(
       controller: controller,
       maxLines: 8,
@@ -875,7 +903,9 @@ class BagPageState extends State<BagPage> {
       return DndIcons.armor;
     }
     if (key.contains('trank') || key.contains('potion')) return DndIcons.potion;
-    if (key.contains('zauber') || key.contains('spell')) return DndIcons.spellbook;
+    if (key.contains('zauber') || key.contains('spell')) {
+      return DndIcons.spellbook;
+    }
     return DndIcons.loot;
   }
 
@@ -895,9 +925,7 @@ class BagPageState extends State<BagPage> {
         t.contains('schriftrolle')) {
       return DndIcons.scroll;
     }
-    if (t.contains('magisch') ||
-        t.contains('magic') ||
-        t.contains('ring')) {
+    if (t.contains('magisch') || t.contains('magic') || t.contains('ring')) {
       return DndIcons.ring;
     }
     return DndIcons.trinket;
@@ -909,8 +937,8 @@ class BagPageState extends State<BagPage> {
     final filteredItems = query.isEmpty
         ? items
         : items
-            .where((item) => item.name.toLowerCase().contains(query))
-            .toList();
+              .where((item) => item.name.toLowerCase().contains(query))
+              .toList();
 
     Map<String, List<Item>> groupedItems = {};
     for (var type in itemTypes) {
@@ -926,8 +954,9 @@ class BagPageState extends State<BagPage> {
       }
     }
 
-    var nonEmptyCategories =
-        groupedItems.entries.where((entry) => entry.value.isNotEmpty).toList();
+    var nonEmptyCategories = groupedItems.entries
+        .where((entry) => entry.value.isNotEmpty)
+        .toList();
     final p = DndPalette.of(context);
     if (nonEmptyCategories.isEmpty) {
       return DndCard(
@@ -954,11 +983,14 @@ class BagPageState extends State<BagPage> {
               padding: EdgeInsets.zero,
               accentColor: p.gold,
               child: Theme(
-                data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+                data: Theme.of(context)
+                    .copyWith(dividerColor: Colors.transparent),
                 child: ExpansionTile(
                   initiallyExpanded: true,
-                  tilePadding:
-                      const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
+                  tilePadding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 2,
+                  ),
                   childrenPadding: const EdgeInsets.only(bottom: 6),
                   leading: DndIconBadge(
                     asset: _categoryIcon(entry.key),
@@ -985,8 +1017,9 @@ class BagPageState extends State<BagPage> {
                   children: [
                     for (int i = 0; i < entry.value.length; i++) ...[
                       ListTile(
-                        contentPadding:
-                            const EdgeInsets.symmetric(horizontal: 14),
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                        ),
                         leading: DndIcon(
                           _itemIcon(entry.value[i]),
                           size: 20,
@@ -1002,11 +1035,15 @@ class BagPageState extends State<BagPage> {
                             : null,
                         trailing: _editable
                             ? IconButton(
-                                icon: Icon(Icons.close_rounded,
-                                    color: p.textSecondary, size: 19),
+                                icon: Icon(
+                                  Icons.close_rounded,
+                                  color: p.textSecondary,
+                                  size: 19,
+                                ),
                                 tooltip: loc.delete,
-                                onPressed: () =>
-                                    _showDeleteConfirmationDialog(entry.value[i]),
+                                onPressed: () => _showDeleteConfirmationDialog(
+                                  entry.value[i],
+                                ),
                               )
                             : null,
                         onTap: () => _editable

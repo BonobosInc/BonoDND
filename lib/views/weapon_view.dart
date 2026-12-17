@@ -1,17 +1,28 @@
 import 'package:dnd/configs/defines.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:dnd/classes/character_data_source.dart';
+import 'package:dnd/classes/wiki_catalog.dart';
+import 'package:dnd/classes/wiki_classes.dart';
+import 'package:dnd/classes/wiki_parser.dart';
+import 'package:dnd/classes/wiki_weapon.dart';
 import 'package:dnd/l10n/app_localizations.dart';
 import 'package:dnd/theme/dnd_palette.dart';
+import 'package:dnd/views/wiki/wiki_picker.dart';
 import 'package:dnd/widgets/dnd_components.dart';
 import 'package:dnd/widgets/dnd_icon.dart';
 import 'package:dnd/widgets/dnd_feedback.dart';
 
 class WeaponPage extends StatefulWidget {
   final CharacterDataSource profileManager;
+  final WikiParser? wikiParser;
   final Widget? leading;
 
-  const WeaponPage({super.key, required this.profileManager, this.leading});
+  const WeaponPage({
+    super.key,
+    required this.profileManager,
+    this.wikiParser,
+    this.leading,
+  });
 
   @override
   WeaponPageState createState() => WeaponPageState();
@@ -42,36 +53,39 @@ class WeaponPageState extends State<WeaponPage> {
     widget.profileManager
         .updateStats(field: Defines.statAttunmentCount, value: newCount)
         .then((_) {
-      _fetchAttunementCount();
-    });
+          _fetchAttunementCount();
+        });
   }
 
   Future<void> _fetchWeapons() async {
-    List<Map<String, dynamic>> fetchedWeapons =
-        await widget.profileManager.getWeapons();
+    List<Map<String, dynamic>> fetchedWeapons = await widget.profileManager
+        .getWeapons();
 
     setState(() {
       weapons.clear();
       for (var weapon in fetchedWeapons) {
-        weapons.add(Weapon(
-          name: weapon[Defines.weaponName],
-          attribute: weapon[Defines.weaponAttr],
-          reach: weapon[Defines.weaponReach],
-          bonus: weapon[Defines.weaponBonus],
-          damage: weapon[Defines.weaponDamage],
-          damageType: weapon[Defines.weaponDamageType],
-          description: weapon[Defines.weaponDescription],
-          attunement: weapon[Defines.weaponAttunement],
-          uuid: weapon['ID'],
-        ));
+        weapons.add(
+          Weapon(
+            name: weapon[Defines.weaponName],
+            attribute: weapon[Defines.weaponAttr],
+            reach: weapon[Defines.weaponReach],
+            bonus: weapon[Defines.weaponBonus],
+            damage: weapon[Defines.weaponDamage],
+            damageType: weapon[Defines.weaponDamageType],
+            description: weapon[Defines.weaponDescription],
+            attunement: weapon[Defines.weaponAttunement],
+            uuid: weapon['ID'],
+          ),
+        );
       }
     });
   }
 
   Future<void> _addWeapon(Weapon weapon, String description) async {
     final loc = AppLocalizations.of(context)!;
-    final finalDescription =
-        description.isEmpty ? loc.nodescription : description;
+    final finalDescription = description.isEmpty
+        ? loc.nodescription
+        : description;
 
     await widget.profileManager.addWeapon(
       weapon: weapon.name,
@@ -88,8 +102,9 @@ class WeaponPageState extends State<WeaponPage> {
 
   Future<void> _updateWeapon(Weapon weapon, String description) async {
     final loc = AppLocalizations.of(context)!;
-    final finalDescription =
-        description.isEmpty ? loc.nodescription : description;
+    final finalDescription = description.isEmpty
+        ? loc.nodescription
+        : description;
 
     await widget.profileManager.updateWeapons(
       weapon: weapon.name,
@@ -118,22 +133,30 @@ class WeaponPageState extends State<WeaponPage> {
 
   void _showWeaponDialog(Weapon weapon, bool isNewWeapon) {
     final loc = AppLocalizations.of(context)!;
-    final TextEditingController nameController =
-        TextEditingController(text: weapon.name);
-    final TextEditingController attributeController =
-        TextEditingController(text: weapon.attribute);
-    final TextEditingController reachController =
-        TextEditingController(text: weapon.reach);
-    final TextEditingController bonusController =
-        TextEditingController(text: weapon.bonus);
-    final TextEditingController damageController =
-        TextEditingController(text: weapon.damage);
-    final TextEditingController damageTypeController =
-        TextEditingController(text: weapon.damageType);
-    final TextEditingController descriptionController =
-        TextEditingController(text: weapon.description);
-    final TextEditingController attunementController =
-        TextEditingController(text: weapon.attunement?.toString());
+    final TextEditingController nameController = TextEditingController(
+      text: weapon.name,
+    );
+    final TextEditingController attributeController = TextEditingController(
+      text: weapon.attribute,
+    );
+    final TextEditingController reachController = TextEditingController(
+      text: weapon.reach,
+    );
+    final TextEditingController bonusController = TextEditingController(
+      text: weapon.bonus,
+    );
+    final TextEditingController damageController = TextEditingController(
+      text: weapon.damage,
+    );
+    final TextEditingController damageTypeController = TextEditingController(
+      text: weapon.damageType,
+    );
+    final TextEditingController descriptionController = TextEditingController(
+      text: weapon.description,
+    );
+    final TextEditingController attunementController = TextEditingController(
+      text: weapon.attunement?.toString(),
+    );
 
     showDialog(
       context: context,
@@ -207,8 +230,9 @@ class WeaponPageState extends State<WeaponPage> {
               ),
               actions: [
                 TextButton(
-                  onPressed:
-                      isSaving ? null : () => Navigator.of(context).pop(),
+                  onPressed: isSaving
+                      ? null
+                      : () => Navigator.of(context).pop(),
                   child: Text(loc.abort),
                 ),
                 FilledButton(
@@ -322,6 +346,129 @@ class WeaponPageState extends State<WeaponPage> {
     );
   }
 
+  Future<void> _showWeaponAddOptionsSheet(BuildContext context) async {
+    final loc = AppLocalizations.of(context)!;
+    final p = DndPalette.of(context);
+    final choice = await showModalBottomSheet<String>(
+      context: context,
+      showDragHandle: true,
+      builder: (sheetContext) {
+        Widget option({
+          required IconData icon,
+          required String label,
+          required String value,
+        }) {
+          return ListTile(
+            contentPadding: const EdgeInsets.symmetric(horizontal: 8),
+            leading: Container(
+              width: 42,
+              height: 42,
+              decoration: BoxDecoration(
+                color: p.gold.withValues(alpha: p.isDark ? 0.16 : 0.12),
+                borderRadius: BorderRadius.circular(DndRadius.md),
+              ),
+              child: Icon(icon, color: p.gold, size: 22),
+            ),
+            title: Text(
+              label,
+              style: TextStyle(
+                fontFamily: 'Inter',
+                fontSize: 15,
+                fontWeight: FontWeight.w600,
+                color: p.textPrimary,
+              ),
+            ),
+            onTap: () => Navigator.of(sheetContext).pop(value),
+          );
+        }
+
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  loc.addweapon,
+                  style: TextStyle(
+                    fontFamily: 'Cinzel',
+                    fontSize: 18,
+                    fontWeight: FontWeight.w600,
+                    color: p.textPrimary,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                option(
+                  icon: Icons.add_rounded,
+                  label: loc.wikiNewWeapon,
+                  value: 'new',
+                ),
+                if (widget.wikiParser != null) ...[
+                  const SizedBox(height: 4),
+                  option(
+                    icon: Icons.menu_book_rounded,
+                    label: loc.wikiImportWeaponsFromWiki,
+                    value: 'wiki',
+                  ),
+                ],
+                const SizedBox(height: 6),
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: TextButton(
+                    onPressed: () => Navigator.of(sheetContext).pop(),
+                    child: Text(loc.abort),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+    if (!mounted) return;
+    if (choice == 'new') {
+      _showAddWeaponDialog();
+    } else if (choice == 'wiki') {
+      await _importWeaponsFromWiki();
+    }
+  }
+
+  Future<void> _importWeaponsFromWiki() async {
+    final parser = widget.wikiParser;
+    if (parser == null) return;
+    final loc = AppLocalizations.of(context)!;
+    final selected = await pushWikiMultiPicker<ItemData>(
+      context: context,
+      parser: parser,
+      category: WikiCategory.items,
+      title: loc.wikiImportWeaponsTitle,
+      iconAsset: DndIcons.weaponIcon('sword'),
+      weaponPicker: true,
+      entryFilter: (entry) => entry is ItemData && isWikiWeaponItem(entry),
+      confirmLabel: (count, l) =>
+          l.wikiImportCount('$count', count == 1 ? l.weapon : l.weapons),
+    );
+    if (selected == null || selected.isEmpty || !mounted) return;
+    for (final item in selected) {
+      final importData = mapWikiWeaponItemToCharacter(item, loc);
+      await widget.profileManager.addWeapon(
+        weapon: importData.name,
+        attribute: '',
+        reach: importData.reach,
+        bonus: '',
+        damage: importData.damage,
+        damagetype: importData.damageType,
+        description: importData.description,
+        attunement: importData.attunement,
+      );
+    }
+    await _fetchWeapons();
+    if (!mounted) return;
+    final noun = selected.length == 1 ? loc.weapon : loc.weapons;
+    showDndSnackBar(context, loc.wikiImportedCount('${selected.length}', noun));
+  }
+
   void _showAddWeaponDialog() {
     _showWeaponDialog(
       Weapon(
@@ -395,10 +542,53 @@ class WeaponPageState extends State<WeaponPage> {
         leading: widget.leading,
         actions: [
           if (_editable)
-            IconButton(
+            PopupMenuButton<String>(
+              tooltip: loc.add,
               icon: Icon(Icons.add_rounded, color: p.gold),
-              tooltip: loc.addweapon,
-              onPressed: _showAddWeaponDialog,
+              onSelected: (value) {
+                if (value == 'new') {
+                  _showAddWeaponDialog();
+                } else if (value == 'wiki') {
+                  _importWeaponsFromWiki();
+                }
+              },
+              itemBuilder: (context) => [
+                PopupMenuItem(
+                  value: 'new',
+                  child: Row(
+                    children: [
+                      Icon(Icons.add_rounded, size: 18, color: p.textSecondary),
+                      const SizedBox(width: 10),
+                      Flexible(
+                        child: Text(
+                          loc.wikiNewWeapon,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                if (widget.wikiParser != null)
+                  PopupMenuItem(
+                    value: 'wiki',
+                    child: Row(
+                      children: [
+                        DndIcon(
+                          DndIcons.book,
+                          size: 18,
+                          color: p.textSecondary,
+                        ),
+                        const SizedBox(width: 10),
+                        Flexible(
+                          child: Text(
+                            loc.wikiImportWeaponsFromWiki,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+              ],
             ),
         ],
       ),
@@ -411,7 +601,9 @@ class WeaponPageState extends State<WeaponPage> {
                     title: loc.weapons,
                     message: loc.noWeaponsYet,
                     actionLabel: _editable ? loc.addweapon : null,
-                    onAction: _editable ? _showAddWeaponDialog : null,
+                    onAction: _editable
+                        ? () => _showWeaponAddOptionsSheet(context)
+                        : null,
                   ),
                 ),
               )
@@ -434,8 +626,7 @@ class WeaponPageState extends State<WeaponPage> {
   Widget _buildWeaponTile(Weapon weapon) {
     final loc = AppLocalizations.of(context)!;
     final p = DndPalette.of(context);
-    final damageLabel =
-        '${weapon.bonus ?? ''} ${weapon.damage ?? ''}'.trim();
+    final damageLabel = '${weapon.bonus ?? ''} ${weapon.damage ?? ''}'.trim();
     final description = (weapon.description ?? '').trim();
 
     return Padding(
@@ -542,8 +733,11 @@ class WeaponPageState extends State<WeaponPage> {
             ),
             if (_editable)
               IconButton(
-                icon: Icon(Icons.close_rounded,
-                    color: p.textSecondary, size: 19),
+                icon: Icon(
+                  Icons.close_rounded,
+                  color: p.textSecondary,
+                  size: 19,
+                ),
                 tooltip: loc.delete,
                 onPressed: () => _showDeleteConfirmationDialog(weapon),
               ),
@@ -585,16 +779,23 @@ class WeaponPageState extends State<WeaponPage> {
                         '${weapon.bonus ?? ''} ${weapon.damage ?? ''}'.trim(),
                       ),
                     if ((weapon.damageType ?? '').isNotEmpty)
-                      _statChip(context, DndIcons.damageIcon(weapon.damageType),
-                          '${loc.damagetype}: ${weapon.damageType}'),
+                      _statChip(
+                        context,
+                        DndIcons.damageIcon(weapon.damageType),
+                        '${loc.damagetype}: ${weapon.damageType}',
+                      ),
                     if ((weapon.reach ?? '').isNotEmpty)
-                      _statChip(context, DndIcons.reach,
-                          '${loc.reach}: ${weapon.reach}'),
+                      _statChip(
+                        context,
+                        DndIcons.reach,
+                        '${loc.reach}: ${weapon.reach}',
+                      ),
                     if ((weapon.attribute ?? '').isNotEmpty)
                       _statChip(
-                          context,
-                          DndIcons.abilityIcon(weapon.attribute),
-                          '${loc.attribute}: ${weapon.attribute}'),
+                        context,
+                        DndIcons.abilityIcon(weapon.attribute),
+                        '${loc.attribute}: ${weapon.attribute}',
+                      ),
                   ],
                 ),
               ),

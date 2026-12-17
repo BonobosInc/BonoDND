@@ -64,50 +64,53 @@ class ClassDetailPageState extends State<ClassDetailPage> {
                 ),
               ]
             : widget.characterCreator
-                ? [
-                    IconButton(
-                      icon: const Icon(Icons.check),
-                      tooltip: AppLocalizations.of(context)!.done,
-                      onPressed: () {
+            ? [
+                IconButton(
+                  icon: const Icon(Icons.check),
+                  tooltip: AppLocalizations.of(context)!.done,
+                  onPressed: () {
+                    Navigator.of(context).pop();
+                    Navigator.of(context).pop(widget.classData);
+                  },
+                ),
+              ]
+            : (widget.onEdit == null && widget.onDelete == null)
+            ? const []
+            : [
+                if (widget.onEdit != null)
+                  IconButton(
+                    icon: const Icon(Icons.edit),
+                    tooltip: AppLocalizations.of(context)!.edit,
+                    onPressed: () {
+                      Navigator.of(context).pop();
+                      widget.onEdit!(widget.classData);
+                    },
+                  ),
+                if (widget.onDelete != null)
+                  IconButton(
+                    icon: const Icon(Icons.delete),
+                    tooltip: AppLocalizations.of(context)!.delete,
+                    onPressed: () async {
+                      final loc = AppLocalizations.of(context)!;
+                      final confirmed = await showDndConfirmDialog(
+                        context,
+                        title: loc.confirmdelete,
+                        message: '${loc.delete} "${widget.classData.name}"?',
+                        confirmLabel: loc.delete,
+                        cancelLabel: loc.abort,
+                        iconAsset: DndIcons.close,
+                        destructive: true,
+                      );
+                      if (confirmed == true) {
+                        if (!context.mounted) return;
                         Navigator.of(context).pop();
-                        Navigator.of(context).pop(widget.classData);
-                      },
-                    ),
-                  ]
-                : [
-                    IconButton(
-                      icon: const Icon(Icons.edit),
-                      tooltip: AppLocalizations.of(context)!.edit,
-                      onPressed: () {
-                        if (widget.onEdit != null) {
-                          Navigator.of(context).pop();
-                          widget.onEdit!(widget.classData);
-                        }
-                      },
-                    ),
-                    IconButton(
-                      icon: const Icon(Icons.delete),
-                      tooltip: AppLocalizations.of(context)!.delete,
-                      onPressed: () async {
-                        final loc = AppLocalizations.of(context)!;
-                        final confirmed = await showDndConfirmDialog(
-                          context,
-                          title: loc.confirmdelete,
-                          message: '${loc.delete} "${widget.classData.name}"?',
-                          confirmLabel: loc.delete,
-                          cancelLabel: loc.abort,
-                          iconAsset: DndIcons.close,
-                          destructive: true,
-                        );
-                        if (confirmed == true && widget.onDelete != null) {
-                          if (!context.mounted) return;
-                          Navigator.of(context).pop();
-                          widget.onDelete!(widget.classData.name);
-                        }
-                      },
-                    ),
-                  ],
+                        widget.onDelete!(widget.classData.name);
+                      }
+                    },
+                  ),
+              ],
       ),
+      bottomNavigationBar: buildWikiPickerBottomBar(context),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 36),
         children: [
@@ -115,7 +118,11 @@ class ClassDetailPageState extends State<ClassDetailPage> {
           _buildClassInfo(),
           if (hasNonZeroSlots) _buildSpellSlotsTable(),
           buildFeatureCollapsibleSections(
-              context, widget.importFeat, selectedFeatures, onFeatureSelected),
+            context,
+            widget.importFeat,
+            selectedFeatures,
+            onFeatureSelected,
+          ),
         ],
       ),
     );
@@ -243,7 +250,10 @@ class ClassDetailPageState extends State<ClassDetailPage> {
           data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
           child: ExpansionTile(
             key: _firstExpansionTileKey,
-            tilePadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
+            tilePadding: const EdgeInsets.symmetric(
+              horizontal: 14,
+              vertical: 2,
+            ),
             leading: DndIconBadge(
               asset: DndIcons.spellbook,
               size: 36,
@@ -305,17 +315,18 @@ class ClassDetailPageState extends State<ClassDetailPage> {
                       ),
                       ...List.generate(20, (level) {
                         String levelString = (level + 1).toString();
-                        Autolevel? autolevel =
-                            widget.classData.autolevels.firstWhere(
-                          (auto) => auto.level == levelString,
-                          orElse: () => Autolevel(
-                            level: levelString,
-                            features: [],
-                            slots: Slots(slots: List.filled(10, 0)),
-                          ),
-                        );
+                        Autolevel? autolevel = widget.classData.autolevels
+                            .firstWhere(
+                              (auto) => auto.level == levelString,
+                              orElse: () => Autolevel(
+                                level: levelString,
+                                features: [],
+                                slots: Slots(slots: List.filled(10, 0)),
+                              ),
+                            );
 
-                        List<String> slots = autolevel.slots?.slots
+                        List<String> slots =
+                            autolevel.slots?.slots
                                 .map((slot) => slot.toString())
                                 .toList() ??
                             List.filled(10, '-');
@@ -379,8 +390,9 @@ class ClassDetailPageState extends State<ClassDetailPage> {
     final sortedLevels =
         featuresByLevel.keys.map((level) => int.parse(level)).toList()..sort();
 
-    final sortedLevelStrings =
-        sortedLevels.map((level) => level.toString()).toList();
+    final sortedLevelStrings = sortedLevels
+        .map((level) => level.toString())
+        .toList();
 
     return Column(
       children: sortedLevelStrings.map((level) {
@@ -413,7 +425,10 @@ class ClassDetailPageState extends State<ClassDetailPage> {
         child: Theme(
           data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
           child: ExpansionTile(
-            tilePadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
+            tilePadding: const EdgeInsets.symmetric(
+              horizontal: 14,
+              vertical: 2,
+            ),
             leading: DndIconBadge(
               asset: DndIcons.star,
               size: 34,
@@ -438,13 +453,17 @@ class ClassDetailPageState extends State<ClassDetailPage> {
                           value: selectedFeatures.contains(features[index]),
                           onChanged: (isSelected) {
                             onFeatureSelected(
-                                features[index], isSelected ?? false);
+                              features[index],
+                              isSelected ?? false,
+                            );
                           },
                         )
                       : DndIcon(DndIcons.star, size: 18, color: p.gold),
                   title: Text(features[index].name),
-                  trailing:
-                      Icon(Icons.chevron_right_rounded, color: p.textMuted),
+                  trailing: Icon(
+                    Icons.chevron_right_rounded,
+                    color: p.textMuted,
+                  ),
                   onTap: () {
                     Navigator.push(
                       context,
@@ -497,10 +516,7 @@ class FeatureDetailPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final loc = AppLocalizations.of(context)!;
     return Scaffold(
-      appBar: DndAppBar(
-        title: featureData.name,
-        iconAsset: DndIcons.star,
-      ),
+      appBar: DndAppBar(title: featureData.name, iconAsset: DndIcons.star),
       body: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 36),
         child: Center(
@@ -546,8 +562,10 @@ class FeatureDetailPage extends StatelessWidget {
       floatingActionButton: importFeat
           ? FloatingActionButton(
               onPressed: () async {
-                final newFeature =
-                    await _showAddFeatureDialog(context, featureData);
+                final newFeature = await _showAddFeatureDialog(
+                  context,
+                  featureData,
+                );
                 if (newFeature != null && context.mounted) {
                   newFeature.type = loc.classKey;
                   Navigator.of(context).pop();
@@ -562,7 +580,9 @@ class FeatureDetailPage extends StatelessWidget {
   }
 
   Future<FeatureData?> _showAddFeatureDialog(
-      BuildContext context, FeatureData featureData) async {
+    BuildContext context,
+    FeatureData featureData,
+  ) async {
     return showDialog<FeatureData?>(
       context: context,
       builder: (context) {

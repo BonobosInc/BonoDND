@@ -1,7 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:dnd/classes/wiki_catalog.dart';
 import 'package:dnd/classes/wiki_classes.dart';
+import 'package:dnd/classes/wiki_picker.dart';
 import 'package:dnd/classes/wiki_user_state.dart';
+import 'package:dnd/classes/wiki_weapon.dart';
 import 'package:dnd/l10n/app_localizations.dart';
 import 'package:dnd/theme/dnd_palette.dart';
 import 'package:dnd/views/wiki/wiki_navigation.dart';
@@ -16,12 +18,24 @@ class WikiCategoryPage extends StatefulWidget {
   final WikiUserState userState;
   final WikiEntryCallbacks callbacks;
 
+  /// Optional overrides used by direct wiki picker flows.
+  final String? pickerTitle;
+  final String? pickerIconAsset;
+  final Widget? pickerBanner;
+  final String Function(int count, AppLocalizations loc)? pickerConfirmLabel;
+  final bool weaponPicker;
+
   const WikiCategoryPage({
     super.key,
     required this.category,
     required this.catalog,
     required this.userState,
     required this.callbacks,
+    this.pickerTitle,
+    this.pickerIconAsset,
+    this.pickerBanner,
+    this.pickerConfirmLabel,
+    this.weaponPicker = false,
   });
 
   @override
@@ -45,14 +59,21 @@ class _WikiCategoryPageState extends State<WikiCategoryPage> {
   String? _monsterTypeFilter;
   String? _sizeFilter;
   String? _itemTypeFilter;
+  String? _weaponTypeFilter;
+  String? _damageTypeFilter;
   String? _editionFilter;
   String? _sourceFilter;
+
+  WikiPickerSession? get _picker => widget.callbacks.picker;
+  bool get _isPicker => _picker != null;
+  bool get _isMultiPicker => _picker?.mode == WikiPickerMode.multi;
 
   @override
   void initState() {
     super.initState();
     widget.catalog.addListener(_onCatalogChanged);
     widget.userState.addListener(_onUserChanged);
+    _picker?.addListener(_onPickerChanged);
     _loadEntries();
     _searchController.addListener(() {
       if (_searchController.text == _query) return;
@@ -64,6 +85,7 @@ class _WikiCategoryPageState extends State<WikiCategoryPage> {
   void dispose() {
     widget.catalog.removeListener(_onCatalogChanged);
     widget.userState.removeListener(_onUserChanged);
+    _picker?.removeListener(_onPickerChanged);
     _searchController.dispose();
     super.dispose();
   }
@@ -76,6 +98,10 @@ class _WikiCategoryPageState extends State<WikiCategoryPage> {
     if (mounted) setState(() {});
   }
 
+  void _onPickerChanged() {
+    if (mounted) setState(() {});
+  }
+
   Future<void> _loadEntries() async {
     final generation = ++_loadGeneration;
     if (mounted) {
@@ -85,7 +111,11 @@ class _WikiCategoryPageState extends State<WikiCategoryPage> {
       });
     }
     try {
-      final entries = await widget.catalog.entries(widget.category);
+      final rawEntries = await widget.catalog.entries(widget.category);
+      final picker = _picker;
+      final entries = picker == null
+          ? rawEntries
+          : rawEntries.where(picker.acceptsEntry).toList();
       if (!mounted || generation != _loadGeneration) return;
       setState(() {
         _entries = List<dynamic>.of(entries);
@@ -106,7 +136,12 @@ class _WikiCategoryPageState extends State<WikiCategoryPage> {
   }
 
   bool get _hasActiveFilters {
-    if (_editionFilter != null || _sourceFilter != null) return true;
+    if (_editionFilter != null ||
+        _sourceFilter != null ||
+        _weaponTypeFilter != null ||
+        _damageTypeFilter != null) {
+      return true;
+    }
     switch (widget.category) {
       case WikiCategory.spells:
         return _levelFilter != null ||
@@ -134,6 +169,8 @@ class _WikiCategoryPageState extends State<WikiCategoryPage> {
       _monsterTypeFilter = null;
       _sizeFilter = null;
       _itemTypeFilter = null;
+      _weaponTypeFilter = null;
+      _damageTypeFilter = null;
       _editionFilter = null;
       _sourceFilter = null;
     });
@@ -193,7 +230,16 @@ class _WikiCategoryPageState extends State<WikiCategoryPage> {
           return false;
         }
       } else if (entry is ItemData) {
-        if (_itemTypeFilter != null && entry.type != _itemTypeFilter) {
+        if (widget.weaponPicker) {
+          if (_weaponTypeFilter != null &&
+              wikiWeaponTypeCode(entry) != _weaponTypeFilter) {
+            return false;
+          }
+          if (_damageTypeFilter != null &&
+              wikiWeaponDamageTypeName(entry.dmgType) != _damageTypeFilter) {
+            return false;
+          }
+        } else if (_itemTypeFilter != null && entry.type != _itemTypeFilter) {
           return false;
         }
       }
@@ -463,6 +509,55 @@ class _WikiCategoryPageState extends State<WikiCategoryPage> {
         );
         break;
       case WikiCategory.items:
+        if (widget.weaponPicker) {
+          final damageTypes = <String>{};
+          for (final entry in entries) {
+            if (entry is! ItemData) continue;
+            final damage = wikiWeaponDamageTypeName(entry.dmgType);
+            if (damage.isNotEmpty) damageTypes.add(damage);
+          }
+          final sortedDamageTypes = damageTypes.toList()
+            ..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
+          chips.add(
+            WikiFilterChip(
+              label: _weaponTypeFilter == null
+                  ? loc.wikiWeaponType
+                  : '${loc.wikiWeaponType}: ${_weaponTypeFilter == 'R' ? loc.wikiRanged : loc.wikiMelee}',
+              selected: _weaponTypeFilter != null,
+              onTap: () => _pickOption(
+                title: loc.wikiWeaponType,
+                options: [
+                  MapEntry('M', loc.wikiMelee),
+                  MapEntry('R', loc.wikiRanged),
+                ],
+                current: _weaponTypeFilter,
+                onSelected: (value) =>
+                    setState(() => _weaponTypeFilter = value),
+              ),
+            ),
+          );
+          if (sortedDamageTypes.isNotEmpty) {
+            chips.add(
+              WikiFilterChip(
+                label: _damageTypeFilter == null
+                    ? loc.damagetype
+                    : '${loc.damagetype}: $_damageTypeFilter',
+                selected: _damageTypeFilter != null,
+                onTap: () => _pickOption(
+                  title: loc.damagetype,
+                  options: [
+                    for (final damage in sortedDamageTypes)
+                      MapEntry(damage, damage),
+                  ],
+                  current: _damageTypeFilter,
+                  onSelected: (value) =>
+                      setState(() => _damageTypeFilter = value),
+                ),
+              ),
+            );
+          }
+          break;
+        }
         final itemTypes = <String>{};
         for (final entry in entries) {
           if (entry is! ItemData) continue;
@@ -518,9 +613,7 @@ class _WikiCategoryPageState extends State<WikiCategoryPage> {
               ],
               current: _editionFilter == null
                   ? null
-                  : (_editionFilter!.isEmpty
-                        ? unspecifiedKey
-                        : _editionFilter),
+                  : (_editionFilter!.isEmpty ? unspecifiedKey : _editionFilter),
               onSelected: (value) => setState(
                 () => _editionFilter = value == unspecifiedKey ? '' : value,
               ),
@@ -553,9 +646,7 @@ class _WikiCategoryPageState extends State<WikiCategoryPage> {
               ],
               current: _sourceFilter == null
                   ? null
-                  : (_sourceFilter!.isEmpty
-                        ? unspecifiedKey
-                        : _sourceFilter),
+                  : (_sourceFilter!.isEmpty ? unspecifiedKey : _sourceFilter),
               onSelected: (value) => setState(
                 () => _sourceFilter = value == unspecifiedKey ? '' : value,
               ),
@@ -568,17 +659,132 @@ class _WikiCategoryPageState extends State<WikiCategoryPage> {
   }
 
   Future<void> _openEntry(dynamic entry) async {
+    final picker = _picker;
     final result = await openWikiEntry(
       context,
       category: widget.category,
       entry: entry,
       callbacks: widget.callbacks,
-      userState: widget.userState,
+      userState: picker == null ? widget.userState : null,
     );
     if (!mounted) return;
+    if (picker != null) {
+      if (picker.mode == WikiPickerMode.single &&
+          result != null &&
+          picker.acceptsEntry(result)) {
+        Navigator.of(context).pop(result);
+      }
+      return;
+    }
     if (result != null) {
       Navigator.of(context).pop(result);
     }
+  }
+
+  String? _pickerRowSubtitle(dynamic entry, AppLocalizations loc) {
+    if (!widget.weaponPicker || entry is! ItemData) return null;
+    final parts = <String>[];
+    if (entry.dmg1.trim().isNotEmpty) parts.add(entry.dmg1.trim());
+    if (entry.dmg2.trim().isNotEmpty) parts.add('(${entry.dmg2.trim()})');
+    final damageType = wikiWeaponDamageTypeName(entry.dmgType);
+    if (damageType.isNotEmpty) parts.add(damageType);
+    if (parts.isEmpty) return null;
+    return parts.join(' · ');
+  }
+
+  Widget _buildPickerBottomBar(AppLocalizations loc, DndPalette p) {
+    final picker = _picker!;
+    final count = picker.selectedCount;
+    final countLabel = loc.wikiSelectedCount('$count');
+    final actionLabel =
+        widget.pickerConfirmLabel?.call(count, loc) ??
+        loc.wikiImportCount('$count', '');
+
+    final clearButton = TextButton(
+      onPressed: count == 0 ? null : picker.clear,
+      style: TextButton.styleFrom(
+        foregroundColor: p.gold,
+        visualDensity: VisualDensity.compact,
+      ),
+      child: Text(loc.wikiClearSelection),
+    );
+    final confirmButton = FilledButton(
+      key: const ValueKey('wiki-picker-confirm'),
+      onPressed: count == 0
+          ? null
+          : () =>
+                Navigator.of(context)
+                    .pop(List<dynamic>.of(picker.selectedEntries)),
+      style: FilledButton.styleFrom(
+        minimumSize: const Size(0, 42),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      ),
+      child: Text(actionLabel, maxLines: 1, overflow: TextOverflow.ellipsis),
+    );
+    final countText = Text(
+      countLabel,
+      style: TextStyle(
+        fontFamily: 'Inter',
+        fontSize: 13,
+        fontWeight: FontWeight.w600,
+        color: count == 0 ? p.textMuted : p.textPrimary,
+      ),
+    );
+
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: p.surface,
+        border: Border(top: BorderSide(color: p.border)),
+      ),
+      child: SafeArea(
+        top: false,
+        child: Center(
+          heightFactor: 1,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 1000),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  if (constraints.maxWidth < 430) {
+                    return Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Row(
+                          children: [
+                            Expanded(child: countText),
+                            clearButton,
+                          ],
+                        ),
+                        const SizedBox(height: 8),
+                        confirmButton,
+                      ],
+                    );
+                  }
+                  return Row(
+                    children: [
+                      Expanded(child: countText),
+                      clearButton,
+                      const SizedBox(width: 8),
+                      confirmButton,
+                    ],
+                  );
+                },
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget? _buildPickerBanner() {
+    if (!_isPicker) return null;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+      child: widget.pickerBanner,
+    );
   }
 
   @override
@@ -587,11 +793,14 @@ class _WikiCategoryPageState extends State<WikiCategoryPage> {
     final p = DndPalette.of(context);
     final filtered = _applyFilters(_entries);
     final chips = _buildFilterChips(loc, _entries);
+    final picker = _picker;
+    final isMultiPicker = _isMultiPicker;
+    final banner = _buildPickerBanner();
 
     return Scaffold(
       appBar: DndAppBar(
-        title: widget.category.label(loc),
-        iconAsset: widget.category.iconAsset,
+        title: widget.pickerTitle ?? widget.category.label(loc),
+        iconAsset: widget.pickerIconAsset ?? widget.category.iconAsset,
       ),
       body: DndBackdrop(
         child: Center(
@@ -600,20 +809,22 @@ class _WikiCategoryPageState extends State<WikiCategoryPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-                  child: WikiBreadcrumbs(
-                    items: [
-                      WikiBreadcrumbItem(
-                        label: loc.compendium,
-                        onTap: () => Navigator.of(context).pop(),
-                      ),
-                      WikiBreadcrumbItem(label: widget.category.label(loc)),
-                    ],
+                if (!_isPicker)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                    child: WikiBreadcrumbs(
+                      items: [
+                        WikiBreadcrumbItem(
+                          label: loc.compendium,
+                          onTap: () => Navigator.of(context).pop(),
+                        ),
+                        WikiBreadcrumbItem(label: widget.category.label(loc)),
+                      ],
+                    ),
                   ),
-                ),
+                ?banner,
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                  padding: EdgeInsets.fromLTRB(16, _isPicker ? 12 : 12, 16, 0),
                   child: WikiSearchField(
                     controller: _searchController,
                     hint: loc.searchCompendium,
@@ -705,20 +916,43 @@ class _WikiCategoryPageState extends State<WikiCategoryPage> {
                           separatorBuilder: (_, _) => const SizedBox(height: 8),
                           itemBuilder: (context, index) {
                             final entry = filtered[index];
+                            final selected =
+                                isMultiPicker &&
+                                picker != null &&
+                                picker.isSelected(entry);
                             return WikiEntryRow(
+                              key: ValueKey(
+                                'wiki-entry-${wikiPickerEntryKey(entry)}',
+                              ),
                               category: widget.category,
                               entry: entry,
+                              subtitle: _pickerRowSubtitle(entry, loc),
+                              iconAsset:
+                                  widget.weaponPicker && entry is ItemData
+                                  ? DndIcons.weaponIcon(entry.name)
+                                  : null,
                               isFavorite: widget.userState.isFavorite(
                                 widget.category,
                                 entry,
                               ),
-                              onToggleFavorite: () => widget.userState
-                                  .toggleFavorite(widget.category, entry),
+                              onToggleFavorite: picker != null
+                                  ? null
+                                  : () => widget.userState.toggleFavorite(
+                                      widget.category,
+                                      entry,
+                                    ),
+                              selected: selected,
+                              onSelectionChanged:
+                                  isMultiPicker && picker != null
+                                  ? (value) => picker.setSelected(entry, value)
+                                  : null,
                               onTap: () => _openEntry(entry),
                             );
                           },
                         ),
                 ),
+                if (isMultiPicker && picker != null)
+                  _buildPickerBottomBar(loc, p),
               ],
             ),
           ),

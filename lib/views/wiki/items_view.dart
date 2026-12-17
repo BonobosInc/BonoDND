@@ -2,7 +2,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:dnd/widgets/dnd_components.dart';
 import 'package:dnd/widgets/dnd_icon.dart';
 import 'package:dnd/classes/wiki_classes.dart';
+import 'package:dnd/classes/wiki_weapon.dart';
 import 'package:dnd/l10n/app_localizations.dart';
+import 'package:dnd/theme/dnd_palette.dart';
 import 'package:dnd/views/wiki/wiki_detail_shared.dart';
 import 'package:dnd/views/wiki/wiki_provenance_ui.dart';
 
@@ -157,9 +159,11 @@ class AllItemsPageState extends State<AllItemsPage> {
 
   List<ItemData> _computeFilteredItems() {
     List<ItemData> filteredList = widget.items
-        .where((item) =>
-            item.name.toLowerCase().contains(_searchText.toLowerCase()) &&
-            (_selectedType == null || item.type == _selectedType))
+        .where(
+          (item) =>
+              item.name.toLowerCase().contains(_searchText.toLowerCase()) &&
+              (_selectedType == null || item.type == _selectedType),
+        )
         .toList();
 
     if (_sortByName) {
@@ -201,7 +205,9 @@ class AllItemsPageState extends State<AllItemsPage> {
                   border: InputBorder.none,
                   hintStyle: TextStyle(color: Theme.of(context).hintColor),
                 ),
-                style: TextStyle(color: Theme.of(context).colorScheme.onSurface),
+                style: TextStyle(
+                  color: Theme.of(context).colorScheme.onSurface,
+                ),
                 onChanged: (value) {
                   setState(() {
                     _searchText = value;
@@ -301,7 +307,8 @@ class AllItemsPageState extends State<AllItemsPage> {
                 return ListTile(
                   title: Text(wikiPickerLabel(item, widget.items, loc)),
                   subtitle: Text(
-                      '${_getTypeName(context, item.type)} - ${item.weight} - ${item.value} gp'),
+                    '${_getTypeName(context, item.type)} - ${item.weight} - ${item.value} gp',
+                  ),
                   trailing: widget.importItem
                       ? GestureDetector(
                           onTap: () {
@@ -347,7 +354,7 @@ class ItemDetailPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final loc = AppLocalizations.of(context)!;
-    
+
     // Helper to get localized type name
     String getTypeName(String typeCode) {
       switch (typeCode) {
@@ -389,11 +396,15 @@ class ItemDetailPage extends StatelessWidget {
           return typeCode;
       }
     }
-    
+
+    final isWeapon = isWikiWeaponItem(item);
+    final damageType = wikiWeaponDamageTypeName(item.dmgType);
+    final weaponProperties = wikiWeaponPropertyLabels(item);
+
     return Scaffold(
       appBar: DndAppBar(
         title: item.name,
-        iconAsset: DndIcons.loot,
+        iconAsset: isWeapon ? DndIcons.weaponIcon(item.name) : DndIcons.loot,
         actions: [
           if (onEdit != null)
             IconButton(
@@ -427,24 +438,78 @@ class ItemDetailPage extends StatelessWidget {
             ),
         ],
       ),
+      bottomNavigationBar: buildWikiPickerBottomBar(context),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16.0),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const WikiDetailHeader(),
-            _buildInfoRow(loc, '${loc.type}:',
-                getTypeName(item.type)),
+            _buildInfoRow(loc, '${loc.type}:', getTypeName(item.type)),
             _buildInfoRow(loc, '${loc.weight}:', item.weight),
             _buildInfoRow(loc, '${loc.value}:', '${item.value} gp'),
+            if (isWeapon) ...[
+              const SizedBox(height: 12),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  if (item.dmg1.trim().isNotEmpty)
+                    _weaponStatChip(
+                      context,
+                      '${loc.damage}: ${item.dmg1.trim()}',
+                    ),
+                  if (item.dmg2.trim().isNotEmpty)
+                    _weaponStatChip(
+                      context,
+                      '${loc.wikiVersatile}: ${item.dmg2.trim()}',
+                    ),
+                  if (damageType.isNotEmpty)
+                    _weaponStatChip(context, '${loc.damagetype}: $damageType'),
+                  if (weaponProperties.isNotEmpty)
+                    _weaponStatChip(
+                      context,
+                      '${loc.wikiProperties}: ${weaponProperties.join(', ')}',
+                    ),
+                  if (item.range.trim().isNotEmpty)
+                    _weaponStatChip(
+                      context,
+                      '${loc.range}: ${item.range.trim()}',
+                    ),
+                ],
+              ),
+            ],
             const SizedBox(height: 20),
             Text(
               '${loc.description}:',
               style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 10),
-            WikiLinkedText(item.text),
+            WikiLinkedText(
+              item.text.trim().isEmpty ? loc.nodescription : item.text,
+            ),
           ],
+        ),
+      ),
+    );
+  }
+
+  Widget _weaponStatChip(BuildContext context, String label) {
+    final p = DndPalette.of(context);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        color: p.surfaceAlt,
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: p.border),
+      ),
+      child: Text(
+        label,
+        style: TextStyle(
+          fontFamily: 'Inter',
+          fontSize: 12.5,
+          fontWeight: FontWeight.w500,
+          color: p.textPrimary,
         ),
       ),
     );

@@ -399,18 +399,12 @@ class WikiSourceBadge extends StatelessWidget {
 
     if (singleLine) {
       final combined = showEdition ? '$sourceLabel · $edition' : sourceLabel;
-      return SizedBox(
-        width: double.infinity,
-        child: badge(combined),
-      );
+      return SizedBox(width: double.infinity, child: badge(combined));
     }
     return Wrap(
       spacing: 6,
       runSpacing: 4,
-      children: [
-        badge(sourceLabel),
-        if (showEdition) badge(edition),
-      ],
+      children: [badge(sourceLabel), if (showEdition) badge(edition)],
     );
   }
 }
@@ -420,9 +414,12 @@ class WikiEntryRow extends StatelessWidget {
   final dynamic entry;
   final String? subtitle;
   final String? highlight;
+  final String? iconAsset;
   final bool isFavorite;
+  final bool selected;
   final VoidCallback onTap;
   final VoidCallback? onToggleFavorite;
+  final ValueChanged<bool>? onSelectionChanged;
 
   const WikiEntryRow({
     super.key,
@@ -430,9 +427,12 @@ class WikiEntryRow extends StatelessWidget {
     required this.entry,
     this.subtitle,
     this.highlight,
+    this.iconAsset,
     this.isFavorite = false,
+    this.selected = false,
     required this.onTap,
     this.onToggleFavorite,
+    this.onSelectionChanged,
   });
 
   Widget _buildSubtitle(AppLocalizations loc, DndPalette p, String sub) {
@@ -490,11 +490,12 @@ class WikiEntryRow extends StatelessWidget {
       onTap: onTap,
       elevated: false,
       radius: DndRadius.md,
+      accentColor: selected ? accent : null,
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       child: Row(
         children: [
           DndIconBadge(
-            asset: category.iconAsset,
+            asset: iconAsset ?? category.iconAsset,
             size: 40,
             iconSize: 20,
             color: accent,
@@ -529,7 +530,14 @@ class WikiEntryRow extends StatelessWidget {
               ],
             ),
           ),
-          if (onToggleFavorite != null)
+          if (onSelectionChanged != null)
+            Checkbox(
+              value: selected,
+              onChanged: (value) => onSelectionChanged!(value ?? false),
+              visualDensity: VisualDensity.compact,
+              materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            )
+          else if (onToggleFavorite != null)
             IconButton(
               tooltip: isFavorite ? loc.removeFavorite : loc.addFavorite,
               visualDensity: VisualDensity.compact,

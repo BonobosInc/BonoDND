@@ -2,9 +2,12 @@ import 'dart:async';
 
 import 'package:dnd/classes/character_data_source.dart';
 import 'package:dnd/classes/condition_catalog.dart';
+import 'package:dnd/classes/wiki_catalog.dart';
 import 'package:dnd/classes/wiki_classes.dart';
 import 'package:dnd/classes/wiki_parser.dart';
 import 'package:dnd/views/wiki/creatures_view.dart';
+import 'package:dnd/views/wiki/wiki_picker.dart';
+import 'package:dnd/widgets/dnd_feedback.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:dnd/configs/defines.dart';
 import 'package:dnd/l10n/app_localizations.dart';
@@ -20,11 +23,12 @@ class MainStatsPage extends StatefulWidget {
   final WikiParser wikiParser;
   final VoidCallback? onStatsChanged;
 
-  const MainStatsPage(
-      {super.key,
-      required this.profileManager,
-      required this.wikiParser,
-      this.onStatsChanged});
+  const MainStatsPage({
+    super.key,
+    required this.profileManager,
+    required this.wikiParser,
+    this.onStatsChanged,
+  });
 
   @override
   MainStatsPageState createState() => MainStatsPageState();
@@ -85,15 +89,18 @@ class MainStatsPageState extends State<MainStatsPage> {
         armor = characterData[Defines.statArmor];
         inspiration = characterData[Defines.statInspiration];
         proficiencyBonus = _calculateProficiencyBonus(
-            int.tryParse(characterData[Defines.statLevel].toString()) ?? 1);
-        initiative = (((characterData[Defines.statDEX] is int
-                        ? characterData[Defines.statDEX]
-                        : int.tryParse(
-                                characterData[Defines.statDEX].toString()) ??
-                            10) -
-                    10) /
-                2)
-            .floor();
+          int.tryParse(characterData[Defines.statLevel].toString()) ?? 1,
+        );
+        initiative =
+            (((characterData[Defines.statDEX] is int
+                            ? characterData[Defines.statDEX]
+                            : int.tryParse(
+                                    characterData[Defines.statDEX].toString(),
+                                  ) ??
+                                  10) -
+                        10) /
+                    2)
+                .floor();
         initiativeBonus = characterData[Defines.statInitiativeBonus] ?? 0;
         movement = characterData[Defines.statMovement].toString();
         currentHitDice = characterData[Defines.statCurrentHitDice];
@@ -105,9 +112,13 @@ class MainStatsPageState extends State<MainStatsPage> {
       });
     }
     await widget.profileManager.updateStats(
-        field: Defines.statProficiencyBonus, value: proficiencyBonus);
-    await widget.profileManager
-        .updateStats(field: Defines.statInitiative, value: initiative);
+      field: Defines.statProficiencyBonus,
+      value: proficiencyBonus,
+    );
+    await widget.profileManager.updateStats(
+      field: Defines.statInitiative,
+      value: initiative,
+    );
   }
 
   void refreshContent() {
@@ -126,29 +137,33 @@ class MainStatsPageState extends State<MainStatsPage> {
   }
 
   Future<void> _loadConditions() async {
-    List<Map<String, dynamic>> result =
-        await widget.profileManager.getConditions();
+    List<Map<String, dynamic>> result = await widget.profileManager
+        .getConditions();
     setState(() {
       statusEffects.clear();
       for (var item in result) {
-        statusEffects
-            .add(Condition(condition: item['condition'], uuid: item['ID']));
+        statusEffects.add(
+          Condition(condition: item['condition'], uuid: item['ID']),
+        );
       }
     });
   }
 
   Future<void> _loadTrackers() async {
-    List<Map<String, dynamic>> result =
-        await widget.profileManager.getTracker();
+    List<Map<String, dynamic>> result = await widget.profileManager
+        .getTracker();
     setState(() {
       trackers.clear();
       for (var item in result) {
-        trackers.add(Tracker(
+        trackers.add(
+          Tracker(
             tracker: item['trackername'],
             uuid: item['ID'],
             value: item['value'],
             max: item['max'],
-            type: item['type'] ?? 'Option 1'));
+            type: item['type'] ?? 'Option 1',
+          ),
+        );
       }
     });
   }
@@ -239,8 +254,10 @@ class MainStatsPageState extends State<MainStatsPage> {
   void _incrementCreatureHP(int index) {
     setState(() {
       if (creatures[index].currentHP < creatures[index].maxHP) {
-        creatures[index].currentHP =
-            (creatures[index].currentHP + 1).clamp(0, creatures[index].maxHP);
+        creatures[index].currentHP = (creatures[index].currentHP + 1).clamp(
+          0,
+          creatures[index].maxHP,
+        );
         _updateCreatureHP(index);
       }
     });
@@ -249,8 +266,10 @@ class MainStatsPageState extends State<MainStatsPage> {
   void _decrementCreatureHP(int index) {
     setState(() {
       if (creatures[index].currentHP > 0) {
-        creatures[index].currentHP =
-            (creatures[index].currentHP - 1).clamp(0, creatures[index].maxHP);
+        creatures[index].currentHP = (creatures[index].currentHP - 1).clamp(
+          0,
+          creatures[index].maxHP,
+        );
         _updateCreatureHP(index);
       }
     });
@@ -286,7 +305,8 @@ class MainStatsPageState extends State<MainStatsPage> {
               'AC': ac,
             });
             debugPrint(
-                '📤 Sent updated stats to server: HP=$hp/$maxHp, TempHP=$tempHp, AC=$ac');
+              '📤 Sent updated stats to server: HP=$hp/$maxHp, TempHP=$tempHp, AC=$ac',
+            );
           }
         }
       } catch (e) {
@@ -296,14 +316,18 @@ class MainStatsPageState extends State<MainStatsPage> {
   }
 
   Future<void> _showEditStatDialog(
-      String statName, String field, dynamic currentValue,
-      {bool isCount = false}) async {
+    String statName,
+    String field,
+    dynamic currentValue, {
+    bool isCount = false,
+  }) async {
     final loc = AppLocalizations.of(context)!;
     final p = DndPalette.of(context);
     dynamic newValue = currentValue;
 
-    TextEditingController controller =
-        TextEditingController(text: currentValue.toString());
+    TextEditingController controller = TextEditingController(
+      text: currentValue.toString(),
+    );
 
     await showDialog(
       context: context,
@@ -452,9 +476,11 @@ class MainStatsPageState extends State<MainStatsPage> {
             TextButton(
               onPressed: () {
                 setState(() {
-                  int newHP = int.tryParse(hpController.text) ??
+                  int newHP =
+                      int.tryParse(hpController.text) ??
                       creatures[index].currentHP;
-                  int newMaxHP = int.tryParse(maxHpController.text) ??
+                  int newMaxHP =
+                      int.tryParse(maxHpController.text) ??
                       creatures[index].maxHP;
 
                   creatures[index].currentHP = newHP.clamp(0, newMaxHP);
@@ -478,12 +504,15 @@ class MainStatsPageState extends State<MainStatsPage> {
     int newMaxHP = maxHP;
     int newTempHP = tempHP;
 
-    TextEditingController currentHpController =
-        TextEditingController(text: currentHP.toString());
-    TextEditingController maxHpController =
-        TextEditingController(text: maxHP.toString());
-    TextEditingController tempHpController =
-        TextEditingController(text: tempHP.toString());
+    TextEditingController currentHpController = TextEditingController(
+      text: currentHP.toString(),
+    );
+    TextEditingController maxHpController = TextEditingController(
+      text: maxHP.toString(),
+    );
+    TextEditingController tempHpController = TextEditingController(
+      text: tempHP.toString(),
+    );
 
     await showDialog(
       context: context,
@@ -494,28 +523,31 @@ class MainStatsPageState extends State<MainStatsPage> {
             mainAxisSize: MainAxisSize.min,
             children: [
               _buildTextField(
-                  label: loc.currenthp,
-                  controller: currentHpController,
-                  onChanged: (value) {
-                    newCurrentHP = int.tryParse(value) ?? currentHP;
-                  },
-                  keyboardType: TextInputType.number),
+                label: loc.currenthp,
+                controller: currentHpController,
+                onChanged: (value) {
+                  newCurrentHP = int.tryParse(value) ?? currentHP;
+                },
+                keyboardType: TextInputType.number,
+              ),
               const SizedBox(height: 8),
               _buildTextField(
-                  label: loc.maxhp,
-                  controller: maxHpController,
-                  onChanged: (value) {
-                    newMaxHP = int.tryParse(value) ?? maxHP;
-                  },
-                  keyboardType: TextInputType.number),
+                label: loc.maxhp,
+                controller: maxHpController,
+                onChanged: (value) {
+                  newMaxHP = int.tryParse(value) ?? maxHP;
+                },
+                keyboardType: TextInputType.number,
+              ),
               const SizedBox(height: 8),
               _buildTextField(
-                  label: loc.temphp,
-                  controller: tempHpController,
-                  onChanged: (value) {
-                    newTempHP = int.tryParse(value) ?? tempHP;
-                  },
-                  keyboardType: TextInputType.number),
+                label: loc.temphp,
+                controller: tempHpController,
+                onChanged: (value) {
+                  newTempHP = int.tryParse(value) ?? tempHP;
+                },
+                keyboardType: TextInputType.number,
+              ),
             ],
           ),
           actions: [
@@ -580,9 +612,13 @@ class MainStatsPageState extends State<MainStatsPage> {
                     items: [
                       DropdownMenuItem(value: 'never', child: Text(loc.never)),
                       DropdownMenuItem(
-                          value: 'long', child: Text(loc.longrest)),
+                        value: 'long',
+                        child: Text(loc.longrest),
+                      ),
                       DropdownMenuItem(
-                          value: 'short', child: Text(loc.shortrest)),
+                        value: 'short',
+                        child: Text(loc.shortrest),
+                      ),
                     ],
                     decoration: InputDecoration(
                       labelText: loc.reset,
@@ -719,9 +755,13 @@ class MainStatsPageState extends State<MainStatsPage> {
                     items: [
                       DropdownMenuItem(value: 'never', child: Text(loc.never)),
                       DropdownMenuItem(
-                          value: 'long', child: Text(loc.longrest)),
+                        value: 'long',
+                        child: Text(loc.longrest),
+                      ),
                       DropdownMenuItem(
-                          value: 'short', child: Text(loc.shortrest)),
+                        value: 'short',
+                        child: Text(loc.shortrest),
+                      ),
                     ],
                     decoration: InputDecoration(
                       labelText: loc.reset,
@@ -856,8 +896,10 @@ class MainStatsPageState extends State<MainStatsPage> {
             child: ConstrainedBox(
               constraints: const BoxConstraints(minHeight: 48),
               child: Padding(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 8,
+                ),
                 child: Row(
                   children: [
                     DndIcon(
@@ -874,8 +916,9 @@ class MainStatsPageState extends State<MainStatsPage> {
                         style: TextStyle(
                           fontFamily: 'Inter',
                           fontSize: 12.5,
-                          fontWeight:
-                              selected ? FontWeight.w600 : FontWeight.w500,
+                          fontWeight: selected
+                              ? FontWeight.w600
+                              : FontWeight.w500,
                           height: 1.2,
                           color: palette.textPrimary,
                         ),
@@ -910,8 +953,7 @@ class MainStatsPageState extends State<MainStatsPage> {
                   final width = constraints.maxWidth;
                   final columns = width >= 400 ? 3 : 2;
                   const spacing = 8.0;
-                  final tileWidth =
-                      (width - spacing * (columns - 1)) / columns;
+                  final tileWidth = (width - spacing * (columns - 1)) / columns;
                   return Wrap(
                     spacing: spacing,
                     runSpacing: spacing,
@@ -944,8 +986,9 @@ class MainStatsPageState extends State<MainStatsPage> {
                     }
                     final label = selected!.label(loc);
                     if (existing == null) {
-                      await widget.profileManager
-                          .addCondition(condition: label);
+                      await widget.profileManager.addCondition(
+                        condition: label,
+                      );
                     } else {
                       await widget.profileManager.updateCondition(
                         uuid: existing.uuid,
@@ -976,38 +1019,29 @@ class MainStatsPageState extends State<MainStatsPage> {
   }
 
   void _addCreature() async {
-    final creatures = await widget.wikiParser.creatures;
-    if (!mounted) return;
-
-    final result = await Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (context) => AllCreaturesPage(
-          importCreature: true,
-          creatures: creatures,
-        ),
-      ),
+    final loc = AppLocalizations.of(context)!;
+    final result = await pushWikiMultiPicker<Creature>(
+      context: context,
+      parser: widget.wikiParser,
+      category: WikiCategory.creatures,
+      title: loc.wikiImportCreaturesTitle,
+      confirmLabel: (count, l) =>
+          l.wikiImportCount('$count', count == 1 ? l.monster : l.monsters),
     );
-
-    if (result != null) {
-      if (result is Creature) {
-        _addCreatureToList(result);
-      } else if (result is List<Creature>) {
-        for (var creature in result) {
-          _addCreatureToList(creature);
-        }
-      }
+    if (result == null || result.isEmpty || !mounted) return;
+    for (final creature in result) {
+      _addCreatureToList(creature);
     }
+    final noun = result.length == 1 ? loc.monster : loc.monsters;
+    showDndSnackBar(context, loc.wikiAddedCount('${result.length}', noun));
   }
 
   void _editCreature(Creature creature) async {
     final result = await Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (context) => CreatureDetailPage(
-          creature: creature,
-          statsMenu: true,
-        ),
+        builder: (context) =>
+            CreatureDetailPage(creature: creature, statsMenu: true),
       ),
     );
 
@@ -1035,8 +1069,8 @@ class MainStatsPageState extends State<MainStatsPage> {
   }
 
   Future<void> _fetchCreatures() async {
-    List<Creature> fetchedCreatures =
-        await widget.profileManager.getCreatures();
+    List<Creature> fetchedCreatures = await widget.profileManager
+        .getCreatures();
 
     setState(() {
       creatures.clear();
@@ -1144,11 +1178,15 @@ class MainStatsPageState extends State<MainStatsPage> {
                 ),
                 TextButton(
                   onPressed: () async {
-                    newCurrentHitDice =
-                        newCurrentHitDice.clamp(0, newMaxHitDice);
+                    newCurrentHitDice = newCurrentHitDice.clamp(
+                      0,
+                      newMaxHitDice,
+                    );
 
                     await _updateStat(
-                        Defines.statCurrentHitDice, newCurrentHitDice);
+                      Defines.statCurrentHitDice,
+                      newCurrentHitDice,
+                    );
                     await _updateStat(Defines.statMaxHitDice, newMaxHitDice);
                     await _updateStat(Defines.statHitDiceFactor, newHealFactor);
 
@@ -1233,18 +1271,18 @@ class MainStatsPageState extends State<MainStatsPage> {
   }
 
   Widget _emptyHint(DndPalette p, String text) => Padding(
-        padding: const EdgeInsets.only(left: 4, top: 2, bottom: 2),
-        child: Text(
-          text,
-          style: TextStyle(
-            fontFamily: 'Inter',
-            fontSize: 12.5,
-            color: p.textMuted,
-          ),
-        ),
-      );
+    padding: const EdgeInsets.only(left: 4, top: 2, bottom: 2),
+    child: Text(
+      text,
+      style: TextStyle(fontFamily: 'Inter', fontSize: 12.5, color: p.textMuted),
+    ),
+  );
 
-  Widget _buildHpSection(BuildContext context, AppLocalizations loc, DndPalette p) {
+  Widget _buildHpSection(
+    BuildContext context,
+    AppLocalizations loc,
+    DndPalette p,
+  ) {
     return DndCard(
       accentColor: p.gold,
       padding: const EdgeInsets.all(16),
@@ -1382,35 +1420,48 @@ class MainStatsPageState extends State<MainStatsPage> {
               children: [
                 _buildHpSection(context, loc, p),
                 const SizedBox(height: 24),
-                DndSectionHeader(
-                  title: loc.statistic,
-                  iconAsset: DndIcons.d20,
-                ),
+                DndSectionHeader(title: loc.statistic, iconAsset: DndIcons.d20),
                 const SizedBox(height: 12),
                 Row(
                   children: [
-                    _buildStatCard(loc.ac, armor, Defines.statArmor,
-                        isCount: true),
+                    _buildStatCard(
+                      loc.ac,
+                      armor,
+                      Defines.statArmor,
+                      isCount: true,
+                    ),
                     const SizedBox(width: 8),
-                    _buildStatCard(loc.inspiration, inspiration,
-                        Defines.statInspiration,
-                        isCount: true),
+                    _buildStatCard(
+                      loc.inspiration,
+                      inspiration,
+                      Defines.statInspiration,
+                      isCount: true,
+                    ),
                     const SizedBox(width: 8),
-                    _buildStatCard(loc.proficiencyBonus, proficiencyBonus,
-                        Defines.statProficiencyBonus,
-                        isCount: true, isClickable: false),
+                    _buildStatCard(
+                      loc.proficiencyBonus,
+                      proficiencyBonus,
+                      Defines.statProficiencyBonus,
+                      isCount: true,
+                      isClickable: false,
+                    ),
                   ],
                 ),
                 const SizedBox(height: 8),
                 Row(
                   children: [
                     _buildStatCard(
-                        loc.initiative,
-                        (initiative + initiativeBonus),
-                        Defines.statInitiativeBonus,
-                        isCount: true),
+                      loc.initiative,
+                      (initiative + initiativeBonus),
+                      Defines.statInitiativeBonus,
+                      isCount: true,
+                    ),
                     const SizedBox(width: 8),
-                    _buildStatCard(loc.movement, movement, Defines.statMovement),
+                    _buildStatCard(
+                      loc.movement,
+                      movement,
+                      Defines.statMovement,
+                    ),
                     const SizedBox(width: 8),
                     _buildEditHitDiceCard(),
                   ],
@@ -1419,7 +1470,11 @@ class MainStatsPageState extends State<MainStatsPage> {
                 DndSectionHeader(
                   title: loc.statuseffects,
                   iconAsset: DndIcons.hazard,
-                  trailing: _sectionAddButton(context, _addCondition, tooltip: loc.addcondition),
+                  trailing: _sectionAddButton(
+                    context,
+                    _addCondition,
+                    tooltip: loc.addcondition,
+                  ),
                 ),
                 const SizedBox(height: 12),
                 if (statusEffects.isEmpty)
@@ -1432,7 +1487,9 @@ class MainStatsPageState extends State<MainStatsPage> {
                       for (final condition in statusEffects)
                         DndCard(
                           padding: const EdgeInsets.symmetric(
-                              horizontal: 10, vertical: 8),
+                            horizontal: 10,
+                            vertical: 8,
+                          ),
                           onTap: () => _editCondition(condition),
                           onLongPress: () =>
                               _showDeleteConfirmationDialogCondition(condition),
@@ -1463,7 +1520,11 @@ class MainStatsPageState extends State<MainStatsPage> {
                 DndSectionHeader(
                   title: loc.tracker,
                   iconAsset: DndIcons.time,
-                  trailing: _sectionAddButton(context, _addNewTracker, tooltip: loc.addtracker),
+                  trailing: _sectionAddButton(
+                    context,
+                    _addNewTracker,
+                    tooltip: loc.addtracker,
+                  ),
                 ),
                 const SizedBox(height: 12),
                 if (trackers.isEmpty)
@@ -1475,7 +1536,8 @@ class MainStatsPageState extends State<MainStatsPage> {
                           ? 4
                           : (trackerConstraints.maxWidth >= 420 ? 3 : 2);
                       const spacing = 10.0;
-                      final tileWidth = (trackerConstraints.maxWidth -
+                      final tileWidth =
+                          (trackerConstraints.maxWidth -
                               spacing * (columns - 1)) /
                           columns;
                       return Wrap(
@@ -1487,7 +1549,9 @@ class MainStatsPageState extends State<MainStatsPage> {
                               width: tileWidth,
                               child: DndCard(
                                 padding: const EdgeInsets.symmetric(
-                                    horizontal: 12, vertical: 10),
+                                  horizontal: 12,
+                                  vertical: 10,
+                                ),
                                 onTap: () => _editTracker(tracker),
                                 onLongPress: () =>
                                     _showDeleteConfirmationDialog(tracker),
@@ -1529,7 +1593,11 @@ class MainStatsPageState extends State<MainStatsPage> {
                 DndSectionHeader(
                   title: loc.companion,
                   iconAsset: DndIcons.monster,
-                  trailing: _sectionAddButton(context, _addCreature, tooltip: loc.addcompanion),
+                  trailing: _sectionAddButton(
+                    context,
+                    _addCreature,
+                    tooltip: loc.addcompanion,
+                  ),
                 ),
                 const SizedBox(height: 12),
                 if (creatures.isEmpty)
@@ -1550,7 +1618,8 @@ class MainStatsPageState extends State<MainStatsPage> {
                               children: [
                                 DndIconBadge(
                                   asset: DndIcons.monsterTypeIcon(
-                                      creatures[i].type),
+                                    creatures[i].type,
+                                  ),
                                   size: 38,
                                   iconSize: 20,
                                   color: p.accentPurple,
@@ -1615,8 +1684,9 @@ class MainStatsPageState extends State<MainStatsPage> {
                                 max: creatures[i].maxHP,
                                 height: 8,
                                 borderRadius: 6,
-                                widthDuration:
-                                    _hpBarWidthDuration(_creatureHpWidthAnimated),
+                                widthDuration: _hpBarWidthDuration(
+                                  _creatureHpWidthAnimated,
+                                ),
                               ),
                             ),
                           ],
@@ -1669,8 +1739,12 @@ class MainStatsPageState extends State<MainStatsPage> {
               if (statType == Defines.statInitiativeBonus) {
                 displayValue = initiativeBonus;
               }
-              _showEditStatDialog(name, statType, displayValue,
-                  isCount: isCount);
+              _showEditStatDialog(
+                name,
+                statType,
+                displayValue,
+                isCount: isCount,
+              );
             }
           : null,
       child: SizedBox(
@@ -1791,7 +1865,9 @@ class MainStatsPageState extends State<MainStatsPage> {
     }
   }
 
-  Future<void> _showDeleteConfirmationDialogCondition(Condition condition) async {
+  Future<void> _showDeleteConfirmationDialogCondition(
+    Condition condition,
+  ) async {
     final loc = AppLocalizations.of(context)!;
     final confirmed = await showDndConfirmDialog(
       context,
@@ -1844,8 +1920,5 @@ class Condition {
   String condition;
   int? uuid;
 
-  Condition({
-    required this.condition,
-    this.uuid,
-  });
+  Condition({required this.condition, this.uuid});
 }

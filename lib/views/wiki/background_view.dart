@@ -46,50 +46,54 @@ class BackgroundDetailPageState extends State<BackgroundDetailPage> {
                 ),
               ]
             : widget.characterCreator
-                ? [
-                    IconButton(
-                      icon: const Icon(Icons.check),
-                      tooltip: AppLocalizations.of(context)!.done,
-                      onPressed: () {
-                        Navigator.of(context).pop();
-                        Navigator.of(context).pop(widget.backgroundData);
-                      },
-                    ),
-                  ]
-                : [
-                    IconButton(
-                      icon: const Icon(Icons.edit),
-                      tooltip: AppLocalizations.of(context)!.edit,
-                      onPressed: () {
-                        if (widget.onEdit != null) {
-                          Navigator.of(context).pop();
-                          widget.onEdit!(widget.backgroundData);
-                        }
-                      },
-                    ),
-                    IconButton(
-                      icon: const Icon(Icons.delete),
-                      tooltip: AppLocalizations.of(context)!.delete,
-                      onPressed: () async {
-                        final loc = AppLocalizations.of(context)!;
-                        final confirmed = await showDndConfirmDialog(
+            ? [
+                IconButton(
+                  icon: const Icon(Icons.check),
+                  tooltip: AppLocalizations.of(context)!.done,
+                  onPressed: () {
+                    Navigator.of(context).pop();
+                    Navigator.of(context).pop(widget.backgroundData);
+                  },
+                ),
+              ]
+            : (widget.onEdit == null && widget.onDelete == null)
+            ? const []
+            : [
+                if (widget.onEdit != null)
+                  IconButton(
+                    icon: const Icon(Icons.edit),
+                    tooltip: AppLocalizations.of(context)!.edit,
+                    onPressed: () {
+                      Navigator.of(context).pop();
+                      widget.onEdit!(widget.backgroundData);
+                    },
+                  ),
+                if (widget.onDelete != null)
+                  IconButton(
+                    icon: const Icon(Icons.delete),
+                    tooltip: AppLocalizations.of(context)!.delete,
+                    onPressed: () async {
+                      final loc = AppLocalizations.of(context)!;
+                      final confirmed = await showDndConfirmDialog(
                         context,
                         title: loc.confirmdelete,
-                        message: '${loc.delete} "${widget.backgroundData.name}"?',
+                        message:
+                            '${loc.delete} "${widget.backgroundData.name}"?',
                         confirmLabel: loc.delete,
                         cancelLabel: loc.abort,
                         iconAsset: DndIcons.close,
                         destructive: true,
                       );
-                        if (confirmed == true && widget.onDelete != null) {
-                          if (!context.mounted) return;
-                          Navigator.of(context).pop();
-                          widget.onDelete!(widget.backgroundData.name);
-                        }
-                      },
-                    ),
-                  ],
+                      if (confirmed == true) {
+                        if (!context.mounted) return;
+                        Navigator.of(context).pop();
+                        widget.onDelete!(widget.backgroundData.name);
+                      }
+                    },
+                  ),
+              ],
       ),
+      bottomNavigationBar: buildWikiPickerBottomBar(context),
       body: ListView(
         padding: const EdgeInsets.all(8.0),
         children: [
@@ -149,7 +153,7 @@ class BackgroundDetailPageState extends State<BackgroundDetailPage> {
               );
             },
           );
-        })
+        }),
       ],
     );
   }
@@ -181,10 +185,7 @@ class FeatureDetailPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final loc = AppLocalizations.of(context)!;
     return Scaffold(
-      appBar: DndAppBar(
-        title: featureData.name,
-        iconAsset: DndIcons.star,
-      ),
+      appBar: DndAppBar(title: featureData.name, iconAsset: DndIcons.star),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(8.0),
         child: Column(
@@ -207,8 +208,10 @@ class FeatureDetailPage extends StatelessWidget {
       floatingActionButton: importFeat
           ? FloatingActionButton(
               onPressed: () async {
-                final newFeature =
-                    await _showAddFeatureDialog(context, featureData);
+                final newFeature = await _showAddFeatureDialog(
+                  context,
+                  featureData,
+                );
                 if (newFeature != null && context.mounted) {
                   newFeature.type = loc.background;
                   Navigator.of(context).pop();
@@ -223,7 +226,9 @@ class FeatureDetailPage extends StatelessWidget {
   }
 
   Future<FeatureData?> _showAddFeatureDialog(
-      BuildContext context, FeatureData featureData) async {
+    BuildContext context,
+    FeatureData featureData,
+  ) async {
     return showDialog<FeatureData?>(
       context: context,
       builder: (context) {
