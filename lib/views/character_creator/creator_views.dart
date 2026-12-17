@@ -1,223 +1,12 @@
 import 'package:dnd/classes/wiki_classes.dart';
 import 'package:dnd/configs/colours.dart';
-import 'package:dnd/views/wiki/background_view.dart';
-import 'package:dnd/views/wiki/classes_view.dart';
-import 'package:dnd/views/wiki/feat_view.dart';
-import 'package:dnd/views/wiki/races_view.dart';
 import 'package:material_ui/material_ui.dart';
+
 import 'dart:math';
+
 import 'package:dnd/l10n/app_localizations.dart';
-import 'package:dnd/theme/dnd_palette.dart';
 import 'package:dnd/widgets/dnd_components.dart';
 import 'package:dnd/widgets/dnd_icon.dart';
-
-class RacePage extends StatelessWidget {
-  final List<RaceData> races;
-
-  const RacePage({super.key, required this.races});
-
-  @override
-  Widget build(BuildContext context) {
-    final loc = AppLocalizations.of(context)!;
-    final p = DndPalette.of(context);
-    final sortedRaces = List.from(races)
-      ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
-
-    return Scaffold(
-      appBar: DndAppBar(
-        title: loc.chooserace,
-        iconAsset: DndIcons.person,
-      ),
-      body: DndBackdrop(
-        child: ListView.separated(
-          padding: const EdgeInsets.fromLTRB(16, 20, 16, 36),
-          itemCount: sortedRaces.length,
-          separatorBuilder: (_, _) => const SizedBox(height: 10),
-          itemBuilder: (context, index) {
-            final race = sortedRaces[index];
-            return Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 900),
-                child: DndActionTile(
-                  title: race.name,
-                  iconAsset: DndIcons.person,
-                  accentColor: p.accentTeal,
-                  onTap: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => RaceDetailPage(
-                          raceData: race,
-                          characterCreator: true,
-                        ),
-                      ),
-                    );
-                  },
-                ),
-              ),
-            );
-          },
-        ),
-      ),
-    );
-  }
-}
-
-class ClassPage extends StatelessWidget {
-  final List<ClassData> classes;
-
-  const ClassPage({super.key, required this.classes});
-
-  @override
-  Widget build(BuildContext context) {
-    final loc = AppLocalizations.of(context)!;
-    final p = DndPalette.of(context);
-    final sortedClasses = List.from(classes)
-      ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
-
-    return Scaffold(
-      appBar: DndAppBar(
-        title: loc.chooseclass,
-        iconAsset: DndIcons.spellbook,
-      ),
-      body: DndBackdrop(
-        child: ListView.separated(
-          padding: const EdgeInsets.fromLTRB(16, 20, 16, 36),
-          itemCount: sortedClasses.length,
-          separatorBuilder: (_, _) => const SizedBox(height: 10),
-          itemBuilder: (context, index) {
-            final classData = sortedClasses[index];
-            return Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 900),
-                child: DndActionTile(
-                  title: classData.name,
-                  iconAsset: DndIcons.classIcon(classData.name),
-                  accentColor: p.accentOrange,
-                  onTap: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => ClassDetailPage(
-                          classData: classData,
-                          characterCreator: true,
-                        ),
-                      ),
-                    );
-                  },
-                ),
-              ),
-            );
-          },
-        ),
-      ),
-    );
-  }
-}
-
-class BackgroundPage extends StatelessWidget {
-  final List<BackgroundData> backgrounds;
-
-  const BackgroundPage({super.key, required this.backgrounds});
-
-  @override
-  Widget build(BuildContext context) {
-    final loc = AppLocalizations.of(context)!;
-    final p = DndPalette.of(context);
-    final sortedBackgrounds = List.from(backgrounds)
-      ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
-
-    return Scaffold(
-      appBar: DndAppBar(
-        title: loc.choosebackground,
-        iconAsset: DndIcons.book,
-      ),
-      body: DndBackdrop(
-        child: ListView.separated(
-          padding: const EdgeInsets.fromLTRB(16, 20, 16, 36),
-          itemCount: sortedBackgrounds.length,
-          separatorBuilder: (_, _) => const SizedBox(height: 10),
-          itemBuilder: (context, index) {
-            final background = sortedBackgrounds[index];
-            return Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 900),
-                child: DndActionTile(
-                  title: background.name,
-                  iconAsset: DndIcons.book,
-                  accentColor: p.accentPurple,
-                  onTap: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => BackgroundDetailPage(
-                          backgroundData: background,
-                          characterCreator: true,
-                        ),
-                      ),
-                    );
-                  },
-                ),
-              ),
-            );
-          },
-        ),
-      ),
-    );
-  }
-}
-
-class FeatPage extends StatelessWidget {
-  final List<FeatData> feats;
-
-  const FeatPage({super.key, required this.feats});
-
-  @override
-  Widget build(BuildContext context) {
-    final loc = AppLocalizations.of(context)!;
-    final p = DndPalette.of(context);
-    final sortedFeats = List.from(feats)
-      ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
-
-    return Scaffold(
-      appBar: DndAppBar(
-        title: loc.choosefeat,
-        iconAsset: DndIcons.star,
-      ),
-      body: DndBackdrop(
-        child: ListView.separated(
-          padding: const EdgeInsets.fromLTRB(16, 20, 16, 36),
-          itemCount: sortedFeats.length,
-          separatorBuilder: (_, _) => const SizedBox(height: 10),
-          itemBuilder: (context, index) {
-            final feat = sortedFeats[index];
-            return Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 900),
-                child: DndActionTile(
-                  title: feat.name,
-                  iconAsset: DndIcons.star,
-                  accentColor: p.accentYellow,
-                  onTap: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => FeatDetailPage(
-                          featData: feat,
-                          characterCreator: true,
-                        ),
-                      ),
-                    );
-                  },
-                ),
-              ),
-            );
-          },
-        ),
-      ),
-    );
-  }
-}
 
 class AbilityScoresPage extends StatefulWidget {
   final String bonusInput;
@@ -255,7 +44,7 @@ class _AbilityScoresPageState extends State<AbilityScoresPage> {
     "Standard Array",
     "Point Buy",
     "Roll 4d6 Drop Lowest",
-    "Custom"
+    "Custom",
   ];
 
   // Point Buy
@@ -318,9 +107,7 @@ class _AbilityScoresPageState extends State<AbilityScoresPage> {
         : {};
     pointBuyScores = widget.initialPointBuyScores != null
         ? Map<String, int>.from(widget.initialPointBuyScores!)
-        : {
-            for (var ability in abilities) ability: 8,
-          };
+        : {for (var ability in abilities) ability: 8};
 
     if (widget.initialAbilityScores == null &&
         selectedMethod == "Standard Array") {
@@ -369,10 +156,12 @@ class _AbilityScoresPageState extends State<AbilityScoresPage> {
                   value: baseScore == 0 ? null : baseScore,
                   hint: Text("Select value"),
                   items: dropdownOptions
-                      .map((val) => DropdownMenuItem<int>(
-                            value: val,
-                            child: Text(val.toString()),
-                          ))
+                      .map(
+                        (val) => DropdownMenuItem<int>(
+                          value: val,
+                          child: Text(val.toString()),
+                        ),
+                      )
                       .toList(),
                   onChanged: (val) {
                     if (val != null) {
@@ -411,79 +200,84 @@ class _AbilityScoresPageState extends State<AbilityScoresPage> {
         .reduce((a, b) => a + b);
 
     return Column(
-      children: abilities.map((ability) {
-        int baseScore = pointBuyScores[ability] ?? 8;
-        int bonus = getBonusForAbility(ability);
-        int total = baseScore + bonus;
+      children:
+          abilities.map((ability) {
+            int baseScore = pointBuyScores[ability] ?? 8;
+            int bonus = getBonusForAbility(ability);
+            int total = baseScore + bonus;
 
-        return Padding(
-          padding: const EdgeInsets.symmetric(vertical: 4),
-          child: Row(
-            children: [
-              SizedBox(
-                width: 100,
-                child: Text("${getLocalizedAbilityName(ability)}: $baseScore"),
-              ),
-              Row(
-                mainAxisSize: MainAxisSize.min,
+            return Padding(
+              padding: const EdgeInsets.symmetric(vertical: 4),
+              child: Row(
                 children: [
-                  IconButton(
-                    onPressed: () {
-                      if (pointBuyScores[ability]! > 8) {
-                        setState(() {
-                          pointBuyScores[ability] =
-                              pointBuyScores[ability]! - 1;
-                        });
-                      }
-                    },
-                    icon: const Icon(Icons.remove),
-                    constraints: const BoxConstraints(),
-                    padding: EdgeInsets.zero,
+                  SizedBox(
+                    width: 100,
+                    child: Text(
+                      "${getLocalizedAbilityName(ability)}: $baseScore",
+                    ),
                   ),
-                  IconButton(
-                    onPressed: () {
-                      int current = pointBuyScores[ability]!;
-                      int newCost = calculatePointCost(current + 1);
-                      int oldCost = calculatePointCost(current);
-                      if (current < 15 &&
-                          (usedPoints - oldCost + newCost) <= pointBuyPool) {
-                        setState(() {
-                          pointBuyScores[ability] = current + 1;
-                        });
-                      }
-                    },
-                    icon: const Icon(Icons.add),
-                    constraints: const BoxConstraints(),
-                    padding: EdgeInsets.zero,
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      IconButton(
+                        onPressed: () {
+                          if (pointBuyScores[ability]! > 8) {
+                            setState(() {
+                              pointBuyScores[ability] =
+                                  pointBuyScores[ability]! - 1;
+                            });
+                          }
+                        },
+                        icon: const Icon(Icons.remove),
+                        constraints: const BoxConstraints(),
+                        padding: EdgeInsets.zero,
+                      ),
+                      IconButton(
+                        onPressed: () {
+                          int current = pointBuyScores[ability]!;
+                          int newCost = calculatePointCost(current + 1);
+                          int oldCost = calculatePointCost(current);
+                          if (current < 15 &&
+                              (usedPoints - oldCost + newCost) <=
+                                  pointBuyPool) {
+                            setState(() {
+                              pointBuyScores[ability] = current + 1;
+                            });
+                          }
+                        },
+                        icon: const Icon(Icons.add),
+                        constraints: const BoxConstraints(),
+                        padding: EdgeInsets.zero,
+                      ),
+                    ],
+                  ),
+                  const SizedBox(width: 24),
+                  SizedBox(
+                    width: 40,
+                    child: Text("+$bonus", textAlign: TextAlign.right),
+                  ),
+                  const SizedBox(width: 24),
+                  SizedBox(
+                    width: 60,
+                    child: Text("= $total", textAlign: TextAlign.right),
                   ),
                 ],
               ),
-              const SizedBox(width: 24),
-              SizedBox(
-                width: 40,
-                child: Text("+$bonus", textAlign: TextAlign.right),
+            );
+          }).toList()..add(
+            Padding(
+              padding: const EdgeInsets.only(top: 12),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.start,
+                children: [
+                  Text(
+                    AppLocalizations.of(context)!
+                        .usedpoints(usedPoints, pointBuyPool),
+                  ),
+                ],
               ),
-              const SizedBox(width: 24),
-              SizedBox(
-                width: 60,
-                child: Text("= $total", textAlign: TextAlign.right),
-              ),
-            ],
-          ),
-        );
-      }).toList()
-        ..add(
-          Padding(
-            padding: const EdgeInsets.only(top: 12),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.start,
-              children: [
-                Text(AppLocalizations.of(context)!
-                    .usedpoints(usedPoints, pointBuyPool)),
-              ],
             ),
           ),
-        ),
     );
   }
 
@@ -503,7 +297,8 @@ class _AbilityScoresPageState extends State<AbilityScoresPage> {
                 initialValue: baseScore == 0 ? "" : baseScore.toString(),
                 keyboardType: TextInputType.number,
                 decoration: InputDecoration(
-                    labelText: getLocalizedAbilityName(ability)),
+                  labelText: getLocalizedAbilityName(ability),
+                ),
                 onChanged: (val) {
                   setState(() {
                     abilityScores[ability] = int.tryParse(val) ?? 0;
@@ -523,8 +318,9 @@ class _AbilityScoresPageState extends State<AbilityScoresPage> {
     final screenWidth = MediaQuery.of(context).size.width;
     final loc = AppLocalizations.of(context)!;
 
-    String rolledDisplay =
-        rolledValues.isEmpty ? loc.notrolledyet : rolledValues.join(", ");
+    String rolledDisplay = rolledValues.isEmpty
+        ? loc.notrolledyet
+        : rolledValues.join(", ");
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -554,7 +350,9 @@ class _AbilityScoresPageState extends State<AbilityScoresPage> {
         const SizedBox(height: 12),
         ...abilities.map((ability) {
           int assignedIndex = rolledAssignments[ability] ?? -1;
-          int assignedRoll = assignedIndex != -1 ? rolledValues[assignedIndex] : -1;
+          int assignedRoll = assignedIndex != -1
+              ? rolledValues[assignedIndex]
+              : -1;
           int bonus = getBonusForAbility(ability);
           int total = (assignedRoll == -1) ? 0 : assignedRoll + bonus;
 
@@ -563,11 +361,9 @@ class _AbilityScoresPageState extends State<AbilityScoresPage> {
               .map((entry) => entry.value)
               .toSet();
 
-          List<MapEntry<int, int>> indexedOptions = rolledValues
-              .asMap()
-              .entries
-              .toList()
-            ..sort((a, b) => a.value.compareTo(b.value));
+          List<MapEntry<int, int>> indexedOptions =
+              rolledValues.asMap().entries.toList()
+                ..sort((a, b) => a.value.compareTo(b.value));
 
           return Padding(
             padding: const EdgeInsets.symmetric(vertical: 4),
@@ -592,9 +388,7 @@ class _AbilityScoresPageState extends State<AbilityScoresPage> {
                         enabled: !isUsed,
                         child: Text(
                           entry.value.toString(),
-                          style: isUsed
-                              ? TextStyle(color: Colors.grey)
-                              : null,
+                          style: isUsed ? TextStyle(color: Colors.grey) : null,
                         ),
                       );
                     }).toList(),
@@ -636,9 +430,7 @@ class _AbilityScoresPageState extends State<AbilityScoresPage> {
       child: Card(
         color: AppColors.cardColor,
         elevation: 4,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         child: Padding(
           padding: const EdgeInsets.all(16.0),
           child: Column(
@@ -681,8 +473,10 @@ class _AbilityScoresPageState extends State<AbilityScoresPage> {
                           hint: Text(
                             loc.bonus,
                             style: TextStyle(
-                                color:
-                                    AppColors.textColorLight.withValues(alpha: 0.7)),
+                              color: AppColors.textColorLight.withValues(
+                                alpha: 0.7,
+                              ),
+                            ),
                           ),
                           decoration: InputDecoration(
                             border: const OutlineInputBorder(),
@@ -695,14 +489,17 @@ class _AbilityScoresPageState extends State<AbilityScoresPage> {
                             isDense: true,
                           ),
                           items: abilities
-                              .map((a) => DropdownMenuItem(
-                                    value: a,
-                                    child: Text(
-                                      a,
-                                      style: TextStyle(
-                                          color: AppColors.textColorLight),
+                              .map(
+                                (a) => DropdownMenuItem(
+                                  value: a,
+                                  child: Text(
+                                    a,
+                                    style: TextStyle(
+                                      color: AppColors.textColorLight,
                                     ),
-                                  ))
+                                  ),
+                                ),
+                              )
                               .toList(),
                           onChanged: (val) {
                             if (val != null) {
@@ -757,9 +554,8 @@ class _AbilityScoresPageState extends State<AbilityScoresPage> {
 
     if (selectedMethod == "Roll 4d6 Drop Lowest" &&
         abilityScores.values.any((v) => v == -1)) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(loc.pleaseAssignAll)),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(loc.pleaseAssignAll)));
       return;
     }
 
@@ -769,14 +565,15 @@ class _AbilityScoresPageState extends State<AbilityScoresPage> {
 
     for (var entry in bonusAssignments.entries) {
       finalScores.update(
-          entry.value, (value) => value + parsedBonuses[entry.key],
-          ifAbsent: () => parsedBonuses[entry.key]);
+        entry.value,
+        (value) => value + parsedBonuses[entry.key],
+        ifAbsent: () => parsedBonuses[entry.key],
+      );
     }
 
     if (finalScores.length != 6 || finalScores.values.any((v) => v < 0)) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(loc.pleaseAssignAll)),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(loc.pleaseAssignAll)));
       return;
     }
 
@@ -833,8 +630,10 @@ class _AbilityScoresPageState extends State<AbilityScoresPage> {
 
         for (var entry in bonusAssignments.entries) {
           finalScores.update(
-              entry.value, (value) => value + parsedBonuses[entry.key],
-              ifAbsent: () => parsedBonuses[entry.key]);
+            entry.value,
+            (value) => value + parsedBonuses[entry.key],
+            ifAbsent: () => parsedBonuses[entry.key],
+          );
         }
 
         Navigator.pop(context, _getCurrentState(finalScores));
@@ -893,14 +692,17 @@ class _AbilityScoresPageState extends State<AbilityScoresPage> {
                           ),
                         ),
                         items: methods
-                            .map((m) => DropdownMenuItem(
-                                  value: m,
-                                  child: Text(
-                                    getLocalizedMethodName(m),
-                                    style: TextStyle(
-                                        color: AppColors.textColorLight),
+                            .map(
+                              (m) => DropdownMenuItem(
+                                value: m,
+                                child: Text(
+                                  getLocalizedMethodName(m),
+                                  style: TextStyle(
+                                    color: AppColors.textColorLight,
                                   ),
-                                ))
+                                ),
+                              ),
+                            )
                             .toList(),
                         onChanged: (val) => setState(() {
                           selectedMethod = val!;
@@ -1067,9 +869,8 @@ class _HPSelectionPageState extends State<HPSelectionPage> {
     final loc = AppLocalizations.of(context)!;
     final hp = _getTotalHP();
     if (hp <= 0) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(loc.pleaseSetValidHp)),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(loc.pleaseSetValidHp)));
       return;
     }
     Navigator.pop(context, _getCurrentState());
@@ -1141,14 +942,17 @@ class _HPSelectionPageState extends State<HPSelectionPage> {
                           ),
                         ),
                         items: methods
-                            .map((m) => DropdownMenuItem(
-                                  value: m,
-                                  child: Text(
-                                    _getLocalizedMethod(m, loc),
-                                    style: TextStyle(
-                                        color: AppColors.textColorLight),
+                            .map(
+                              (m) => DropdownMenuItem(
+                                value: m,
+                                child: Text(
+                                  _getLocalizedMethod(m, loc),
+                                  style: TextStyle(
+                                    color: AppColors.textColorLight,
                                   ),
-                                ))
+                                ),
+                              ),
+                            )
                             .toList(),
                         onChanged: (val) {
                           setState(() {
@@ -1215,8 +1019,9 @@ class _HPSelectionPageState extends State<HPSelectionPage> {
                           ),
                         const SizedBox(height: 12),
                         ...List.generate(widget.level, (index) {
-                          final hp =
-                              index < rolledHP.length ? rolledHP[index] : 0;
+                          final hp = index < rolledHP.length
+                              ? rolledHP[index]
+                              : 0;
                           return Padding(
                             padding: const EdgeInsets.symmetric(vertical: 4),
                             child: Text(
@@ -1231,7 +1036,9 @@ class _HPSelectionPageState extends State<HPSelectionPage> {
                       ],
                       if (selectedMethod == "Custom")
                         TextFormField(
-                          initialValue: customHP == 0 ? "" : customHP.toString(),
+                          initialValue: customHP == 0
+                              ? ""
+                              : customHP.toString(),
                           keyboardType: TextInputType.number,
                           decoration: InputDecoration(
                             labelText: loc.totalHp,
@@ -1246,7 +1053,9 @@ class _HPSelectionPageState extends State<HPSelectionPage> {
                           },
                         ),
                       const SizedBox(height: 16),
-                      Divider(color: AppColors.textColorLight.withValues(alpha: 0.3)),
+                      Divider(
+                        color: AppColors.textColorLight.withValues(alpha: 0.3),
+                      ),
                       const SizedBox(height: 16),
                       Text(
                         loc.totalHpValue(totalHP),
@@ -1327,7 +1136,7 @@ class _SkillSelectionPageState extends State<SkillSelectionPage> {
     'Constitution',
     'Intelligence',
     'Wisdom',
-    'Charisma'
+    'Charisma',
   ];
 
   @override
@@ -1509,8 +1318,7 @@ class _SkillSelectionPageState extends State<SkillSelectionPage> {
   bool canSelectMoreProficiencies() =>
       selectedProficiencyCount < maxSkillChoices;
 
-  bool canSelectMoreExpertise() =>
-      selectedExpertiseCount < maxExpertiseChoices;
+  bool canSelectMoreExpertise() => selectedExpertiseCount < maxExpertiseChoices;
 
   @override
   Widget build(BuildContext context) {
@@ -1572,13 +1380,16 @@ class _SkillSelectionPageState extends State<SkillSelectionPage> {
                           loc.selectUpToSkills(maxSkillChoices),
                           style: TextStyle(
                             fontSize: 14,
-                            color: AppColors.textColorLight.withValues(alpha: 0.7),
+                            color: AppColors.textColorLight.withValues(
+                              alpha: 0.7,
+                            ),
                           ),
                         ),
                         const SizedBox(height: 8),
                         Text(
                           loc.availableSkillChoices(
-                              maxSkillChoices - selectedProficiencyCount),
+                            maxSkillChoices - selectedProficiencyCount,
+                          ),
                           style: TextStyle(
                             fontSize: 14,
                             fontWeight: FontWeight.bold,
@@ -1596,7 +1407,9 @@ class _SkillSelectionPageState extends State<SkillSelectionPage> {
                   final skillDefine = skill['define']!;
                   final skillName = skill['name']!;
                   final isSelected = selectedSkills[skillDefine] ?? false;
-                  final isFromBackground = backgroundSkills.contains(skillDefine);
+                  final isFromBackground = backgroundSkills.contains(
+                    skillDefine,
+                  );
                   final isFromRace = raceSkills.contains(skillDefine);
                   final isAutoGranted = isFromBackground || isFromRace;
 
@@ -1611,8 +1424,8 @@ class _SkillSelectionPageState extends State<SkillSelectionPage> {
                     color: isAutoGranted
                         ? AppColors.appBarColor.withValues(alpha: 0.5)
                         : isSelected
-                            ? AppColors.accentTeal.withValues(alpha: 0.2)
-                            : AppColors.cardColor,
+                        ? AppColors.accentTeal.withValues(alpha: 0.2)
+                        : AppColors.cardColor,
                     margin: const EdgeInsets.only(bottom: 8),
                     child: CheckboxListTile(
                       title: Text(
@@ -1621,8 +1434,9 @@ class _SkillSelectionPageState extends State<SkillSelectionPage> {
                           color: isAutoGranted
                               ? AppColors.textColorDark
                               : AppColors.textColorLight,
-                          fontWeight:
-                              isSelected ? FontWeight.bold : FontWeight.normal,
+                          fontWeight: isSelected
+                              ? FontWeight.bold
+                              : FontWeight.normal,
                         ),
                       ),
                       subtitle: sourceLabel != null
@@ -1681,13 +1495,16 @@ class _SkillSelectionPageState extends State<SkillSelectionPage> {
                           loc.selectUpToSkills(maxExpertiseChoices),
                           style: TextStyle(
                             fontSize: 14,
-                            color: AppColors.textColorLight.withValues(alpha: 0.7),
+                            color: AppColors.textColorLight.withValues(
+                              alpha: 0.7,
+                            ),
                           ),
                         ),
                         const SizedBox(height: 8),
                         Text(
                           loc.availableSkillChoices(
-                              maxExpertiseChoices - selectedExpertiseCount),
+                            maxExpertiseChoices - selectedExpertiseCount,
+                          ),
                           style: TextStyle(
                             fontSize: 14,
                             fontWeight: FontWeight.bold,
@@ -1719,8 +1536,9 @@ class _SkillSelectionPageState extends State<SkillSelectionPage> {
                           color: isProficient
                               ? AppColors.textColorLight
                               : AppColors.textColorDark,
-                          fontWeight:
-                              hasExpertise ? FontWeight.bold : FontWeight.normal,
+                          fontWeight: hasExpertise
+                              ? FontWeight.bold
+                              : FontWeight.normal,
                         ),
                       ),
                       subtitle: !isProficient
@@ -1768,330 +1586,6 @@ class _SkillSelectionPageState extends State<SkillSelectionPage> {
             ],
           ),
         ),
-      ),
-    );
-  }
-}
-
-class SpellSelectionPage extends StatefulWidget {
-  final List<SpellData> allSpells;
-  final ClassData classData;
-  final int characterLevel;
-  final List<SpellData> initialSelection;
-
-  const SpellSelectionPage({
-    super.key,
-    required this.allSpells,
-    required this.classData,
-    required this.characterLevel,
-    this.initialSelection = const [],
-  });
-
-  @override
-  State<SpellSelectionPage> createState() => _SpellSelectionPageState();
-}
-
-class _SpellSelectionPageState extends State<SpellSelectionPage> {
-  late Map<String, bool> selectedSpells;
-  late int maxSpellLevel;
-
-  @override
-  void initState() {
-    super.initState();
-    selectedSpells = {
-      for (var spell in widget.initialSelection) spell.name: true
-    };
-    maxSpellLevel = _calculateMaxSpellLevel();
-  }
-
-  int _calculateMaxSpellLevel() {
-    // Find the autolevel entry with slots for the character's level
-    final autolevel = widget.classData.autolevels.firstWhere(
-      (al) => int.parse(al.level) == widget.characterLevel && al.slots != null,
-      orElse: () => widget.classData.autolevels.firstWhere(
-        (al) => al.slots != null,
-        orElse: () => widget.classData.autolevels.first,
-      ),
-    );
-
-    // Get slots
-    final slotsObj = autolevel.slots;
-    if (slotsObj == null || slotsObj.slots.isEmpty) return -1;
-
-    final slots = slotsObj.slots;
-
-    // Find the highest spell level with available slots
-    int maxLevel = -1;
-    for (int i = 0; i < slots.length; i++) {
-      if (slots[i] > 0) {
-        maxLevel = i;
-      }
-    }
-
-    return maxLevel;
-  }
-
-  List<SpellData> _getFilteredSpells() {
-    // Filter spells by class and level
-    return widget.allSpells.where((spell) {
-      // Check if spell is available to this class
-      if (!spell.classes.contains(widget.classData.name)) {
-        return false;
-      }
-
-      // Check spell level
-      final spellLevel = int.tryParse(spell.level) ?? 0;
-      return spellLevel <= maxSpellLevel;
-    }).toList()
-      ..sort((a, b) {
-        // Sort by level first, then by name
-        final levelCompare = int.parse(a.level).compareTo(int.parse(b.level));
-        if (levelCompare != 0) return levelCompare;
-        return a.name.toLowerCase().compareTo(b.name.toLowerCase());
-      });
-  }
-
-  List<SpellData> _getSelectedSpells() {
-    return widget.allSpells
-        .where((spell) => selectedSpells[spell.name] == true)
-        .toList();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final loc = AppLocalizations.of(context)!;
-    final filteredSpells = _getFilteredSpells();
-
-    // Group spells by level
-    final Map<int, List<SpellData>> spellsByLevel = {};
-    for (var spell in filteredSpells) {
-      final level = int.parse(spell.level);
-      spellsByLevel.putIfAbsent(level, () => []).add(spell);
-    }
-
-    return Scaffold(
-      appBar: DndAppBar(
-        title: loc.choosespells,
-        iconAsset: DndIcons.spell,
-        actions: [
-          TextButton(
-            onPressed: () {
-              Navigator.of(context).pop(_getSelectedSpells());
-            },
-            child: Text(loc.done),
-          ),
-        ],
-      ),
-      body: filteredSpells.isEmpty
-          ? Center(
-              child: Padding(
-                padding: const EdgeInsets.all(32.0),
-                child: Text(
-                  loc.nospellsavailable,
-                  style: TextStyle(
-                    fontSize: 16,
-                    color: AppColors.textColorLight.withValues(alpha: 0.6),
-                  ),
-                  textAlign: TextAlign.center,
-                ),
-              ),
-            )
-          : ListView(
-              padding: const EdgeInsets.all(16.0),
-              children: [
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 16.0),
-                  child: Text(
-                    '${loc.maximumspelllevel}: $maxSpellLevel',
-                    style: const TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ),
-                ...spellsByLevel.entries.map((entry) {
-                  final level = entry.key;
-                  final spells = entry.value;
-                  final levelText = level == 0 ? loc.cantrip : '${loc.level} $level';
-
-                  return Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 8.0),
-                        child: Text(
-                          levelText,
-                          style: TextStyle(
-                            fontSize: 18,
-                            fontWeight: FontWeight.bold,
-                            color: AppColors.accentPurple,
-                          ),
-                        ),
-                      ),
-                      ...spells.map((spell) {
-                        final isSelected = selectedSpells[spell.name] == true;
-                        return CheckboxListTile(
-                          title: Text(spell.name),
-                          subtitle: Text('${spell.school} · ${spell.time}'),
-                          value: isSelected,
-                          onChanged: (value) {
-                            setState(() {
-                              selectedSpells[spell.name] = value ?? false;
-                            });
-                          },
-                          );
-                      }),
-                      const Divider(),
-                    ],
-                  );
-                }),
-              ],
-            ),
-    );
-  }
-}
-
-class ItemSelectionPage extends StatefulWidget {
-  final List<ItemData> allItems;
-  final List<ItemData> initialSelection;
-
-  const ItemSelectionPage({
-    super.key,
-    required this.allItems,
-    this.initialSelection = const [],
-  });
-
-  @override
-  State<ItemSelectionPage> createState() => _ItemSelectionPageState();
-}
-
-class _ItemSelectionPageState extends State<ItemSelectionPage> {
-  late Map<String, bool> selectedItems;
-  String searchQuery = '';
-  String typeFilter = 'All';
-
-  @override
-  void initState() {
-    super.initState();
-    selectedItems = {
-      for (var item in widget.initialSelection) item.name: true
-    };
-  }
-
-  List<ItemData> _getSelectedItems() {
-    return widget.allItems
-        .where((item) => selectedItems[item.name] == true)
-        .toList();
-  }
-
-  List<String> _getItemTypes() {
-    final types = widget.allItems.map((item) => item.type).toSet().toList();
-    types.sort();
-    return ['All', ...types];
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final loc = AppLocalizations.of(context)!;
-
-    // Filter items by search query and type
-    final filteredItems = widget.allItems.where((item) {
-      final matchesSearch = searchQuery.isEmpty ||
-          item.name.toLowerCase().contains(searchQuery.toLowerCase());
-      final matchesType = typeFilter == 'All' || item.type == typeFilter;
-      return matchesSearch && matchesType;
-    }).toList();
-
-    return Scaffold(
-      appBar: DndAppBar(
-        title: loc.chooseitems,
-        iconAsset: DndIcons.backpack,
-        actions: [
-          TextButton(
-            onPressed: () {
-              Navigator.of(context).pop(_getSelectedItems());
-            },
-            child: Text(loc.done),
-          ),
-        ],
-      ),
-      body: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.all(8.0),
-            child: Row(
-              children: [
-                Expanded(
-                  child: TextField(
-                    decoration: InputDecoration(
-                      hintText: loc.searchItems,
-                      prefixIcon: Padding(
-                        padding: const EdgeInsets.all(13),
-                        child: DndIcon(
-                          DndIcons.search,
-                          size: 18,
-                          color: DndPalette.of(context).textMuted,
-                        ),
-                      ),
-                    ),
-                    onChanged: (value) {
-                      setState(() {
-                        searchQuery = value;
-                      });
-                    },
-                  ),
-                ),
-                const SizedBox(width: 8),
-                DropdownButton<String>(
-                  value: typeFilter,
-                  items: _getItemTypes()
-                      .map((type) => DropdownMenuItem(
-                            value: type,
-                            child: Text(type),
-                          ))
-                      .toList(),
-                  onChanged: (value) {
-                    if (value != null) {
-                      setState(() {
-                        typeFilter = value;
-                      });
-                    }
-                  },
-                ),
-              ],
-            ),
-          ),
-          Expanded(
-            child: filteredItems.isEmpty
-                ? Center(
-                    child: Text(
-                      loc.noresultfound,
-                      style: TextStyle(
-                        color: AppColors.textColorLight,
-                        fontSize: 16,
-                      ),
-                    ),
-                  )
-                : ListView.builder(
-                    itemCount: filteredItems.length,
-                    itemBuilder: (context, index) {
-                      final item = filteredItems[index];
-                      final isSelected = selectedItems[item.name] ?? false;
-
-                      return CheckboxListTile(
-                        title: Text(item.name),
-                        subtitle: Text('${item.type} · ${item.weight} lb · ${item.value} gp'),
-                        value: isSelected,
-                        onChanged: (value) {
-                          setState(() {
-                            selectedItems[item.name] = value ?? false;
-                          });
-                        },
-                      );
-                    },
-                  ),
-          ),
-        ],
       ),
     );
   }

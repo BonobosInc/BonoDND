@@ -8,7 +8,6 @@ import 'package:dnd/views/wiki/wiki_detail_shared.dart';
 class FeatDetailPage extends StatefulWidget {
   final FeatData featData;
   final bool importFeat;
-  final bool characterCreator;
   final Function(FeatData)? onEdit;
   final Function(String)? onDelete;
 
@@ -16,7 +15,6 @@ class FeatDetailPage extends StatefulWidget {
     super.key,
     required this.featData,
     this.importFeat = false,
-    this.characterCreator = false,
     this.onEdit,
     this.onDelete,
   });
@@ -51,17 +49,6 @@ class FeatDetailPageState extends State<FeatDetailPage> {
                   onPressed: () {
                     Navigator.of(context).pop();
                     Navigator.of(context).pop(_convertToFeatureData(loc));
-                  },
-                ),
-              ]
-            : widget.characterCreator
-            ? [
-                IconButton(
-                  icon: const Icon(Icons.check),
-                  tooltip: AppLocalizations.of(context)!.done,
-                  onPressed: () {
-                    Navigator.of(context).pop();
-                    Navigator.of(context).pop(feat);
                   },
                 ),
               ]

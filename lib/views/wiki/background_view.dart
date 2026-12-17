@@ -8,7 +8,6 @@ import 'package:dnd/views/wiki/wiki_detail_shared.dart';
 class BackgroundDetailPage extends StatefulWidget {
   final BackgroundData backgroundData;
   final bool importFeat;
-  final bool characterCreator;
   final Function(BackgroundData)? onEdit;
   final Function(String)? onDelete;
 
@@ -16,7 +15,6 @@ class BackgroundDetailPage extends StatefulWidget {
     super.key,
     required this.backgroundData,
     this.importFeat = false,
-    this.characterCreator = false,
     this.onEdit,
     this.onDelete,
   });
@@ -42,17 +40,6 @@ class BackgroundDetailPageState extends State<BackgroundDetailPage> {
                   onPressed: () {
                     Navigator.of(context).pop();
                     Navigator.of(context).pop(selectedFeatures.toList());
-                  },
-                ),
-              ]
-            : widget.characterCreator
-            ? [
-                IconButton(
-                  icon: const Icon(Icons.check),
-                  tooltip: AppLocalizations.of(context)!.done,
-                  onPressed: () {
-                    Navigator.of(context).pop();
-                    Navigator.of(context).pop(widget.backgroundData);
                   },
                 ),
               ]

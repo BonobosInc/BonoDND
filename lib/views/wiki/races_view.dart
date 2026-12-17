@@ -8,7 +8,6 @@ import 'package:dnd/views/wiki/wiki_detail_shared.dart';
 class RaceDetailPage extends StatefulWidget {
   final RaceData raceData;
   final bool importFeat;
-  final bool characterCreator;
   final Function(RaceData)? onEdit;
   final Function(String)? onDelete;
 
@@ -16,7 +15,6 @@ class RaceDetailPage extends StatefulWidget {
     super.key,
     required this.raceData,
     this.importFeat = false,
-    this.characterCreator = false,
     this.onEdit,
     this.onDelete,
   });
@@ -42,17 +40,6 @@ class RaceDetailPageState extends State<RaceDetailPage> {
                   onPressed: () {
                     Navigator.of(context).pop();
                     Navigator.of(context).pop(selectedTraits.toList());
-                  },
-                ),
-              ]
-            : widget.characterCreator
-            ? [
-                IconButton(
-                  icon: const Icon(Icons.check),
-                  tooltip: AppLocalizations.of(context)!.done,
-                  onPressed: () {
-                    Navigator.of(context).pop();
-                    Navigator.of(context).pop(widget.raceData);
                   },
                 ),
               ]
