@@ -34,6 +34,16 @@ class ChangelogRelease {
 /// [ChangelogRelease] entry here with short DE/EN items per category.
 const List<ChangelogRelease> changelogReleases = [
   ChangelogRelease(
+    version: '4.9.1',
+    entries: [
+      ChangelogEntry(
+        category: ChangelogCategory.fixes,
+        de: 'Behoben: Ruckeln beim Scrollen auf Geräten mit hoher Bildwiederholrate – Karten, Hintergründe und Symbole werden jetzt deutlich günstiger dargestellt, sodass Listen und Charakterseiten flüssiger laufen.',
+        en: 'Fixed choppy scrolling on high-refresh-rate devices by making card surfaces, page backgrounds and icons much cheaper to draw, so lists and character sheets scroll more smoothly.',
+      ),
+    ],
+  ),
+  ChangelogRelease(
     version: '4.9.0',
     entries: [
       ChangelogEntry(
