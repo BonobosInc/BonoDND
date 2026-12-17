@@ -294,16 +294,21 @@ class _WikiCategoryPageState extends State<WikiCategoryPage> {
       // matches are only used when there is no primary match, avoiding noisy
       // results such as searching "Wizard" and receiving every class that
       // merely mentions a Wizard in its description.
+      final tokens = query
+          .split(RegExp(r'\s+'))
+          .where((t) => t.isNotEmpty)
+          .toList();
+      bool matchesAll(String text) => tokens.every(text.contains);
       final primary = <(int, dynamic)>[];
       for (final entry in filtered) {
         final nameLower = wikiEntryName(entry).toLowerCase();
-        final nameRank = _nameRank(nameLower, query);
-        if (nameRank != 99) {
-          primary.add((nameRank, entry));
-          continue;
-        }
         final metadata = _metadataText(entry);
-        if (metadata.contains(query)) primary.add((5, entry));
+        var rank = _nameRank(nameLower, query);
+        if (rank == 99 && tokens.length > 1 && matchesAll(nameLower)) {
+          rank = 4;
+        }
+        if (rank == 99 && matchesAll('$nameLower $metadata')) rank = 5;
+        if (rank != 99) primary.add((rank, entry));
       }
       if (primary.isNotEmpty) {
         primary.sort((a, b) {
@@ -319,7 +324,7 @@ class _WikiCategoryPageState extends State<WikiCategoryPage> {
       final textMatches = filtered.where((entry) {
         final name = wikiEntryName(entry).toLowerCase();
         final text = wikiEntryText(entry).toLowerCase();
-        return name.contains(query) || text.contains(query);
+        return matchesAll('$name $text');
       }).toList()
         ..sort(
           (a, b) => wikiEntryName(a)
@@ -330,10 +335,15 @@ class _WikiCategoryPageState extends State<WikiCategoryPage> {
     }
 
     // General Compendium browsing keeps full-text search behavior.
+    final tokens = query
+        .split(RegExp(r'\s+'))
+        .where((t) => t.isNotEmpty)
+        .toList();
     final textMatches = filtered.where((entry) {
       final name = wikiEntryName(entry).toLowerCase();
       final text = wikiEntryText(entry).toLowerCase();
-      return name.contains(query) || text.contains(query);
+      final combined = '$name $text';
+      return tokens.every(combined.contains);
     }).toList()
       ..sort(
         (a, b) => wikiEntryName(a)

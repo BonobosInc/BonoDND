@@ -185,6 +185,18 @@ void main() {
     expect(find.text('Fireball'), findsOneWidget);
     expect(find.text('Cure Wounds'), findsNothing);
     expect(find.textContaining('No name matches'), findsNothing);
+
+    // Multiple query terms can span name and metadata in any order.
+    await tester.enterText(find.byType(TextField), 'fire wiz');
+    await tester.pumpAndSettle();
+    expect(find.text('Fireball'), findsOneWidget);
+    expect(find.text('Cure Wounds'), findsNothing);
+
+    // Leading/trailing whitespace and mixed case are ignored.
+    await tester.enterText(find.byType(TextField), '  WIZARD  ');
+    await tester.pumpAndSettle();
+    expect(find.text('Fireball'), findsOneWidget);
+    expect(find.text('Cure Wounds'), findsNothing);
   });
 
   testWidgets('general Compendium browsing keeps full-text search', (tester) async {
