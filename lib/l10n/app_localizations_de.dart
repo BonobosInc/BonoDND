@@ -2463,10 +2463,16 @@ class AppLocalizationsDe extends AppLocalizations {
   String get wikiImportWeaponsFromWiki => 'Waffen aus Wiki importieren';
 
   @override
+  String get wikiImportItemsFromWiki => 'Gegenstände aus Wiki importieren';
+
+  @override
   String get wikiNewSpell => 'Neuer Zauber';
 
   @override
   String get wikiNewWeapon => 'Neue Waffe';
+
+  @override
+  String get wikiNewItem => 'Neuer Gegenstand';
 
   @override
   String wikiCreatorSpellContext(Object className, Object maxLevel) {

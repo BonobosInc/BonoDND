@@ -211,6 +211,23 @@ class _FakeWikiParser extends WikiParser {
 
   @override
   Future<List<BackgroundData>> get backgrounds async => [];
+
+  @override
+  Future<List<ItemData>> get items async => [];
+
+  @override
+  Future<List<Creature>> get creatures async => [];
+
+  @override
+  Future<Map<String, int>> getEntityCounts() async => {
+    'classes': 0,
+    'races': 0,
+    'backgrounds': 0,
+    'feats': 0,
+    'spells': 0,
+    'creatures': 0,
+    'items': 0,
+  };
 }
 
 class _NotesProfileManager extends _FakeProfileManager {
@@ -339,6 +356,41 @@ class _NotesProfileManager extends _FakeProfileManager {
   @override
   Future<void> deleteNote(int id) async {
     notes.removeWhere((n) => n.id == id);
+  }
+}
+
+class _GuardedProbe extends StatefulWidget {
+  final Future<void> Function() onGuard;
+
+  const _GuardedProbe({required this.onGuard});
+
+  @override
+  State<_GuardedProbe> createState() => _GuardedProbeState();
+}
+
+class _GuardedProbeState extends State<_GuardedProbe> {
+  bool _leaving = false;
+
+  Future<void> _handleBack() async {
+    if (_leaving) return;
+    _leaving = true;
+    await widget.onGuard();
+    if (!mounted) return;
+    Navigator.of(context).pop();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) return;
+        unawaited(_handleBack());
+      },
+      child: const Scaffold(
+        body: Center(child: Text('Guarded probe')),
+      ),
+    );
   }
 }
 
@@ -831,7 +883,9 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      await tester.tap(find.byIcon(Icons.add_rounded).first);
+      await tester.tap(find.byTooltip('Add Item'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('New Item'));
       await tester.pumpAndSettle();
 
       await tester.tap(find.widgetWithText(FilledButton, 'Save'));
@@ -1196,6 +1250,137 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Open Character'), findsOneWidget);
       expect(find.byType(NavigationBar), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('switching tabs returns each tab to its root screen', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(900, 900);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+
+      final manager = _FakeSpellManager([
+        Character(id: 1, name: 'Aragorn'),
+      ]);
+      await tester.pumpWidget(_testApp(characterView(manager)));
+      await tester.pumpAndSettle();
+
+      // Open the spell import picker on the Spells tab.
+      await tester.tap(navLabel('Spells'));
+      await tester.pumpAndSettle();
+      expect(find.text('Fireball'), findsOneWidget);
+      await tester.tap(find.byTooltip('Edit Spells'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Add'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Import Spells from Wiki'));
+      await tester.pumpAndSettle();
+      expect(find.text('Import spells'), findsOneWidget);
+
+      // Switching away resets the Spells tab to its root.
+      await tester.tap(navLabel('Weapons'));
+      await tester.pumpAndSettle();
+      await tester.tap(navLabel('Spells'));
+      await tester.pumpAndSettle();
+      expect(find.text('Spellbook'), findsOneWidget);
+      expect(find.text('Import spells'), findsNothing);
+      expect(find.text('Edit Spells'), findsNothing);
+
+      // Tapping the active tab also resets its nested stack.
+      await tester.tap(find.byTooltip('Edit Spells'));
+      await tester.pumpAndSettle();
+      expect(find.text('Edit Spells'), findsOneWidget);
+      await tester.tap(navLabel('Spells'));
+      await tester.pumpAndSettle();
+      expect(find.text('Spellbook'), findsOneWidget);
+      expect(find.text('Edit Spells'), findsNothing);
+
+      // Weapon import picker resets when switching tabs.
+      await tester.tap(navLabel('Weapons'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Add'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Import Weapons from Wiki'));
+      await tester.pumpAndSettle();
+      expect(find.text('Import weapons'), findsOneWidget);
+      await tester.tap(navLabel('Equipment'));
+      await tester.pumpAndSettle();
+      await tester.tap(navLabel('Weapons'));
+      await tester.pumpAndSettle();
+      expect(find.text('Import weapons'), findsNothing);
+      expect(
+        find.text('No weapons yet. Add a weapon to your arsenal.'),
+        findsOneWidget,
+      );
+
+      // More-tab subpages also reset to the More root.
+      await tester.tap(navLabel('More'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Settings'));
+      await tester.pumpAndSettle();
+      expect(find.text('Appearance'), findsOneWidget);
+      await tester.tap(navLabel('Spells'));
+      await tester.pumpAndSettle();
+      await tester.tap(navLabel('More'));
+      await tester.pumpAndSettle();
+      expect(find.text('Character Profile'), findsOneWidget);
+      expect(find.text('Appearance'), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('switching tabs lets a guarded route finish saving', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(900, 900);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+
+      final manager = _FakeSpellManager([
+        Character(id: 1, name: 'Aragorn'),
+      ]);
+      await tester.pumpWidget(_testApp(characterView(manager)));
+      await tester.pumpAndSettle();
+
+      await tester.tap(navLabel('More'));
+      await tester.pumpAndSettle();
+
+      final navigator = Navigator.of(
+        tester.element(find.text('Character Profile')),
+      );
+      final saveStarted = Completer<void>();
+      final allowSave = Completer<void>();
+      var saved = false;
+      unawaited(
+        navigator.push(
+          MaterialPageRoute<void>(
+            builder: (_) => _GuardedProbe(
+              onGuard: () async {
+                if (!saveStarted.isCompleted) saveStarted.complete();
+                await allowSave.future;
+                saved = true;
+              },
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Guarded probe'), findsOneWidget);
+
+      await tester.tap(navLabel('Spells'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      await saveStarted.future;
+      expect(saved, isFalse);
+
+      allowSave.complete();
+      await tester.pumpAndSettle();
+      expect(saved, isTrue);
+
+      await tester.tap(navLabel('More'));
+      await tester.pumpAndSettle();
+      expect(find.text('Character Profile'), findsOneWidget);
+      expect(find.text('Guarded probe'), findsNothing);
       expect(tester.takeException(), isNull);
     });
   });

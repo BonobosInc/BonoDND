@@ -156,19 +156,57 @@ class BagPageState extends State<BagPage> {
         actions: [
           if (_editable) ...[
             IconButton(
-              icon: DndIcon(DndIcons.scroll, size: 21, color: p.gold),
-              onPressed: _importItemsFromWiki,
-              tooltip: loc.importitem,
-            ),
-            IconButton(
               icon: DndIcon(DndIcons.tool, size: 21, color: p.gold),
               onPressed: _showManageTypesDialog,
               tooltip: loc.manageItemTypes,
             ),
-            IconButton(
-              icon: Icon(Icons.add_rounded, color: p.gold),
-              onPressed: _showAddItemDialog,
+            PopupMenuButton<String>(
               tooltip: loc.additem,
+              icon: Icon(Icons.add_rounded, color: p.gold),
+              onSelected: (value) {
+                if (value == 'new') {
+                  _showAddItemDialog();
+                } else if (value == 'wiki') {
+                  _importItemsFromWiki();
+                }
+              },
+              itemBuilder: (context) => [
+                PopupMenuItem(
+                  value: 'new',
+                  child: Row(
+                    children: [
+                      Icon(Icons.add_rounded, size: 18, color: p.textSecondary),
+                      const SizedBox(width: 10),
+                      Flexible(
+                        child: Text(
+                          loc.wikiNewItem,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                if (widget.wikiParser != null)
+                  PopupMenuItem(
+                    value: 'wiki',
+                    child: Row(
+                      children: [
+                        DndIcon(
+                          DndIcons.book,
+                          size: 18,
+                          color: p.textSecondary,
+                        ),
+                        const SizedBox(width: 10),
+                        Flexible(
+                          child: Text(
+                            loc.wikiImportItemsFromWiki,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+              ],
             ),
           ],
         ],
@@ -332,7 +370,8 @@ class BagPageState extends State<BagPage> {
                               DndPrimaryButton(
                                 label: loc.additem,
                                 iconAsset: DndIcons.pack,
-                                onPressed: _showAddItemDialog,
+                                onPressed: () =>
+                                    _showItemAddOptionsSheet(context),
                               ),
                             ],
                           ],
@@ -502,6 +541,94 @@ class BagPageState extends State<BagPage> {
         );
       },
     );
+  }
+
+  Future<void> _showItemAddOptionsSheet(BuildContext context) async {
+    final loc = AppLocalizations.of(context)!;
+    final p = DndPalette.of(context);
+    final choice = await showModalBottomSheet<String>(
+      context: context,
+      showDragHandle: true,
+      builder: (sheetContext) {
+        Widget option({
+          required IconData icon,
+          required String label,
+          required String value,
+        }) {
+          return ListTile(
+            contentPadding: const EdgeInsets.symmetric(horizontal: 8),
+            leading: Container(
+              width: 42,
+              height: 42,
+              decoration: BoxDecoration(
+                color: p.gold.withValues(alpha: p.isDark ? 0.16 : 0.12),
+                borderRadius: BorderRadius.circular(DndRadius.md),
+              ),
+              child: Icon(icon, color: p.gold, size: 22),
+            ),
+            title: Text(
+              label,
+              style: TextStyle(
+                fontFamily: 'Inter',
+                fontSize: 15,
+                fontWeight: FontWeight.w600,
+                color: p.textPrimary,
+              ),
+            ),
+            onTap: () => Navigator.of(sheetContext).pop(value),
+          );
+        }
+
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  loc.additem,
+                  style: TextStyle(
+                    fontFamily: 'Cinzel',
+                    fontSize: 18,
+                    fontWeight: FontWeight.w600,
+                    color: p.textPrimary,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                option(
+                  icon: Icons.add_rounded,
+                  label: loc.wikiNewItem,
+                  value: 'new',
+                ),
+                if (widget.wikiParser != null) ...[
+                  const SizedBox(height: 4),
+                  option(
+                    icon: Icons.menu_book_rounded,
+                    label: loc.wikiImportItemsFromWiki,
+                    value: 'wiki',
+                  ),
+                ],
+                const SizedBox(height: 6),
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: TextButton(
+                    onPressed: () => Navigator.of(sheetContext).pop(),
+                    child: Text(loc.abort),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+    if (!mounted) return;
+    if (choice == 'new') {
+      _showAddItemDialog();
+    } else if (choice == 'wiki') {
+      await _importItemsFromWiki();
+    }
   }
 
   Future<void> _importItemsFromWiki() async {

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:dnd/views/character/mainstats_view.dart';
@@ -94,6 +95,10 @@ class CharacterViewState extends State<CharacterView> {
     _tabCount,
     (_) => GlobalKey<NavigatorState>(),
   );
+  final List<_TabNavigatorObserver> _tabObservers = List.generate(
+    _tabCount,
+    (_) => _TabNavigatorObserver(),
+  );
   final List<bool> _tabBuilt = <bool>[false, false, true, false, false];
   final List<Widget?> _tabWidgets = List<Widget?>.filled(
     _tabCount,
@@ -111,6 +116,14 @@ class CharacterViewState extends State<CharacterView> {
       _loadCharacterData();
     });
     _getProfileImagePath();
+  }
+
+  @override
+  void dispose() {
+    for (final observer in _tabObservers) {
+      observer.disposeWaiters();
+    }
+    super.dispose();
   }
 
   Future<void> _loadCharacterData() async {
@@ -651,9 +664,11 @@ class CharacterViewState extends State<CharacterView> {
 
   void _selectTab(int index) {
     if (index == _selectedTabIndex) {
-      _tabNavigatorKeys[index].currentState?.popUntil((route) => route.isFirst);
+      unawaited(_resetTabToRoot(index));
       return;
     }
+    final previousIndex = _selectedTabIndex;
+    unawaited(_resetTabToRoot(previousIndex));
     setState(() {
       _selectedTabIndex = index;
       _tabBuilt[index] = true;
@@ -665,6 +680,35 @@ class CharacterViewState extends State<CharacterView> {
         mainStatsPageKey.currentState?.refreshContent();
         _statsPageKey.currentState?.refreshContent();
       });
+    }
+  }
+
+  /// Returns a tab to its root route while allowing guarded routes (such as
+  /// editors with PopScope autosave) to handle their own pop first.
+  Future<void> _resetTabToRoot(int index) async {
+    final navigator = _tabNavigatorKeys[index].currentState;
+    final observer = _tabObservers[index];
+    if (navigator == null) return;
+    var guard = 0;
+    while (mounted && navigator.mounted && navigator.canPop() && guard++ < 64) {
+      final route = observer.topRoute;
+      if (route == null) {
+        navigator.popUntil((r) => r.isFirst);
+        return;
+      }
+      final modalRoute = route is ModalRoute ? route : null;
+      if (modalRoute != null &&
+          modalRoute.popDisposition == RoutePopDisposition.doNotPop) {
+        final handled = await navigator.maybePop();
+        if (!handled) return;
+        final removed = await observer.waitForRemoval(route);
+        if (!removed || !mounted || !navigator.mounted) return;
+        continue;
+      }
+      // Hidden tabs have their tickers muted, so animated pops would stall
+      // and briefly reappear when returning. Remove normal routes immediately
+      // and let guarded routes handle their own pop above.
+      navigator.removeRoute(route);
     }
   }
 
@@ -699,6 +743,7 @@ class CharacterViewState extends State<CharacterView> {
   Widget _buildTabNavigator(int index) {
     return Navigator(
       key: _tabNavigatorKeys[index],
+      observers: [_tabObservers[index]],
       onGenerateRoute: (RouteSettings settings) {
         return MaterialPageRoute<void>(
           settings: settings,
@@ -1391,6 +1436,84 @@ class _AnimatedTabSwitcherState extends State<_AnimatedTabSwitcher>
       ),
     );
   }
+}
+
+class _TabNavigatorObserver extends NavigatorObserver {
+  final List<Route<dynamic>> _routes = [];
+  final List<_RouteRemovalWaiter> _waiters = [];
+
+  Route<dynamic>? get topRoute => _routes.isEmpty ? null : _routes.last;
+
+  @override
+  void didPush(Route<dynamic> route, Route<dynamic>? previousRoute) {
+    _routes.add(route);
+  }
+
+  @override
+  void didPop(Route<dynamic> route, Route<dynamic>? previousRoute) {
+    _routes.remove(route);
+    _notifyWaiters();
+  }
+
+  @override
+  void didRemove(Route<dynamic> route, Route<dynamic>? previousRoute) {
+    _routes.remove(route);
+    _notifyWaiters();
+  }
+
+  @override
+  void didReplace({Route<dynamic>? newRoute, Route<dynamic>? oldRoute}) {
+    final index = oldRoute == null ? -1 : _routes.indexOf(oldRoute);
+    if (index >= 0) {
+      if (newRoute != null) {
+        _routes[index] = newRoute;
+      } else {
+        _routes.removeAt(index);
+      }
+    } else if (newRoute != null) {
+      _routes.add(newRoute);
+    }
+    _notifyWaiters();
+  }
+
+  Future<bool> waitForRemoval(
+    Route<dynamic> route, {
+    Duration timeout = const Duration(seconds: 5),
+  }) {
+    if (!_routes.contains(route)) return Future<bool>.value(true);
+    final waiter = _RouteRemovalWaiter(route);
+    waiter.timer = Timer(timeout, () {
+      _waiters.remove(waiter);
+      if (!waiter.completer.isCompleted) waiter.completer.complete(false);
+    });
+    _waiters.add(waiter);
+    return waiter.completer.future;
+  }
+
+  void _notifyWaiters() {
+    _waiters.removeWhere((waiter) {
+      if (_routes.contains(waiter.route)) return false;
+      waiter.timer?.cancel();
+      if (!waiter.completer.isCompleted) waiter.completer.complete(true);
+      return true;
+    });
+  }
+
+  void disposeWaiters() {
+    for (final waiter in _waiters) {
+      waiter.timer?.cancel();
+      if (!waiter.completer.isCompleted) waiter.completer.complete(false);
+    }
+    _waiters.clear();
+  }
+}
+
+class _RouteRemovalWaiter {
+  final Route<dynamic> route;
+  final Completer<bool> completer = Completer<bool>();
+  Timer? timer;
+
+  _RouteRemovalWaiter(this.route);
 }
 
 class _TabLayer {

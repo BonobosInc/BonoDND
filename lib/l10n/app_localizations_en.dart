@@ -2444,10 +2444,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get wikiImportWeaponsFromWiki => 'Import Weapons from Wiki';
 
   @override
+  String get wikiImportItemsFromWiki => 'Import Items from Wiki';
+
+  @override
   String get wikiNewSpell => 'New Spell';
 
   @override
   String get wikiNewWeapon => 'New Weapon';
+
+  @override
+  String get wikiNewItem => 'New Item';
 
   @override
   String wikiCreatorSpellContext(Object className, Object maxLevel) {

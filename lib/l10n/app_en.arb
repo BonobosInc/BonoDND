@@ -991,8 +991,10 @@
     "wikiImportWeaponsTitle": "Import weapons",
     "wikiImportSpellsFromWiki": "Import Spells from Wiki",
     "wikiImportWeaponsFromWiki": "Import Weapons from Wiki",
+    "wikiImportItemsFromWiki": "Import Items from Wiki",
     "wikiNewSpell": "New Spell",
     "wikiNewWeapon": "New Weapon",
+    "wikiNewItem": "New Item",
     "wikiCreatorSpellContext": "Only {className} spells up to level {maxLevel} are shown",
     "@wikiCreatorSpellContext": {
         "placeholders": {

@@ -4721,6 +4721,12 @@ abstract class AppLocalizations {
   /// **'Waffen aus Wiki importieren'**
   String get wikiImportWeaponsFromWiki;
 
+  /// No description provided for @wikiImportItemsFromWiki.
+  ///
+  /// In de, this message translates to:
+  /// **'Gegenstände aus Wiki importieren'**
+  String get wikiImportItemsFromWiki;
+
   /// No description provided for @wikiNewSpell.
   ///
   /// In de, this message translates to:
@@ -4732,6 +4738,12 @@ abstract class AppLocalizations {
   /// In de, this message translates to:
   /// **'Neue Waffe'**
   String get wikiNewWeapon;
+
+  /// No description provided for @wikiNewItem.
+  ///
+  /// In de, this message translates to:
+  /// **'Neuer Gegenstand'**
+  String get wikiNewItem;
 
   /// No description provided for @wikiCreatorSpellContext.
   ///

@@ -1165,7 +1165,31 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byTooltip('Add Item'), findsOneWidget);
-    await tester.tap(find.byTooltip('Import from Wiki'));
+    expect(find.byTooltip('Import from Wiki'), findsNothing);
+    expect(find.text('Add Item'), findsOneWidget);
+
+    // Empty-state action opens the same New Item / Import menu sheet.
+    await tester.tap(find.text('Add Item'));
+    await tester.pumpAndSettle();
+    expect(find.text('New Item'), findsOneWidget);
+    expect(find.text('Import Items from Wiki'), findsOneWidget);
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+
+    // + menu offers New Item and Import Items from Wiki; New Item opens dialog.
+    await tester.tap(find.byTooltip('Add Item'));
+    await tester.pumpAndSettle();
+    expect(find.text('New Item'), findsOneWidget);
+    expect(find.text('Import Items from Wiki'), findsOneWidget);
+    await tester.tap(find.text('New Item'));
+    await tester.pumpAndSettle();
+    expect(find.text('Add Item'), findsWidgets);
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip('Add Item'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Import Items from Wiki'));
     await tester.pumpAndSettle();
     expect(find.text('Import items'), findsOneWidget);
     final searchField = find.byType(TextField).first;
@@ -1204,8 +1228,10 @@ void main() {
     }
     expect(find.text('2 Items imported'), findsOneWidget);
 
-    // Manual add remains available and separate.
+    // Manual add remains available from the same + menu.
     await tester.tap(find.byTooltip('Add Item'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('New Item'));
     await tester.pumpAndSettle();
     expect(find.text('Add Item'), findsWidgets);
     expect(tester.takeException(), isNull);
@@ -1694,6 +1720,10 @@ void main() {
     expect(de.wikiImportSpellsFromWiki, 'Zauber aus Wiki importieren');
     expect(en.wikiImportWeaponsFromWiki, 'Import Weapons from Wiki');
     expect(de.wikiImportWeaponsFromWiki, 'Waffen aus Wiki importieren');
+    expect(en.wikiImportItemsFromWiki, 'Import Items from Wiki');
+    expect(de.wikiImportItemsFromWiki, 'Gegenstände aus Wiki importieren');
+    expect(en.wikiNewItem, 'New Item');
+    expect(de.wikiNewItem, 'Neuer Gegenstand');
     expect(en.wikiSelect, 'Select');
     expect(de.wikiSelect, 'Auswählen');
     expect(en.wikiSelected, 'Selected');

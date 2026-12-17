@@ -991,8 +991,10 @@
     "wikiImportWeaponsTitle": "Waffen importieren",
     "wikiImportSpellsFromWiki": "Zauber aus Wiki importieren",
     "wikiImportWeaponsFromWiki": "Waffen aus Wiki importieren",
+    "wikiImportItemsFromWiki": "Gegenstände aus Wiki importieren",
     "wikiNewSpell": "Neuer Zauber",
     "wikiNewWeapon": "Neue Waffe",
+    "wikiNewItem": "Neuer Gegenstand",
     "wikiCreatorSpellContext": "Es werden nur {className}-Zauber bis Grad {maxLevel} angezeigt",
     "@wikiCreatorSpellContext": {
         "placeholders": {
