@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:vector_graphics/vector_graphics_compat.dart'
+    show RenderingStrategy;
 import 'package:dnd/theme/dnd_palette.dart';
 
 /// Asset paths and semantic lookups for the bundled D&D 5e icon set.
@@ -422,6 +424,11 @@ class DndIcon extends StatelessWidget {
       colorFilter: ColorFilter.mode(tint, BlendMode.srcIn),
       semanticsLabel: semanticLabel,
       excludeFromSemantics: semanticLabel == null,
+      // Pre-rasterize the vector once per asset/size/DPR into a cached image.
+      // The default picture strategy replays the vector through a saveLayer on
+      // every paint because of the color filter above, which is costly while
+      // scrolling lists with many icons.
+      renderingStrategy: RenderingStrategy.raster,
     );
   }
 }

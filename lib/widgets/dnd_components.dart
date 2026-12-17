@@ -22,7 +22,7 @@ class DndBackdrop extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = DndPalette.of(context);
-    return DecoratedBox(
+    final backdrop = DecoratedBox(
       decoration: BoxDecoration(gradient: p.pageGradient),
       child: Stack(
         fit: StackFit.expand,
@@ -65,9 +65,17 @@ class DndBackdrop extends StatelessWidget {
               ),
             ),
           ),
-          child,
         ],
       ),
+    );
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        // Keep the decorative gradients in their own layers so scrolling
+        // children don't repaint the full-screen backdrop every frame.
+        RepaintBoundary(child: backdrop),
+        RepaintBoundary(child: child),
+      ],
     );
   }
 }
@@ -214,8 +222,9 @@ class _DndPressableState extends State<DndPressable> {
   }
 }
 
-/// Card surface with a subtle diagonal gradient, hairline border and soft
-/// shadow. Optionally clickable via [onTap].
+/// Card surface with a subtle diagonal gradient and hairline border. Elevation
+/// is conveyed with a stronger border rather than a blurred shadow so lists of
+/// cards stay cheap to paint while scrolling. Optionally clickable via [onTap].
 class DndCard extends StatelessWidget {
   final Widget child;
   final EdgeInsetsGeometry padding;
@@ -257,17 +266,18 @@ class DndCard extends StatelessWidget {
         ),
         borderRadius: borderRadius,
         border: Border.all(
-          color: accentColor?.withValues(alpha: 0.5) ?? p.border,
+          color:
+              accentColor?.withValues(alpha: 0.5) ??
+              (elevated
+                  ? Color.alphaBlend(
+                      p.borderStrong.withValues(alpha: p.isDark ? 0.55 : 0.4),
+                      p.border,
+                    )
+                  : p.border),
         ),
-        boxShadow: elevated
-            ? [
-                BoxShadow(
-                  color: p.shadowSoft,
-                  blurRadius: 16,
-                  offset: const Offset(0, 6),
-                ),
-              ]
-            : null,
+        // Avoid blurred BoxShadows here: cards are used in bulk inside
+        // scrolling views, where Gaussian blur passes are expensive on mobile
+        // GPUs. Elevation is expressed with the brighter top gradient + border.
       ),
       child: ClipRRect(
         borderRadius: borderRadius,
