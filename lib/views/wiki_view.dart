@@ -645,10 +645,8 @@ class WikiPageState extends State<WikiPage> {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const SizedBox(
-                  width: 22,
-                  height: 22,
-                  child: CircularProgressIndicator(strokeWidth: 2.5),
+                const DndCircularProgressIndicator(
+                  size: DndSpinnerSize.medium,
                 ),
                 const SizedBox(width: 16),
                 Flexible(child: Text(message)),

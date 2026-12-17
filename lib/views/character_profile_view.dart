@@ -917,13 +917,9 @@ class CharacterProfilePageState extends State<CharacterProfilePage> {
                 FilledButton(
                   onPressed: isSaving ? null : save,
                   child: isSaving
-                      ? SizedBox(
-                          width: 18,
-                          height: 18,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            color: p.onGold,
-                          ),
+                      ? DndCircularProgressIndicator(
+                          size: DndSpinnerSize.compact,
+                          color: p.onGold,
                         )
                       : Text(loc.save),
                 ),

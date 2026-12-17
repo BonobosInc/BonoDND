@@ -345,13 +345,9 @@ class _CharacterCreatorPageState extends State<CharacterCreatorPage> {
             ),
             IconButton(
               icon: _isSaving
-                  ? SizedBox(
-                      width: 18,
-                      height: 18,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: AppColors.palette.gold,
-                      ),
+                  ? DndCircularProgressIndicator(
+                      size: DndSpinnerSize.compact,
+                      color: AppColors.palette.gold,
                     )
                   : const Icon(Icons.save),
               tooltip: loc.create,

@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:dnd/l10n/app_localizations.dart';
 import 'package:dnd/theme/dnd_palette.dart';
+import 'package:dnd/widgets/dnd_components.dart';
 import 'package:dnd/widgets/dnd_icon.dart';
 
 enum DndSaveState { idle, saving, saved, error }
@@ -62,13 +63,9 @@ class DndAutoSaveIndicator extends StatelessWidget {
         final Color color;
         switch (state) {
           case DndSaveState.saving:
-            leading = SizedBox(
-              width: 12,
-              height: 12,
-              child: CircularProgressIndicator(
-                strokeWidth: 1.8,
-                color: p.textSecondary,
-              ),
+            leading = DndCircularProgressIndicator(
+              size: DndSpinnerSize.compact,
+              color: p.textSecondary,
             );
             label = loc.saving;
             color = p.textSecondary;

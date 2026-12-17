@@ -905,13 +905,9 @@ class BagPageState extends State<BagPage> {
                 FilledButton(
                   onPressed: isSaving ? null : save,
                   child: isSaving
-                      ? SizedBox(
-                          width: 18,
-                          height: 18,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            color: DndPalette.of(context).onGold,
-                          ),
+                      ? DndCircularProgressIndicator(
+                          size: DndSpinnerSize.compact,
+                          color: DndPalette.of(context).onGold,
                         )
                       : Text(loc.save),
                 ),

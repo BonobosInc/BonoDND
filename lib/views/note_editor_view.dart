@@ -1359,10 +1359,8 @@ class _NoteEditorPageState extends State<NoteEditorPage>
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const SizedBox(
-                  width: 24,
-                  height: 24,
-                  child: CircularProgressIndicator(strokeWidth: 2.4),
+                const DndCircularProgressIndicator(
+                  size: DndSpinnerSize.medium,
                 ),
                 const SizedBox(height: 8),
                 Text(
@@ -1470,10 +1468,8 @@ class _NoteEditorPageState extends State<NoteEditorPage>
           ColoredBox(
             color: Colors.black.withValues(alpha: 0.35),
             child: const Center(
-              child: SizedBox(
-                width: 22,
-                height: 22,
-                child: CircularProgressIndicator(strokeWidth: 2.2),
+              child: DndCircularProgressIndicator(
+                size: DndSpinnerSize.medium,
               ),
             ),
           ),

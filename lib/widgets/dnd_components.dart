@@ -1,4 +1,6 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:material_3_expressive/material_3_expressive.dart'
+    show M3EProgressIndicator;
 import 'package:dnd/theme/dnd_palette.dart';
 import 'package:dnd/widgets/dnd_icon.dart';
 
@@ -521,10 +523,9 @@ class DndPrimaryButton extends StatelessWidget {
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
         if (isLoading)
-          SizedBox(
-            width: 18,
-            height: 18,
-            child: CircularProgressIndicator(strokeWidth: 2, color: p.onGold),
+          DndCircularProgressIndicator(
+            size: DndSpinnerSize.compact,
+            color: p.onGold,
           )
         else if (iconAsset != null)
           DndIcon(iconAsset!, size: 18, color: p.onGold),
@@ -828,6 +829,46 @@ class DndEmptyState extends StatelessWidget {
   }
 }
 
+enum DndSpinnerSize {
+  compact(18),
+  medium(24),
+  large(40);
+
+  final double diameter;
+
+  const DndSpinnerSize(this.diameter);
+}
+
+/// Shared Material 3 Expressive wavy circular spinner.
+class DndCircularProgressIndicator extends StatelessWidget {
+  final DndSpinnerSize size;
+  final Color? color;
+
+  const DndCircularProgressIndicator({
+    super.key,
+    this.size = DndSpinnerSize.medium,
+    this.color,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final p = DndPalette.of(context);
+    final activeColor = color ?? p.gold;
+    final compact = size == DndSpinnerSize.compact;
+    return M3EProgressIndicator.circularWavy(
+      size: size.diameter,
+      color: activeColor,
+      trackColor: activeColor.withValues(alpha: 0.20),
+      strokeWidth: 4,
+      trackStrokeWidth: 4,
+      showTrack: true,
+      gapSize: compact ? 1.5 : 4,
+      amplitude: compact ? 1.1 : 1.6,
+      wavelength: compact ? 9 : 15,
+    );
+  }
+}
+
 /// Centered loading state.
 class DndLoadingState extends StatelessWidget {
   final String? message;
@@ -843,11 +884,7 @@ class DndLoadingState extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const SizedBox(
-              width: 34,
-              height: 34,
-              child: CircularProgressIndicator(strokeWidth: 2.6),
-            ),
+            const DndCircularProgressIndicator(size: DndSpinnerSize.large),
             if (message != null) ...[
               const SizedBox(height: 16),
               Text(

@@ -425,13 +425,9 @@ class ProfileHomeScreenState extends State<ProfileHomeScreen> {
                 FilledButton(
                   onPressed: isCreatingProfile ? null : submit,
                   child: isCreatingProfile
-                      ? SizedBox(
-                          width: 18,
-                          height: 18,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            color: DndPalette.of(dialogContext).onGold,
-                          ),
+                      ? DndCircularProgressIndicator(
+                          size: DndSpinnerSize.compact,
+                          color: DndPalette.of(dialogContext).onGold,
                         )
                       : Text(loc.create),
                 ),
@@ -562,13 +558,9 @@ class ProfileHomeScreenState extends State<ProfileHomeScreen> {
                 FilledButton(
                   onPressed: isSaving ? null : submit,
                   child: isSaving
-                      ? SizedBox(
-                          width: 18,
-                          height: 18,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            color: DndPalette.of(dialogContext).onGold,
-                          ),
+                      ? DndCircularProgressIndicator(
+                          size: DndSpinnerSize.compact,
+                          color: DndPalette.of(dialogContext).onGold,
                         )
                       : Text(loc.rename),
                 ),
@@ -651,10 +643,8 @@ class ProfileHomeScreenState extends State<ProfileHomeScreen> {
                   ? const Padding(
                       padding: EdgeInsets.symmetric(vertical: 24),
                       child: Center(
-                        child: SizedBox(
-                          width: 28,
-                          height: 28,
-                          child: CircularProgressIndicator(strokeWidth: 2.4),
+                        child: DndCircularProgressIndicator(
+                          size: DndSpinnerSize.medium,
                         ),
                       ),
                     )

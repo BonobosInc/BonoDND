@@ -1,6 +1,8 @@
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
+import 'package:material_3_expressive/material_3_expressive.dart'
+    show M3EProgressIndicator;
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter_localizations/flutter_localizations.dart'
     show GlobalWidgetsLocalizations;
@@ -535,6 +537,74 @@ void main() {
       await gesture.up();
       await tester.pump(const Duration(milliseconds: 150));
       expect(currentScale(), 1.0);
+    });
+
+    testWidgets('shared circular spinner uses M3E wavy 4dp style',
+        (tester) async {
+      final saveCompleter = Completer<void>();
+      final saveController = DndSaveController();
+      addTearDown(saveController.dispose);
+      unawaited(saveController.save(() => saveCompleter.future));
+
+      await tester.pumpWidget(
+        _testApp(
+          Scaffold(
+            body: Column(
+              children: [
+                const DndCircularProgressIndicator(
+                  size: DndSpinnerSize.compact,
+                ),
+                const DndCircularProgressIndicator(
+                  size: DndSpinnerSize.medium,
+                  color: Color(0xFF112233),
+                ),
+                const DndCircularProgressIndicator(
+                  size: DndSpinnerSize.large,
+                ),
+                DndPrimaryButton(
+                  label: 'Busy',
+                  isLoading: true,
+                  onPressed: () {},
+                ),
+                DndAutoSaveIndicator(controller: saveController),
+              ],
+            ),
+          ),
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 100));
+
+      final indicators = tester
+          .widgetList<M3EProgressIndicator>(
+            find.byType(M3EProgressIndicator),
+          )
+          .toList();
+      expect(indicators, hasLength(5));
+      for (final indicator in indicators) {
+        expect(indicator.strokeWidth, 4);
+        expect(indicator.trackStrokeWidth, 4);
+        expect(indicator.showTrack, isTrue);
+        expect(
+          indicator.trackColor,
+          indicator.color!.withValues(alpha: 0.20),
+        );
+      }
+
+      expect(indicators[0].size, 18);
+      expect(indicators[0].color, DndPalette.dark.gold);
+      expect(indicators[0].gapSize, 1.5);
+      expect(indicators[1].size, 24);
+      expect(indicators[1].color, const Color(0xFF112233));
+      expect(indicators[1].gapSize, 4);
+      expect(indicators[2].size, 40);
+      expect(indicators[3].size, 18);
+      expect(indicators[3].color, DndPalette.dark.onGold);
+      expect(indicators[4].size, 18);
+      expect(indicators[4].color, DndPalette.dark.textSecondary);
+
+      saveCompleter.complete();
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(tester.takeException(), isNull);
     });
 
     testWidgets('shared fantasy components render without exceptions',
