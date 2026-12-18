@@ -66,10 +66,11 @@ void main() {
     test('contains grouped entries for the current release', () {
       final release = changelogForVersion(appVersion);
       expect(release, isNotNull);
-      expect(release!.version, '4.10.0');
+      expect(release!.version, '4.11.0');
       expect(release.entries, isNotEmpty);
       expect(release.entriesFor(ChangelogCategory.features), isNotEmpty);
       expect(release.entriesFor(ChangelogCategory.improvements), isNotEmpty);
+      expect(release.entriesFor(ChangelogCategory.fixes), isNotEmpty);
       for (final entry in release.entries) {
         expect(entry.de.trim(), isNotEmpty);
         expect(entry.en.trim(), isNotEmpty);
@@ -78,7 +79,7 @@ void main() {
     });
 
     test('backfills tagged release history through 1.0.3', () {
-      expect(changelogReleases.length, greaterThanOrEqualTo(43));
+      expect(changelogReleases.length, greaterThanOrEqualTo(44));
       final versions = [
         for (final release in changelogReleases) release.version,
       ];
@@ -93,6 +94,7 @@ void main() {
       expect(
         versions,
         containsAll([
+          '4.11.0',
           '4.10.0',
           '4.9.1',
           '4.7.0',
@@ -294,19 +296,19 @@ void main() {
     testWidgets('renders localized sections, version and Got it button', (
       tester,
     ) async {
-      final release = changelogForVersion('4.10.0')!;
+      final release = changelogForVersion('4.11.0')!;
       await tester.pumpWidget(_testApp(WhatsNewPage(release: release)));
       await tester.pumpAndSettle();
 
       expect(find.text("What's New"), findsOneWidget);
-      expect(find.text('v4.10.0'), findsOneWidget);
+      expect(find.text('v4.11.0'), findsOneWidget);
       expect(find.text('New Features'), findsOneWidget);
       expect(find.text('Improvements'), findsOneWidget);
-      expect(find.text('Bug Fixes'), findsNothing);
+      expect(find.text('Bug Fixes'), findsOneWidget);
       expect(find.text('Got it'), findsOneWidget);
       expect(
         find.text(
-          'Wiki entries sharing a name are now grouped into one card with a version count; the source tag opens a version chooser and swaps the displayed version directly inside the entry.',
+          'The Weapons, Spells and Equipment tabs now share a redesigned interface with summary headers, labeled add/import actions, search, adaptive cards, detail sheets and sectioned editor forms.',
         ),
         findsOneWidget,
       );
@@ -350,7 +352,7 @@ void main() {
       addTearDown(tester.view.reset);
       await tester.pumpWidget(
         _testApp(
-          WhatsNewPage(release: changelogForVersion('4.10.0')!),
+          WhatsNewPage(release: changelogForVersion('4.11.0')!),
           textScale: 1.3,
         ),
       );
@@ -373,7 +375,7 @@ void main() {
                       context,
                       MaterialPageRoute<void>(
                         builder: (_) => WhatsNewPage(
-                          release: changelogForVersion('4.10.0')!,
+                          release: changelogForVersion('4.11.0')!,
                         ),
                       ),
                     );
@@ -410,10 +412,10 @@ void main() {
 
         expect(find.text('Version History'), findsOneWidget);
         expect(find.text('Current'), findsOneWidget);
-        expect(find.text('v4.10.0'), findsOneWidget);
+        expect(find.text('v4.11.0'), findsOneWidget);
         expect(
           find.text(
-            'Wiki entries sharing a name are now grouped into one card with a version count; the source tag opens a version chooser and swaps the displayed version directly inside the entry.',
+            'The Weapons, Spells and Equipment tabs now share a redesigned interface with summary headers, labeled add/import actions, search, adaptive cards, detail sheets and sectioned editor forms.',
           ),
           findsOneWidget,
         );
@@ -429,6 +431,8 @@ void main() {
           findsNothing,
         );
 
+        await tester.ensureVisible(olderRelease);
+        await tester.pumpAndSettle();
         await tester.tap(olderRelease);
         await tester.pumpAndSettle();
         expect(
@@ -459,7 +463,7 @@ void main() {
 
       expect(find.text('Versionsverlauf'), findsOneWidget);
       expect(find.text('Aktuell'), findsOneWidget);
-      expect(find.text('Änderungen: 4'), findsOneWidget);
+      expect(find.text('Änderungen: 10'), findsOneWidget);
       expect(
         find.byKey(const ValueKey('whats-new-history-4.9.0')),
         findsOneWidget,
@@ -480,7 +484,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(WhatsNewHistoryPage), findsOneWidget);
       expect(find.text('Version History'), findsOneWidget);
-      expect(find.text('v4.10.0'), findsOneWidget);
+      expect(find.text('v4.11.0'), findsOneWidget);
       expect(find.byType(WhatsNewPage), findsNothing);
     });
   });

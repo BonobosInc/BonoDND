@@ -3441,4 +3441,10 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get noSpellSlotsYet => 'Noch keine Zauberplätze eingerichtet.';
+
+  @override
+  String get expandLevel => 'Level aufklappen';
+
+  @override
+  String get collapseLevel => 'Level einklappen';
 }

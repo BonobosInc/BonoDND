@@ -1457,5 +1457,7 @@
     },
     "rollButton": "Würfeln",
     "manageSlots": "Plätze verwalten",
-    "noSpellSlotsYet": "Noch keine Zauberplätze eingerichtet."
+    "noSpellSlotsYet": "Noch keine Zauberplätze eingerichtet.",
+    "expandLevel": "Level aufklappen",
+    "collapseLevel": "Level einklappen"
 }

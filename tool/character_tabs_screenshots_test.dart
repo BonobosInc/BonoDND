@@ -365,6 +365,22 @@ Widget _shotApp(Widget home, {required bool dark, required Locale locale}) {
   );
 }
 
+Future<void> _expandSpellLevels(WidgetTester tester) async {
+  for (final level in [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]) {
+    final header = find.byKey(ValueKey('spell-level-header-$level'));
+    if (header.evaluate().isEmpty) continue;
+    await tester.ensureVisible(header);
+    await tester.pumpAndSettle();
+    await tester.tap(header);
+    await tester.pumpAndSettle();
+  }
+  final pageScroll = find.byType(SingleChildScrollView);
+  if (pageScroll.evaluate().isNotEmpty) {
+    await tester.drag(pageScroll.first, const Offset(0, 2000));
+    await tester.pumpAndSettle();
+  }
+}
+
 Future<void> _capture(
   WidgetTester tester, {
   required String filename,
@@ -507,10 +523,18 @@ void main() {
 
     await _capture(
       tester,
+      filename: '07a_spells_collapsed_compact_dark.png',
+      size: const Size(432, 900),
+      page: page,
+      dark: true,
+    );
+    await _capture(
+      tester,
       filename: '07_spells_compact_dark.png',
       size: const Size(432, 1100),
       page: page,
       dark: true,
+      beforeCapture: _expandSpellLevels,
     );
     await _capture(
       tester,
@@ -518,6 +542,7 @@ void main() {
       size: const Size(1280, 900),
       page: page,
       dark: true,
+      beforeCapture: _expandSpellLevels,
     );
     await _capture(
       tester,
@@ -526,6 +551,7 @@ void main() {
       page: page,
       dark: false,
       locale: const Locale('de'),
+      beforeCapture: _expandSpellLevels,
     );
     await _capture(
       tester,
@@ -534,6 +560,7 @@ void main() {
       page: page,
       dark: true,
       beforeCapture: (tester) async {
+        await _expandSpellLevels(tester);
         await tester.ensureVisible(find.text('Fireball'));
         await tester.pumpAndSettle();
         await tester.tap(find.text('Fireball'));

@@ -66,6 +66,7 @@ class SpellManagementPageState extends State<SpellManagementPage> {
 
   String _spellQuery = '';
   _SpellFilter _spellFilter = _SpellFilter.all;
+  final Set<int> _expandedSpellLevels = <int>{};
 
   List<Spell> spells = [];
   List<Map<String, dynamic>> _spellSlots = [];
@@ -261,6 +262,7 @@ class SpellManagementPageState extends State<SpellManagementPage> {
         uuid: spell.uuid,
       );
     }
+    _expandedSpellLevels.add(spell.level);
     await _fetchSpells();
   }
 
@@ -324,6 +326,7 @@ class SpellManagementPageState extends State<SpellManagementPage> {
     if (selected == null || selected.isEmpty || !mounted) return;
     for (final spellData in selected) {
       final spell = _convertSpellDataToSpell(spellData);
+      _expandedSpellLevels.add(spell.level);
       final finalDescription = spell.description.trim().isEmpty
           ? loc.nodescription
           : spell.description;
@@ -1089,6 +1092,8 @@ class SpellManagementPageState extends State<SpellManagementPage> {
     final visible = _filteredSpells();
     final grouped = _groupSpells(visible);
     final sortedLevels = grouped.keys.toList()..sort();
+    final filteringSpells =
+        _spellQuery.trim().isNotEmpty || _spellFilter != _SpellFilter.all;
     final preparedCount = spells
         .where((spell) => spell.status == Defines.spellPrep)
         .length;
@@ -1222,12 +1227,23 @@ class SpellManagementPageState extends State<SpellManagementPage> {
                       )
                     else
                       for (var i = 0; i < sortedLevels.length; i++) ...[
-                        if (i > 0) const SizedBox(height: 18),
+                        if (i > 0) const SizedBox(height: 12),
                         _buildSpellLevelSection(
                           sortedLevels[i],
                           grouped[sortedLevels[i]]!,
                           loc,
                           p,
+                          expanded:
+                              filteringSpells ||
+                              _expandedSpellLevels.contains(sortedLevels[i]),
+                          onToggle: filteringSpells
+                              ? null
+                              : () => setState(() {
+                                  final level = sortedLevels[i];
+                                  if (!_expandedSpellLevels.remove(level)) {
+                                    _expandedSpellLevels.add(level);
+                                  }
+                                }),
                         ),
                       ],
                   ] else ...[
@@ -1253,63 +1269,106 @@ class SpellManagementPageState extends State<SpellManagementPage> {
     int level,
     List<Spell> levelSpells,
     AppLocalizations loc,
-    DndPalette p,
-  ) {
+    DndPalette p, {
+    required bool expanded,
+    required VoidCallback? onToggle,
+  }) {
     final accent = _accentForLevel(level, p);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Row(
-          children: [
-            DndIconBadge(
-              asset: DndIcons.spell,
-              size: 30,
-              iconSize: 16,
-              color: accent,
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Text(
-                _levelTitle(level, loc),
-                style: TextStyle(
-                  fontFamily: 'Cinzel',
-                  fontSize: 16.5,
-                  fontWeight: FontWeight.w600,
-                  color: p.textPrimary,
+        Semantics(
+          button: onToggle != null,
+          expanded: expanded,
+          child: Tooltip(
+            message: expanded ? loc.collapseLevel : loc.expandLevel,
+            excludeFromSemantics: true,
+            child: Material(
+              color: Colors.transparent,
+              child: InkWell(
+                key: ValueKey('spell-level-header-$level'),
+                borderRadius: BorderRadius.circular(12),
+                onTap: onToggle,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 4),
+                  child: Row(
+                    children: [
+                      DndIconBadge(
+                        asset: DndIcons.spell,
+                        size: 30,
+                        iconSize: 16,
+                        color: accent,
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          _levelTitle(level, loc),
+                          style: TextStyle(
+                            fontFamily: 'Cinzel',
+                            fontSize: 16.5,
+                            fontWeight: FontWeight.w600,
+                            color: p.textPrimary,
+                          ),
+                        ),
+                      ),
+                      Text(
+                        '${levelSpells.length}',
+                        style: TextStyle(
+                          fontFamily: 'Inter',
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: p.textSecondary,
+                        ),
+                      ),
+                      const SizedBox(width: 4),
+                      AnimatedRotation(
+                        turns: expanded ? 0.25 : 0,
+                        duration: const Duration(milliseconds: 180),
+                        curve: Curves.easeOutCubic,
+                        child: Icon(
+                          Icons.chevron_right_rounded,
+                          size: 22,
+                          color: p.textSecondary,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
-            Text(
-              '${levelSpells.length}',
-              style: TextStyle(
-                fontFamily: 'Inter',
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
-                color: p.textSecondary,
-              ),
-            ),
-          ],
+          ),
         ),
-        const SizedBox(height: 10),
-        LayoutBuilder(
-          builder: (context, constraints) {
-            final wide = constraints.maxWidth >= 700;
-            const spacing = 14.0;
-            final cardWidth = wide
-                ? (constraints.maxWidth - spacing) / 2
-                : constraints.maxWidth;
-            return Wrap(
-              spacing: spacing,
-              runSpacing: spacing,
-              children: [
-                for (final spell in levelSpells)
-                  SizedBox(
-                    width: cardWidth,
-                    child: _buildSpellCard(spell, accent, loc, p),
-                  ),
-              ],
-            );
-          },
+        ClipRect(
+          child: AnimatedSize(
+            duration: const Duration(milliseconds: 180),
+            curve: Curves.easeOutCubic,
+            alignment: Alignment.topCenter,
+            child: expanded
+                ? Padding(
+                    padding: const EdgeInsets.only(top: 10),
+                    child: LayoutBuilder(
+                      builder: (context, constraints) {
+                        final wide = constraints.maxWidth >= 700;
+                        const spacing = 14.0;
+                        final cardWidth = wide
+                            ? (constraints.maxWidth - spacing) / 2
+                            : constraints.maxWidth;
+                        return Wrap(
+                          spacing: spacing,
+                          runSpacing: spacing,
+                          children: [
+                            for (final spell in levelSpells)
+                              SizedBox(
+                                width: cardWidth,
+                                child: _buildSpellCard(spell, accent, loc, p),
+                              ),
+                          ],
+                        );
+                      },
+                    ),
+                  )
+                : const SizedBox(width: double.infinity),
+          ),
         ),
       ],
     );

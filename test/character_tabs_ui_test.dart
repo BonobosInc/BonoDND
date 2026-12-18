@@ -506,6 +506,22 @@ Finder _cardMenu(String title) => find.descendant(
   matching: find.byTooltip('More actions'),
 );
 
+Future<void> _expandSpellLevels(WidgetTester tester) async {
+  for (final level in [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]) {
+    final header = find.byKey(ValueKey('spell-level-header-$level'));
+    if (header.evaluate().isEmpty) continue;
+    await tester.ensureVisible(header);
+    await tester.pumpAndSettle();
+    await tester.tap(header);
+    await tester.pumpAndSettle();
+  }
+  final pageScroll = find.byType(SingleChildScrollView);
+  if (pageScroll.evaluate().isNotEmpty) {
+    await tester.drag(pageScroll.first, const Offset(0, 2000));
+    await tester.pumpAndSettle();
+  }
+}
+
 Future<void> _enter(WidgetTester tester, Finder finder, String text) async {
   await tester.ensureVisible(finder);
   await tester.pumpAndSettle();
@@ -820,6 +836,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
+      await _expandSpellLevels(tester);
 
       expect(find.text('5 Spells · 2 prepared'), findsOneWidget);
       expect(find.byTooltip('Edit Spells'), findsNothing);
@@ -831,6 +848,8 @@ void main() {
       final filterChips = find.byWidgetPredicate(
         (widget) => widget is DndFilterChips,
       );
+      await tester.ensureVisible(filterChips);
+      await tester.pumpAndSettle();
       await tester.tap(
         find.descendant(of: filterChips, matching: find.text('Prepared')),
       );
@@ -1001,6 +1020,146 @@ void main() {
       expect(find.text('6 Spells · 2 prepared'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
+
+    testWidgets('spell levels start collapsed and toggle independently', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(430, 900);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+
+      final manager = _UiManager();
+      manager.seedSlots();
+      manager.seedSpell(name: 'Fireball', status: Defines.spellPrep, level: 3);
+      manager.seedSpell(name: 'Shield', status: Defines.spellKnown, level: 1);
+
+      await tester.pumpWidget(
+        _testApp(
+          SpellManagementPage(profileManager: manager, wikiParser: _UiParser()),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final level1 = find.byKey(const ValueKey('spell-level-header-1'));
+      final level3 = find.byKey(const ValueKey('spell-level-header-3'));
+      expect(level1, findsOneWidget);
+      expect(level3, findsOneWidget);
+      expect(find.text('Shield'), findsNothing);
+      expect(find.text('Fireball'), findsNothing);
+      expect(
+        find.descendant(
+          of: level1,
+          matching: find.byIcon(Icons.chevron_right_rounded),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: level3,
+          matching: find.byIcon(Icons.chevron_right_rounded),
+        ),
+        findsOneWidget,
+      );
+
+      await tester.tap(level1);
+      await tester.pumpAndSettle();
+      expect(find.text('Shield'), findsOneWidget);
+      expect(find.text('Fireball'), findsNothing);
+
+      await tester.tap(level1);
+      await tester.pumpAndSettle();
+      expect(find.text('Shield'), findsNothing);
+
+      await tester.tap(level3);
+      await tester.pumpAndSettle();
+      expect(find.text('Fireball'), findsOneWidget);
+      expect(find.text('Shield'), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets(
+      'active search and filters reveal matches in collapsed levels',
+      (tester) async {
+        tester.view.physicalSize = const Size(430, 900);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.reset);
+
+        final manager = _UiManager();
+        manager.seedSlots();
+        manager.seedSpell(
+          name: 'Fireball',
+          status: Defines.spellPrep,
+          level: 3,
+        );
+        manager.seedSpell(
+          name: 'Magic Missile',
+          status: Defines.spellPrep,
+          level: 1,
+        );
+        manager.seedSpell(name: 'Shield', status: Defines.spellKnown, level: 1);
+        manager.seedSpell(
+          name: 'Detect Magic',
+          status: Defines.spellKnown,
+          level: 1,
+        );
+        manager.seedSpell(
+          name: 'Misty Step',
+          status: Defines.spellKnown,
+          level: 2,
+        );
+
+        await tester.pumpWidget(
+          _testApp(
+            SpellManagementPage(
+              profileManager: manager,
+              wikiParser: _UiParser(),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text('Fireball'), findsNothing);
+        expect(find.text('Magic Missile'), findsNothing);
+
+        final search = find.byWidgetPredicate(
+          (widget) =>
+              widget is TextField &&
+              widget.decoration?.hintText == 'Search spells...',
+        );
+        await tester.ensureVisible(search);
+        await tester.pumpAndSettle();
+        await tester.enterText(search, 'fire');
+        await tester.pumpAndSettle();
+        expect(find.text('Fireball'), findsOneWidget);
+        expect(find.text('Shield'), findsNothing);
+
+        await tester.enterText(search, '');
+        await tester.pumpAndSettle();
+        expect(find.text('Fireball'), findsNothing);
+
+        final filterChips = find.byWidgetPredicate(
+          (widget) => widget is DndFilterChips,
+        );
+        await tester.ensureVisible(filterChips);
+        await tester.pumpAndSettle();
+        await tester.tap(
+          find.descendant(of: filterChips, matching: find.text('Prepared')),
+        );
+        await tester.pumpAndSettle();
+        expect(find.text('Fireball'), findsOneWidget);
+        expect(find.text('Magic Missile'), findsOneWidget);
+        expect(find.text('Shield'), findsNothing);
+        expect(find.text('Misty Step'), findsNothing);
+
+        await tester.tap(
+          find.descendant(of: filterChips, matching: find.text('All')),
+        );
+        await tester.pumpAndSettle();
+        expect(find.text('Fireball'), findsNothing);
+        expect(find.text('Magic Missile'), findsNothing);
+        expect(tester.takeException(), isNull);
+      },
+    );
 
     testWidgets('empty spells tab keeps spellcasting stats and German layout', (
       tester,

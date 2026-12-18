@@ -3416,4 +3416,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get noSpellSlotsYet => 'No spell slots set up yet.';
+
+  @override
+  String get expandLevel => 'Expand level';
+
+  @override
+  String get collapseLevel => 'Collapse level';
 }

@@ -6466,6 +6466,18 @@ abstract class AppLocalizations {
   /// In de, this message translates to:
   /// **'Noch keine Zauberplätze eingerichtet.'**
   String get noSpellSlotsYet;
+
+  /// No description provided for @expandLevel.
+  ///
+  /// In de, this message translates to:
+  /// **'Level aufklappen'**
+  String get expandLevel;
+
+  /// No description provided for @collapseLevel.
+  ///
+  /// In de, this message translates to:
+  /// **'Level einklappen'**
+  String get collapseLevel;
 }
 
 class _AppLocalizationsDelegate

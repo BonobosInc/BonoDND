@@ -34,6 +34,61 @@ class ChangelogRelease {
 /// [ChangelogRelease] entry here with short DE/EN items per category.
 const List<ChangelogRelease> changelogReleases = [
   ChangelogRelease(
+    version: '4.11.0',
+    entries: [
+      ChangelogEntry(
+        category: ChangelogCategory.features,
+        de: 'Waffen-, Zauber- und Ausrüstungs-Tabs nutzen jetzt eine gemeinsame überarbeitete Oberfläche mit Übersichtszeile, beschrifteten Aktionen zum Hinzufügen und Importieren, Suche, adaptiven Karten, Detailansichten und gegliederten Bearbeitungsformularen.',
+        en: 'The Weapons, Spells and Equipment tabs now share a redesigned interface with summary headers, labeled add/import actions, search, adaptive cards, detail sheets and sectioned editor forms.',
+      ),
+      ChangelogEntry(
+        category: ChangelogCategory.features,
+        de: 'Waffen speichern jetzt Gewicht, Wert und Eigenschaften, Ausrüstungsgegenstände Gewicht und Wert; Wiki-Importe befüllen diese Felder automatisch.',
+        en: 'Weapons now store weight, value and properties, and equipment items store weight and value; wiki imports populate these fields automatically.',
+      ),
+      ChangelogEntry(
+        category: ChangelogCategory.features,
+        de: 'Das Zauberbuch verwaltet Zauber jetzt direkt: Alle Zauber werden nach Stufe gruppiert und bieten Filter für Alle, Vorbereitet und Bekannt, Statuswechsel sowie Aktionen zum Hinzufügen, Importieren, Bearbeiten und Löschen direkt im Tab.',
+        en: 'The Spellbook now manages spells directly: all spells are grouped by level with All/Prepared/Known filters, status toggles and add/import/edit/delete actions in the tab.',
+      ),
+      ChangelogEntry(
+        category: ChangelogCategory.features,
+        de: 'Notizen haben jetzt eine eigene Schaltfläche im Mehr-Menü mit einer eigenen Seite; das Charakterprofil behält vier Tabs.',
+        en: 'Notes now have their own button in the More menu with a standalone page, while Character Profile keeps four tabs.',
+      ),
+      ChangelogEntry(
+        category: ChangelogCategory.improvements,
+        de: 'Wiki-Importauswahlen gruppieren Editionen mit gleichem Namen jetzt mit Versionsanzeige, zeigen die Versionspriorität und erlauben den Editionswechsel über die Quellenangabe, wobei nur eine Version pro Name ausgewählt wird.',
+        en: 'Wiki import pickers now group same-name editions with version badges, show the version preference chip and allow switching editions from the source tag while selecting only one version per name.',
+      ),
+      ChangelogEntry(
+        category: ChangelogCategory.improvements,
+        de: 'Die kompakte Zauberwirken-Karte richtet ihre 2×2-Felder gleichmäßig aus und nutzt kürzere deutsche Beschriftungen; die Währungskarte der Ausrüstung zeigt alle fünf Währungen jetzt in einer kompakten Zeile.',
+        en: 'The compact spellcasting card aligns its 2×2 fields consistently and uses shorter German labels; the equipment currency card now fits all five currencies in a compact single row.',
+      ),
+      ChangelogEntry(
+        category: ChangelogCategory.improvements,
+        de: 'Waffen- und Zauberkarten verzichten zugunsten einer übersichtlicheren, dichteren Liste auf Beschreibungsvorschauen; die vollständigen Beschreibungen bleiben in der Detailansicht.',
+        en: 'Weapon and spell cards omit description previews for a cleaner, denser list; full descriptions remain in the details view.',
+      ),
+      ChangelogEntry(
+        category: ChangelogCategory.improvements,
+        de: 'Zauberstufen im Zauberbuch lassen sich jetzt per Klick auf die Überschrift ein- und ausklappen; die Stufen starten eingeklappt, und aktive Suche oder Filter klappen passende Stufen automatisch auf.',
+        en: 'Spell levels in the spellbook can now be collapsed by tapping their header; levels start collapsed, and active search or filters automatically reveal matching levels.',
+      ),
+      ChangelogEntry(
+        category: ChangelogCategory.fixes,
+        de: 'Behoben: Wiki-Waffeneigenschaften mit Quellenangabe wie F|XPHB wurden als Rohcodes angezeigt; sie erscheinen jetzt als lesbare Bezeichnungen wie Finesse, Light und Thrown, auch bei bereits gespeicherten Waffen.',
+        en: 'Fixed source-qualified wiki weapon properties such as F|XPHB displaying as raw codes; they now appear as readable labels such as Finesse, Light and Thrown, including on existing stored weapons.',
+      ),
+      ChangelogEntry(
+        category: ChangelogCategory.fixes,
+        de: 'Behoben: Wiki-Auswahlen mit Einzelauswahl gaben nach einem Versionswechsel über die Quellenangabe nicht die gewählte Edition zurück.',
+        en: 'Fixed single-select wiki pickers not returning the chosen edition after switching versions from the source tag.',
+      ),
+    ],
+  ),
+  ChangelogRelease(
     version: '4.10.0',
     entries: [
       ChangelogEntry(

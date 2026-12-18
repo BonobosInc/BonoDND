@@ -1,4 +1,4 @@
-const String appVersion = "4.10.0";
+const String appVersion = "4.11.0";
 
 /// Compares dotted app versions such as `4.7.0` and `4.10.1`.
 ///

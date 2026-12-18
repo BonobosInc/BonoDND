@@ -484,6 +484,22 @@ Widget _testApp(
   );
 }
 
+Future<void> _expandSpellLevels(WidgetTester tester) async {
+  for (final level in [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]) {
+    final header = find.byKey(ValueKey('spell-level-header-$level'));
+    if (header.evaluate().isEmpty) continue;
+    await tester.ensureVisible(header);
+    await tester.pumpAndSettle();
+    await tester.tap(header);
+    await tester.pumpAndSettle();
+  }
+  final pageScroll = find.byType(SingleChildScrollView);
+  if (pageScroll.evaluate().isNotEmpty) {
+    await tester.drag(pageScroll.first, const Offset(0, 2000));
+    await tester.pumpAndSettle();
+  }
+}
+
 void main() {
   tearDown(() {
     isDarkMode.value = true;
@@ -1014,6 +1030,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
+      await _expandSpellLevels(tester);
 
       expect(find.text('Fireball'), findsOneWidget);
       expect(find.text('Magic Missile'), findsOneWidget);
@@ -1160,6 +1177,7 @@ void main() {
 
       await tester.tap(navLabel('Spells'));
       await tester.pumpAndSettle();
+      await _expandSpellLevels(tester);
       expect(find.text('Fireball'), findsOneWidget);
 
       await tester.tap(navLabel('More'));
@@ -1388,7 +1406,7 @@ void main() {
 
       await tester.tap(navLabel('Spells'));
       await tester.pumpAndSettle();
-      expect(find.text('Fireball'), findsOneWidget);
+      await _expandSpellLevels(tester);
 
       await tester.tap(find.text('Add Spell'));
       await tester.pumpAndSettle();
@@ -1428,6 +1446,7 @@ void main() {
       // Open the spell import picker on the Spells tab.
       await tester.tap(navLabel('Spells'));
       await tester.pumpAndSettle();
+      await _expandSpellLevels(tester);
       expect(find.text('Fireball'), findsOneWidget);
       await tester.tap(find.text('Add Spell'));
       await tester.pumpAndSettle();

@@ -1457,5 +1457,7 @@
     },
     "rollButton": "Roll",
     "manageSlots": "Manage slots",
-    "noSpellSlotsYet": "No spell slots set up yet."
+    "noSpellSlotsYet": "No spell slots set up yet.",
+    "expandLevel": "Expand level",
+    "collapseLevel": "Collapse level"
 }
