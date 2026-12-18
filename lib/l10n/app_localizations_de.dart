@@ -3387,4 +3387,58 @@ class AppLocalizationsDe extends AppLocalizations {
   String whatsNewChangesCount(Object count) {
     return 'Änderungen: $count';
   }
+
+  @override
+  String get weaponDetails => 'Waffendetails';
+
+  @override
+  String get spellDetails => 'Zauberdetails';
+
+  @override
+  String get attackBonus => 'Angriffsbonus';
+
+  @override
+  String get propertiesInputHint => 'Eigene Eigenschaft hinzufügen...';
+
+  @override
+  String get suggestedProperties => 'Vorschläge';
+
+  @override
+  String attunedCount(Object count) {
+    return '$count eingestimmt';
+  }
+
+  @override
+  String preparedCount(Object count) {
+    return '$count vorbereitet';
+  }
+
+  @override
+  String get filterAll => 'Alle';
+
+  @override
+  String get filterPrepared => 'Vorbereitet';
+
+  @override
+  String get filterKnown => 'Bekannt';
+
+  @override
+  String get markPrepared => 'Als vorbereitet markieren';
+
+  @override
+  String get markKnown => 'Als bekannt markieren';
+
+  @override
+  String removeProperty(Object property) {
+    return '$property entfernen';
+  }
+
+  @override
+  String get rollButton => 'Würfeln';
+
+  @override
+  String get manageSlots => 'Plätze verwalten';
+
+  @override
+  String get noSpellSlotsYet => 'Noch keine Zauberplätze eingerichtet.';
 }

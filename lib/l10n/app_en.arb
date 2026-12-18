@@ -1426,5 +1426,36 @@
         "placeholders": {
             "count": {}
         }
-    }
+    },
+    "weaponDetails": "Weapon Details",
+    "spellDetails": "Spell Details",
+    "attackBonus": "Attack Bonus",
+    "propertiesInputHint": "Add custom property...",
+    "suggestedProperties": "Suggested",
+    "attunedCount": "{count} attuned",
+    "@attunedCount": {
+        "placeholders": {
+            "count": {}
+        }
+    },
+    "preparedCount": "{count} prepared",
+    "@preparedCount": {
+        "placeholders": {
+            "count": {}
+        }
+    },
+    "filterAll": "All",
+    "filterPrepared": "Prepared",
+    "filterKnown": "Known",
+    "markPrepared": "Mark as Prepared",
+    "markKnown": "Mark as Known",
+    "removeProperty": "Remove {property}",
+    "@removeProperty": {
+        "placeholders": {
+            "property": {}
+        }
+    },
+    "rollButton": "Roll",
+    "manageSlots": "Manage slots",
+    "noSpellSlotsYet": "No spell slots set up yet."
 }

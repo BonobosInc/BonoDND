@@ -16,7 +16,7 @@ import 'package:dnd/theme/dnd_theme.dart';
 import 'package:dnd/views/bag_view.dart';
 import 'package:dnd/views/character/mainstats_view.dart';
 import 'package:dnd/views/session/host.dart';
-import 'package:dnd/views/spell_editing_view.dart';
+import 'package:dnd/views/spell_view.dart';
 import 'package:dnd/views/weapon_view.dart';
 import 'package:dnd/views/wiki/items_view.dart';
 import 'package:dnd/views/wiki/wiki_provenance_ui.dart';
@@ -569,6 +569,8 @@ class _PickerManager extends ProfileManager {
     String? type,
     int? amount,
     int? attunement,
+    String? weight,
+    String? value,
   }) async {
     addedItems.add({
       'ID': _nextId++,
@@ -577,6 +579,8 @@ class _PickerManager extends ProfileManager {
       'type': type,
       'amount': amount,
       'attunement': attunement,
+      Defines.itemWeight: weight,
+      Defines.itemValue: value,
     });
   }
 
@@ -588,7 +592,22 @@ class _PickerManager extends ProfileManager {
     String? type,
     int? amount,
     int? attunement,
-  }) async {}
+    String? weight,
+    String? value,
+  }) async {
+    final index = addedItems.indexWhere((item) => item['ID'] == uuid);
+    if (index < 0) return;
+    addedItems[index] = {
+      ...addedItems[index],
+      'itemname': ?itemname,
+      'description': ?description,
+      'type': ?type,
+      'amount': ?amount,
+      'attunement': ?attunement,
+      Defines.itemWeight: ?weight,
+      Defines.itemValue: ?value,
+    };
+  }
 
   @override
   Future<void> addWeapon({
@@ -600,6 +619,9 @@ class _PickerManager extends ProfileManager {
     String? damagetype,
     String? description,
     int? attunement,
+    String? weight,
+    String? value,
+    String? properties,
   }) async {
     addedWeapons.add({
       'ID': _nextId++,
@@ -611,6 +633,9 @@ class _PickerManager extends ProfileManager {
       Defines.weaponDamageType: damagetype ?? '',
       Defines.weaponDescription: description ?? '',
       Defines.weaponAttunement: attunement ?? 0,
+      Defines.weaponWeight: weight ?? '',
+      Defines.weaponValue: value ?? '',
+      Defines.weaponProperties: properties ?? '',
     });
   }
 
@@ -625,6 +650,9 @@ class _PickerManager extends ProfileManager {
     String? damagetype,
     String? description,
     int? attunement,
+    String? weight,
+    String? value,
+    String? properties,
   }) async {
     final index = addedWeapons.indexWhere((item) => item['ID'] == uuid);
     if (index < 0) return;
@@ -638,6 +666,9 @@ class _PickerManager extends ProfileManager {
       Defines.weaponDamageType: ?damagetype,
       Defines.weaponDescription: ?description,
       Defines.weaponAttunement: ?attunement,
+      Defines.weaponWeight: ?weight,
+      Defines.weaponValue: ?value,
+      Defines.weaponProperties: ?properties,
     };
   }
 
@@ -752,133 +783,137 @@ void main() {
       expect(parser.spells, completes);
     });
 
-    test('weapon detection and mapping cover codes, extras and missing fields', () {
-      final loc = lookupAppLocalizations(const Locale('en'));
-      expect(
-        isWikiWeaponItem(
-          ItemData(name: 'A', type: 'M', weight: '', value: '', text: ''),
-        ),
-        isTrue,
-      );
-      expect(
-        isWikiWeaponItem(
-          ItemData(name: 'A', type: 'R', weight: '', value: '', text: ''),
-        ),
-        isTrue,
-      );
-      expect(
-        isWikiWeaponItem(
+    test(
+      'weapon detection and mapping cover codes, extras and missing fields',
+      () {
+        final loc = lookupAppLocalizations(const Locale('en'));
+        expect(
+          isWikiWeaponItem(
+            ItemData(name: 'A', type: 'M', weight: '', value: '', text: ''),
+          ),
+          isTrue,
+        );
+        expect(
+          isWikiWeaponItem(
+            ItemData(name: 'A', type: 'R', weight: '', value: '', text: ''),
+          ),
+          isTrue,
+        );
+        expect(
+          isWikiWeaponItem(
+            ItemData(
+              name: 'A',
+              type: '',
+              weight: '',
+              value: '',
+              text: '',
+              dmg1: '1d6',
+            ),
+          ),
+          isTrue,
+        );
+        expect(
+          isWikiWeaponItem(
+            ItemData(name: 'A', type: 'P', weight: '', value: '', text: ''),
+          ),
+          isFalse,
+        );
+        expect(wikiWeaponDamageTypeName('S'), 'Slashing');
+        expect(wikiWeaponDamageTypeName('P'), 'Piercing');
+        expect(wikiWeaponDamageTypeName('B'), 'Bludgeoning');
+        expect(wikiWeaponDamageTypeName('F'), 'Fire');
+        expect(wikiWeaponDamageTypeName('slashing'), 'Slashing');
+
+        final battleaxe = ItemData(
+          name: 'Battleaxe',
+          type: 'M',
+          weight: '4',
+          value: '10',
+          dmg1: '1d8',
+          dmg2: '1d10',
+          dmgType: 'S',
+          property: 'M,V',
+          text: 'A versatile battleaxe.',
+        );
+        expect(wikiWeaponPropertyLabels(battleaxe), ['Versatile']);
+        final data = mapWikiWeaponItemToCharacter(battleaxe, loc);
+        expect(data.name, 'Battleaxe');
+        expect(data.damage, '1d8');
+        expect(data.damageType, 'Slashing');
+        expect(data.reach, '');
+        expect(data.attunement, 0);
+        expect(data.weight, '4');
+        expect(data.value, '10');
+        expect(data.properties, ['Versatile']);
+        expect(data.description, contains('Versatile: 1d10'));
+        expect(data.description, isNot(contains('Properties:')));
+        expect(data.description, isNot(contains('Weight:')));
+        expect(data.description, isNot(contains('Value:')));
+        expect(data.description, endsWith('A versatile battleaxe.'));
+
+        final magic = mapWikiWeaponItemToCharacter(
           ItemData(
-            name: 'A',
+            name: 'Flame Tongue',
+            type: 'M',
+            weight: '3',
+            value: '5000',
+            dmg1: '2d6',
+            dmgType: 'F',
+            property: 'M,V',
+            magic: '1',
+            detail: 'rare (requires attunement)',
+            text: 'Flames run along this blade.',
+          ),
+          loc,
+        );
+        expect(magic.damageType, 'Fire');
+        expect(magic.attunement, 1);
+        expect(magic.description, contains('rare (requires attunement)'));
+
+        final legacy = mapWikiWeaponItemToCharacter(
+          ItemData(
+            name: 'Legacy Mace',
             type: '',
+            weight: '4',
+            value: '5',
+            dmg1: '1d6',
+            dmgType: 'B',
+            property: 'V',
+            text: 'A simple weapon.',
+          ),
+          loc,
+        );
+        expect(legacy.damageType, 'Bludgeoning');
+        expect(wikiWeaponTypeCode(legacyItem()), 'M');
+
+        final magicItem = mapWikiWeaponItemToCharacter(
+          ItemData(
+            name: 'Magic Blade',
+            type: 'M',
+            weight: '',
+            value: '',
+            magic: '1',
+            text: 'A faintly glowing blade.',
+          ),
+          loc,
+        );
+        expect(magicItem.description, contains('Magic item'));
+
+        final missing = mapWikiWeaponItemToCharacter(
+          ItemData(
+            name: 'Simple Club',
+            type: 'M',
             weight: '',
             value: '',
             text: '',
-            dmg1: '1d6',
           ),
-        ),
-        isTrue,
-      );
-      expect(
-        isWikiWeaponItem(
-          ItemData(name: 'A', type: 'P', weight: '', value: '', text: ''),
-        ),
-        isFalse,
-      );
-      expect(wikiWeaponDamageTypeName('S'), 'Slashing');
-      expect(wikiWeaponDamageTypeName('P'), 'Piercing');
-      expect(wikiWeaponDamageTypeName('B'), 'Bludgeoning');
-      expect(wikiWeaponDamageTypeName('F'), 'Fire');
-      expect(wikiWeaponDamageTypeName('slashing'), 'Slashing');
-
-      final battleaxe = ItemData(
-        name: 'Battleaxe',
-        type: 'M',
-        weight: '4',
-        value: '10',
-        dmg1: '1d8',
-        dmg2: '1d10',
-        dmgType: 'S',
-        property: 'M,V',
-        text: 'A versatile battleaxe.',
-      );
-      expect(wikiWeaponPropertyLabels(battleaxe), ['Versatile']);
-      final data = mapWikiWeaponItemToCharacter(battleaxe, loc);
-      expect(data.name, 'Battleaxe');
-      expect(data.damage, '1d8');
-      expect(data.damageType, 'Slashing');
-      expect(data.reach, '');
-      expect(data.attunement, 0);
-      expect(
-        data.description,
-        contains(
-          'Versatile: 1d10\nProperties: Versatile\nWeight: 4 lb · Value: 10 gp',
-        ),
-      );
-      expect(data.description, endsWith('A versatile battleaxe.'));
-
-      final magic = mapWikiWeaponItemToCharacter(
-        ItemData(
-          name: 'Flame Tongue',
-          type: 'M',
-          weight: '3',
-          value: '5000',
-          dmg1: '2d6',
-          dmgType: 'F',
-          property: 'M,V',
-          magic: '1',
-          detail: 'rare (requires attunement)',
-          text: 'Flames run along this blade.',
-        ),
-        loc,
-      );
-      expect(magic.damageType, 'Fire');
-      expect(magic.attunement, 1);
-      expect(magic.description, contains('rare (requires attunement)'));
-
-      final legacy = mapWikiWeaponItemToCharacter(
-        ItemData(
-          name: 'Legacy Mace',
-          type: '',
-          weight: '4',
-          value: '5',
-          dmg1: '1d6',
-          dmgType: 'B',
-          property: 'V',
-          text: 'A simple weapon.',
-        ),
-        loc,
-      );
-      expect(legacy.damageType, 'Bludgeoning');
-      expect(wikiWeaponTypeCode(legacyItem()), 'M');
-
-      final magicItem = mapWikiWeaponItemToCharacter(
-        ItemData(
-          name: 'Magic Blade',
-          type: 'M',
-          weight: '',
-          value: '',
-          magic: '1',
-          text: 'A faintly glowing blade.',
-        ),
-        loc,
-      );
-      expect(magicItem.description, contains('Magic item'));
-
-      final missing = mapWikiWeaponItemToCharacter(
-        ItemData(
-          name: 'Simple Club',
-          type: 'M',
-          weight: '',
-          value: '',
-          text: '',
-        ),
-        loc,
-      );
-      expect(missing.description, loc.nodescription);
-      expect(missing.damage, '');
-      expect(missing.damageType, '');
-    });
+          loc,
+        );
+        expect(missing.description, loc.nodescription);
+        expect(missing.damage, '');
+        expect(missing.damageType, '');
+      },
+    );
 
     test('duplicate-aware picker labels distinguish editions', () {
       final loc = lookupAppLocalizations(const Locale('en'));
@@ -932,23 +967,20 @@ void main() {
       final burningHands = spells[2];
 
       await tester.pumpWidget(
-        _app(SpellEditingPage(profileManager: manager, wikiParser: parser)),
+        _app(SpellManagementPage(profileManager: manager, wikiParser: parser)),
       );
       await tester.pumpAndSettle();
 
       // Empty-state action opens the same New Spell / Import menu.
-      await tester.tap(find.text('Add'));
+      await tester.tap(find.text('Add Spell'));
       await tester.pumpAndSettle();
       expect(find.text('New Spell'), findsOneWidget);
       expect(find.text('Import Spells from Wiki'), findsOneWidget);
       await tester.tap(find.text('Cancel'));
       await tester.pumpAndSettle();
 
-      // App-bar plus opens the menu.
-      await tester.tap(find.byTooltip('Add'));
+      await tester.tap(find.text('Add Spell'));
       await tester.pumpAndSettle();
-      expect(find.text('New Spell'), findsOneWidget);
-      expect(find.text('Import Spells from Wiki'), findsOneWidget);
       await tester.tap(find.text('Import Spells from Wiki'));
       await tester.pumpAndSettle();
 
@@ -1064,10 +1096,10 @@ void main() {
     final parser = _PickerParser();
     final manager = _PickerManager();
     await tester.pumpWidget(
-      _app(SpellEditingPage(profileManager: manager, wikiParser: parser)),
+      _app(SpellManagementPage(profileManager: manager, wikiParser: parser)),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Add'));
+    await tester.tap(find.text('Add Spell'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Import Spells from Wiki'));
     await tester.pumpAndSettle();
@@ -1131,18 +1163,21 @@ void main() {
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
       _app(
-        SpellEditingPage(
+        SpellManagementPage(
           profileManager: _PickerManager(),
           wikiParser: _PickerParser(),
         ),
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Add'));
+    await tester.tap(find.text('Add Spell'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('New Spell'));
     await tester.pumpAndSettle();
-    expect(find.text('Add Spell'), findsOneWidget);
+    expect(find.text('Add Spell'), findsWidgets);
+    expect(find.text('SPELL NAME'), findsOneWidget);
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
   });
 
@@ -1163,9 +1198,10 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.byTooltip('Add Item'), findsOneWidget);
+    expect(find.byTooltip('Add Item'), findsNothing);
     expect(find.byTooltip('Import from Wiki'), findsNothing);
     expect(find.text('Add Item'), findsOneWidget);
+    expect(find.text('Manage Item Types'), findsOneWidget);
 
     // Empty-state action opens the same New Item / Import menu sheet.
     await tester.tap(find.text('Add Item'));
@@ -1175,18 +1211,16 @@ void main() {
     await tester.tap(find.text('Cancel'));
     await tester.pumpAndSettle();
 
-    // + menu offers New Item and Import Items from Wiki; New Item opens dialog.
-    await tester.tap(find.byTooltip('Add Item'));
+    // The same sheet can open the manual item editor.
+    await tester.tap(find.text('Add Item'));
     await tester.pumpAndSettle();
-    expect(find.text('New Item'), findsOneWidget);
-    expect(find.text('Import Items from Wiki'), findsOneWidget);
     await tester.tap(find.text('New Item'));
     await tester.pumpAndSettle();
     expect(find.text('Add Item'), findsWidgets);
     await tester.tap(find.text('Cancel'));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byTooltip('Add Item'));
+    await tester.tap(find.text('Add Item'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Import Items from Wiki'));
     await tester.pumpAndSettle();
@@ -1220,6 +1254,16 @@ void main() {
     expect(manager.addedItems, hasLength(2));
     final names = manager.addedItems.map((i) => i['itemname']).toSet();
     expect(names, {'Potion of Healing', 'Chain Mail'});
+    final potionRow = manager.addedItems.firstWhere(
+      (i) => i['itemname'] == 'Potion of Healing',
+    );
+    final chainRow = manager.addedItems.firstWhere(
+      (i) => i['itemname'] == 'Chain Mail',
+    );
+    expect(potionRow[Defines.itemWeight], '0.5');
+    expect(potionRow[Defines.itemValue], '50');
+    expect(chainRow[Defines.itemWeight], '55');
+    expect(chainRow[Defines.itemValue], '75');
     for (final item in manager.addedItems) {
       expect(item['type'], 'Sonstige');
       expect(item['amount'], 1);
@@ -1227,8 +1271,8 @@ void main() {
     }
     expect(find.text('2 Items imported'), findsOneWidget);
 
-    // Manual add remains available from the same + menu.
-    await tester.tap(find.byTooltip('Add Item'));
+    // Manual add remains available from the header add action.
+    await tester.tap(find.text('Add Item'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('New Item'));
     await tester.pumpAndSettle();
@@ -1264,15 +1308,16 @@ void main() {
     await tester.tap(find.text('Cancel'));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byTooltip('Add'));
+    await tester.tap(find.text('Add Weapon'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('New Weapon'));
     await tester.pumpAndSettle();
     expect(find.text('Add Weapon'), findsWidgets);
+    expect(find.text('WEAPON'), findsOneWidget);
     await tester.tap(find.text('Cancel'));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byTooltip('Add'));
+    await tester.tap(find.text('Add Weapon'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Import Weapons from Wiki'));
     await tester.pumpAndSettle();
@@ -1382,12 +1427,20 @@ void main() {
     expect(axe[Defines.weaponAttr], '');
     expect(axe[Defines.weaponBonus], '');
     expect(axe[Defines.weaponAttunement], 0);
+    expect(axe[Defines.weaponWeight], '4');
+    expect(axe[Defines.weaponValue], '10');
+    expect(axe[Defines.weaponProperties], 'Versatile');
     expect(axe[Defines.weaponDescription], contains('Versatile: 1d10'));
+    expect(axe[Defines.weaponDescription], isNot(contains('Properties:')));
+    expect(axe[Defines.weaponDescription], isNot(contains('Weight:')));
     final flame = manager.addedWeapons.firstWhere(
       (w) => w[Defines.weaponName] == 'Flame Tongue',
     );
     expect(flame[Defines.weaponDamageType], 'Fire');
     expect(flame[Defines.weaponAttunement], 1);
+    expect(flame[Defines.weaponWeight], '3');
+    expect(flame[Defines.weaponValue], '5000');
+    expect(flame[Defines.weaponProperties], 'Versatile');
     expect(
       flame[Defines.weaponDescription],
       contains('rare (requires attunement)'),
@@ -1396,8 +1449,14 @@ void main() {
     expect(find.text('Battleaxe'), findsOneWidget);
     expect(find.text('Flame Tongue'), findsOneWidget);
 
-    // Imported weapon remains editable and Longbow reach mapping is verified separately.
+    // Imported weapon details open from the card; editing remains one tap away.
     await tester.tap(find.text('Battleaxe'));
+    await tester.pumpAndSettle();
+    expect(find.text('DETAILS'), findsOneWidget);
+    expect(find.text('Weight: 4 lb'), findsWidgets);
+    expect(find.text('Value: 10 gp'), findsWidgets);
+    expect(find.text('Versatile'), findsWidgets);
+    await tester.tap(find.text('Edit'));
     await tester.pumpAndSettle();
     expect(find.text('Edit Weapon'), findsOneWidget);
     final textFields = tester
@@ -1421,7 +1480,10 @@ void main() {
     );
     expect(mappedBow.reach, '150/600');
     expect(mappedBow.damageType, 'Piercing');
-    expect(mappedBow.description, contains('Properties: Ammunition'));
+    expect(mappedBow.properties, contains('Ammunition'));
+    expect(mappedBow.weight, '2');
+    expect(mappedBow.value, '50');
+    expect(mappedBow.description, isNot(contains('Properties:')));
     expect(battleaxe.dmg2, '1d10');
     expect(tester.takeException(), isNull);
   });

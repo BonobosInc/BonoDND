@@ -136,8 +136,13 @@ class Defines {
   static const String weaponDamageType = "damagetype";
   static const String weaponDescription = "description";
   static const String weaponAttunement = "attunement";
+  static const String weaponWeight = "weight";
+  static const String weaponValue = "value";
+  static const String weaponProperties = "properties";
 
   // Item Defines
   static const String itemAttunement = "itemattunement";
+  static const String itemWeight = "weight";
+  static const String itemValue = "value";
 
 }

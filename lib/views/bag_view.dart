@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:dnd/classes/character_data_source.dart';
@@ -6,12 +8,16 @@ import 'package:dnd/classes/wiki_parser.dart';
 import 'package:dnd/classes/wiki_classes.dart';
 import 'package:dnd/views/wiki/wiki_picker.dart';
 import 'package:dnd/configs/defines.dart';
-import 'package:dnd/configs/colours.dart';
 import 'package:dnd/l10n/app_localizations.dart';
 import 'package:dnd/theme/dnd_palette.dart';
+import 'package:dnd/widgets/dnd_collection_components.dart';
 import 'package:dnd/widgets/dnd_components.dart';
 import 'package:dnd/widgets/dnd_icon.dart';
 import 'package:dnd/widgets/dnd_feedback.dart';
+
+const String _allItemTypesFilter = '\u0000all';
+
+enum _ItemMenuAction { edit, delete }
 
 class BagPage extends StatefulWidget {
   final CharacterDataSource profileManager;
@@ -42,6 +48,7 @@ class BagPageState extends State<BagPage> {
   final TextEditingController _itemSearchController = TextEditingController();
   final DndSaveController _saveController = DndSaveController();
   String _itemQuery = '';
+  String _typeFilter = _allItemTypesFilter;
 
   final List<Item> items = [];
   List<Map<String, dynamic>> itemTypes = [];
@@ -58,47 +65,44 @@ class BagPageState extends State<BagPage> {
   }
 
   Future<void> _fetchAttunementCount() async {
-    List<Map<String, dynamic>> stats = await widget.profileManager.getStats();
-
+    final stats = await widget.profileManager.getStats();
+    if (!mounted || stats.isEmpty) return;
     setState(() {
       attunementCount = stats.first[Defines.statAttunmentCount] ?? 0;
     });
   }
 
   Future<void> _fetchItemTypes() async {
-    List<Map<String, dynamic>> types = await widget.profileManager
-        .getItemTypes();
+    final types = await widget.profileManager.getItemTypes();
+    if (!mounted) return;
     setState(() {
       itemTypes = types;
     });
   }
 
-  void _updateAttunementCount(int newCount) {
-    widget.profileManager
-        .updateStats(field: Defines.statAttunmentCount, value: newCount)
-        .then((_) {
-          _fetchAttunementCount();
-        });
+  Future<void> _updateAttunementCount(int newCount) async {
+    await widget.profileManager.updateStats(
+      field: Defines.statAttunmentCount,
+      value: newCount,
+    );
+    await _fetchAttunementCount();
   }
 
   Future<void> _loadCharacterData() async {
-    List<Map<String, dynamic>> result = await widget.profileManager
-        .getBagItems();
-
-    if (result.isNotEmpty) {
-      Map<String, dynamic> characterData = result.first;
-      setState(() {
-        platinController.text = (characterData[Defines.bagPlatin] ?? 0)
-            .toString();
-        goldController.text = (characterData[Defines.bagGold] ?? 0).toString();
-        electrumController.text = (characterData[Defines.bagElectrum] ?? 0)
-            .toString();
-        silverController.text = (characterData[Defines.bagSilver] ?? 0)
-            .toString();
-        copperController.text = (characterData[Defines.bagCopper] ?? 0)
-            .toString();
-      });
-    }
+    final result = await widget.profileManager.getBagItems();
+    if (!mounted || result.isEmpty) return;
+    final characterData = result.first;
+    setState(() {
+      platinController.text = (characterData[Defines.bagPlatin] ?? 0)
+          .toString();
+      goldController.text = (characterData[Defines.bagGold] ?? 0).toString();
+      electrumController.text = (characterData[Defines.bagElectrum] ?? 0)
+          .toString();
+      silverController.text = (characterData[Defines.bagSilver] ?? 0)
+          .toString();
+      copperController.text = (characterData[Defines.bagCopper] ?? 0)
+          .toString();
+    });
   }
 
   void _onFieldChanged(String field, String value) {
@@ -117,99 +121,318 @@ class BagPageState extends State<BagPage> {
     electrumController.dispose();
     silverController.dispose();
     copperController.dispose();
+    _scrollController.dispose();
     _itemSearchController.dispose();
     _saveController.dispose();
     super.dispose();
   }
 
   Future<void> _fetchItems() async {
-    List<Map<String, dynamic>> fetchedItems = await widget.profileManager
-        .getItems();
-
+    final fetchedItems = await widget.profileManager.getItems();
+    if (!mounted) return;
     setState(() {
       items.clear();
-      for (var item in fetchedItems) {
+      for (final item in fetchedItems) {
         items.add(
           Item(
-            name: item['itemname'],
-            description: item['description'] ?? '',
+            name: (item['itemname'] ?? '').toString(),
+            description: (item['description'] ?? '').toString(),
             uuid: item['ID'],
-            type: item['type'] ?? 'Sonstige',
+            type: (item['type'] ?? 'Sonstige').toString(),
             amount: item['amount'] ?? 1,
             attunement: item['attunement'] ?? 0,
+            weight: (item[Defines.itemWeight] ?? '').toString(),
+            value: (item[Defines.itemValue] ?? '').toString(),
           ),
         );
       }
-      items.sort((a, b) => a.uuid.toString().compareTo(b.uuid.toString()));
+      items.sort(
+        (a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()),
+      );
     });
+  }
+
+  Future<void> _persistItem(Item item, {required bool isNew}) async {
+    final loc = AppLocalizations.of(context)!;
+    final trimmedDescription = item.description.trim();
+    final finalDescription = trimmedDescription.isEmpty
+        ? loc.nodescription
+        : trimmedDescription;
+    final weight = (item.weight ?? '').trim();
+    final value = (item.value ?? '').trim();
+    if (isNew) {
+      await widget.profileManager.addItem(
+        itemname: item.name,
+        description: finalDescription,
+        type: item.type,
+        amount: item.amount,
+        attunement: item.attunement,
+        weight: weight,
+        value: value,
+      );
+    } else {
+      await widget.profileManager.updateItem(
+        itemname: item.name,
+        description: finalDescription,
+        type: item.type,
+        amount: item.amount,
+        attunement: item.attunement,
+        weight: weight,
+        value: value,
+        uuid: item.uuid,
+      );
+    }
+    await _fetchItems();
+  }
+
+  Future<void> _deleteItem(dynamic uuid) async {
+    final loc = AppLocalizations.of(context)!;
+    try {
+      await widget.profileManager.removeItem(uuid);
+      await _fetchItems();
+      if (mounted) showDndSnackBar(context, loc.deleted);
+    } catch (_) {
+      if (mounted) showDndErrorSnackBar(context, loc.operationFailed);
+    }
+  }
+
+  Future<void> _showDeleteConfirmationDialog(Item item) async {
+    final loc = AppLocalizations.of(context)!;
+    final confirmed = await showDndConfirmDialog(
+      context,
+      title: loc.confirmdelete,
+      message: loc.confirmItemDelete(item.name),
+      confirmLabel: loc.delete,
+      cancelLabel: loc.abort,
+      iconAsset: _itemIcon(item),
+      destructive: true,
+    );
+    if (confirmed) {
+      await _deleteItem(item.uuid!);
+    }
+  }
+
+  Future<void> _showAddOptions() async {
+    final loc = AppLocalizations.of(context)!;
+    await showDndAddOptionsSheet(
+      context,
+      title: loc.additem,
+      newLabel: loc.wikiNewItem,
+      importLabel: loc.wikiImportItemsFromWiki,
+      onNew: () => _openItemEditor(isNew: true),
+      onImport: _importItemsFromWiki,
+      canImport: widget.wikiParser != null,
+    );
+  }
+
+  Future<void> _openItemEditor({Item? item, bool isNew = false}) async {
+    final loc = AppLocalizations.of(context)!;
+    final initial =
+        item ??
+        Item(
+          name: '',
+          description: '',
+          type: 'Sonstige',
+          amount: 1,
+          attunement: 0,
+          weight: '',
+          value: '',
+        );
+    final saved = await showDndSheet<bool>(
+      context,
+      builder: (sheetContext, isWide) => _ItemEditorSheet(
+        isWide: isWide,
+        item: initial,
+        isNew: isNew,
+        itemTypes: itemTypes,
+        attunementCount: attunementCount,
+        onUpdateAttunementCount: _updateAttunementCount,
+        onSubmit: (updated) => _persistItem(updated, isNew: isNew),
+      ),
+    );
+    if (saved == true && mounted) {
+      showDndSnackBar(context, loc.saved);
+    }
+  }
+
+  Future<void> _showItemDetails(Item item) async {
+    final loc = AppLocalizations.of(context)!;
+    final p = DndPalette.of(context);
+    final accent = _itemAccent(item);
+    final typeLabel = _displayCategoryName(_effectiveItemType(item, loc), loc);
+    await showDndSheet<void>(
+      context,
+      builder: (sheetContext, isWide) {
+        final description = item.description.trim();
+        final weight = formatDndWeight(item.weight);
+        final value = formatDndValue(item.value);
+        return DndSheetFrame(
+          isWide: isWide,
+          title: item.name,
+          subtitle: typeLabel,
+          iconAsset: _itemIcon(item),
+          iconColor: accent,
+          body: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  DndBadge(
+                    label: typeLabel,
+                    iconAsset: _itemIcon(item),
+                    color: accent,
+                  ),
+                  if ((item.amount ?? 1) > 1)
+                    DndBadge(
+                      label: '${loc.amount}: ${item.amount}',
+                      iconAsset: DndIcons.pack,
+                      color: p.accentTeal,
+                    ),
+                  if ((item.attunement ?? 0) != 0)
+                    DndBadge(
+                      label: loc.attunement,
+                      iconAsset: DndIcons.attunement,
+                      color: p.accentPurple,
+                    ),
+                ],
+              ),
+              const SizedBox(height: 16),
+              if (weight != null || value != null) ...[
+                DndSheetSection(
+                  title: loc.wikiDetails,
+                  iconAsset: DndIcons.loot,
+                  child: Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      if (weight != null)
+                        DndStatChip(
+                          iconAsset: DndIcons.backpack,
+                          label: '${loc.weight}: $weight',
+                          color: p.accentTeal,
+                        ),
+                      if (value != null)
+                        DndStatChip(
+                          iconAsset: DndIcons.loot,
+                          label: '${loc.value}: $value',
+                        ),
+                    ],
+                  ),
+                ),
+              ],
+              DndSheetSection(
+                title: loc.description,
+                iconAsset: DndIcons.book,
+                padding: EdgeInsets.zero,
+                child: Text(
+                  description.isEmpty || description == loc.nodescription
+                      ? loc.nodescription
+                      : description,
+                  style: TextStyle(
+                    fontFamily: 'Inter',
+                    fontSize: 14,
+                    height: 1.55,
+                    color: p.textSecondary,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            if (_editable)
+              TextButton(
+                style: TextButton.styleFrom(foregroundColor: p.error),
+                onPressed: () {
+                  Navigator.of(sheetContext).pop();
+                  _showDeleteConfirmationDialog(item);
+                },
+                child: Text(loc.delete),
+              ),
+            if (_editable)
+              TextButton(
+                onPressed: () {
+                  Navigator.of(sheetContext).pop();
+                  _openItemEditor(item: item);
+                },
+                child: Text(loc.edit),
+              )
+            else
+              TextButton(
+                onPressed: () => Navigator.of(sheetContext).pop(),
+                child: Text(loc.close),
+              ),
+          ],
+        );
+      },
+    );
+  }
+
+  Future<void> _importItemsFromWiki() async {
+    final loc = AppLocalizations.of(context)!;
+    if (widget.wikiParser == null) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(loc.wikiNotAvailable)));
+      return;
+    }
+    final selectedItems = await pushWikiMultiPicker<ItemData>(
+      context: context,
+      parser: widget.wikiParser!,
+      category: WikiCategory.items,
+      title: loc.wikiImportItemsTitle,
+      iconAsset: DndIcons.backpack,
+      confirmLabel: (count, l) =>
+          l.wikiImportCount('$count', count == 1 ? l.item : l.items),
+    );
+    if (selectedItems != null && selectedItems.isNotEmpty && mounted) {
+      for (final wikiItem in selectedItems) {
+        await widget.profileManager.addItem(
+          itemname: wikiItem.name,
+          description: wikiItem.text,
+          type: 'Sonstige',
+          amount: 1,
+          attunement: 0,
+          weight: wikiItem.weight.trim(),
+          value: wikiItem.value.trim(),
+        );
+      }
+      await _fetchItems();
+      if (mounted) {
+        final noun = selectedItems.length == 1 ? loc.item : loc.items;
+        showDndSnackBar(
+          context,
+          loc.wikiImportedCount('${selectedItems.length}', noun),
+        );
+      }
+    }
+  }
+
+  Future<void> _showManageTypesDialog() async {
+    await showDndSheet<void>(
+      context,
+      builder: (sheetContext, isWide) => _ItemTypesManagerSheet(
+        isWide: isWide,
+        profileManager: widget.profileManager,
+        initialTypes: itemTypes,
+        onTypesChanged: (types) {
+          if (mounted) setState(() => itemTypes = types);
+        },
+      ),
+    );
+    if (mounted) await _fetchItemTypes();
   }
 
   @override
   Widget build(BuildContext context) {
     final loc = AppLocalizations.of(context)!;
     final p = DndPalette.of(context);
+
     return Scaffold(
       appBar: DndAppBar(
         title: loc.equipments,
         iconAsset: DndIcons.backpack,
         leading: widget.leading,
-        actions: [
-          if (_editable) ...[
-            IconButton(
-              icon: DndIcon(DndIcons.tool, size: 21, color: p.gold),
-              onPressed: _showManageTypesDialog,
-              tooltip: loc.manageItemTypes,
-            ),
-            PopupMenuButton<String>(
-              tooltip: loc.additem,
-              icon: Icon(Icons.add_rounded, color: p.gold),
-              onSelected: (value) {
-                if (value == 'new') {
-                  _showAddItemDialog();
-                } else if (value == 'wiki') {
-                  _importItemsFromWiki();
-                }
-              },
-              itemBuilder: (context) => [
-                PopupMenuItem(
-                  value: 'new',
-                  child: Row(
-                    children: [
-                      Icon(Icons.add_rounded, size: 18, color: p.textSecondary),
-                      const SizedBox(width: 10),
-                      Flexible(
-                        child: Text(
-                          loc.wikiNewItem,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                if (widget.wikiParser != null)
-                  PopupMenuItem(
-                    value: 'wiki',
-                    child: Row(
-                      children: [
-                        DndIcon(
-                          DndIcons.book,
-                          size: 18,
-                          color: p.textSecondary,
-                        ),
-                        const SizedBox(width: 10),
-                        Flexible(
-                          child: Text(
-                            loc.wikiImportItemsFromWiki,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-              ],
-            ),
-          ],
-        ],
       ),
       body: DndBackdrop(
         child: SingleChildScrollView(
@@ -217,9 +440,9 @@ class BagPageState extends State<BagPage> {
           padding: const EdgeInsets.fromLTRB(16, 20, 16, 36),
           child: Center(
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 900),
+              constraints: const BoxConstraints(maxWidth: 1080),
               child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   DndSectionHeader(
                     title: loc.currency,
@@ -300,92 +523,232 @@ class BagPageState extends State<BagPage> {
                       ],
                     ),
                   ),
-                  const SizedBox(height: 26),
-                  DndSectionHeader(
-                    title: loc.itemsList,
-                    iconAsset: DndIcons.loot,
-                  ),
-                  const SizedBox(height: 12),
-                  if (items.isNotEmpty) ...[
-                    ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 380),
-                      child: TextField(
-                        controller: _itemSearchController,
-                        onChanged: (value) =>
-                            setState(() => _itemQuery = value),
-                        decoration: InputDecoration(
-                          hintText: loc.searchItems,
-                          prefixIcon: Padding(
-                            padding: const EdgeInsets.all(13),
-                            child: DndIcon(
-                              DndIcons.search,
-                              size: 18,
-                              color: p.textMuted,
-                            ),
-                          ),
-                          suffixIcon: _itemQuery.isEmpty
-                              ? null
-                              : IconButton(
-                                  tooltip: loc.clearSearch,
-                                  icon: Icon(
-                                    Icons.close_rounded,
-                                    size: 18,
-                                    color: p.textSecondary,
-                                  ),
-                                  onPressed: () {
-                                    _itemSearchController.clear();
-                                    setState(() => _itemQuery = '');
-                                  },
-                                ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                  ],
+                  const SizedBox(height: 22),
                   if (items.isEmpty)
-                    SizedBox(
-                      width: double.infinity,
-                      child: DndCard(
-                        padding: const EdgeInsets.all(20),
-                        child: Column(
-                          children: [
-                            DndIconBadge(
-                              asset: DndIcons.backpack,
-                              size: 54,
-                              iconSize: 28,
-                            ),
-                            const SizedBox(height: 12),
-                            Text(
-                              loc.noItemsYet,
-                              textAlign: TextAlign.center,
-                              style: TextStyle(
-                                fontFamily: 'Inter',
-                                fontSize: 13.5,
-                                height: 1.45,
-                                color: p.textSecondary,
-                              ),
-                            ),
-                            if (_editable) ...[
-                              const SizedBox(height: 14),
-                              DndPrimaryButton(
-                                label: loc.additem,
-                                iconAsset: DndIcons.pack,
-                                onPressed: () =>
-                                    _showItemAddOptionsSheet(context),
-                              ),
-                            ],
-                          ],
-                        ),
-                      ),
+                    DndEmptyState(
+                      iconAsset: DndIcons.backpack,
+                      title: loc.items,
+                      message: loc.noItemsYet,
+                      actionLabel: _editable ? loc.additem : null,
+                      onAction: _editable ? _showAddOptions : null,
+                      secondaryActionLabel: _editable
+                          ? loc.manageItemTypes
+                          : null,
+                      onSecondaryAction: _editable
+                          ? _showManageTypesDialog
+                          : null,
                     )
                   else
-                    _buildItemsTiles(loc),
+                    ..._buildItemsSection(loc, p),
                 ],
               ),
             ),
           ),
         ),
       ),
+    );
+  }
+
+  List<Widget> _buildItemsSection(AppLocalizations loc, DndPalette p) {
+    final availableTypes = <String>[];
+    for (final type in itemTypes) {
+      final name = type['type_name'].toString();
+      if (items.any((item) => _effectiveItemType(item, loc) == name) &&
+          !availableTypes.contains(name)) {
+        availableTypes.add(name);
+      }
+    }
+    final selectedType = availableTypes.contains(_typeFilter)
+        ? _typeFilter
+        : _allItemTypesFilter;
+    final query = _itemQuery.trim().toLowerCase();
+    final visible = items.where((item) {
+      final type = _effectiveItemType(item, loc);
+      if (selectedType != _allItemTypesFilter && type != selectedType) {
+        return false;
+      }
+      if (query.isEmpty) return true;
+      return [
+        item.name,
+        item.description,
+        type,
+        _displayCategoryName(type, loc),
+      ].any((value) => value.toLowerCase().contains(query));
+    }).toList();
+    final attunedCount = items
+        .where((item) => (item.attunement ?? 0) != 0)
+        .length;
+
+    return [
+      DndCollectionHeader(
+        summary:
+            '${items.length} ${items.length == 1 ? loc.item : loc.items} · ${loc.attunedCount('$attunedCount')}',
+        summaryIconAsset: DndIcons.backpack,
+        addLabel: loc.additem,
+        addIconAsset: DndIcons.inspiration,
+        onAdd: _editable ? _showAddOptions : null,
+        secondaryAction: _editable
+            ? IconButton(
+                tooltip: loc.manageItemTypes,
+                icon: DndIcon(DndIcons.tool, size: 21, color: p.gold),
+                onPressed: _showManageTypesDialog,
+              )
+            : null,
+      ),
+      if (items.length > 4) ...[
+        const SizedBox(height: 14),
+        DndCollectionSearchField(
+          controller: _itemSearchController,
+          hintText: loc.searchItems,
+          clearTooltip: loc.clearSearch,
+          onChanged: (value) => setState(() => _itemQuery = value),
+          onClear: () {
+            _itemSearchController.clear();
+            setState(() => _itemQuery = '');
+          },
+        ),
+      ],
+      const SizedBox(height: 12),
+      DndFilterChips<String>(
+        options: [
+          DndFilterOption(value: _allItemTypesFilter, label: loc.allitems),
+          for (final type in availableTypes)
+            DndFilterOption(
+              value: type,
+              label: _displayCategoryName(type, loc),
+            ),
+        ],
+        selected: selectedType,
+        onSelected: (value) => setState(() => _typeFilter = value),
+      ),
+      const SizedBox(height: 16),
+      if (visible.isEmpty)
+        DndCard(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            children: [
+              DndIcon(DndIcons.search, size: 28, color: p.textMuted),
+              const SizedBox(height: 10),
+              Text(
+                loc.noresultfound,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontFamily: 'Cinzel',
+                  fontSize: 16,
+                  fontWeight: FontWeight.w600,
+                  color: p.textPrimary,
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                loc.noSearchResultsHint,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontFamily: 'Inter',
+                  fontSize: 13,
+                  height: 1.4,
+                  color: p.textSecondary,
+                ),
+              ),
+              const SizedBox(height: 12),
+              TextButton(
+                onPressed: () {
+                  _itemSearchController.clear();
+                  setState(() {
+                    _itemQuery = '';
+                    _typeFilter = _allItemTypesFilter;
+                  });
+                },
+                child: Text(loc.clearFilters),
+              ),
+            ],
+          ),
+        )
+      else
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final wide = constraints.maxWidth >= 700;
+            const spacing = 14.0;
+            final cardWidth = wide
+                ? (constraints.maxWidth - spacing) / 2
+                : constraints.maxWidth;
+            return Wrap(
+              spacing: spacing,
+              runSpacing: spacing,
+              children: [
+                for (final item in visible)
+                  SizedBox(
+                    width: cardWidth,
+                    child: _buildItemCard(item, loc, p),
+                  ),
+              ],
+            );
+          },
+        ),
+    ];
+  }
+
+  Widget _buildItemCard(Item item, AppLocalizations loc, DndPalette p) {
+    final accent = _itemAccent(item);
+    final typeLabel = _displayCategoryName(_effectiveItemType(item, loc), loc);
+    final weight = formatDndWeight(item.weight);
+    final value = formatDndValue(item.value);
+    final description = item.description.trim();
+    final cardDescription = description == loc.nodescription ? '' : description;
+
+    return DndCollectionCard(
+      iconAsset: _itemIcon(item),
+      accentColor: accent,
+      title: item.name,
+      badges: [
+        DndBadge(label: typeLabel, iconAsset: _itemIcon(item), color: accent),
+        if ((item.amount ?? 1) > 1)
+          DndBadge(
+            label: 'x${item.amount}',
+            iconAsset: DndIcons.pack,
+            color: p.accentTeal,
+          ),
+        if ((item.attunement ?? 0) != 0)
+          DndBadge(
+            label: loc.attunement,
+            iconAsset: DndIcons.attunement,
+            color: p.accentPurple,
+          ),
+      ],
+      stats: [
+        if (weight != null)
+          DndTagChip(label: '${loc.weight}: $weight', color: p.accentTeal),
+        if (value != null)
+          DndTagChip(label: '${loc.value}: $value', color: p.gold),
+      ],
+      description: cardDescription,
+      onTap: () => _showItemDetails(item),
+      menu: _editable
+          ? DndOverflowMenu<_ItemMenuAction>(
+              tooltip: loc.moreActions,
+              items: [
+                DndMenuItem(
+                  value: _ItemMenuAction.edit,
+                  label: loc.edit,
+                  icon: Icons.edit_outlined,
+                ),
+                DndMenuItem(
+                  value: _ItemMenuAction.delete,
+                  label: loc.delete,
+                  icon: Icons.delete_outline_rounded,
+                  destructive: true,
+                ),
+              ],
+              onSelected: (action) {
+                switch (action) {
+                  case _ItemMenuAction.edit:
+                    _openItemEditor(item: item);
+                  case _ItemMenuAction.delete:
+                    _showDeleteConfirmationDialog(item);
+                }
+              },
+            )
+          : null,
     );
   }
 
@@ -434,574 +797,15 @@ class BagPageState extends State<BagPage> {
     );
   }
 
-  void _showManageTypesDialog() {
-    final loc = AppLocalizations.of(context)!;
-    TextEditingController newTypeController = TextEditingController();
-
-    showDialog(
-      context: context,
-      builder: (context) {
-        return StatefulBuilder(
-          builder: (BuildContext context, StateSetter setState) {
-            return AlertDialog(
-              title: Text(loc.manageItemTypes),
-              content: SizedBox(
-                width: double.maxFinite,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: TextField(
-                            controller: newTypeController,
-                            decoration: InputDecoration(
-                              labelText: loc.newTypeName,
-                              border: OutlineInputBorder(),
-                            ),
-                          ),
-                        ),
-                        SizedBox(width: 8),
-                        IconButton(
-                          icon: Icon(Icons.add, color: AppColors.accentYellow),
-                          onPressed: () {
-                            if (newTypeController.text.isNotEmpty) {
-                              widget.profileManager
-                                  .addItemType(typeName: newTypeController.text)
-                                  .then((_) {
-                                    _fetchItemTypes().then((_) {
-                                      setState(() {
-                                        newTypeController.clear();
-                                      });
-                                    });
-                                  });
-                            }
-                          },
-                        ),
-                      ],
-                    ),
-                    SizedBox(height: 16),
-                    Flexible(
-                      child: ListView.builder(
-                        shrinkWrap: true,
-                        itemCount: itemTypes.length,
-                        itemBuilder: (context, index) {
-                          final type = itemTypes[index];
-                          final isDefault = type['is_default'] == 1;
-                          return ListTile(
-                            title: Text(
-                              type['type_name'],
-                              style: TextStyle(
-                                color: isDefault
-                                    ? AppColors.textColorLight
-                                    : AppColors.textColorDark,
-                              ),
-                            ),
-                            trailing: isDefault
-                                ? Text(
-                                    loc.defaultType,
-                                    style: TextStyle(
-                                      color: AppColors.textColorLight,
-                                      fontStyle: FontStyle.italic,
-                                    ),
-                                  )
-                                : IconButton(
-                                    icon: Icon(
-                                      Icons.delete,
-                                      color: AppColors.textColorDark,
-                                    ),
-                                    onPressed: () {
-                                      widget.profileManager
-                                          .removeItemType(type['ID'])
-                                          .then((_) {
-                                            _fetchItemTypes().then((_) {
-                                              setState(() {});
-                                            });
-                                          });
-                                    },
-                                  ),
-                          );
-                        },
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              actions: [
-                TextButton(
-                  onPressed: () {
-                    Navigator.of(context).pop();
-                    _fetchItemTypes();
-                  },
-                  child: Text(loc.ok),
-                ),
-              ],
-            );
-          },
-        );
-      },
-    );
-  }
-
-  Future<void> _showItemAddOptionsSheet(BuildContext context) async {
-    final loc = AppLocalizations.of(context)!;
-    final p = DndPalette.of(context);
-    final choice = await showModalBottomSheet<String>(
-      context: context,
-      showDragHandle: true,
-      builder: (sheetContext) {
-        Widget option({
-          required IconData icon,
-          required String label,
-          required String value,
-        }) {
-          return ListTile(
-            contentPadding: const EdgeInsets.symmetric(horizontal: 8),
-            leading: Container(
-              width: 42,
-              height: 42,
-              decoration: BoxDecoration(
-                color: p.gold.withValues(alpha: p.isDark ? 0.16 : 0.12),
-                borderRadius: BorderRadius.circular(DndRadius.md),
-              ),
-              child: Icon(icon, color: p.gold, size: 22),
-            ),
-            title: Text(
-              label,
-              style: TextStyle(
-                fontFamily: 'Inter',
-                fontSize: 15,
-                fontWeight: FontWeight.w600,
-                color: p.textPrimary,
-              ),
-            ),
-            onTap: () => Navigator.of(sheetContext).pop(value),
-          );
-        }
-
-        return SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(
-                  loc.additem,
-                  style: TextStyle(
-                    fontFamily: 'Cinzel',
-                    fontSize: 18,
-                    fontWeight: FontWeight.w600,
-                    color: p.textPrimary,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                option(
-                  icon: Icons.add_rounded,
-                  label: loc.wikiNewItem,
-                  value: 'new',
-                ),
-                if (widget.wikiParser != null) ...[
-                  const SizedBox(height: 4),
-                  option(
-                    icon: Icons.menu_book_rounded,
-                    label: loc.wikiImportItemsFromWiki,
-                    value: 'wiki',
-                  ),
-                ],
-                const SizedBox(height: 6),
-                Align(
-                  alignment: Alignment.centerRight,
-                  child: TextButton(
-                    onPressed: () => Navigator.of(sheetContext).pop(),
-                    child: Text(loc.abort),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        );
-      },
-    );
-    if (!mounted) return;
-    if (choice == 'new') {
-      _showAddItemDialog();
-    } else if (choice == 'wiki') {
-      await _importItemsFromWiki();
-    }
-  }
-
-  Future<void> _importItemsFromWiki() async {
-    final loc = AppLocalizations.of(context)!;
-
-    if (widget.wikiParser == null) {
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(loc.wikiNotAvailable)));
-      return;
-    }
-
-    final selectedItems = await pushWikiMultiPicker<ItemData>(
-      context: context,
-      parser: widget.wikiParser!,
-      category: WikiCategory.items,
-      title: loc.wikiImportItemsTitle,
-      confirmLabel: (count, l) =>
-          l.wikiImportCount('$count', count == 1 ? l.item : l.items),
-    );
-
-    if (selectedItems != null && selectedItems.isNotEmpty && mounted) {
-      for (var wikiItem in selectedItems) {
-        await widget.profileManager.addItem(
-          itemname: wikiItem.name,
-          description: wikiItem.text,
-          type: 'Sonstige',
-          amount: 1,
-          attunement: 0,
-        );
-      }
-      await _fetchItems();
-      if (mounted) {
-        final noun = selectedItems.length == 1 ? loc.item : loc.items;
-        showDndSnackBar(
-          context,
-          loc.wikiImportedCount('${selectedItems.length}', noun),
-        );
-      }
-    }
-  }
-
-  void _showAddItemDialog() {
-    var newItem = true;
-    _showItemDialog(
-      Item(
-        name: '',
-        description: '',
-        type: 'Sonstige',
-        amount: 1,
-        attunement: 0,
-      ),
-      newItem,
-    );
-  }
-
-  void _showItemDetails(Item item) {
-    var newItem = false;
-    _showItemDialog(item, newItem);
-  }
-
-  void _showItemDialog(Item item, bool newItem) {
-    final loc = AppLocalizations.of(context)!;
-    final TextEditingController nameController = TextEditingController(
-      text: item.name,
-    );
-    final TextEditingController descriptionController = TextEditingController(
-      text: item.description,
-    );
-    final TextEditingController attunementController = TextEditingController(
-      text: item.attunement?.toString(),
-    );
-
-    String? selectedType = item.type;
-    int editedAmount = item.amount ?? 1;
-
-    showDialog(
-      context: context,
-      builder: (dialogContext) {
-        String? nameError;
-        bool isSaving = false;
-        return StatefulBuilder(
-          builder: (BuildContext context, StateSetter setDialogState) {
-            Future<void> save() async {
-              final trimmedName = nameController.text.trim();
-              if (trimmedName.isEmpty) {
-                setDialogState(() => nameError = loc.itemNameRequired);
-                return;
-              }
-              setDialogState(() {
-                nameError = null;
-                isSaving = true;
-              });
-
-              final updated = Item(
-                name: trimmedName,
-                description: descriptionController.text,
-                type: selectedType,
-                amount: editedAmount,
-                attunement:
-                    attunementController.text.isNotEmpty &&
-                        attunementController.text != '0'
-                    ? int.tryParse(attunementController.text) ?? 0
-                    : 0,
-                uuid: newItem ? null : item.uuid,
-              );
-              try {
-                if (newItem) {
-                  await _addItem(updated, descriptionController.text, loc);
-                } else {
-                  await _updateItem(updated, descriptionController.text, loc);
-                }
-                if (!mounted) return;
-                if (dialogContext.mounted) {
-                  Navigator.of(dialogContext).pop(true);
-                }
-                showDndSnackBar(this.context, loc.saved);
-              } catch (_) {
-                if (!mounted) return;
-                setDialogState(() => isSaving = false);
-                if (dialogContext.mounted) {
-                  showDndErrorSnackBar(dialogContext, loc.operationFailed);
-                }
-              }
-            }
-
-            return DndDialog(
-              title: newItem ? loc.additem : loc.edititem,
-              subtitle: newItem ? null : item.name,
-              iconAsset: _itemIcon(item),
-              content: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  TextFormField(
-                    controller: nameController,
-                    autofocus: newItem,
-                    textInputAction: TextInputAction.next,
-                    onChanged: (_) {
-                      if (nameError != null) {
-                        setDialogState(() => nameError = null);
-                      }
-                    },
-                    decoration: InputDecoration(
-                      labelText: loc.name,
-                      errorText: nameError,
-                    ),
-                  ),
-                  const SizedBox(height: 14),
-                  _buildDescriptionTextField(descriptionController, loc),
-                  const SizedBox(height: 14),
-                  DropdownButtonFormField<String>(
-                    dropdownColor: DndPalette.of(context).cardElevated,
-                    // ignore: deprecated_member_use
-                    value: selectedType,
-                    items: itemTypes.map((type) {
-                      final typeName = type['type_name'] as String;
-                      return DropdownMenuItem(
-                        value: typeName,
-                        child: Text(_displayCategoryName(typeName, loc)),
-                      );
-                    }).toList(),
-                    decoration: InputDecoration(labelText: loc.type),
-                    onChanged: (value) {
-                      setDialogState(() {
-                        selectedType = value;
-                      });
-                    },
-                  ),
-                  const SizedBox(height: 10),
-                  _buildCheckbox(
-                    loc.attunement,
-                    attunementController.text.isNotEmpty &&
-                        attunementController.text != '0',
-                    (value) {
-                      setDialogState(() {
-                        final wasChecked = attunementController.text == '1';
-                        final isNowChecked = value == true;
-
-                        if (!wasChecked &&
-                            isNowChecked &&
-                            attunementCount >= 3) {
-                          showDialog(
-                            context: context,
-                            builder: (context) => DndDialog(
-                              title: loc.attunementlimitReached,
-                              iconAsset: DndIcons.attunement,
-                              content: Text(
-                                loc.attunementLimit,
-                                style: TextStyle(
-                                  fontFamily: 'Inter',
-                                  fontSize: 14,
-                                  height: 1.5,
-                                  color: DndPalette.of(context).textSecondary,
-                                ),
-                              ),
-                              actions: [
-                                FilledButton(
-                                  onPressed: () => Navigator.of(context).pop(),
-                                  child: Text(loc.ok),
-                                ),
-                              ],
-                            ),
-                          );
-                          return;
-                        }
-
-                        if (isNowChecked) {
-                          attunementController.text = '1';
-                          attunementCount++;
-                          _updateAttunementCount(attunementCount);
-                        } else {
-                          attunementController.text = '';
-                          attunementCount--;
-                          _updateAttunementCount(attunementCount);
-                        }
-                      });
-                    },
-                  ),
-                  const SizedBox(height: 8),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(
-                        '${loc.amount}:',
-                        style: TextStyle(
-                          fontFamily: 'Inter',
-                          fontSize: 14,
-                          color: DndPalette.of(context).textPrimary,
-                        ),
-                      ),
-                      Row(
-                        children: [
-                          IconButton(
-                            icon: const Icon(Icons.remove_rounded),
-                            onPressed: () {
-                              setDialogState(() {
-                                if (editedAmount > 1) editedAmount--;
-                              });
-                            },
-                          ),
-                          SizedBox(
-                            width: 32,
-                            child: Text(
-                              '$editedAmount',
-                              textAlign: TextAlign.center,
-                              style: TextStyle(
-                                fontFamily: 'Cinzel',
-                                fontSize: 18,
-                                fontWeight: FontWeight.w600,
-                                color: DndPalette.of(context).textPrimary,
-                              ),
-                            ),
-                          ),
-                          IconButton(
-                            icon: const Icon(Icons.add_rounded),
-                            onPressed: () {
-                              setDialogState(() {
-                                editedAmount++;
-                              });
-                            },
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-              actions: [
-                TextButton(
-                  onPressed: isSaving
-                      ? null
-                      : () => Navigator.of(context).pop(),
-                  child: Text(loc.abort),
-                ),
-                FilledButton(
-                  onPressed: isSaving ? null : save,
-                  child: isSaving
-                      ? DndCircularProgressIndicator(
-                          size: DndSpinnerSize.compact,
-                          color: DndPalette.of(context).onGold,
-                        )
-                      : Text(loc.save),
-                ),
-              ],
-            );
-          },
-        );
-      },
-    );
-  }
-
-  Future<void> _updateItem(
-    Item item,
-    String description,
-    AppLocalizations loc,
-  ) async {
-    final finalDescription = description.isEmpty
-        ? loc.nodescription
-        : description;
-
-    await widget.profileManager.updateItem(
-      itemname: item.name,
-      description: finalDescription,
-      type: item.type,
-      uuid: item.uuid,
-      amount: item.amount,
-      attunement: item.attunement,
-    );
-    await _fetchItems();
-  }
-
-  Future<void> _addItem(
-    Item item,
-    String description,
-    AppLocalizations loc,
-  ) async {
-    final finalDescription = description.isEmpty
-        ? loc.nodescription
-        : description;
-
-    await widget.profileManager.addItem(
-      itemname: item.name,
-      description: finalDescription,
-      type: item.type,
-      amount: item.amount,
-      attunement: item.attunement,
-    );
-    await _fetchItems();
-  }
-
-  Future<void> _deleteItem(dynamic uuid) async {
-    final loc = AppLocalizations.of(context)!;
-    try {
-      await widget.profileManager.removeItem(uuid);
-      await _fetchItems();
-      if (mounted) showDndSnackBar(context, loc.deleted);
-    } catch (_) {
-      if (mounted) showDndErrorSnackBar(context, loc.operationFailed);
-    }
-  }
-
-  Widget _buildDescriptionTextField(
-    TextEditingController controller,
-    AppLocalizations loc,
-  ) {
-    return TextField(
-      controller: controller,
-      maxLines: 8,
-      decoration: InputDecoration(
-        labelText: loc.description,
-        border: OutlineInputBorder(),
-      ),
-    );
-  }
-
-  Widget _buildCheckbox(
-    String label,
-    bool value,
-    ValueChanged<bool?> onChanged,
-  ) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 8.0),
-      child: Row(
-        children: [
-          Checkbox(
-            value: value,
-            onChanged: (newValue) {
-              onChanged(newValue);
-            },
-          ),
-          Expanded(child: Text(label)),
-        ],
-      ),
-    );
+  String _effectiveItemType(Item item, AppLocalizations loc) {
+    final raw = item.type ?? '';
+    if (itemTypes.any((type) => type['type_name'] == raw)) return raw;
+    final names = itemTypes
+        .map((type) => type['type_name'].toString())
+        .toList();
+    if (names.contains('Sonstige')) return 'Sonstige';
+    if (names.isNotEmpty) return names.first;
+    return raw.isEmpty ? 'Sonstige' : raw;
   }
 
   String _displayCategoryName(String category, AppLocalizations loc) {
@@ -1015,30 +819,14 @@ class BagPageState extends State<BagPage> {
     return category;
   }
 
-  String _categoryIcon(String category) {
-    final key = category.toLowerCase();
-    if (key.contains('waffe') || key.contains('weapon')) return DndIcons.weapon;
-    if (key.contains('rüst') ||
-        key.contains('armor') ||
-        key.contains('ausrüstung') ||
-        key.contains('schild') ||
-        key.contains('shield')) {
-      return DndIcons.armor;
-    }
-    if (key.contains('trank') || key.contains('potion')) return DndIcons.potion;
-    if (key.contains('zauber') || key.contains('spell')) {
-      return DndIcons.spellbook;
-    }
-    return DndIcons.loot;
-  }
-
   String _itemIcon(Item item) {
     final t = (item.type ?? '').toLowerCase();
     if (t.contains('waffe') || t.contains('weapon')) return DndIcons.weapon;
     if (t.contains('rüst') ||
         t.contains('armor') ||
         t.contains('schild') ||
-        t.contains('shield')) {
+        t.contains('shield') ||
+        t.contains('ausrüstung')) {
       return DndIcons.armor;
     }
     if (t.contains('trank') || t.contains('potion')) return DndIcons.potion;
@@ -1054,209 +842,593 @@ class BagPageState extends State<BagPage> {
     return DndIcons.trinket;
   }
 
-  Widget _buildItemsTiles(AppLocalizations loc) {
-    items.sort((a, b) => a.uuid.toString().compareTo(b.uuid.toString()));
-    final query = _itemQuery.trim().toLowerCase();
-    final filteredItems = query.isEmpty
-        ? items
-        : items
-              .where((item) => item.name.toLowerCase().contains(query))
-              .toList();
-
-    Map<String, List<Item>> groupedItems = {};
-    for (var type in itemTypes) {
-      final typeName = type['type_name'] as String;
-      groupedItems[typeName] = [];
-    }
-    for (var item in filteredItems) {
-      final itemType = item.type ?? 'Sonstige';
-      if (groupedItems.containsKey(itemType)) {
-        groupedItems[itemType]!.add(item);
-      } else if (groupedItems.containsKey('Sonstige')) {
-        groupedItems['Sonstige']!.add(item);
-      }
-    }
-
-    var nonEmptyCategories = groupedItems.entries
-        .where((entry) => entry.value.isNotEmpty)
-        .toList();
+  Color _itemAccent(Item item) {
     final p = DndPalette.of(context);
-    if (nonEmptyCategories.isEmpty) {
-      return DndCard(
-        padding: const EdgeInsets.all(20),
-        child: Center(
-          child: Text(
-            loc.noresultfound,
+    final icon = _itemIcon(item);
+    if (icon == DndIcons.weapon) return p.accentOrange;
+    if (icon == DndIcons.armor) return p.accentTeal;
+    if (icon == DndIcons.potion) return p.accentPink;
+    if (icon == DndIcons.scroll) return p.accentPurple;
+    if (icon == DndIcons.ring) return p.accentCyan;
+    return p.gold;
+  }
+}
+
+class _ItemTypesManagerSheet extends StatefulWidget {
+  final bool isWide;
+  final CharacterDataSource profileManager;
+  final List<Map<String, dynamic>> initialTypes;
+  final ValueChanged<List<Map<String, dynamic>>> onTypesChanged;
+
+  const _ItemTypesManagerSheet({
+    required this.isWide,
+    required this.profileManager,
+    required this.initialTypes,
+    required this.onTypesChanged,
+  });
+
+  @override
+  State<_ItemTypesManagerSheet> createState() => _ItemTypesManagerSheetState();
+}
+
+class _ItemTypesManagerSheetState extends State<_ItemTypesManagerSheet> {
+  final TextEditingController _newTypeController = TextEditingController();
+  late List<Map<String, dynamic>> _types;
+  bool _busy = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _types = [for (final type in widget.initialTypes) Map.of(type)];
+  }
+
+  @override
+  void dispose() {
+    _newTypeController.dispose();
+    super.dispose();
+  }
+
+  String _displayTypeName(String category, AppLocalizations loc) {
+    if (category == 'Gegenstände') return loc.item;
+    if (category == 'Ausrüstung') return loc.equipment;
+    if (category == 'Sonstige') return loc.other;
+    return category;
+  }
+
+  Future<void> _reloadTypes() async {
+    final types = await widget.profileManager.getItemTypes();
+    if (!mounted) return;
+    setState(() => _types = types);
+    widget.onTypesChanged(types);
+  }
+
+  Future<void> _addType() async {
+    final raw = _newTypeController.text.trim();
+    if (raw.isEmpty || _busy) return;
+    setState(() => _busy = true);
+    try {
+      await widget.profileManager.addItemType(typeName: raw);
+      _newTypeController.clear();
+      await _reloadTypes();
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _deleteType(Map<String, dynamic> type) async {
+    final loc = AppLocalizations.of(context)!;
+    final name = type['type_name'].toString();
+    final confirmed = await showDndConfirmDialog(
+      context,
+      title: loc.confirmdelete,
+      message: loc.confirmItemDelete(name),
+      confirmLabel: loc.delete,
+      cancelLabel: loc.abort,
+      iconAsset: DndIcons.tool,
+      destructive: true,
+    );
+    if (!confirmed || !mounted) return;
+    setState(() => _busy = true);
+    try {
+      await widget.profileManager.removeItemType(type['ID']);
+      await _reloadTypes();
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final loc = AppLocalizations.of(context)!;
+    final p = DndPalette.of(context);
+    return DndSheetFrame(
+      isWide: widget.isWide,
+      title: loc.manageItemTypes,
+      iconAsset: DndIcons.tool,
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          DndSheetSection(
+            title: loc.addType,
+            iconAsset: DndIcons.inspiration,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                DndLabeledTextField(
+                  key: const ValueKey('new-type-name-field'),
+                  label: loc.newTypeName,
+                  controller: _newTypeController,
+                  enabled: !_busy,
+                  textInputAction: TextInputAction.done,
+                  onSubmitted: (_) => _addType(),
+                ),
+                const SizedBox(height: 10),
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: FilledButton.icon(
+                    onPressed: _busy ? null : _addType,
+                    icon: const Icon(Icons.add_rounded, size: 18),
+                    label: Text(loc.addType),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          DndSheetSection(
+            title: loc.type,
+            iconAsset: DndIcons.pack,
+            padding: EdgeInsets.zero,
+            child: Column(
+              children: [
+                for (var i = 0; i < _types.length; i++) ...[
+                  if (i > 0) const SizedBox(height: 8),
+                  Builder(
+                    builder: (context) {
+                      final type = _types[i];
+                      final isDefault = type['is_default'] == 1;
+                      final name = type['type_name'].toString();
+                      return DndActionTile(
+                        title: _displayTypeName(name, loc),
+                        subtitle: isDefault ? loc.defaultType : loc.customType,
+                        iconAsset: DndIcons.pack,
+                        accentColor: isDefault ? p.gold : p.accentTeal,
+                        trailing: isDefault
+                            ? null
+                            : IconButton(
+                                tooltip: loc.deleteType,
+                                icon: Icon(
+                                  Icons.delete_outline_rounded,
+                                  color: p.error,
+                                  size: 20,
+                                ),
+                                onPressed: _busy
+                                    ? null
+                                    : () => _deleteType(type),
+                              ),
+                      );
+                    },
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(loc.close),
+        ),
+      ],
+    );
+  }
+}
+
+class _ItemEditorSheet extends StatefulWidget {
+  final bool isWide;
+  final Item item;
+  final bool isNew;
+  final List<Map<String, dynamic>> itemTypes;
+  final int attunementCount;
+  final Future<void> Function(int count) onUpdateAttunementCount;
+  final Future<void> Function(Item item) onSubmit;
+
+  const _ItemEditorSheet({
+    required this.isWide,
+    required this.item,
+    required this.isNew,
+    required this.itemTypes,
+    required this.attunementCount,
+    required this.onUpdateAttunementCount,
+    required this.onSubmit,
+  });
+
+  @override
+  State<_ItemEditorSheet> createState() => _ItemEditorSheetState();
+}
+
+class _ItemEditorSheetState extends State<_ItemEditorSheet> {
+  late final TextEditingController _nameController;
+  late final TextEditingController _descriptionController;
+  late final TextEditingController _weightController;
+  late final TextEditingController _valueController;
+  String? _selectedType;
+  late int _amount;
+  late bool _attuned;
+  late int _attunementCount;
+  bool _submitting = false;
+  bool _initializedDescription = false;
+  String? _nameError;
+
+  @override
+  void initState() {
+    super.initState();
+    final item = widget.item;
+    _nameController = TextEditingController(text: item.name);
+    _descriptionController = TextEditingController(text: item.description);
+    _weightController = TextEditingController(text: item.weight ?? '');
+    _valueController = TextEditingController(text: item.value ?? '');
+    final typeNames = widget.itemTypes
+        .map((type) => type['type_name'].toString())
+        .toList();
+    final initialType = item.type ?? '';
+    if (typeNames.contains(initialType)) {
+      _selectedType = initialType;
+    } else if (typeNames.contains('Sonstige')) {
+      _selectedType = 'Sonstige';
+    } else if (typeNames.isNotEmpty) {
+      _selectedType = typeNames.first;
+    } else {
+      _selectedType = initialType;
+    }
+    _amount = item.amount ?? 1;
+    if (_amount < 1) _amount = 1;
+    _attuned = (item.attunement ?? 0) != 0;
+    _attunementCount = widget.attunementCount;
+    _nameController.addListener(() {
+      if (mounted && _nameError != null) setState(() => _nameError = null);
+    });
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_initializedDescription) return;
+    _initializedDescription = true;
+    final loc = AppLocalizations.of(context);
+    if (loc != null && _descriptionController.text == loc.nodescription) {
+      _descriptionController.clear();
+    }
+  }
+
+  @override
+  void dispose() {
+    _nameController.dispose();
+    _descriptionController.dispose();
+    _weightController.dispose();
+    _valueController.dispose();
+    super.dispose();
+  }
+
+  String _displayCategoryName(String category, AppLocalizations loc) {
+    if (category == 'Gegenstände') return loc.item;
+    if (category == 'Ausrüstung') return loc.equipment;
+    if (category == 'Sonstige') return loc.other;
+    return category;
+  }
+
+  void _handleAttunementChanged(bool? value) {
+    final isNowChecked = value == true;
+    if (!_attuned && isNowChecked && _attunementCount >= 3) {
+      final loc = AppLocalizations.of(context)!;
+      final p = DndPalette.of(context);
+      showDialog(
+        context: context,
+        builder: (dialogContext) => DndDialog(
+          title: loc.attunementlimitReached,
+          iconAsset: DndIcons.attunement,
+          content: Text(
+            loc.attunementLimit,
             style: TextStyle(
               fontFamily: 'Inter',
-              fontSize: 13.5,
+              fontSize: 14,
+              height: 1.5,
               color: p.textSecondary,
             ),
           ),
+          actions: [
+            FilledButton(
+              onPressed: () => Navigator.of(dialogContext).pop(),
+              child: Text(loc.ok),
+            ),
+          ],
         ),
       );
+      return;
     }
+    if (_attuned == isNowChecked) return;
+    setState(() {
+      _attuned = isNowChecked;
+      if (isNowChecked) {
+        _attunementCount++;
+      } else if (_attunementCount > 0) {
+        _attunementCount--;
+      }
+    });
+    unawaited(widget.onUpdateAttunementCount(_attunementCount));
+  }
 
-    return Column(
-      children: [
-        for (final entry in nonEmptyCategories)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 10),
-            child: DndCard(
-              padding: EdgeInsets.zero,
-              accentColor: p.gold,
-              child: Theme(
-                data: Theme.of(context)
-                    .copyWith(dividerColor: Colors.transparent),
-                child: ExpansionTile(
-                  initiallyExpanded: true,
-                  tilePadding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 2,
-                  ),
-                  childrenPadding: const EdgeInsets.only(bottom: 6),
-                  leading: DndIconBadge(
-                    asset: _categoryIcon(entry.key),
-                    size: 34,
-                    iconSize: 18,
-                  ),
-                  title: Text(
-                    _displayCategoryName(entry.key, loc),
-                    style: TextStyle(
-                      fontFamily: 'Cinzel',
-                      fontSize: 16,
-                      fontWeight: FontWeight.w600,
-                      color: p.textPrimary,
-                    ),
-                  ),
-                  subtitle: Text(
-                    '${entry.value.length}',
-                    style: TextStyle(
-                      fontFamily: 'Inter',
-                      fontSize: 11.5,
-                      color: p.textSecondary,
-                    ),
-                  ),
+  Future<void> _save() async {
+    final loc = AppLocalizations.of(context)!;
+    final trimmedName = _nameController.text.trim();
+    if (trimmedName.isEmpty) {
+      setState(() => _nameError = loc.itemNameRequired);
+      return;
+    }
+    setState(() {
+      _nameError = null;
+      _submitting = true;
+    });
+    final updated = Item(
+      name: trimmedName,
+      description: _descriptionController.text,
+      type: _selectedType ?? 'Sonstige',
+      amount: _amount,
+      attunement: _attuned ? 1 : 0,
+      weight: _weightController.text.trim(),
+      value: _valueController.text.trim(),
+      uuid: widget.isNew ? null : widget.item.uuid,
+    );
+    try {
+      await widget.onSubmit(updated);
+      if (!mounted) return;
+      Navigator.of(context).pop(true);
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _submitting = false);
+      showDndErrorSnackBar(context, loc.operationFailed);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final loc = AppLocalizations.of(context)!;
+    final p = DndPalette.of(context);
+    final typeNames = widget.itemTypes
+        .map((type) => type['type_name'].toString())
+        .where((name) => name.isNotEmpty)
+        .toList();
+    if (typeNames.isEmpty) typeNames.add('Sonstige');
+    final selected = typeNames.contains(_selectedType)
+        ? _selectedType!
+        : typeNames.first;
+
+    return DndSheetFrame(
+      isWide: widget.isWide,
+      title: widget.isNew ? loc.additem : loc.edititem,
+      subtitle: widget.isNew ? null : widget.item.name,
+      iconAsset: _itemIconForType(selected),
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          DndSheetSection(
+            title: loc.item,
+            iconAsset: _itemIconForType(selected),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                DndLabeledTextField(
+                  key: const ValueKey('item-name-field'),
+                  label: loc.name,
+                  controller: _nameController,
+                  autofocus: widget.isNew,
+                  textInputAction: TextInputAction.next,
+                  errorText: _nameError,
+                ),
+                const SizedBox(height: 12),
+                DndResponsiveFieldWrap(
+                  minColumnWidth: 380,
                   children: [
-                    for (int i = 0; i < entry.value.length; i++) ...[
-                      ListTile(
-                        contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 14,
-                        ),
-                        leading: DndIcon(
-                          _itemIcon(entry.value[i]),
-                          size: 20,
-                          color: p.gold,
-                        ),
-                        title: Text(
-                          entry.value[i].name,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        subtitle: (entry.value[i].amount ?? 1) > 1
-                            ? Text('x${entry.value[i].amount}')
-                            : null,
-                        trailing: _editable
-                            ? IconButton(
-                                icon: Icon(
-                                  Icons.close_rounded,
-                                  color: p.textSecondary,
-                                  size: 19,
-                                ),
-                                tooltip: loc.delete,
-                                onPressed: () => _showDeleteConfirmationDialog(
-                                  entry.value[i],
-                                ),
-                              )
-                            : null,
-                        onTap: () => _editable
-                            ? _showItemDetails(entry.value[i])
-                            : _showItemDetailsReadOnly(entry.value[i]),
-                      ),
-                      if (i != entry.value.length - 1)
-                        Divider(height: 1, indent: 48, color: p.divider),
-                    ],
+                    DndLabeledDropdown<String>(
+                      key: const ValueKey('item-type-field'),
+                      label: loc.type,
+                      value: selected,
+                      items: [
+                        for (final name in typeNames)
+                          DropdownMenuItem<String>(
+                            value: name,
+                            child: Text(_displayCategoryName(name, loc)),
+                          ),
+                      ],
+                      onChanged: (value) {
+                        if (value != null) {
+                          setState(() => _selectedType = value);
+                        }
+                      },
+                    ),
+                    _buildAmountField(loc, p),
                   ],
                 ),
-              ),
+              ],
             ),
           ),
+          DndSheetSection(
+            title: loc.wikiDetails,
+            iconAsset: DndIcons.pack,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                DndResponsiveFieldWrap(
+                  minColumnWidth: 380,
+                  children: [
+                    DndLabeledTextField(
+                      key: const ValueKey('item-weight-field'),
+                      label: '${loc.weight} (lb)',
+                      controller: _weightController,
+                      hintText: '3',
+                      keyboardType: const TextInputType.numberWithOptions(
+                        decimal: true,
+                      ),
+                      textInputAction: TextInputAction.next,
+                    ),
+                    DndLabeledTextField(
+                      key: const ValueKey('item-value-field'),
+                      label: '${loc.value} (gp)',
+                      controller: _valueController,
+                      hintText: '15',
+                      keyboardType: const TextInputType.numberWithOptions(
+                        decimal: true,
+                      ),
+                      textInputAction: TextInputAction.next,
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                InkWell(
+                  borderRadius: BorderRadius.circular(DndRadius.sm),
+                  onTap: () => _handleAttunementChanged(!_attuned),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 4),
+                    child: Row(
+                      children: [
+                        Checkbox(
+                          key: const ValueKey('item-attunement-field'),
+                          value: _attuned,
+                          onChanged: _handleAttunementChanged,
+                        ),
+                        const SizedBox(width: 4),
+                        Expanded(
+                          child: Text(
+                            loc.attunement,
+                            style: TextStyle(
+                              fontFamily: 'Inter',
+                              fontSize: 14,
+                              fontWeight: FontWeight.w500,
+                              color: p.textPrimary,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                DndLabeledTextField(
+                  key: const ValueKey('item-description-field'),
+                  label: loc.description,
+                  controller: _descriptionController,
+                  maxLines: 4,
+                  minLines: 3,
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: _submitting ? null : () => Navigator.of(context).pop(),
+          child: Text(loc.abort),
+        ),
+        FilledButton(
+          onPressed: _submitting ? null : _save,
+          child: _submitting
+              ? DndCircularProgressIndicator(
+                  size: DndSpinnerSize.compact,
+                  color: p.onGold,
+                )
+              : Text(loc.save),
+        ),
       ],
     );
   }
 
-  void _showItemDetailsReadOnly(Item item) {
-    final loc = AppLocalizations.of(context)!;
-    final p = DndPalette.of(context);
-    showDialog(
-      context: context,
-      builder: (context) => DndDialog(
-        title: item.name,
-        subtitle: item.type,
-        iconAsset: _itemIcon(item),
-        content: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if ((item.amount ?? 1) != 1 || (item.attunement ?? 0) != 0)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 12),
-                child: Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    if ((item.amount ?? 1) != 1)
-                      DndBadge(
-                        label: '${loc.amount}: ${item.amount}',
-                        iconAsset: DndIcons.pack,
-                        color: p.accentTeal,
-                      ),
-                    if ((item.attunement ?? 0) != 0)
-                      DndBadge(
-                        label: loc.attunement,
-                        iconAsset: DndIcons.attunement,
-                        color: p.accentPurple,
-                      ),
-                  ],
+  Widget _buildAmountField(AppLocalizations loc, DndPalette p) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          loc.amount.toUpperCase(),
+          style: TextStyle(
+            fontFamily: 'Inter',
+            fontSize: 10.5,
+            fontWeight: FontWeight.w600,
+            letterSpacing: 0.5,
+            color: p.textSecondary,
+          ),
+        ),
+        const SizedBox(height: 6),
+        Container(
+          constraints: const BoxConstraints(minHeight: 44),
+          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+          decoration: BoxDecoration(
+            color: p.surfaceAlt.withValues(alpha: p.isDark ? 0.55 : 0.7),
+            borderRadius: BorderRadius.circular(DndRadius.md),
+            border: Border.all(color: p.border),
+          ),
+          child: Row(
+            children: [
+              IconButton(
+                key: const ValueKey('item-amount-decrement'),
+                tooltip: loc.amount,
+                visualDensity: VisualDensity.compact,
+                icon: Icon(
+                  Icons.remove_rounded,
+                  color: _amount > 1 ? p.damage : p.textMuted,
+                  size: 19,
+                ),
+                onPressed: _amount > 1 ? () => setState(() => _amount--) : null,
+              ),
+              Expanded(
+                child: Text(
+                  '$_amount',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontFamily: 'Cinzel',
+                    fontSize: 18,
+                    fontWeight: FontWeight.w600,
+                    color: p.textPrimary,
+                  ),
                 ),
               ),
-            Text(
-              item.description.isNotEmpty
-                  ? item.description
-                  : loc.nodescription,
-              style: TextStyle(
-                fontFamily: 'Inter',
-                fontSize: 14,
-                height: 1.5,
-                color: p.textSecondary,
+              IconButton(
+                key: const ValueKey('item-amount-increment'),
+                tooltip: loc.amount,
+                visualDensity: VisualDensity.compact,
+                icon: Icon(Icons.add_rounded, color: p.health, size: 19),
+                onPressed: () => setState(() => _amount++),
               ),
-            ),
-          ],
-        ),
-        actions: [
-          FilledButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: Text(loc.close),
+            ],
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 
-  Future<void> _showDeleteConfirmationDialog(Item item) async {
-    final loc = AppLocalizations.of(context)!;
-    final confirmed = await showDndConfirmDialog(
-      context,
-      title: loc.confirmdelete,
-      message: loc.confirmItemDelete(item.name),
-      confirmLabel: loc.delete,
-      cancelLabel: loc.abort,
-      iconAsset: _itemIcon(item),
-      destructive: true,
-    );
-    if (confirmed) {
-      _deleteItem(item.uuid!);
+  String _itemIconForType(String type) {
+    final t = type.toLowerCase();
+    if (t.contains('waffe') || t.contains('weapon')) return DndIcons.weapon;
+    if (t.contains('rüst') ||
+        t.contains('armor') ||
+        t.contains('schild') ||
+        t.contains('shield') ||
+        t.contains('ausrüstung')) {
+      return DndIcons.armor;
     }
+    if (t.contains('trank') || t.contains('potion')) {
+      return DndIcons.potion;
+    }
+    if (t.contains('zauber') ||
+        t.contains('spell') ||
+        t.contains('scroll') ||
+        t.contains('schriftrolle')) {
+      return DndIcons.scroll;
+    }
+    if (t.contains('magisch') || t.contains('magic') || t.contains('ring')) {
+      return DndIcons.ring;
+    }
+    return DndIcons.trinket;
   }
 }
 
@@ -1267,6 +1439,8 @@ class Item {
   String? type;
   int? amount;
   int? attunement;
+  String? weight;
+  String? value;
 
   Item({
     required this.name,
@@ -1275,5 +1449,7 @@ class Item {
     required this.type,
     required this.amount,
     this.attunement,
+    this.weight = '',
+    this.value = '',
   });
 }

@@ -3362,4 +3362,58 @@ class AppLocalizationsEn extends AppLocalizations {
   String whatsNewChangesCount(Object count) {
     return 'Changes: $count';
   }
+
+  @override
+  String get weaponDetails => 'Weapon Details';
+
+  @override
+  String get spellDetails => 'Spell Details';
+
+  @override
+  String get attackBonus => 'Attack Bonus';
+
+  @override
+  String get propertiesInputHint => 'Add custom property...';
+
+  @override
+  String get suggestedProperties => 'Suggested';
+
+  @override
+  String attunedCount(Object count) {
+    return '$count attuned';
+  }
+
+  @override
+  String preparedCount(Object count) {
+    return '$count prepared';
+  }
+
+  @override
+  String get filterAll => 'All';
+
+  @override
+  String get filterPrepared => 'Prepared';
+
+  @override
+  String get filterKnown => 'Known';
+
+  @override
+  String get markPrepared => 'Mark as Prepared';
+
+  @override
+  String get markKnown => 'Mark as Known';
+
+  @override
+  String removeProperty(Object property) {
+    return 'Remove $property';
+  }
+
+  @override
+  String get rollButton => 'Roll';
+
+  @override
+  String get manageSlots => 'Manage slots';
+
+  @override
+  String get noSpellSlotsYet => 'No spell slots set up yet.';
 }

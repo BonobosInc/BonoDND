@@ -106,6 +106,9 @@ abstract class CharacterDataSource {
     String? damagetype,
     String? description,
     int? attunement,
+    String? weight,
+    String? value,
+    String? properties,
   });
   Future<void> updateWeapons({
     required dynamic uuid,
@@ -117,6 +120,9 @@ abstract class CharacterDataSource {
     String? damagetype,
     String? description,
     int? attunement,
+    String? weight,
+    String? value,
+    String? properties,
   });
   Future<void> removeweapon(dynamic uuid);
 
@@ -158,6 +164,8 @@ abstract class CharacterDataSource {
     String? type,
     int? amount,
     int? attunement,
+    String? weight,
+    String? value,
   });
   Future<void> updateItem({
     required dynamic uuid,
@@ -166,6 +174,8 @@ abstract class CharacterDataSource {
     String? type,
     int? amount,
     int? attunement,
+    String? weight,
+    String? value,
   });
   Future<void> removeItem(dynamic uuid);
 

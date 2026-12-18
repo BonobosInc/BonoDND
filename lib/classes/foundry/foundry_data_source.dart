@@ -634,6 +634,9 @@ class FoundryCharacterDataSource implements CharacterDataSource {
     String? damagetype,
     String? description,
     int? attunement,
+    String? weight,
+    String? value,
+    String? properties,
   }) async {}
 
   @override
@@ -647,6 +650,9 @@ class FoundryCharacterDataSource implements CharacterDataSource {
     String? damagetype,
     String? description,
     int? attunement,
+    String? weight,
+    String? value,
+    String? properties,
   }) async {}
 
   @override
@@ -701,6 +707,8 @@ class FoundryCharacterDataSource implements CharacterDataSource {
     String? type,
     int? amount,
     int? attunement,
+    String? weight,
+    String? value,
   }) async {}
 
   @override
@@ -711,6 +719,8 @@ class FoundryCharacterDataSource implements CharacterDataSource {
     String? type,
     int? amount,
     int? attunement,
+    String? weight,
+    String? value,
   }) async {}
 
   @override

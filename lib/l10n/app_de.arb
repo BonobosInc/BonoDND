@@ -1426,5 +1426,36 @@
         "placeholders": {
             "count": {}
         }
-    }
+    },
+    "weaponDetails": "Waffendetails",
+    "spellDetails": "Zauberdetails",
+    "attackBonus": "Angriffsbonus",
+    "propertiesInputHint": "Eigene Eigenschaft hinzufügen...",
+    "suggestedProperties": "Vorschläge",
+    "attunedCount": "{count} eingestimmt",
+    "@attunedCount": {
+        "placeholders": {
+            "count": {}
+        }
+    },
+    "preparedCount": "{count} vorbereitet",
+    "@preparedCount": {
+        "placeholders": {
+            "count": {}
+        }
+    },
+    "filterAll": "Alle",
+    "filterPrepared": "Vorbereitet",
+    "filterKnown": "Bekannt",
+    "markPrepared": "Als vorbereitet markieren",
+    "markKnown": "Als bekannt markieren",
+    "removeProperty": "{property} entfernen",
+    "@removeProperty": {
+        "placeholders": {
+            "property": {}
+        }
+    },
+    "rollButton": "Würfeln",
+    "manageSlots": "Plätze verwalten",
+    "noSpellSlotsYet": "Noch keine Zauberplätze eingerichtet."
 }

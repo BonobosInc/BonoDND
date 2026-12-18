@@ -33,7 +33,7 @@ import 'package:dnd/widgets/dnd_feedback.dart';
 
 class _FakeProfileManager extends ProfileManager {
   _FakeProfileManager([List<Character>? profiles])
-      : _profiles = profiles ?? <Character>[];
+    : _profiles = profiles ?? <Character>[];
 
   final List<Character> _profiles;
 
@@ -57,43 +57,43 @@ class _FakeProfileManager extends ProfileManager {
 
   @override
   Future<List<Map<String, dynamic>>> getStats() async => [
-        {
-          Defines.statSTR: 16,
-          Defines.statDEX: 14,
-          Defines.statCON: 12,
-          Defines.statINT: 18,
-          Defines.statWIS: 15,
-          Defines.statCHA: 12,
-          Defines.statProficiencyBonus: 2,
-          Defines.statLevel: 5,
-          Defines.statXP: 6500,
-          Defines.statCurrentHP: 42,
-          Defines.statMaxHP: 50,
-          Defines.statTempHP: 0,
-          Defines.statArmor: 16,
-          Defines.statInspiration: 0,
-          Defines.statInitiative: 2,
-          Defines.statInitiativeBonus: 0,
-          Defines.statMovement: 30,
-          Defines.statCurrentHitDice: 5,
-          Defines.statMaxHitDice: 5,
-          Defines.statHitDiceFactor: '10',
-          Defines.statSpellAttackBonus: 7,
-          Defines.statSpellSaveDC: 15,
-        },
-      ];
+    {
+      Defines.statSTR: 16,
+      Defines.statDEX: 14,
+      Defines.statCON: 12,
+      Defines.statINT: 18,
+      Defines.statWIS: 15,
+      Defines.statCHA: 12,
+      Defines.statProficiencyBonus: 2,
+      Defines.statLevel: 5,
+      Defines.statXP: 6500,
+      Defines.statCurrentHP: 42,
+      Defines.statMaxHP: 50,
+      Defines.statTempHP: 0,
+      Defines.statArmor: 16,
+      Defines.statInspiration: 0,
+      Defines.statInitiative: 2,
+      Defines.statInitiativeBonus: 0,
+      Defines.statMovement: 30,
+      Defines.statCurrentHitDice: 5,
+      Defines.statMaxHitDice: 5,
+      Defines.statHitDiceFactor: '10',
+      Defines.statSpellAttackBonus: 7,
+      Defines.statSpellSaveDC: 15,
+    },
+  ];
 
   @override
   Future<List<Map<String, dynamic>>> getSavingThrows() async => [
-        {
-          Defines.saveStr: 1,
-          Defines.saveDex: 0,
-          Defines.saveCon: 0,
-          Defines.saveInt: 0,
-          Defines.saveWis: 1,
-          Defines.saveCha: 0,
-        },
-      ];
+    {
+      Defines.saveStr: 1,
+      Defines.saveDex: 0,
+      Defines.saveCon: 0,
+      Defines.saveInt: 0,
+      Defines.saveWis: 1,
+      Defines.saveCha: 0,
+    },
+  ];
 
   @override
   Future<List<Map<String, dynamic>>> getSkills() async => [];
@@ -112,38 +112,68 @@ class _FakeProfileManager extends ProfileManager {
 
   @override
   Future<List<Map<String, dynamic>>> getItemTypes() async => [
-        {'ID': 1, 'type_name': 'Sonstige', 'is_default': 1},
-      ];
+    {'ID': 1, 'type_name': 'Sonstige', 'is_default': 1},
+  ];
 
   @override
   Future<List<Map<String, dynamic>>> getAllSpells() async => [
-        {
-          'ID': 1,
-          'spellname': 'Fireball',
-          'description': 'A bright streak flashes from your pointing finger.',
-          'status': Defines.spellPrep,
-          'level': 3,
-          'reach': '150 feet',
-          'duration': 'Instantaneous',
-        },
-        {
-          'ID': 2,
-          'spellname': 'Magic Missile',
-          'description': 'You create three glowing darts of magical force.',
-          'status': Defines.spellPrep,
-          'level': 1,
-          'reach': '120 feet',
-          'duration': 'Instantaneous',
-        },
-      ];
+    {
+      'ID': 1,
+      'spellname': 'Fireball',
+      'description': 'A bright streak flashes from your pointing finger.',
+      'status': Defines.spellPrep,
+      'level': 3,
+      'reach': '150 feet',
+      'duration': 'Instantaneous',
+    },
+    {
+      'ID': 2,
+      'spellname': 'Magic Missile',
+      'description': 'You create three glowing darts of magical force.',
+      'status': Defines.spellPrep,
+      'level': 1,
+      'reach': '120 feet',
+      'duration': 'Instantaneous',
+    },
+    {
+      'ID': 3,
+      'spellname': 'Alarm',
+      'description': 'You set an alarm against unwanted intrusion.',
+      'status': Defines.spellPrep,
+      'level': 1,
+      'reach': '30 feet',
+      'duration': '8 hours',
+    },
+    {
+      'ID': 4,
+      'spellname': 'Shield',
+      'description': 'An invisible barrier of magical force appears.',
+      'status': Defines.spellPrep,
+      'level': 1,
+      'reach': 'Self',
+      'duration': '1 round',
+    },
+    {
+      'ID': 5,
+      'spellname': 'Detect Magic',
+      'description': 'You sense the presence of magic within 30 feet.',
+      'status': Defines.spellPrep,
+      'level': 1,
+      'reach': 'Self',
+      'duration': 'Up to 10 minutes',
+    },
+  ];
 
   @override
   Future<List<Map<String, dynamic>>> getSpellSlots() async => [
-        {'spellslot': Defines.slotOne, 'total': 4, 'spent': 1},
-      ];
+    {'spellslot': Defines.slotOne, 'total': 4, 'spent': 1},
+  ];
 
   @override
-  Future<void> updateStats({required String field, required dynamic value}) async {}
+  Future<void> updateStats({
+    required String field,
+    required dynamic value,
+  }) async {}
 }
 
 class _FakeBagManager extends _FakeProfileManager {
@@ -156,6 +186,8 @@ class _FakeBagManager extends _FakeProfileManager {
     String? type,
     int? amount,
     int? attunement,
+    String? weight,
+    String? value,
   }) async {
     addedItems.add(itemname);
   }
@@ -169,12 +201,12 @@ class _FakeSpellManager extends _FakeProfileManager {
 
   @override
   Future<List<Map<String, dynamic>>> getProfileInfo() async => [
-        {
-          Defines.infoName: 'Aragorn',
-          Defines.infoSpellcastingClass: 'Wizard',
-          Defines.infoSpellcastingAbility: 'INT',
-        },
-      ];
+    {
+      Defines.infoName: 'Aragorn',
+      Defines.infoSpellcastingClass: 'Wizard',
+      Defines.infoSpellcastingAbility: 'INT',
+    },
+  ];
 }
 
 class _CountingProfileManager extends _FakeProfileManager {
@@ -184,12 +216,12 @@ class _CountingProfileManager extends _FakeProfileManager {
 
   @override
   Future<List<Map<String, dynamic>>> getProfileInfo() async => [
-        {
-          Defines.infoName: 'Aragorn',
-          Defines.infoSpellcastingClass: 'Wizard',
-          Defines.infoSpellcastingAbility: 'INT',
-        },
-      ];
+    {
+      Defines.infoName: 'Aragorn',
+      Defines.infoSpellcastingClass: 'Wizard',
+      Defines.infoSpellcastingAbility: 'INT',
+    },
+  ];
 
   @override
   Future<List<Map<String, dynamic>>> getStats() {
@@ -317,16 +349,18 @@ class _NotesProfileManager extends _FakeProfileManager {
   }) async {
     final now = DateTime.now().toUtc();
     final id = _nextId++;
-    notes.add(CharacterNote(
-      id: id,
-      charId: 1,
-      title: title,
-      content: content,
-      category: category,
-      pinned: pinned,
-      createdAt: (createdAt ?? now).toUtc(),
-      updatedAt: (updatedAt ?? now).toUtc(),
-    ));
+    notes.add(
+      CharacterNote(
+        id: id,
+        charId: 1,
+        title: title,
+        content: content,
+        category: category,
+        pinned: pinned,
+        createdAt: (createdAt ?? now).toUtc(),
+        updatedAt: (updatedAt ?? now).toUtc(),
+      ),
+    );
     return id;
   }
 
@@ -389,9 +423,7 @@ class _GuardedProbeState extends State<_GuardedProbe> {
         if (didPop) return;
         unawaited(_handleBack());
       },
-      child: const Scaffold(
-        body: Center(child: Text('Guarded probe')),
-      ),
+      child: const Scaffold(body: Center(child: Text('Guarded probe'))),
     );
   }
 }
@@ -433,11 +465,10 @@ Widget _testApp(
     builder: textScale == 1.0
         ? null
         : (context, child) => MediaQuery(
-              data: MediaQuery.of(context).copyWith(
-                textScaler: TextScaler.linear(textScale),
-              ),
-              child: child ?? const SizedBox.shrink(),
-            ),
+            data: MediaQuery.of(context)
+                .copyWith(textScaler: TextScaler.linear(textScale)),
+            child: child ?? const SizedBox.shrink(),
+          ),
     theme: DndTheme.light(),
     darkTheme: DndTheme.dark(),
     themeMode: dark ? ThemeMode.dark : ThemeMode.light,
@@ -498,16 +529,14 @@ void main() {
         light.pageTransitionsTheme.builders[TargetPlatform.android],
         isNotNull,
       );
-      expect(
-        dark.pageTransitionsTheme.builders[TargetPlatform.iOS],
-        isNotNull,
-      );
+      expect(dark.pageTransitionsTheme.builders[TargetPlatform.iOS], isNotNull);
       expect(dark.splashFactory, NoSplash.splashFactory);
       expect(light.splashFactory, NoSplash.splashFactory);
     });
 
-    testWidgets('page transitions fade cleanly without horizontal snapping',
-        (tester) async {
+    testWidgets('page transitions fade cleanly without horizontal snapping', (
+      tester,
+    ) async {
       final navigatorKey = GlobalKey<NavigatorState>();
       await tester.pumpWidget(
         MaterialApp(
@@ -572,8 +601,9 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('primary button scales down while pressed and rests after',
-        (tester) async {
+    testWidgets('primary button scales down while pressed and rests after', (
+      tester,
+    ) async {
       await tester.pumpWidget(
         _testApp(
           Scaffold(
@@ -597,7 +627,9 @@ void main() {
       }
 
       expect(currentScale(), 1.0);
-      final gesture = await tester.startGesture(tester.getCenter(find.text('Press me')));
+      final gesture = await tester.startGesture(
+        tester.getCenter(find.text('Press me')),
+      );
       await tester.pump(const Duration(milliseconds: 150));
       expect(currentScale(), closeTo(0.97, 0.001));
       await gesture.up();
@@ -605,8 +637,9 @@ void main() {
       expect(currentScale(), 1.0);
     });
 
-    testWidgets('shared circular spinner uses M3E wavy 4dp style',
-        (tester) async {
+    testWidgets('shared circular spinner uses M3E wavy 4dp style', (
+      tester,
+    ) async {
       final saveCompleter = Completer<void>();
       final saveController = DndSaveController();
       addTearDown(saveController.dispose);
@@ -624,9 +657,7 @@ void main() {
                   size: DndSpinnerSize.medium,
                   color: Color(0xFF112233),
                 ),
-                const DndCircularProgressIndicator(
-                  size: DndSpinnerSize.large,
-                ),
+                const DndCircularProgressIndicator(size: DndSpinnerSize.large),
                 DndPrimaryButton(
                   label: 'Busy',
                   isLoading: true,
@@ -642,18 +673,13 @@ void main() {
       await tester.pump(const Duration(milliseconds: 100));
 
       final indicators = tester
-          .widgetList<M3EProgressIndicator>(
-            find.byType(M3EProgressIndicator),
-          )
+          .widgetList<M3EProgressIndicator>(find.byType(M3EProgressIndicator))
           .toList();
       expect(indicators, hasLength(6));
       for (final indicator in indicators) {
         expect(indicator.trackStrokeWidth, indicator.strokeWidth);
         expect(indicator.showTrack, isTrue);
-        expect(
-          indicator.trackColor,
-          indicator.color!.withValues(alpha: 0.28),
-        );
+        expect(indicator.trackColor, indicator.color!.withValues(alpha: 0.28));
       }
 
       expect(indicators[0].size, 18);
@@ -685,8 +711,9 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('shared fantasy components render without exceptions',
-        (tester) async {
+    testWidgets('shared fantasy components render without exceptions', (
+      tester,
+    ) async {
       await tester.pumpWidget(
         _testApp(
           Scaffold(
@@ -713,10 +740,7 @@ void main() {
                       ),
                     ),
                     const SizedBox(height: 12),
-                    const DndBadge(
-                      label: 'Level 5',
-                      iconAsset: DndIcons.star,
-                    ),
+                    const DndBadge(label: 'Level 5', iconAsset: DndIcons.star),
                     const SizedBox(height: 12),
                     DndPrimaryButton(label: 'Primary', onPressed: () {}),
                     const SizedBox(height: 8),
@@ -782,10 +806,7 @@ void main() {
 
       await tester.pumpWidget(
         _testApp(
-          ProfileHomeScreen(
-            wikiParser: WikiParser(),
-            profileManager: manager,
-          ),
+          ProfileHomeScreen(wikiParser: WikiParser(), profileManager: manager),
         ),
       );
       await tester.pumpAndSettle();
@@ -806,8 +827,9 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('stays overflow-free in a 400x700 compact window',
-        (tester) async {
+    testWidgets('stays overflow-free in a 400x700 compact window', (
+      tester,
+    ) async {
       final manager = _FakeProfileManager([
         Character(id: 1, name: 'Aragorn'),
         Character(id: 2, name: 'Boromir'),
@@ -818,10 +840,7 @@ void main() {
 
       await tester.pumpWidget(
         _testApp(
-          ProfileHomeScreen(
-            wikiParser: WikiParser(),
-            profileManager: manager,
-          ),
+          ProfileHomeScreen(wikiParser: WikiParser(), profileManager: manager),
           dark: false,
         ),
       );
@@ -834,17 +853,16 @@ void main() {
   });
 
   group('Character stats screen', () {
-    testWidgets('renders abilities, saving throws and skills from data',
-        (tester) async {
+    testWidgets('renders abilities, saving throws and skills from data', (
+      tester,
+    ) async {
       tester.view.physicalSize = const Size(1000, 1400);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.reset);
 
       await tester.pumpWidget(
         _testApp(
-          Scaffold(
-            body: StatsPage(profileManager: _FakeProfileManager()),
-          ),
+          Scaffold(body: StatsPage(profileManager: _FakeProfileManager())),
         ),
       );
       await tester.pumpAndSettle();
@@ -862,8 +880,9 @@ void main() {
   });
 
   group('Dialogs and settings', () {
-    testWidgets('confirm dialog returns true on confirm and false on cancel',
-        (tester) async {
+    testWidgets('confirm dialog returns true on confirm and false on cancel', (
+      tester,
+    ) async {
       bool? result;
       await tester.pumpWidget(
         _testApp(
@@ -904,8 +923,9 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('settings screen toggles the persisted dark mode flag',
-        (tester) async {
+    testWidgets('settings screen toggles the persisted dark mode flag', (
+      tester,
+    ) async {
       await tester.pumpWidget(_testApp(const SettingsPage()));
       await tester.pumpAndSettle();
 
@@ -958,9 +978,7 @@ void main() {
       final controller = DndSaveController();
       addTearDown(controller.dispose);
       await tester.pumpWidget(
-        _testApp(
-          Scaffold(body: DndAutoSaveIndicator(controller: controller)),
-        ),
+        _testApp(Scaffold(body: DndAutoSaveIndicator(controller: controller))),
       );
 
       final completer = Completer<void>();
@@ -1026,12 +1044,10 @@ void main() {
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.reset);
 
-      await tester.pumpWidget(
-        _testApp(BagPage(profileManager: manager)),
-      );
+      await tester.pumpWidget(_testApp(BagPage(profileManager: manager)));
       await tester.pumpAndSettle();
 
-      await tester.tap(find.byTooltip('Add Item'));
+      await tester.tap(find.text('Add Item'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('New Item'));
       await tester.pumpAndSettle();
@@ -1041,7 +1057,13 @@ void main() {
       expect(find.text('Please enter an item name'), findsOneWidget);
       expect(manager.addedItems, isEmpty);
 
-      await tester.enterText(find.byType(TextFormField).first, 'Rope');
+      await tester.enterText(
+        find.descendant(
+          of: find.byKey(const ValueKey('item-name-field')),
+          matching: find.byType(TextField),
+        ),
+        'Rope',
+      );
       await tester.tap(find.widgetWithText(FilledButton, 'Save'));
       await tester.pumpAndSettle();
 
@@ -1050,43 +1072,44 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('home compact layout stays overflow-free at increased text scale', (
-      tester,
-    ) async {
-      tester.view.physicalSize = const Size(400, 700);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(tester.view.reset);
+    testWidgets(
+      'home compact layout stays overflow-free at increased text scale',
+      (tester) async {
+        tester.view.physicalSize = const Size(400, 700);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.reset);
 
-      await tester.pumpWidget(
-        _testApp(
-          ProfileHomeScreen(
-            wikiParser: WikiParser(),
-            profileManager: _FakeProfileManager([
-              Character(id: 1, name: 'Aragorn'),
-              Character(id: 2, name: 'Boromir'),
-            ]),
+        await tester.pumpWidget(
+          _testApp(
+            ProfileHomeScreen(
+              wikiParser: WikiParser(),
+              profileManager: _FakeProfileManager([
+                Character(id: 1, name: 'Aragorn'),
+                Character(id: 2, name: 'Boromir'),
+              ]),
+            ),
+            textScale: 1.3,
           ),
-          textScale: 1.3,
-        ),
-      );
-      await tester.pumpAndSettle();
+        );
+        await tester.pumpAndSettle();
 
-      expect(find.text('Hall of Heroes'), findsOneWidget);
-      expect(tester.takeException(), isNull);
-    });
+        expect(find.text('Hall of Heroes'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      },
+    );
   });
 
   group('Character bottom navigation', () {
     CharacterView characterView(_FakeProfileManager manager) => CharacterView(
-          profileManager: manager,
-          wikiParser: _FakeWikiParser(),
-          profile: Character(id: 1, name: 'Aragorn'),
-        );
+      profileManager: manager,
+      wikiParser: _FakeWikiParser(),
+      profile: Character(id: 1, name: 'Aragorn'),
+    );
 
     Finder navLabel(String label) => find.descendant(
-          of: find.byType(NavigationBar),
-          matching: find.text(label),
-        );
+      of: find.byType(NavigationBar),
+      matching: find.text(label),
+    );
 
     testWidgets('shows five destinations on compact phones and switches tabs', (
       tester,
@@ -1095,9 +1118,7 @@ void main() {
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.reset);
 
-      final manager = _FakeSpellManager([
-        Character(id: 1, name: 'Aragorn'),
-      ]);
+      final manager = _FakeSpellManager([Character(id: 1, name: 'Aragorn')]);
       await tester.pumpWidget(_testApp(characterView(manager)));
       await tester.pumpAndSettle();
 
@@ -1126,7 +1147,10 @@ void main() {
       }
       expect(
         centers[2],
-        moreOrLessEquals(tester.getCenter(find.byType(NavigationBar)).dx, epsilon: 1),
+        moreOrLessEquals(
+          tester.getCenter(find.byType(NavigationBar)).dx,
+          epsilon: 1,
+        ),
       );
       expect(
         tester.getSize(find.byType(NavigationBar)).width,
@@ -1154,9 +1178,7 @@ void main() {
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.reset);
 
-      final manager = _FakeSpellManager([
-        Character(id: 1, name: 'Aragorn'),
-      ]);
+      final manager = _FakeSpellManager([Character(id: 1, name: 'Aragorn')]);
       await tester.pumpWidget(_testApp(characterView(manager)));
       await tester.pumpAndSettle();
 
@@ -1195,9 +1217,7 @@ void main() {
     testWidgets('home button returns from character shell to home', (
       tester,
     ) async {
-      final manager = _FakeSpellManager([
-        Character(id: 1, name: 'Aragorn'),
-      ]);
+      final manager = _FakeSpellManager([Character(id: 1, name: 'Aragorn')]);
       await tester.pumpWidget(
         _testApp(
           Builder(
@@ -1205,9 +1225,7 @@ void main() {
               body: Center(
                 child: ElevatedButton(
                   onPressed: () => Navigator.of(context).push(
-                    MaterialPageRoute(
-                      builder: (_) => characterView(manager),
-                    ),
+                    MaterialPageRoute(builder: (_) => characterView(manager)),
                   ),
                   child: const Text('Open Character'),
                 ),
@@ -1245,9 +1263,7 @@ void main() {
 
       await tester.pumpWidget(
         _testApp(
-          characterView(
-            _FakeSpellManager([Character(id: 1, name: 'Aragorn')]),
-          ),
+          characterView(_FakeSpellManager([Character(id: 1, name: 'Aragorn')])),
         ),
       );
       await tester.pumpAndSettle();
@@ -1277,9 +1293,7 @@ void main() {
 
       await tester.pumpWidget(
         _testApp(
-          characterView(
-            _FakeSpellManager([Character(id: 1, name: 'Aragorn')]),
-          ),
+          characterView(_FakeSpellManager([Character(id: 1, name: 'Aragorn')])),
           locale: const Locale('de'),
         ),
       );
@@ -1349,9 +1363,7 @@ void main() {
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.reset);
 
-      final manager = _FakeSpellManager([
-        Character(id: 1, name: 'Aragorn'),
-      ]);
+      final manager = _FakeSpellManager([Character(id: 1, name: 'Aragorn')]);
       await tester.pumpWidget(
         _testApp(
           Builder(
@@ -1359,9 +1371,7 @@ void main() {
               body: Center(
                 child: ElevatedButton(
                   onPressed: () => Navigator.of(context).push(
-                    MaterialPageRoute(
-                      builder: (_) => characterView(manager),
-                    ),
+                    MaterialPageRoute(builder: (_) => characterView(manager)),
                   ),
                   child: const Text('Open Character'),
                 ),
@@ -1379,14 +1389,16 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Fireball'), findsOneWidget);
 
-      await tester.tap(find.byTooltip('Edit Spells'));
+      await tester.tap(find.text('Add Spell'));
       await tester.pumpAndSettle();
-      expect(find.text('Edit Spells'), findsOneWidget);
+      await tester.tap(find.text('Import Spells from Wiki'));
+      await tester.pumpAndSettle();
+      expect(find.text('Import spells'), findsOneWidget);
       expect(find.byType(NavigationBar), findsOneWidget);
 
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
-      expect(find.text('Edit Spells'), findsNothing);
+      expect(find.text('Import spells'), findsNothing);
       expect(find.text('Spellbook'), findsOneWidget);
 
       await tester.binding.handlePopRoute();
@@ -1408,9 +1420,7 @@ void main() {
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.reset);
 
-      final manager = _FakeSpellManager([
-        Character(id: 1, name: 'Aragorn'),
-      ]);
+      final manager = _FakeSpellManager([Character(id: 1, name: 'Aragorn')]);
       await tester.pumpWidget(_testApp(characterView(manager)));
       await tester.pumpAndSettle();
 
@@ -1418,9 +1428,7 @@ void main() {
       await tester.tap(navLabel('Spells'));
       await tester.pumpAndSettle();
       expect(find.text('Fireball'), findsOneWidget);
-      await tester.tap(find.byTooltip('Edit Spells'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip('Add'));
+      await tester.tap(find.text('Add Spell'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Import Spells from Wiki'));
       await tester.pumpAndSettle();
@@ -1433,21 +1441,22 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Spellbook'), findsOneWidget);
       expect(find.text('Import spells'), findsNothing);
-      expect(find.text('Edit Spells'), findsNothing);
 
       // Tapping the active tab also resets its nested stack.
-      await tester.tap(find.byTooltip('Edit Spells'));
+      await tester.tap(find.text('Add Spell'));
       await tester.pumpAndSettle();
-      expect(find.text('Edit Spells'), findsOneWidget);
+      await tester.tap(find.text('Import Spells from Wiki'));
+      await tester.pumpAndSettle();
+      expect(find.text('Import spells'), findsOneWidget);
       await tester.tap(navLabel('Spells'));
       await tester.pumpAndSettle();
       expect(find.text('Spellbook'), findsOneWidget);
-      expect(find.text('Edit Spells'), findsNothing);
+      expect(find.text('Import spells'), findsNothing);
 
       // Weapon import picker resets when switching tabs.
       await tester.tap(navLabel('Weapons'));
       await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip('Add'));
+      await tester.tap(find.text('Add Weapon'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Import Weapons from Wiki'));
       await tester.pumpAndSettle();
@@ -1484,9 +1493,7 @@ void main() {
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.reset);
 
-      final manager = _FakeSpellManager([
-        Character(id: 1, name: 'Aragorn'),
-      ]);
+      final manager = _FakeSpellManager([Character(id: 1, name: 'Aragorn')]);
       await tester.pumpWidget(_testApp(characterView(manager)));
       await tester.pumpAndSettle();
 
@@ -1534,24 +1541,19 @@ void main() {
   });
 
   group('Character profile and notes', () {
-    Finder profileTab(String label) => find.descendant(
-          of: find.byType(TabBar),
-          matching: find.text(label),
-        );
+    Finder profileTab(String label) =>
+        find.descendant(of: find.byType(TabBar), matching: find.text(label));
 
     Finder fieldByLabel(String label) => find.byWidgetPredicate(
-          (widget) =>
-              widget is TextField && widget.decoration?.labelText == label,
-        );
+      (widget) => widget is TextField && widget.decoration?.labelText == label,
+    );
 
     testWidgets('shows five tabs and saves profile fields', (tester) async {
       tester.view.physicalSize = const Size(1000, 1000);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.reset);
 
-      final manager = _NotesProfileManager([
-        Character(id: 1, name: 'Aragorn'),
-      ]);
+      final manager = _NotesProfileManager([Character(id: 1, name: 'Aragorn')]);
       await tester.pumpWidget(
         _testApp(
           CharacterProfilePage(
@@ -1586,8 +1588,10 @@ void main() {
 
       await tester.tap(profileTab('Personality'));
       await tester.pumpAndSettle();
-      expect(find.textContaining('What does your character stand for'),
-          findsOneWidget);
+      expect(
+        find.textContaining('What does your character stand for'),
+        findsOneWidget,
+      );
 
       await tester.tap(profileTab('Biography'));
       await tester.pumpAndSettle();
@@ -1603,9 +1607,7 @@ void main() {
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.reset);
 
-      final manager = _NotesProfileManager([
-        Character(id: 1, name: 'Aragorn'),
-      ]);
+      final manager = _NotesProfileManager([Character(id: 1, name: 'Aragorn')]);
       await tester.pumpWidget(
         _testApp(
           CharacterProfilePage(
@@ -1622,10 +1624,13 @@ void main() {
       await tester.tap(find.byType(FloatingActionButton));
       await tester.pumpAndSettle();
       await tester.enterText(
-          find.byKey(const ValueKey('note-title-field')), 'Session One');
+        find.byKey(const ValueKey('note-title-field')),
+        'Session One',
+      );
       await tester.enterText(
-          find.byKey(const ValueKey('note-content-field')),
-          'We met the innkeeper.');
+        find.byKey(const ValueKey('note-content-field')),
+        'We met the innkeeper.',
+      );
       await tester.pump(const Duration(milliseconds: 700));
       await tester.pumpAndSettle();
       expect(manager.notes, hasLength(1));
@@ -1661,9 +1666,7 @@ void main() {
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.reset);
 
-      final manager = _NotesProfileManager([
-        Character(id: 1, name: 'Aragorn'),
-      ]);
+      final manager = _NotesProfileManager([Character(id: 1, name: 'Aragorn')]);
       manager.notes.addAll([
         CharacterNote(
           id: 1,
@@ -1797,10 +1800,7 @@ void main() {
       ]);
       await tester.pumpWidget(
         _testApp(
-          MainStatsPage(
-            profileManager: manager,
-            wikiParser: _FakeWikiParser(),
-          ),
+          MainStatsPage(profileManager: manager, wikiParser: _FakeWikiParser()),
         ),
       );
       await tester.pumpAndSettle();

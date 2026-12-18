@@ -5,12 +5,13 @@ import 'package:dnd/classes/session_manager.dart';
 import 'package:dnd/classes/wiki_parser.dart';
 import 'package:dnd/views/session/client_view.dart';
 import 'package:dnd/views/session/host.dart';
-import 'package:dnd/views/foundry/foundry_connect_view.dart';
+// Foundry VTT entry point disabled for now; implementation kept for later.
+// import 'package:dnd/views/foundry/foundry_connect_view.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:dnd/classes/server.dart';
 import 'package:dnd/classes/client.dart';
 import 'package:dnd/l10n/app_localizations.dart';
-import 'package:dnd/configs/feature_flags.dart';
+// import 'package:dnd/configs/feature_flags.dart';
 import 'package:dnd/theme/dnd_palette.dart';
 import 'package:dnd/widgets/dnd_components.dart';
 import 'package:dnd/widgets/dnd_icon.dart';
@@ -391,26 +392,27 @@ class _LobbyPageState extends State<LobbyPage> {
                 ),
                 onTap: () => setState(() => isPlayer = true),
               ),
-              if (kEnableFoundryVtt) ...[
-                const SizedBox(height: 12),
-                DndActionTile(
-                  title: loc.joinFoundryVtt,
-                  iconAsset: DndIcons.logoFoundry,
-                  accentColor: p.accentOrange,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 16,
-                  ),
-                  onTap: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => const FoundryConnectView(),
-                      ),
-                    );
-                  },
-                ),
-              ],
+              // Foundry VTT entry point disabled for now.
+              // if (kEnableFoundryVtt) ...[
+              //   const SizedBox(height: 12),
+              //   DndActionTile(
+              //     title: loc.joinFoundryVtt,
+              //     iconAsset: DndIcons.logoFoundry,
+              //     accentColor: p.accentOrange,
+              //     padding: const EdgeInsets.symmetric(
+              //       horizontal: 16,
+              //       vertical: 16,
+              //     ),
+              //     onTap: () {
+              //       Navigator.push(
+              //         context,
+              //         MaterialPageRoute(
+              //           builder: (_) => const FoundryConnectView(),
+              //         ),
+              //       );
+              //     },
+              //   ),
+              // ],
             ],
           ),
         ),

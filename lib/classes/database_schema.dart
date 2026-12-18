@@ -129,6 +129,9 @@ class DatabaseSchema {
       'damagetype': 'TEXT',
       'description': 'TEXT',
       'attunement': 'INTEGER',
+      'weight': 'TEXT',
+      'value': 'TEXT',
+      'properties': 'TEXT',
     },
     'feats': {
       'ID': 'INTEGER PRIMARY KEY AUTOINCREMENT',
@@ -145,6 +148,8 @@ class DatabaseSchema {
       'type': 'TEXT',
       'amount': 'INTEGER',
       'attunement': 'INTEGER',
+      'weight': 'TEXT',
+      'value': 'TEXT',
     },
     'item_types': {
       'ID': 'INTEGER PRIMARY KEY AUTOINCREMENT',

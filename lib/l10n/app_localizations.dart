@@ -6370,6 +6370,102 @@ abstract class AppLocalizations {
   /// In de, this message translates to:
   /// **'Änderungen: {count}'**
   String whatsNewChangesCount(Object count);
+
+  /// No description provided for @weaponDetails.
+  ///
+  /// In de, this message translates to:
+  /// **'Waffendetails'**
+  String get weaponDetails;
+
+  /// No description provided for @spellDetails.
+  ///
+  /// In de, this message translates to:
+  /// **'Zauberdetails'**
+  String get spellDetails;
+
+  /// No description provided for @attackBonus.
+  ///
+  /// In de, this message translates to:
+  /// **'Angriffsbonus'**
+  String get attackBonus;
+
+  /// No description provided for @propertiesInputHint.
+  ///
+  /// In de, this message translates to:
+  /// **'Eigene Eigenschaft hinzufügen...'**
+  String get propertiesInputHint;
+
+  /// No description provided for @suggestedProperties.
+  ///
+  /// In de, this message translates to:
+  /// **'Vorschläge'**
+  String get suggestedProperties;
+
+  /// No description provided for @attunedCount.
+  ///
+  /// In de, this message translates to:
+  /// **'{count} eingestimmt'**
+  String attunedCount(Object count);
+
+  /// No description provided for @preparedCount.
+  ///
+  /// In de, this message translates to:
+  /// **'{count} vorbereitet'**
+  String preparedCount(Object count);
+
+  /// No description provided for @filterAll.
+  ///
+  /// In de, this message translates to:
+  /// **'Alle'**
+  String get filterAll;
+
+  /// No description provided for @filterPrepared.
+  ///
+  /// In de, this message translates to:
+  /// **'Vorbereitet'**
+  String get filterPrepared;
+
+  /// No description provided for @filterKnown.
+  ///
+  /// In de, this message translates to:
+  /// **'Bekannt'**
+  String get filterKnown;
+
+  /// No description provided for @markPrepared.
+  ///
+  /// In de, this message translates to:
+  /// **'Als vorbereitet markieren'**
+  String get markPrepared;
+
+  /// No description provided for @markKnown.
+  ///
+  /// In de, this message translates to:
+  /// **'Als bekannt markieren'**
+  String get markKnown;
+
+  /// No description provided for @removeProperty.
+  ///
+  /// In de, this message translates to:
+  /// **'{property} entfernen'**
+  String removeProperty(Object property);
+
+  /// No description provided for @rollButton.
+  ///
+  /// In de, this message translates to:
+  /// **'Würfeln'**
+  String get rollButton;
+
+  /// No description provided for @manageSlots.
+  ///
+  /// In de, this message translates to:
+  /// **'Plätze verwalten'**
+  String get manageSlots;
+
+  /// No description provided for @noSpellSlotsYet.
+  ///
+  /// In de, this message translates to:
+  /// **'Noch keine Zauberplätze eingerichtet.'**
+  String get noSpellSlotsYet;
 }
 
 class _AppLocalizationsDelegate

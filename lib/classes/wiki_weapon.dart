@@ -124,20 +124,6 @@ String buildWikiWeaponDescription(ItemData item, AppLocalizations loc) {
   if (item.dmg2.trim().isNotEmpty) {
     summary.add('${loc.wikiVersatile}: ${item.dmg2.trim()}');
   }
-  final properties = wikiWeaponPropertyLabels(item);
-  if (properties.isNotEmpty) {
-    summary.add('${loc.wikiProperties}: ${properties.join(', ')}');
-  }
-  final weightParts = <String>[];
-  if (item.weight.trim().isNotEmpty) {
-    weightParts.add('${loc.weight}: ${item.weight.trim()} lb');
-  }
-  if (item.value.trim().isNotEmpty) {
-    weightParts.add('${loc.value}: ${item.value.trim()} gp');
-  }
-  if (weightParts.isNotEmpty) {
-    summary.add(weightParts.join(' · '));
-  }
   final detail = item.detail.trim();
   if (detail.isNotEmpty) {
     summary.add(detail);
@@ -159,6 +145,9 @@ class WikiWeaponImportData {
   final String reach;
   final int attunement;
   final String description;
+  final String weight;
+  final String value;
+  final List<String> properties;
 
   const WikiWeaponImportData({
     required this.name,
@@ -167,6 +156,9 @@ class WikiWeaponImportData {
     required this.reach,
     required this.attunement,
     required this.description,
+    required this.weight,
+    required this.value,
+    required this.properties,
   });
 }
 
@@ -181,5 +173,8 @@ WikiWeaponImportData mapWikiWeaponItemToCharacter(
     reach: item.range.trim(),
     attunement: wikiWeaponRequiresAttunement(item) ? 1 : 0,
     description: buildWikiWeaponDescription(item, loc),
+    weight: item.weight.trim(),
+    value: item.value.trim(),
+    properties: wikiWeaponPropertyLabels(item),
   );
 }

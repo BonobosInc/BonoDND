@@ -1900,6 +1900,9 @@ class ProfileManager implements CharacterDataSource, RollStorage {
     String? damagetype,
     String? description,
     int? attunement,
+    String? weight,
+    String? value,
+    String? properties,
   }) async {
     if (currentDb == null) return;
 
@@ -1919,6 +1922,9 @@ class ProfileManager implements CharacterDataSource, RollStorage {
       'damagetype': damagetype,
       'description': description,
       'attunement': attunement ?? 0,
+      'weight': weight,
+      'value': value,
+      'properties': properties,
     };
 
     if (existingWeaponList.isNotEmpty) {
@@ -1953,6 +1959,9 @@ class ProfileManager implements CharacterDataSource, RollStorage {
     String? damagetype,
     String? description,
     int? attunement,
+    String? weight,
+    String? value,
+    String? properties,
   }) async {
     if (currentDb == null) return;
 
@@ -1966,6 +1975,9 @@ class ProfileManager implements CharacterDataSource, RollStorage {
       'damagetype': damagetype,
       'description': description,
       'attunement': attunement ?? 0,
+      'weight': weight,
+      'value': value,
+      'properties': properties,
     };
 
     try {
@@ -2176,6 +2188,8 @@ class ProfileManager implements CharacterDataSource, RollStorage {
     String? type,
     int? amount,
     int? attunement,
+    String? weight,
+    String? value,
   }) async {
     if (currentDb == null) return;
 
@@ -2191,6 +2205,8 @@ class ProfileManager implements CharacterDataSource, RollStorage {
       'type': type,
       'amount': amount,
       'attunement': attunement ?? 0,
+      'weight': weight,
+      'value': value,
     };
 
     if (existingItemList.isNotEmpty) {
@@ -2222,6 +2238,8 @@ class ProfileManager implements CharacterDataSource, RollStorage {
     String? type,
     int? amount,
     int? attunement,
+    String? weight,
+    String? value,
   }) async {
     if (currentDb == null) return;
 
@@ -2234,6 +2252,8 @@ class ProfileManager implements CharacterDataSource, RollStorage {
       'type': type,
       'amount': itemAmount,
       'attunement': attunement ?? 0,
+      'weight': weight,
+      'value': value,
     };
 
     try {
@@ -4353,6 +4373,10 @@ class ProfileManager implements CharacterDataSource, RollStorage {
               weaponElement.getElement('description')?.innerText ?? '';
           final attunement =
               weaponElement.getElement('attunement')?.innerText ?? '';
+          final weight = weaponElement.getElement('weight')?.innerText ?? '';
+          final value = weaponElement.getElement('value')?.innerText ?? '';
+          final properties =
+              weaponElement.getElement('properties')?.innerText ?? '';
 
           attacks.add({
             'name': name,
@@ -4363,6 +4387,9 @@ class ProfileManager implements CharacterDataSource, RollStorage {
             'damageType': damageType,
             'description': description,
             'attunement': attunement,
+            'weight': weight,
+            'value': value,
+            'properties': properties,
           });
         }
       }
@@ -4392,6 +4419,9 @@ class ProfileManager implements CharacterDataSource, RollStorage {
         'damage': damage,
         'damageType': damageType,
         'attunement': attunement,
+        'weight': '',
+        'value': '',
+        'properties': '',
       });
     }
 
@@ -4470,6 +4500,12 @@ class ProfileManager implements CharacterDataSource, RollStorage {
           itemElement.findElements('attunement').isNotEmpty
           ? itemElement.findElements('attunement').first.innerText
           : '';
+      final weightElement = itemElement.findElements('weight').isNotEmpty
+          ? itemElement.findElements('weight').first.innerText
+          : '';
+      final valueElement = itemElement.findElements('value').isNotEmpty
+          ? itemElement.findElements('value').first.innerText
+          : '';
 
       items.add({
         'name': name,
@@ -4477,6 +4513,8 @@ class ProfileManager implements CharacterDataSource, RollStorage {
         'type': typeElement,
         'amount': amountElement,
         'attunement': attunementElement,
+        'weight': weightElement,
+        'value': valueElement,
       });
     }
 
@@ -5229,6 +5267,9 @@ class ProfileManager implements CharacterDataSource, RollStorage {
         attunement: weapon['attunement'] != null
             ? int.tryParse(weapon['attunement'].toString()) ?? 0
             : 0,
+        weight: weapon['weight']?.toString() ?? '',
+        value: weapon['value']?.toString() ?? '',
+        properties: weapon['properties']?.toString() ?? '',
       );
     }
   }
@@ -5275,6 +5316,8 @@ class ProfileManager implements CharacterDataSource, RollStorage {
         attunement: item['attunement'] != null
             ? int.tryParse(item['attunement'].toString()) ?? 0
             : 0,
+        weight: item['weight']?.toString() ?? '',
+        value: item['value']?.toString() ?? '',
       );
     }
   }
@@ -5716,6 +5759,18 @@ class ProfileManager implements CharacterDataSource, RollStorage {
                       weapon['damagetype']!.isNotEmpty) {
                     builder.element('damageType', nest: weapon['damagetype']);
                   }
+                  if (weapon['weight'] != null &&
+                      weapon['weight']!.isNotEmpty) {
+                    builder.element('weight', nest: weapon['weight']);
+                  }
+                  if (weapon['value'] != null &&
+                      weapon['value']!.isNotEmpty) {
+                    builder.element('value', nest: weapon['value']);
+                  }
+                  if (weapon['properties'] != null &&
+                      weapon['properties']!.isNotEmpty) {
+                    builder.element('properties', nest: weapon['properties']);
+                  }
                   if (weapon['description'] != null &&
                       weapon['description']!.isNotEmpty) {
                     builder.element('description', nest: weapon['description']);
@@ -5750,6 +5805,13 @@ class ProfileManager implements CharacterDataSource, RollStorage {
 
                   if (type.isNotEmpty) {
                     builder.element('type', nest: type);
+                  }
+
+                  if (item['weight'] != null && item['weight']!.isNotEmpty) {
+                    builder.element('weight', nest: item['weight']);
+                  }
+                  if (item['value'] != null && item['value']!.isNotEmpty) {
+                    builder.element('value', nest: item['value']);
                   }
 
                   final amount = item['amount'] ?? 1;

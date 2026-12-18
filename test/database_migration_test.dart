@@ -156,6 +156,86 @@ void main() {
     await dir.delete(recursive: true);
   });
 
+  test(
+    'adds weapon and item detail columns to legacy databases without backfill',
+    () async {
+      final dir = await Directory.systemTemp.createTemp(
+        'dnd_collection_migration',
+      );
+      final dbPath = p.join(dir.path, 'characters.db');
+      final db = await openDatabase(dbPath, version: 1);
+      await db.execute(
+        'CREATE TABLE version (ID INTEGER PRIMARY KEY AUTOINCREMENT, versionNumber TEXT)',
+      );
+      await db.insert('version', {'versionNumber': '4.10.0'});
+      await db.execute('''
+      CREATE TABLE weapons (
+        ID INTEGER PRIMARY KEY AUTOINCREMENT,
+        weapon TEXT,
+        charId INTEGER,
+        attribute TEXT,
+        reach TEXT,
+        bonus TEXT,
+        damage TEXT,
+        damagetype TEXT,
+        description TEXT,
+        attunement INTEGER
+      )
+    ''');
+      await db.insert('weapons', {
+        'weapon': 'Old Sword',
+        'charId': 1,
+        'description': 'Weight: 3 lb · Value: 15 gp',
+        'attunement': 0,
+      });
+      await db.execute('''
+      CREATE TABLE items (
+        ID INTEGER PRIMARY KEY AUTOINCREMENT,
+        itemname TEXT,
+        charId INTEGER,
+        description TEXT,
+        type TEXT,
+        amount INTEGER,
+        attunement INTEGER
+      )
+    ''');
+      await db.insert('items', {
+        'itemname': 'Old Rope',
+        'charId': 1,
+        'description': 'A coil of rope.',
+        'type': 'Sonstige',
+        'amount': 1,
+        'attunement': 0,
+      });
+
+      await DatabaseMigrations.run(db, dbPath: dbPath);
+
+      final weaponColumns = await db.rawQuery('PRAGMA table_info(weapons)');
+      final weaponNames = weaponColumns.map((col) => col['name']).toSet();
+      expect(weaponNames, containsAll(['weight', 'value', 'properties']));
+      final itemColumns = await db.rawQuery('PRAGMA table_info(items)');
+      final itemNames = itemColumns.map((col) => col['name']).toSet();
+      expect(itemNames, containsAll(['weight', 'value']));
+
+      final weapons = await db.query('weapons');
+      expect(weapons, hasLength(1));
+      expect(weapons.first['weapon'], 'Old Sword');
+      expect(weapons.first['description'], 'Weight: 3 lb · Value: 15 gp');
+      expect(weapons.first['weight'], isNull);
+      expect(weapons.first['value'], isNull);
+      expect(weapons.first['properties'], isNull);
+
+      final items = await db.query('items');
+      expect(items, hasLength(1));
+      expect(items.first['itemname'], 'Old Rope');
+      expect(items.first['weight'], isNull);
+      expect(items.first['value'], isNull);
+
+      await db.close();
+      await dir.delete(recursive: true);
+    },
+  );
+
   test('ProfileManager scopes note CRUD to the selected character', () async {
     final dir = await Directory.systemTemp.createTemp('dnd_notes_crud');
     final dbPath = p.join(dir.path, 'characters.db');
