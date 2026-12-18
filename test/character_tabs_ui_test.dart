@@ -15,6 +15,7 @@ import 'package:dnd/views/dice/dice_tray.dart';
 import 'package:dnd/views/spell_view.dart';
 import 'package:dnd/views/weapon_view.dart';
 import 'package:dnd/widgets/dnd_collection_components.dart';
+import 'package:dnd/widgets/dnd_components.dart';
 
 class _UiParser extends WikiParser {
   @override
@@ -599,12 +600,14 @@ void main() {
       expect(find.text('Weight: 2 lb'), findsOneWidget);
       expect(find.text('Value: 25 gp'), findsOneWidget);
       expect(find.text('Custom Edge'), findsOneWidget);
+      expect(find.text('A slender blade.'), findsNothing);
       await _dismissSnackBars(tester);
 
       // Card tap opens details; edit opens the shared editor prefilled.
       await tester.tap(find.text('Rapier'));
       await tester.pumpAndSettle();
       expect(find.text('DETAILS'), findsOneWidget);
+      expect(find.text('A slender blade.'), findsOneWidget);
       expect(find.text('Delete'), findsOneWidget);
       expect(find.text('Edit'), findsOneWidget);
       expect(find.text('Roll'), findsOneWidget);
@@ -706,6 +709,38 @@ void main() {
       expect(find.text('Alpha Sword'), findsOneWidget);
     });
 
+    testWidgets(
+      'normalizes qualified wiki property codes on existing weapons',
+      (tester) async {
+        tester.view.physicalSize = const Size(430, 900);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.reset);
+
+        final manager = _UiManager();
+        manager.seedWeapon(
+          name: 'Dagger',
+          properties: 'F|XPHB, L|XPHB, T|XPHB',
+          description: 'A light blade.',
+        );
+        await tester.pumpWidget(
+          _testApp(
+            WeaponPage(profileManager: manager, wikiParser: _UiParser()),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text('Finesse'), findsOneWidget);
+        expect(find.text('Light'), findsOneWidget);
+        expect(find.text('Thrown'), findsOneWidget);
+        expect(find.textContaining('XPHB'), findsNothing);
+        await tester.tap(find.text('Dagger'));
+        await tester.pumpAndSettle();
+        expect(find.text('Finesse'), findsWidgets);
+        expect(find.textContaining('XPHB'), findsNothing);
+        expect(tester.takeException(), isNull);
+      },
+    );
+
     testWidgets('quick roll opens the weapon dice tray', (tester) async {
       tester.view.physicalSize = const Size(430, 900);
       tester.view.devicePixelRatio = 1.0;
@@ -790,6 +825,7 @@ void main() {
       expect(find.byTooltip('Edit Spells'), findsNothing);
       expect(find.text('Fireball'), findsOneWidget);
       expect(find.text('Shield'), findsOneWidget);
+      expect(find.text('A useful spell.'), findsNothing);
       expect(find.text('Used 1/4'), findsOneWidget);
 
       final filterChips = find.byWidgetPredicate(
@@ -858,6 +894,7 @@ void main() {
       await tester.tap(find.text('Magic Missile'));
       await tester.pumpAndSettle();
       expect(find.text('DETAILS'), findsWidgets);
+      expect(find.text('A useful spell.'), findsOneWidget);
       expect(find.text('Roll'), findsOneWidget);
       expect(find.text('Mark as Known'), findsOneWidget);
       await tester.tap(find.text('Mark as Known'));
@@ -983,6 +1020,9 @@ void main() {
 
       expect(find.text('Zauberbuch'), findsOneWidget);
       expect(find.text('Zauberwirken'), findsOneWidget);
+      expect(find.text('ZAUBER-SG'), findsOneWidget);
+      expect(find.text('ZAUBERKLASSE'), findsOneWidget);
+      expect(find.text('ZAUBERATTRIBUT'), findsOneWidget);
       expect(
         find.text(
           'Noch keine Zauber. Füge deinem Zauberbuch einen Zauber hinzu.',
@@ -992,9 +1032,95 @@ void main() {
       expect(find.text('Zauber hinzufügen'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
+
+    testWidgets('aligns compact German spellcasting grid fields', (
+      tester,
+    ) async {
+      addTearDown(tester.view.reset);
+      for (final size in const [Size(430, 900), Size(360, 740)]) {
+        tester.view.physicalSize = size;
+        tester.view.devicePixelRatio = 1.0;
+        await tester.pumpWidget(
+          _testApp(
+            SpellManagementPage(
+              profileManager: _UiManager(),
+              wikiParser: _UiParser(),
+            ),
+            locale: const Locale('de'),
+          ),
+        );
+        await tester.pumpAndSettle();
+        final fields = find.byType(TextField);
+        expect(fields, findsNWidgets(4));
+        final topLeft = tester.getTopLeft(fields.at(0));
+        final topRight = tester.getTopLeft(fields.at(1));
+        final bottomLeft = tester.getTopLeft(fields.at(2));
+        final bottomRight = tester.getTopLeft(fields.at(3));
+        expect(topRight.dy, equals(topLeft.dy));
+        expect(bottomRight.dy, equals(bottomLeft.dy));
+        expect(bottomLeft.dy, greaterThan(topLeft.dy));
+        expect(find.text('ZAUBER-SG'), findsOneWidget);
+        expect(find.text('ZAUBERKLASSE'), findsOneWidget);
+        expect(find.textContaining('ZAUBERRETTUNGSWURF'), findsNothing);
+        expect(tester.takeException(), isNull);
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pumpAndSettle();
+      }
+    });
   });
 
   group('Equipment page redesign', () {
+    testWidgets('shows compact single-row currency fields with autosave', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(430, 900);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+
+      final manager = _UiManager();
+      await tester.pumpWidget(
+        _testApp(BagPage(profileManager: manager, wikiParser: _UiParser())),
+      );
+      await tester.pumpAndSettle();
+
+      final fields = find.byType(TextField);
+      expect(fields, findsNWidgets(5));
+      final tops = [
+        for (var i = 0; i < 5; i++) tester.getTopLeft(fields.at(i)).dy,
+      ];
+      expect(tops.toSet().length, 1);
+      final currencyCard = find.ancestor(
+        of: fields.first,
+        matching: find.byType(DndCard),
+      );
+      expect(currencyCard, findsOneWidget);
+      expect(tester.getSize(currencyCard).height, lessThan(95));
+
+      final goldField = find.byWidgetPredicate(
+        (widget) => widget is TextField && widget.controller?.text == '128',
+      );
+      await tester.enterText(goldField, '150');
+      await tester.pump(const Duration(milliseconds: 600));
+      expect(manager.bag[Defines.bagGold], 150);
+      expect(find.text('Saved'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+
+      tester.view.physicalSize = const Size(360, 740);
+      await tester.pumpWidget(
+        _testApp(
+          BagPage(profileManager: _UiManager(), wikiParser: _UiParser()),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final compactFields = find.byType(TextField);
+      expect(compactFields, findsNWidgets(5));
+      final compactTops = [
+        for (var i = 0; i < 5; i++) tester.getTopLeft(compactFields.at(i)).dy,
+      ];
+      expect(compactTops.toSet().length, 1);
+      expect(tester.takeException(), isNull);
+    });
+
     testWidgets('filters, adds, edits and deletes items with weight/value', (
       tester,
     ) async {

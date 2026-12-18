@@ -1,13 +1,17 @@
 import 'dart:io';
 import 'dart:ui' as ui;
 
+import 'package:dnd/classes/character_note.dart';
 import 'package:dnd/classes/profile_manager.dart';
 import 'package:dnd/classes/wiki_classes.dart';
 import 'package:dnd/classes/wiki_parser.dart';
+import 'package:dnd/classes/wiki_provenance.dart';
 import 'package:dnd/configs/defines.dart';
 import 'package:dnd/l10n/app_localizations.dart';
 import 'package:dnd/theme/dnd_theme.dart';
 import 'package:dnd/views/bag_view.dart';
+import 'package:dnd/views/character_notes_view.dart';
+import 'package:dnd/views/character_profile_view.dart';
 import 'package:dnd/views/spell_view.dart';
 import 'package:dnd/views/weapon_view.dart';
 import 'package:flutter/rendering.dart';
@@ -16,19 +20,25 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 class _ShotParser extends WikiParser {
+  final List<ItemData> shotItems;
+
+  _ShotParser({this.shotItems = const []});
+
   @override
-  Future<List<ItemData>> get items async => [];
+  Future<List<ItemData>> get items async => shotItems;
 }
 
 class _ShotManager extends ProfileManager {
   final List<Map<String, dynamic>> weapons;
   final List<Map<String, dynamic>> spells;
   final List<Map<String, dynamic>> items;
+  final List<CharacterNote> notes;
 
   _ShotManager({
     this.weapons = const [],
     this.spells = const [],
     this.items = const [],
+    this.notes = const [],
   });
 
   static const List<Map<String, dynamic>> _itemTypes = [
@@ -72,6 +82,9 @@ class _ShotManager extends ProfileManager {
 
   @override
   Future<List<Map<String, dynamic>>> getWeapons() async => List.of(weapons);
+
+  @override
+  Future<List<CharacterNote>> getNotes() async => List.of(notes);
 
   @override
   Future<List<Map<String, dynamic>>> getAllSpells() async => List.of(spells);
@@ -626,6 +639,134 @@ void main() {
       size: const Size(432, 900),
       page: BagPage(profileManager: _ShotManager(), wikiParser: parser),
       dark: true,
+    );
+  });
+
+  testWidgets('notes, profile and grouped picker screenshots', (tester) async {
+    final notes = [
+      CharacterNote(
+        id: 1,
+        charId: 1,
+        title: 'Session 12 — The Sunken Vault',
+        content: 'Met the ferryman at dusk. He asked for a silver coin and a secret.',
+        category: NoteCategories.session,
+        pinned: true,
+        createdAt: DateTime.utc(2026, 2, 1),
+        updatedAt: DateTime.utc(2026, 2, 2),
+      ),
+      CharacterNote(
+        id: 2,
+        charId: 1,
+        title: 'Quest: Find the Missing Cartographer',
+        content: 'Last seen near the old watchtower east of the river.',
+        category: NoteCategories.quest,
+        createdAt: DateTime.utc(2026, 1, 20),
+        updatedAt: DateTime.utc(2026, 1, 28),
+      ),
+      CharacterNote(
+        id: 3,
+        charId: 1,
+        title: 'Innkeeper Marta',
+        content: 'Knows something about the smugglers under the docks.',
+        category: NoteCategories.npc,
+        createdAt: DateTime.utc(2026, 1, 15),
+        updatedAt: DateTime.utc(2026, 1, 15),
+      ),
+    ];
+    final manager = _ShotManager(notes: notes);
+    final parser = _ShotParser();
+    await _capture(
+      tester,
+      filename: '20_notes_compact_dark.png',
+      size: const Size(432, 900),
+      page: CharacterNotesPage(profileManager: manager),
+      dark: true,
+    );
+    await _capture(
+      tester,
+      filename: '21_notes_wide_dark.png',
+      size: const Size(1280, 850),
+      page: CharacterNotesPage(profileManager: manager),
+      dark: true,
+    );
+    await _capture(
+      tester,
+      filename: '22_profile_compact_light_de.png',
+      size: const Size(432, 900),
+      page: CharacterProfilePage(profileManager: manager, wikiParser: parser),
+      dark: false,
+      locale: const Locale('de'),
+    );
+
+    const dmg2014 = WikiEntryMeta(
+      source: 'DMG',
+      sourceName: "Dungeon Master's Guide (2014)",
+      edition: '2014',
+      page: '268',
+      origin: 'imported',
+    );
+    const xdmg2024 = WikiEntryMeta(
+      source: 'XDMG',
+      sourceName: "Dungeon Master's Guide (2024)",
+      edition: '2024',
+      page: '73',
+      origin: 'imported',
+    );
+    final pickerParser = _ShotParser(
+      shotItems: [
+        ItemData(
+          name: 'Antimatter Rifle',
+          type: 'R',
+          weight: '10',
+          value: '',
+          dmg1: '6d8',
+          dmgType: 'N',
+          property: 'R,AF|DMG,RLD,2H',
+          text: 'Ammunition, reload and two-handed.',
+          id: 80,
+          meta: dmg2014,
+        ),
+        ItemData(
+          name: 'Antimatter Rifle',
+          type: 'R',
+          weight: '10',
+          value: '',
+          dmg1: '6d8',
+          dmgType: 'N',
+          property: 'R,AF|XDMG,RLD|XDMG,2H|XPHB',
+          text: 'Ammunition, reload and two-handed.',
+          id: 81,
+          meta: xdmg2024,
+        ),
+        ItemData(
+          name: 'Dagger',
+          type: 'M',
+          weight: '1',
+          value: '2',
+          dmg1: '1d4',
+          dmgType: 'P',
+          property: 'M,F|XPHB,L|XPHB,T|XPHB',
+          text: 'A light thrown weapon.',
+          id: 82,
+          meta: xdmg2024,
+        ),
+      ],
+    );
+    await _capture(
+      tester,
+      filename: '23_weapon_picker_grouped_compact.png',
+      size: const Size(432, 900),
+      page: WeaponPage(
+        profileManager: _ShotManager(),
+        wikiParser: pickerParser,
+      ),
+      dark: true,
+      beforeCapture: (tester) async {
+        await tester.tap(find.text('Add Weapon'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Import Weapons from Wiki'));
+        await tester.pumpAndSettle();
+      },
     );
   });
 }

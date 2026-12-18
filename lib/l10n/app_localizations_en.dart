@@ -1994,7 +1994,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get characterProfile => 'Character Profile';
 
   @override
-  String get characterProfileSubtitle => 'Details, biography & notes';
+  String get characterProfileSubtitle => 'Details, appearance & biography';
+
+  @override
+  String get notesSubtitle => 'Character notes, quests & reminders';
 
   @override
   String get backToHome => 'Back to Home';
@@ -2010,9 +2013,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get profileBiographyTab => 'Biography';
-
-  @override
-  String get profileNotesTab => 'Notes';
 
   @override
   String get profileProficiencies => 'Proficiencies';

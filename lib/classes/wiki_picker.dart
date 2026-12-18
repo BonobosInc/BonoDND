@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 
 import 'package:dnd/classes/wiki_catalog.dart';
 import 'package:dnd/classes/wiki_classes.dart';
+import 'package:dnd/classes/wiki_entry_grouping.dart';
 import 'package:dnd/classes/wiki_provenance.dart';
 
 /// How a wiki picker returns entries to its caller.
@@ -71,6 +72,15 @@ class WikiPickerSession extends ChangeNotifier {
         : _selected.containsKey(key);
     if (!changed) return;
     if (selected) {
+      if (wikiEntryCanGroup(entry)) {
+        final category = wikiCategoryOfEntry(entry);
+        final normalized = normalizeWikiName(wikiEntryName(entry));
+        _selected.removeWhere((_, other) {
+          if (!wikiEntryCanGroup(other)) return false;
+          if (wikiCategoryOfEntry(other) != category) return false;
+          return normalizeWikiName(wikiEntryName(other)) == normalized;
+        });
+      }
       _selected[key] = entry;
     } else {
       _selected.remove(key);

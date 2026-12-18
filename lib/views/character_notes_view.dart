@@ -12,6 +12,24 @@ enum _NoteSort { modifiedNewest, modifiedOldest, createdNewest, createdOldest }
 
 const String _noCategoryFilter = '__none__';
 
+/// Standalone Notes page opened from the More menu.
+class CharacterNotesPage extends StatelessWidget {
+  final CharacterDataSource profileManager;
+
+  const CharacterNotesPage({super.key, required this.profileManager});
+
+  @override
+  Widget build(BuildContext context) {
+    final loc = AppLocalizations.of(context)!;
+    return Scaffold(
+      appBar: DndAppBar(title: loc.notes, iconAsset: DndIcons.note),
+      body: DndBackdrop(
+        child: CharacterNotesTab(profileManager: profileManager),
+      ),
+    );
+  }
+}
+
 class CharacterNotesTab extends StatefulWidget {
   final CharacterDataSource profileManager;
 

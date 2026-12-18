@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:dnd/classes/weapon_property_codes.dart';
 import 'package:dnd/theme/dnd_palette.dart';
 import 'package:dnd/widgets/dnd_components.dart';
 import 'package:dnd/widgets/dnd_icon.dart';
@@ -18,12 +19,13 @@ const List<String> dndStandardWeaponProperties = [
 ];
 
 /// Splits a stored comma-separated property field into clean unique labels.
+/// Known source-qualified wiki codes (for example `F|XPHB`) are normalized.
 List<String> parseDndProperties(String? raw) {
   if (raw == null || raw.trim().isEmpty) return const [];
   final seen = <String>{};
   final result = <String>[];
   for (final token in raw.split(RegExp(r'[,\n]'))) {
-    final label = token.trim();
+    final label = normalizeWeaponPropertyToken(token);
     if (label.isEmpty) continue;
     if (seen.add(label.toLowerCase())) result.add(label);
   }

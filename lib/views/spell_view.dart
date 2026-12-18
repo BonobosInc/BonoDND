@@ -547,10 +547,6 @@ class SpellManagementPageState extends State<SpellManagementPage> {
             ),
           LayoutBuilder(
             builder: (context, constraints) {
-              final columns = constraints.maxWidth >= 640 ? 4 : 2;
-              const spacing = 12.0;
-              final tileWidth =
-                  (constraints.maxWidth - spacing * (columns - 1)) / columns;
               final fields = <Widget>[
                 _buildCastingField(
                   controller: _spellAttackController,
@@ -583,12 +579,37 @@ class SpellManagementPageState extends State<SpellManagementPage> {
                   iconAsset: DndIcons.abilityIcon('intelligence'),
                 ),
               ];
-              return Wrap(
-                spacing: spacing,
-                runSpacing: 12,
+              if (constraints.maxWidth >= 640) {
+                return Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    for (var i = 0; i < fields.length; i++) ...[
+                      if (i > 0) const SizedBox(width: 12),
+                      Expanded(child: fields[i]),
+                    ],
+                  ],
+                );
+              }
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  for (final field in fields)
-                    SizedBox(width: tileWidth, child: field),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(child: fields[0]),
+                      const SizedBox(width: 12),
+                      Expanded(child: fields[1]),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(child: fields[2]),
+                      const SizedBox(width: 12),
+                      Expanded(child: fields[3]),
+                    ],
+                  ),
                 ],
               );
             },
@@ -610,30 +631,37 @@ class SpellManagementPageState extends State<SpellManagementPage> {
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
-        Row(
-          children: [
-            if (iconAsset != null) ...[
-              DndIcon(iconAsset, size: 14, color: p.gold),
-              const SizedBox(width: 6),
-            ],
-            Expanded(
-              child: Text(
-                label.toUpperCase(),
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontFamily: 'Inter',
-                  fontSize: 10.5,
-                  fontWeight: FontWeight.w600,
-                  height: 1.2,
-                  letterSpacing: 0.5,
-                  color: p.textSecondary,
+        SizedBox(
+          height: 26,
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (iconAsset != null) ...[
+                Padding(
+                  padding: const EdgeInsets.only(top: 1),
+                  child: DndIcon(iconAsset, size: 13, color: p.gold),
+                ),
+                const SizedBox(width: 5),
+              ],
+              Expanded(
+                child: Text(
+                  label.toUpperCase(),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontFamily: 'Inter',
+                    fontSize: 10,
+                    fontWeight: FontWeight.w600,
+                    height: 1.2,
+                    letterSpacing: 0.2,
+                    color: p.textSecondary,
+                  ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
-        const SizedBox(height: 6),
+        const SizedBox(height: 4),
         TextField(
           controller: controller,
           enabled: _editable,
@@ -646,13 +674,13 @@ class SpellManagementPageState extends State<SpellManagementPage> {
               : [],
           style: TextStyle(
             fontFamily: isIntegerField ? 'Cinzel' : 'Inter',
-            fontSize: isIntegerField ? 17 : 14,
+            fontSize: isIntegerField ? 16 : 14,
             fontWeight: isIntegerField ? FontWeight.w600 : FontWeight.w400,
             color: p.textPrimary,
           ),
           decoration: const InputDecoration(
             isDense: true,
-            contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+            contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 10),
           ),
           onChanged: (value) {
             if (isIntegerField) {
@@ -1294,8 +1322,6 @@ class SpellManagementPageState extends State<SpellManagementPage> {
     DndPalette p,
   ) {
     final isPrepared = spell.status == Defines.spellPrep;
-    final description = spell.description.trim();
-    final cardDescription = description == loc.nodescription ? '' : description;
     final reach = (spell.reach ?? '').trim();
     final duration = (spell.duration ?? '').trim();
 
@@ -1322,7 +1348,6 @@ class SpellManagementPageState extends State<SpellManagementPage> {
             color: p.accentCyan,
           ),
       ],
-      description: cardDescription,
       onTap: () => _showSpellDetails(spell),
       quickAction: IconButton(
         tooltip: loc.rollQuickRoll(spell.name),

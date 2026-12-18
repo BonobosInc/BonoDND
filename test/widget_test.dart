@@ -22,6 +22,7 @@ import 'package:dnd/views/character/stats_view.dart';
 import 'package:dnd/views/character/mainstats_view.dart';
 import 'package:dnd/views/appstatus.dart';
 import 'package:dnd/views/character_profile_view.dart';
+import 'package:dnd/views/character_notes_view.dart';
 import 'package:dnd/views/character_view.dart';
 import 'package:dnd/views/bag_view.dart';
 import 'package:dnd/views/spell_view.dart';
@@ -1538,6 +1539,49 @@ void main() {
       expect(find.text('Guarded probe'), findsNothing);
       expect(tester.takeException(), isNull);
     });
+
+    testWidgets('More lists Notes after Character Profile and opens it', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(430, 900);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+
+      final manager = _NotesProfileManager([Character(id: 1, name: 'Aragorn')]);
+      manager.notes.add(
+        CharacterNote(
+          id: 1,
+          charId: 1,
+          title: 'Session Notes',
+          content: 'Met the ranger at the crossroads.',
+          category: NoteCategories.general,
+          createdAt: DateTime.utc(2026, 1, 1),
+          updatedAt: DateTime.utc(2026, 1, 1),
+        ),
+      );
+      manager._nextId = 2;
+      await tester.pumpWidget(_testApp(characterView(manager)));
+      await tester.pumpAndSettle();
+
+      await tester.tap(navLabel('More'));
+      await tester.pumpAndSettle();
+      expect(find.text('Notes'), findsOneWidget);
+      final profileTop = tester.getTopLeft(find.text('Character Profile'));
+      final notesTop = tester.getTopLeft(find.text('Notes'));
+      final diceTop = tester.getTopLeft(find.text('Dice & Roll History'));
+      expect(profileTop.dy, lessThan(notesTop.dy));
+      expect(notesTop.dy, lessThan(diceTop.dy));
+
+      await tester.tap(find.text('Notes'));
+      await tester.pumpAndSettle();
+      expect(find.byType(CharacterNotesPage), findsOneWidget);
+      expect(find.text('Session Notes'), findsOneWidget);
+
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.text('Character Profile'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
   });
 
   group('Character profile and notes', () {
@@ -1548,7 +1592,7 @@ void main() {
       (widget) => widget is TextField && widget.decoration?.labelText == label,
     );
 
-    testWidgets('shows five tabs and saves profile fields', (tester) async {
+    testWidgets('shows four tabs and saves profile fields', (tester) async {
       tester.view.physicalSize = const Size(1000, 1000);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.reset);
@@ -1570,10 +1614,10 @@ void main() {
         'Appearance',
         'Personality',
         'Biography',
-        'Notes',
       ]) {
         expect(profileTab(label), findsOneWidget);
       }
+      expect(profileTab('Notes'), findsNothing);
 
       await tester.enterText(fieldByLabel('Origin'), 'South');
       await tester.pumpAndSettle();
@@ -1609,15 +1653,8 @@ void main() {
 
       final manager = _NotesProfileManager([Character(id: 1, name: 'Aragorn')]);
       await tester.pumpWidget(
-        _testApp(
-          CharacterProfilePage(
-            profileManager: manager,
-            wikiParser: _FakeWikiParser(),
-          ),
-        ),
+        _testApp(CharacterNotesPage(profileManager: manager)),
       );
-      await tester.pumpAndSettle();
-      await tester.tap(profileTab('Notes'));
       await tester.pumpAndSettle();
       expect(find.textContaining('No notes yet'), findsOneWidget);
 
@@ -1700,15 +1737,8 @@ void main() {
       manager._nextId = 4;
 
       await tester.pumpWidget(
-        _testApp(
-          CharacterProfilePage(
-            profileManager: manager,
-            wikiParser: _FakeWikiParser(),
-          ),
-        ),
+        _testApp(CharacterNotesPage(profileManager: manager)),
       );
-      await tester.pumpAndSettle();
-      await tester.tap(profileTab('Notes'));
       await tester.pumpAndSettle();
 
       expect(

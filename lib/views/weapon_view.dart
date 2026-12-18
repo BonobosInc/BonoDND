@@ -525,8 +525,6 @@ class WeaponPageState extends State<WeaponPage> {
     final weight = formatDndWeight(weapon.weight);
     final value = formatDndValue(weapon.value);
     final properties = parseDndProperties(weapon.properties);
-    final description = (weapon.description ?? '').trim();
-    final cardDescription = description == loc.nodescription ? '' : description;
 
     final stats = <Widget>[
       if (damage.isNotEmpty)
@@ -574,7 +572,6 @@ class WeaponPageState extends State<WeaponPage> {
           ),
       ],
       stats: stats,
-      description: cardDescription,
       onTap: () => _showWeaponDetails(weapon),
       quickAction: IconButton(
         tooltip: loc.rollQuickRoll(weapon.name),

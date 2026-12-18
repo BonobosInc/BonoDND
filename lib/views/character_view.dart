@@ -15,6 +15,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:dnd/classes/profile_manager.dart';
 import 'package:dnd/classes/wiki_parser.dart';
 import 'package:dnd/views/bag_view.dart';
+import 'package:dnd/views/character_notes_view.dart';
 import 'package:dnd/views/character_profile_view.dart';
 import 'package:dnd/views/weapon_view.dart';
 import 'package:dnd/views/wiki_view.dart';
@@ -1256,6 +1257,21 @@ class _CharacterMorePage extends StatelessWidget {
                           profileManager: profileManager,
                           wikiParser: wikiParser,
                         ),
+                      ),
+                    );
+                  },
+                ),
+                const SizedBox(height: 12),
+                DndActionTile(
+                  title: loc.notes,
+                  subtitle: loc.notesSubtitle,
+                  iconAsset: DndIcons.note,
+                  accentColor: p.accentYellow,
+                  onTap: () {
+                    Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) =>
+                            CharacterNotesPage(profileManager: profileManager),
                       ),
                     );
                   },

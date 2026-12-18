@@ -311,11 +311,15 @@ class _WikiDetailHeroState extends State<WikiDetailHero> {
     _loading = true;
     try {
       final allEntries = await catalog.entries(scope.category);
-      final siblings = wikiVersionCandidates(
+      var siblings = wikiVersionCandidates(
         category: scope.category,
         allEntries: allEntries,
         currentEntry: scope.entry,
       );
+      final picker = scope.picker;
+      if (picker != null) {
+        siblings = siblings.where(picker.acceptsEntry).toList();
+      }
       if (!mounted) return;
       setState(() => _siblings = siblings);
     } catch (_) {

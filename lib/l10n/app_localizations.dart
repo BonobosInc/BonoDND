@@ -1016,19 +1016,19 @@ abstract class AppLocalizations {
   /// No description provided for @spelldc.
   ///
   /// In de, this message translates to:
-  /// **'Zauberrettungswurf-SG'**
+  /// **'Zauber-SG'**
   String get spelldc;
 
   /// No description provided for @spellclass.
   ///
   /// In de, this message translates to:
-  /// **'Zauberwirkende Klasse'**
+  /// **'Zauberklasse'**
   String get spellclass;
 
   /// No description provided for @spellcastingability.
   ///
   /// In de, this message translates to:
-  /// **'Zauberattrribut'**
+  /// **'Zauberattribut'**
   String get spellcastingability;
 
   /// No description provided for @spellslotsforlevel.
@@ -3878,8 +3878,14 @@ abstract class AppLocalizations {
   /// No description provided for @characterProfileSubtitle.
   ///
   /// In de, this message translates to:
-  /// **'Details, Biografie & Notizen'**
+  /// **'Details, Aussehen & Biografie'**
   String get characterProfileSubtitle;
+
+  /// No description provided for @notesSubtitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Charakternotizen, Quests & Erinnerungen'**
+  String get notesSubtitle;
 
   /// No description provided for @backToHome.
   ///
@@ -3910,12 +3916,6 @@ abstract class AppLocalizations {
   /// In de, this message translates to:
   /// **'Biografie'**
   String get profileBiographyTab;
-
-  /// No description provided for @profileNotesTab.
-  ///
-  /// In de, this message translates to:
-  /// **'Notizen'**
-  String get profileNotesTab;
 
   /// No description provided for @profileProficiencies.
   ///

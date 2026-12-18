@@ -1,4 +1,5 @@
 import 'package:dnd/classes/wiki_classes.dart';
+import 'package:dnd/classes/weapon_property_codes.dart';
 import 'package:dnd/l10n/app_localizations.dart';
 
 /// Whether a wiki item entry represents a weapon.
@@ -77,20 +78,9 @@ String wikiWeaponDamageTypeName(String raw) {
   return mapped.join(', ');
 }
 
-const Map<String, String> _weaponPropertyNames = {
-  '2H': 'Two-Handed',
-  'A': 'Ammunition',
-  'F': 'Finesse',
-  'H': 'Heavy',
-  'L': 'Light',
-  'R': 'Reach',
-  'S': 'Special',
-  'T': 'Thrown',
-  'V': 'Versatile',
-};
-
 /// Readable weapon property names, dropping the leading item type code that
-/// the exporter prepends (for example `M,V` → `Versatile`).
+/// the exporter prepends (for example `M,V` → `Versatile`) and stripping
+/// source qualifiers such as `F|XPHB` → `Finesse`.
 List<String> wikiWeaponPropertyLabels(ItemData item) {
   final tokens = item.property
       .split(',')
@@ -104,10 +94,12 @@ List<String> wikiWeaponPropertyLabels(ItemData item) {
     start = 1;
   }
   final labels = <String>[];
+  final seen = <String>{};
   for (final token in tokens.skip(start)) {
-    final upper = token.toUpperCase();
-    final label = _weaponPropertyNames[upper] ?? token;
-    if (!labels.contains(label)) labels.add(label);
+    final code = token.split('|').first.trim();
+    if (code.isEmpty) continue;
+    final label = weaponPropertyLabelForCode(code) ?? code;
+    if (seen.add(label.toLowerCase())) labels.add(label);
   }
   return labels;
 }

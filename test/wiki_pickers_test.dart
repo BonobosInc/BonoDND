@@ -19,8 +19,10 @@ import 'package:dnd/views/session/host.dart';
 import 'package:dnd/views/spell_view.dart';
 import 'package:dnd/views/weapon_view.dart';
 import 'package:dnd/views/wiki/items_view.dart';
+import 'package:dnd/views/wiki/wiki_picker.dart';
 import 'package:dnd/views/wiki/wiki_provenance_ui.dart';
 import 'package:dnd/views/wiki_view.dart';
+import 'package:dnd/widgets/dnd_collection_components.dart';
 
 const _phb2014 = WikiEntryMeta(
   source: 'PHB',
@@ -51,6 +53,22 @@ const _mm2024 = WikiEntryMeta(
   sourceName: 'Monster Manual (2025)',
   edition: '2024',
   page: '180',
+  origin: 'imported',
+);
+
+const _dmg2014 = WikiEntryMeta(
+  source: 'DMG',
+  sourceName: "Dungeon Master's Guide (2014)",
+  edition: '2014',
+  page: '268',
+  origin: 'imported',
+);
+
+const _xdmg2024 = WikiEntryMeta(
+  source: 'XDMG',
+  sourceName: "Dungeon Master's Guide (2024)",
+  edition: '2024',
+  page: '73',
   origin: 'imported',
 );
 
@@ -439,6 +457,37 @@ class _PickerParser extends WikiParser {
     'creatures': 3,
     'items': 10,
   };
+}
+
+class _DuplicateItemPickerParser extends _PickerParser {
+  @override
+  Future<List<ItemData>> get items async => [
+    ...await super.items,
+    ItemData(
+      name: 'Antimatter Rifle',
+      type: 'R',
+      weight: '10',
+      value: '',
+      dmg1: '6d8',
+      dmgType: 'N',
+      property: 'R,AF|DMG,RLD,2H',
+      text: 'Ammunition, reload and two-handed (2014).',
+      id: 80,
+      meta: _dmg2014,
+    ),
+    ItemData(
+      name: 'Antimatter Rifle',
+      type: 'R',
+      weight: '10',
+      value: '',
+      dmg1: '6d8',
+      dmgType: 'N',
+      property: 'R,AF|XDMG,RLD|XDMG,2H|XPHB',
+      text: 'Ammunition, reload and two-handed (2024).',
+      id: 81,
+      meta: _xdmg2024,
+    ),
+  ];
 }
 
 class _PickerManager extends ProfileManager {
@@ -836,6 +885,42 @@ void main() {
           text: 'A versatile battleaxe.',
         );
         expect(wikiWeaponPropertyLabels(battleaxe), ['Versatile']);
+
+        final dagger2024 = ItemData(
+          name: 'Dagger',
+          type: 'M',
+          weight: '1',
+          value: '2',
+          property: 'M,F|XPHB,L|XPHB,T|XPHB',
+          text: 'A dagger.',
+        );
+        expect(wikiWeaponPropertyLabels(dagger2024), [
+          'Finesse',
+          'Light',
+          'Thrown',
+        ]);
+        final rifle2024 = ItemData(
+          name: 'Antimatter Rifle',
+          type: 'R',
+          weight: '10',
+          value: '',
+          property: 'R,AF|XDMG,RLD|XDMG,2H|XPHB',
+          text: 'A futuristic rifle.',
+        );
+        expect(wikiWeaponPropertyLabels(rifle2024), [
+          'Ammunition',
+          'Reload',
+          'Two-Handed',
+        ]);
+        expect(parseDndProperties('F|XPHB, L|XPHB, T|XPHB'), [
+          'Finesse',
+          'Light',
+          'Thrown',
+        ]);
+        expect(parseDndProperties('Finesse, Custom|Edge'), [
+          'Finesse',
+          'Custom|Edge',
+        ]);
         final data = mapWikiWeaponItemToCharacter(battleaxe, loc);
         expect(data.name, 'Battleaxe');
         expect(data.damage, '1d8');
@@ -986,14 +1071,12 @@ void main() {
 
       expect(find.text('Import spells'), findsOneWidget);
       expect(find.text('Compendium'), findsNothing);
-      expect(find.text('Fireball'), findsNWidgets(2));
+      expect(find.text('Fireball'), findsOneWidget);
+      expect(find.text('2 versions'), findsOneWidget);
       final key2014 = _keyFor(fireball2014);
       final key2024 = _keyFor(fireball2024);
       expect(
-        find.descendant(
-          of: find.byKey(ValueKey('wiki-entry-$key2014')),
-          matching: find.text("Player's Handbook (2014)"),
-        ),
+        find.byKey(const ValueKey('wiki-filter-version-preference')),
         findsOneWidget,
       );
       expect(
@@ -1003,16 +1086,40 @@ void main() {
         ),
         findsOneWidget,
       );
+      expect(find.byKey(ValueKey('wiki-entry-$key2014')), findsNothing);
       expect(find.byTooltip('Add to favorites'), findsNothing);
       expect(find.text('0 selected'), findsOneWidget);
       expect(find.byKey(const ValueKey('wiki-picker-confirm')), findsOneWidget);
 
-      // Select one edition's checkbox; the other same-name entry stays unselected.
-      await tester.tap(_rowCheckbox(key2014));
+      // Open the grouped row and switch to the 2014 edition via source tag.
+      await tester.tap(find.byKey(ValueKey('wiki-entry-$key2024')));
+      await tester.pumpAndSettle();
+      expect(find.text('new fireball text'), findsOneWidget);
+      final trigger = find.byKey(const ValueKey('wiki-source-version-trigger'));
+      expect(trigger, findsOneWidget);
+      await tester.tap(trigger);
+      await tester.pumpAndSettle();
+      expect(find.text('Versions'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('wiki-version-choice-1')));
+      await tester.pumpAndSettle();
+      expect(find.text('old fireball text'), findsOneWidget);
+      final detailAction = find.byKey(
+        const ValueKey('wiki-picker-detail-action'),
+      );
+      expect(
+        find.descendant(of: detailAction, matching: find.text('Select')),
+        findsOneWidget,
+      );
+      await tester.tap(detailAction);
       await tester.pumpAndSettle();
       expect(find.text('1 selected'), findsOneWidget);
-      expect(tester.widget<Checkbox>(_rowCheckbox(key2014)).value, isTrue);
-      expect(tester.widget<Checkbox>(_rowCheckbox(key2024)).value, isFalse);
+      expect(
+        find.descendant(
+          of: find.byKey(ValueKey('wiki-entry-$key2014')),
+          matching: find.text("Player's Handbook (2014)"),
+        ),
+        findsOneWidget,
+      );
 
       // Clear resets the selection and disables confirm.
       await tester.tap(find.text('Clear'));
@@ -1028,24 +1135,27 @@ void main() {
       );
 
       // Select again, then check detail Selected toggle.
-      await tester.tap(_rowCheckbox(key2014));
+      await tester.tap(_rowCheckbox(key2024));
       await tester.pumpAndSettle();
-      await tester.tap(find.byKey(ValueKey('wiki-entry-$key2014')));
+      await tester.tap(find.byKey(ValueKey('wiki-entry-$key2024')));
       await tester.pumpAndSettle();
-      expect(find.text('old fireball text'), findsOneWidget);
-      final detailAction = find.byKey(
+      expect(find.text('new fireball text'), findsOneWidget);
+      final selectedDetailAction = find.byKey(
         const ValueKey('wiki-picker-detail-action'),
       );
       expect(
-        find.descendant(of: detailAction, matching: find.text('Selected')),
+        find.descendant(
+          of: selectedDetailAction,
+          matching: find.text('Selected'),
+        ),
         findsOneWidget,
       );
-      await tester.tap(detailAction);
+      await tester.tap(selectedDetailAction);
       await tester.pumpAndSettle();
       expect(find.text('0 selected'), findsOneWidget);
 
-      // Select 2014 Fireball and Burning Hands, then verify persistence through filters/search.
-      await tester.tap(_rowCheckbox(key2014));
+      // Select Fireball and Burning Hands, then verify persistence through filters/search.
+      await tester.tap(_rowCheckbox(key2024));
       await tester.pumpAndSettle();
       await tester.tap(_rowCheckbox(_keyFor(burningHands)));
       await tester.pumpAndSettle();
@@ -1080,7 +1190,7 @@ void main() {
       expect(importedFireball['level'], 3);
       expect(importedFireball['reach'], '150 feet');
       expect(importedFireball['duration'], 'Instantaneous');
-      expect(importedFireball['description'], 'old fireball text');
+      expect(importedFireball['description'], 'new fireball text');
       expect(find.text('2 Spells imported'), findsOneWidget);
       expect(find.text('Fireball'), findsOneWidget);
       expect(tester.takeException(), isNull);
@@ -1333,8 +1443,9 @@ void main() {
 
     await tester.enterText(searchField, 'Longsword');
     await tester.pumpAndSettle();
-    expect(find.text('Longsword'), findsNWidgets(3));
-    expect(find.text('1d8 · (1d10) · Slashing'), findsNWidgets(2));
+    expect(find.text('Longsword'), findsNWidgets(2));
+    expect(find.text('2 versions'), findsOneWidget);
+    expect(find.text('1d8 · (1d10) · Slashing'), findsOneWidget);
     await tester.enterText(searchField, 'Simple Club');
     await tester.pumpAndSettle();
     expect(
@@ -1488,6 +1599,175 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets(
+    'duplicate picker rows group, follow preference and allow one version',
+    (tester) async {
+      tester.view.physicalSize = const Size(430, 900);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+
+      final parser = _DuplicateItemPickerParser();
+      final manager = _PickerManager();
+      final items = await parser.items;
+      final rifle2014 = items.firstWhere((item) => item.id == 80);
+      final rifle2024 = items.firstWhere((item) => item.id == 81);
+      final key2014 = _keyFor(rifle2014);
+      final key2024 = _keyFor(rifle2024);
+
+      await tester.pumpWidget(
+        _app(WeaponPage(profileManager: manager, wikiParser: parser)),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Add Weapon'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Import Weapons from Wiki'));
+      await tester.pumpAndSettle();
+
+      final searchField = find.byType(TextField).first;
+      await tester.enterText(searchField, 'Antimatter');
+      await tester.pumpAndSettle();
+
+      expect(find.text('Antimatter Rifle'), findsOneWidget);
+      expect(find.text('2 versions'), findsOneWidget);
+      expect(find.byKey(ValueKey('wiki-entry-$key2024')), findsOneWidget);
+      expect(find.byKey(ValueKey('wiki-entry-$key2014')), findsNothing);
+      expect(
+        find.descendant(
+          of: find.byKey(ValueKey('wiki-entry-$key2024')),
+          matching: find.text("Dungeon Master's Guide (2024)"),
+        ),
+        findsOneWidget,
+      );
+
+      final prefChip = find.byKey(
+        const ValueKey('wiki-filter-version-preference'),
+      );
+      expect(prefChip, findsOneWidget);
+      await tester.ensureVisible(prefChip);
+      await tester.pumpAndSettle();
+      await tester.tap(prefChip);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Prefer 2014'));
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(ValueKey('wiki-entry-$key2014')), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byKey(ValueKey('wiki-entry-$key2014')),
+          matching: find.text("Dungeon Master's Guide (2014)"),
+        ),
+        findsOneWidget,
+      );
+
+      // Select 2014, then switch to 2024 and select: selection is replaced.
+      await tester.tap(_rowCheckbox(key2014));
+      await tester.pumpAndSettle();
+      expect(find.text('1 selected'), findsOneWidget);
+      await tester.tap(find.byKey(ValueKey('wiki-entry-$key2014')));
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Ammunition, reload and two-handed (2014).'),
+        findsOneWidget,
+      );
+      final trigger = find.byKey(const ValueKey('wiki-source-version-trigger'));
+      expect(trigger, findsOneWidget);
+      await tester.tap(trigger);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('wiki-version-choice-81')));
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Ammunition, reload and two-handed (2024).'),
+        findsOneWidget,
+      );
+      final detailAction = find.byKey(
+        const ValueKey('wiki-picker-detail-action'),
+      );
+      expect(
+        find.descendant(of: detailAction, matching: find.text('Select')),
+        findsOneWidget,
+      );
+      await tester.tap(detailAction);
+      await tester.pumpAndSettle();
+      expect(find.text('1 selected'), findsOneWidget);
+      expect(find.byKey(ValueKey('wiki-entry-$key2024')), findsOneWidget);
+      expect(tester.widget<Checkbox>(_rowCheckbox(key2024)).value, isTrue);
+
+      await tester.tap(find.byKey(const ValueKey('wiki-picker-confirm')));
+      await tester.pumpAndSettle();
+      expect(manager.addedWeapons, hasLength(1));
+      final imported = manager.addedWeapons.single;
+      expect(imported[Defines.weaponName], 'Antimatter Rifle');
+      expect(
+        imported[Defines.weaponProperties],
+        'Ammunition, Reload, Two-Handed',
+      );
+      expect(find.text('Ammunition'), findsOneWidget);
+      expect(find.text('Reload'), findsOneWidget);
+      expect(find.text('Two-Handed'), findsOneWidget);
+      expect(find.textContaining('XPHB'), findsNothing);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets('single picker returns the chosen grouped edition', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(430, 900);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    final parser = _DuplicateItemPickerParser();
+    final items = await parser.items;
+    final rifle2014 = items.firstWhere((item) => item.id == 80);
+    final rifle2024 = items.firstWhere((item) => item.id == 81);
+    ItemData? selected;
+
+    await tester.pumpWidget(
+      _app(
+        Builder(
+          builder: (context) => Scaffold(
+            body: Center(
+              child: ElevatedButton(
+                onPressed: () async {
+                  selected = await pushWikiSinglePicker<ItemData>(
+                    context: context,
+                    parser: parser,
+                    category: WikiCategory.items,
+                    title: 'Choose Item',
+                  );
+                },
+                child: const Text('Open picker'),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Open picker'));
+    await tester.pumpAndSettle();
+    expect(find.text('Choose Item'), findsOneWidget);
+    await tester.enterText(find.byType(TextField).first, 'Antimatter');
+    await tester.pumpAndSettle();
+    expect(find.text('Antimatter Rifle'), findsOneWidget);
+    expect(find.text('2 versions'), findsOneWidget);
+    expect(
+      find.byKey(ValueKey('wiki-entry-${_keyFor(rifle2024)}')),
+      findsOneWidget,
+    );
+
+    await tester.tap(find.byKey(ValueKey('wiki-entry-${_keyFor(rifle2024)}')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('wiki-source-version-trigger')));
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.byKey(ValueKey('wiki-version-choice-${rifle2014.id}')),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('wiki-picker-detail-action')));
+    await tester.pumpAndSettle();
+    expect(selected?.id, rifle2014.id);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('ordinary item detail is unaffected by weapon stat block', (
     tester,
   ) async {
@@ -1513,7 +1793,7 @@ void main() {
     final parser = _PickerParser();
     final manager = _PickerManager();
     final creatures = await parser.creatures;
-    final goblin2014 = creatures[0];
+    final goblin2024 = creatures[1];
     final dragon = creatures[2];
 
     await tester.pumpWidget(
@@ -1529,9 +1809,10 @@ void main() {
     await tester.tap(find.byTooltip('Add Companion'));
     await tester.pumpAndSettle();
     expect(find.text('Import creatures'), findsOneWidget);
-    expect(find.text('Goblin'), findsNWidgets(2));
+    expect(find.text('Goblin'), findsOneWidget);
+    expect(find.text('2 versions'), findsOneWidget);
     expect(find.text('Red Dragon'), findsOneWidget);
-    await tester.tap(_rowCheckbox(_keyFor(goblin2014)));
+    await tester.tap(_rowCheckbox(_keyFor(goblin2024)));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('wiki-picker-confirm')));
     await tester.pumpAndSettle();

@@ -123,7 +123,7 @@ Widget _buildDetailBody(dynamic entry, WikiEntryCallbacks callbacks) {
   return const SizedBox.shrink();
 }
 
-class _WikiDetailHost extends StatelessWidget {
+class _WikiDetailHost extends StatefulWidget {
   final WikiCategory category;
   final dynamic entry;
   final WikiEntryCallbacks callbacks;
@@ -137,7 +137,39 @@ class _WikiDetailHost extends StatelessWidget {
   });
 
   @override
+  State<_WikiDetailHost> createState() => _WikiDetailHostState();
+}
+
+class _WikiDetailHostState extends State<_WikiDetailHost> {
+  late dynamic _entry;
+
+  @override
+  void initState() {
+    super.initState();
+    _entry = widget.entry;
+  }
+
+  @override
+  void didUpdateWidget(covariant _WikiDetailHost oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!identical(oldWidget.entry, widget.entry)) {
+      _entry = widget.entry;
+    }
+  }
+
+  void _switchEntry(dynamic targetEntry) {
+    if (widget.userState != null && widget.callbacks.picker == null) {
+      widget.userState!.recordRecent(widget.category, targetEntry);
+    }
+    setState(() => _entry = targetEntry);
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final category = widget.category;
+    final entry = _entry;
+    final callbacks = widget.callbacks;
+    final userState = widget.userState;
     return WikiDetailScope(
       category: category,
       entry: entry,
@@ -158,21 +190,7 @@ class _WikiDetailHost extends StatelessWidget {
           userState: picker == null ? userState : null,
         );
       },
-      onSwitchEntry: (targetEntry) {
-        if (userState != null && callbacks.picker == null) {
-          userState!.recordRecent(category, targetEntry);
-        }
-        Navigator.of(context).pushReplacement(
-          MaterialPageRoute(
-            builder: (_) => buildWikiDetailPage(
-              targetEntry,
-              category: category,
-              callbacks: callbacks,
-              userState: userState,
-            ),
-          ),
-        );
-      },
+      onSwitchEntry: _switchEntry,
       child: _buildDetailBody(entry, callbacks),
     );
   }

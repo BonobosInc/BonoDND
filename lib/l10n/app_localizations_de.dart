@@ -481,13 +481,13 @@ class AppLocalizationsDe extends AppLocalizations {
   String get spellattack => 'Zauberangriff';
 
   @override
-  String get spelldc => 'Zauberrettungswurf-SG';
+  String get spelldc => 'Zauber-SG';
 
   @override
-  String get spellclass => 'Zauberwirkende Klasse';
+  String get spellclass => 'Zauberklasse';
 
   @override
-  String get spellcastingability => 'Zauberattrribut';
+  String get spellcastingability => 'Zauberattribut';
 
   @override
   String get spellslotsforlevel => 'Zauberplätze für Stufe';
@@ -2008,7 +2008,10 @@ class AppLocalizationsDe extends AppLocalizations {
   String get characterProfile => 'Charakterprofil';
 
   @override
-  String get characterProfileSubtitle => 'Details, Biografie & Notizen';
+  String get characterProfileSubtitle => 'Details, Aussehen & Biografie';
+
+  @override
+  String get notesSubtitle => 'Charakternotizen, Quests & Erinnerungen';
 
   @override
   String get backToHome => 'Zurück zur Startseite';
@@ -2024,9 +2027,6 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get profileBiographyTab => 'Biografie';
-
-  @override
-  String get profileNotesTab => 'Notizen';
 
   @override
   String get profileProficiencies => 'Fertigkeiten';

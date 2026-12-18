@@ -447,80 +447,67 @@ class BagPageState extends State<BagPage> {
                   DndSectionHeader(
                     title: loc.currency,
                     iconAsset: DndIcons.trade,
+                    trailing: _editable
+                        ? DndAutoSaveIndicator(controller: _saveController)
+                        : null,
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 10),
                   DndCard(
-                    padding: const EdgeInsets.all(14),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        if (_editable)
-                          Align(
-                            alignment: Alignment.centerRight,
-                            child: Padding(
-                              padding: const EdgeInsets.only(bottom: 8),
-                              child: DndAutoSaveIndicator(
-                                controller: _saveController,
+                    padding: const EdgeInsets.all(10),
+                    child: LayoutBuilder(
+                      builder: (context, c) {
+                        final cols = c.maxWidth >= 300
+                            ? 5
+                            : (c.maxWidth >= 190 ? 3 : 2);
+                        const spacing = 6.0;
+                        final w = (c.maxWidth - spacing * (cols - 1)) / cols;
+                        return Wrap(
+                          spacing: spacing,
+                          runSpacing: 8,
+                          children: [
+                            SizedBox(
+                              width: w,
+                              child: _buildIntegerTextField(
+                                loc.platinum,
+                                platinController,
+                                Defines.bagPlatin,
                               ),
                             ),
-                          ),
-                        LayoutBuilder(
-                          builder: (context, c) {
-                            final cols = c.maxWidth >= 640
-                                ? 5
-                                : (c.maxWidth >= 330 ? 3 : 2);
-                            const spacing = 10.0;
-                            final w =
-                                (c.maxWidth - spacing * (cols - 1)) / cols;
-                            return Wrap(
-                              spacing: spacing,
-                              runSpacing: 12,
-                              children: [
-                                SizedBox(
-                                  width: w,
-                                  child: _buildIntegerTextField(
-                                    loc.platinum,
-                                    platinController,
-                                    Defines.bagPlatin,
-                                  ),
-                                ),
-                                SizedBox(
-                                  width: w,
-                                  child: _buildIntegerTextField(
-                                    loc.gold,
-                                    goldController,
-                                    Defines.bagGold,
-                                  ),
-                                ),
-                                SizedBox(
-                                  width: w,
-                                  child: _buildIntegerTextField(
-                                    loc.electrum,
-                                    electrumController,
-                                    Defines.bagElectrum,
-                                  ),
-                                ),
-                                SizedBox(
-                                  width: w,
-                                  child: _buildIntegerTextField(
-                                    loc.silver,
-                                    silverController,
-                                    Defines.bagSilver,
-                                  ),
-                                ),
-                                SizedBox(
-                                  width: w,
-                                  child: _buildIntegerTextField(
-                                    loc.copper,
-                                    copperController,
-                                    Defines.bagCopper,
-                                  ),
-                                ),
-                              ],
-                            );
-                          },
-                        ),
-                      ],
+                            SizedBox(
+                              width: w,
+                              child: _buildIntegerTextField(
+                                loc.gold,
+                                goldController,
+                                Defines.bagGold,
+                              ),
+                            ),
+                            SizedBox(
+                              width: w,
+                              child: _buildIntegerTextField(
+                                loc.electrum,
+                                electrumController,
+                                Defines.bagElectrum,
+                              ),
+                            ),
+                            SizedBox(
+                              width: w,
+                              child: _buildIntegerTextField(
+                                loc.silver,
+                                silverController,
+                                Defines.bagSilver,
+                              ),
+                            ),
+                            SizedBox(
+                              width: w,
+                              child: _buildIntegerTextField(
+                                loc.copper,
+                                copperController,
+                                Defines.bagCopper,
+                              ),
+                            ),
+                          ],
+                        );
+                      },
                     ),
                   ),
                   const SizedBox(height: 22),
@@ -766,15 +753,16 @@ class BagPageState extends State<BagPage> {
           label.toUpperCase(),
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
+          textAlign: TextAlign.center,
           style: TextStyle(
             fontFamily: 'Inter',
-            fontSize: 10.5,
+            fontSize: 9.5,
             fontWeight: FontWeight.w600,
-            letterSpacing: 0.5,
+            letterSpacing: 0.3,
             color: p.textSecondary,
           ),
         ),
-        const SizedBox(height: 6),
+        const SizedBox(height: 3),
         TextField(
           controller: controller,
           keyboardType: TextInputType.number,
@@ -782,12 +770,12 @@ class BagPageState extends State<BagPage> {
           textAlign: TextAlign.center,
           style: TextStyle(
             fontFamily: 'Cinzel',
-            fontSize: 18,
+            fontSize: 15.5,
             fontWeight: FontWeight.w600,
             color: p.textPrimary,
           ),
           decoration: const InputDecoration(
-            contentPadding: EdgeInsets.symmetric(horizontal: 8, vertical: 10),
+            contentPadding: EdgeInsets.symmetric(horizontal: 2, vertical: 7),
             isDense: true,
             hintText: '0',
           ),

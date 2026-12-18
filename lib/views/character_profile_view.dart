@@ -8,7 +8,6 @@ import 'package:dnd/classes/wiki_parser.dart';
 import 'package:dnd/configs/defines.dart';
 import 'package:dnd/l10n/app_localizations.dart';
 import 'package:dnd/theme/dnd_palette.dart';
-import 'package:dnd/views/character_notes_view.dart';
 import 'package:dnd/views/wiki/wiki_provenance_ui.dart';
 import 'package:dnd/views/wiki_view.dart';
 import 'package:dnd/widgets/dnd_autocomplete_field.dart';
@@ -98,15 +97,7 @@ class CharacterProfilePageState extends State<CharacterProfilePage> {
         'Gigantisch',
       ];
     }
-    return const [
-      '',
-      'Tiny',
-      'Small',
-      'Medium',
-      'Large',
-      'Huge',
-      'Gargantuan',
-    ];
+    return const ['', 'Tiny', 'Small', 'Medium', 'Large', 'Huge', 'Gargantuan'];
   }
 
   List<String> _alignmentOptions(String lang) {
@@ -185,17 +176,16 @@ class CharacterProfilePageState extends State<CharacterProfilePage> {
       if (!mounted) return;
       final loc = AppLocalizations.of(context)!;
       List<String> optionsFor(List<dynamic> entries) => [
-        for (final entry in entries)
-          wikiPickerLabel(entry, entries, loc),
+        for (final entry in entries) wikiPickerLabel(entry, entries, loc),
       ];
       Map<String, String> valuesFor(List<dynamic> entries) {
         final loc = AppLocalizations.of(context)!;
         return {
           for (final entry in entries)
-            wikiPickerLabel(entry, entries, loc):
-                wikiEntryName(entry),
+            wikiPickerLabel(entry, entries, loc): wikiEntryName(entry),
         };
       }
+
       setState(() {
         _raceOptions = optionsFor(races);
         _classOptions = optionsFor(classes);
@@ -263,8 +253,8 @@ class CharacterProfilePageState extends State<CharacterProfilePage> {
   void _onProficiencyChanged(String field, String value) {
     if (!_canEditExtras) return;
     _saveController.save(
-      () => widget.profileManager
-          .updateProficiencies(field: field, value: value),
+      () =>
+          widget.profileManager.updateProficiencies(field: field, value: value),
     );
   }
 
@@ -300,10 +290,10 @@ class CharacterProfilePageState extends State<CharacterProfilePage> {
       keyboardType: maxLines > 1 || expandable
           ? TextInputType.multiline
           : TextInputType.text,
-      textAlignVertical:
-          maxLines > 1 || expandable ? TextAlignVertical.top : null,
-      onChanged:
-          onChanged ?? (value) => _onFieldChanged(field, value),
+      textAlignVertical: maxLines > 1 || expandable
+          ? TextAlignVertical.top
+          : null,
+      onChanged: onChanged ?? (value) => _onFieldChanged(field, value),
       decoration: _fieldDecoration(label, hint: hint),
     );
   }
@@ -344,8 +334,7 @@ class CharacterProfilePageState extends State<CharacterProfilePage> {
           spacing: spacing,
           runSpacing: spacing,
           children: [
-            for (final field in fields)
-              SizedBox(width: width, child: field),
+            for (final field in fields) SizedBox(width: width, child: field),
           ],
         );
       },
@@ -368,7 +357,7 @@ class CharacterProfilePageState extends State<CharacterProfilePage> {
     }
 
     return DefaultTabController(
-      length: 5,
+      length: 4,
       child: Scaffold(
         appBar: DndAppBar(
           title: loc.characterProfile,
@@ -391,7 +380,6 @@ class CharacterProfilePageState extends State<CharacterProfilePage> {
                 _profileTab(loc.profileAppearanceTab, DndIcons.star, p),
                 _profileTab(loc.profilePersonalityTab, DndIcons.inspiration, p),
                 _profileTab(loc.profileBiographyTab, DndIcons.adventureBook, p),
-                _profileTab(loc.profileNotesTab, DndIcons.note, p),
               ],
             ),
           ),
@@ -403,7 +391,6 @@ class CharacterProfilePageState extends State<CharacterProfilePage> {
               _buildAppearanceTab(context),
               _buildPersonalityTab(context),
               _buildBiographyTab(context),
-              CharacterNotesTab(profileManager: widget.profileManager),
             ],
           ),
         ),
@@ -523,10 +510,7 @@ class CharacterProfilePageState extends State<CharacterProfilePage> {
           DndCard(
             padding: const EdgeInsets.all(14),
             child: detailFields.isEmpty
-                ? Text(
-                    loc.nodescription,
-                    style: TextStyle(color: p.textMuted),
-                  )
+                ? Text(loc.nodescription, style: TextStyle(color: p.textMuted))
                 : _buildResponsiveGrid(context, detailFields),
           ),
           const SizedBox(height: 22),
@@ -672,47 +656,44 @@ class CharacterProfilePageState extends State<CharacterProfilePage> {
       context,
       DndCard(
         padding: const EdgeInsets.all(14),
-        child: _buildResponsiveGrid(
-          context,
-          [
-            if (_supports(Defines.infoPersonalityTraits))
-              _textField(
-                controller: personalityTraitsController,
-                label: loc.personalitytraits,
-                field: Defines.infoPersonalityTraits,
-                hint: loc.profilePersonalityTraitsHint,
-                maxLines: 6,
-                enabled: enabled,
-              ),
-            if (_supports(Defines.infoIdeals))
-              _textField(
-                controller: idealsController,
-                label: loc.ideals,
-                field: Defines.infoIdeals,
-                hint: loc.profileIdealsHint,
-                maxLines: 6,
-                enabled: enabled,
-              ),
-            if (_supports(Defines.infoBonds))
-              _textField(
-                controller: bondsController,
-                label: loc.bonds,
-                field: Defines.infoBonds,
-                hint: loc.profileBondsHint,
-                maxLines: 6,
-                enabled: enabled,
-              ),
-            if (_supports(Defines.infoFlaws))
-              _textField(
-                controller: flawsController,
-                label: loc.flaws,
-                field: Defines.infoFlaws,
-                hint: loc.profileFlawsHint,
-                maxLines: 6,
-                enabled: enabled,
-              ),
-          ],
-        ),
+        child: _buildResponsiveGrid(context, [
+          if (_supports(Defines.infoPersonalityTraits))
+            _textField(
+              controller: personalityTraitsController,
+              label: loc.personalitytraits,
+              field: Defines.infoPersonalityTraits,
+              hint: loc.profilePersonalityTraitsHint,
+              maxLines: 6,
+              enabled: enabled,
+            ),
+          if (_supports(Defines.infoIdeals))
+            _textField(
+              controller: idealsController,
+              label: loc.ideals,
+              field: Defines.infoIdeals,
+              hint: loc.profileIdealsHint,
+              maxLines: 6,
+              enabled: enabled,
+            ),
+          if (_supports(Defines.infoBonds))
+            _textField(
+              controller: bondsController,
+              label: loc.bonds,
+              field: Defines.infoBonds,
+              hint: loc.profileBondsHint,
+              maxLines: 6,
+              enabled: enabled,
+            ),
+          if (_supports(Defines.infoFlaws))
+            _textField(
+              controller: flawsController,
+              label: loc.flaws,
+              field: Defines.infoFlaws,
+              hint: loc.profileFlawsHint,
+              maxLines: 6,
+              enabled: enabled,
+            ),
+        ]),
       ),
     );
   }
@@ -758,12 +739,14 @@ class CharacterProfilePageState extends State<CharacterProfilePage> {
       setState(() {
         feats.clear();
         for (final feat in fetchedFeats) {
-          feats.add(ProfileFeat(
-            name: feat['featname'] ?? '',
-            description: feat['description'] ?? '',
-            uuid: feat['ID'],
-            type: feat['type'],
-          ));
+          feats.add(
+            ProfileFeat(
+              name: feat['featname'] ?? '',
+              description: feat['description'] ?? '',
+              uuid: feat['ID'],
+              type: feat['type'],
+            ),
+          );
         }
         feats.sort((a, b) => a.uuid.toString().compareTo(b.uuid.toString()));
       });
@@ -817,8 +800,7 @@ class CharacterProfilePageState extends State<CharacterProfilePage> {
     final loc = AppLocalizations.of(context)!;
     final p = DndPalette.of(context);
     final nameController = TextEditingController(text: feat.name);
-    final descriptionController =
-        TextEditingController(text: feat.description);
+    final descriptionController = TextEditingController(text: feat.description);
     String? selectedType = feat.type;
 
     showDialog(
@@ -893,13 +875,22 @@ class CharacterProfilePageState extends State<CharacterProfilePage> {
                     initialValue: selectedType,
                     items: [
                       DropdownMenuItem(
-                          value: 'Klasse', child: Text(loc.classKey)),
+                        value: 'Klasse',
+                        child: Text(loc.classKey),
+                      ),
                       DropdownMenuItem(value: 'Rasse', child: Text(loc.race)),
                       DropdownMenuItem(
-                          value: 'Hintergrund', child: Text(loc.background)),
+                        value: 'Hintergrund',
+                        child: Text(loc.background),
+                      ),
                       DropdownMenuItem(
-                          value: 'Fähigkeiten', child: Text(loc.abilities)),
-                      DropdownMenuItem(value: 'Sonstige', child: Text(loc.other)),
+                        value: 'Fähigkeiten',
+                        child: Text(loc.abilities),
+                      ),
+                      DropdownMenuItem(
+                        value: 'Sonstige',
+                        child: Text(loc.other),
+                      ),
                     ],
                     decoration: InputDecoration(labelText: loc.type),
                     onChanged: (value) {
@@ -910,8 +901,9 @@ class CharacterProfilePageState extends State<CharacterProfilePage> {
               ),
               actions: [
                 TextButton(
-                  onPressed:
-                      isSaving ? null : () => Navigator.of(context).pop(),
+                  onPressed: isSaving
+                      ? null
+                      : () => Navigator.of(context).pop(),
                   child: Text(loc.abort),
                 ),
                 FilledButton(
@@ -968,10 +960,12 @@ class CharacterProfilePageState extends State<CharacterProfilePage> {
     final p = DndPalette.of(context);
     feats.sort((a, b) => a.uuid.toString().compareTo(b.uuid.toString()));
 
-    final className =
-        classController.text.isEmpty ? loc.classKey : classController.text;
-    final raceName =
-        raceController.text.isEmpty ? loc.folk : raceController.text;
+    final className = classController.text.isEmpty
+        ? loc.classKey
+        : classController.text;
+    final raceName = raceController.text.isEmpty
+        ? loc.folk
+        : raceController.text;
     final backgroundName = backgroundController.text.isEmpty
         ? loc.background
         : backgroundController.text;
@@ -1043,22 +1037,32 @@ class CharacterProfilePageState extends State<CharacterProfilePage> {
                   itemBuilder: (context) => [
                     PopupMenuItem(
                       value: 'add',
-                      child: Row(children: [
-                        DndIcon(DndIcons.star,
-                            size: 17, color: p.textSecondary),
-                        const SizedBox(width: 10),
-                        Text(loc.newFeat),
-                      ]),
+                      child: Row(
+                        children: [
+                          DndIcon(
+                            DndIcons.star,
+                            size: 17,
+                            color: p.textSecondary,
+                          ),
+                          const SizedBox(width: 10),
+                          Text(loc.newFeat),
+                        ],
+                      ),
                     ),
                     if (featsData.isNotEmpty)
                       PopupMenuItem(
                         value: 'wiki',
-                        child: Row(children: [
-                          DndIcon(DndIcons.book,
-                              size: 17, color: p.textSecondary),
-                          const SizedBox(width: 10),
-                          Text(loc.importfeatfromwiki),
-                        ]),
+                        child: Row(
+                          children: [
+                            DndIcon(
+                              DndIcons.book,
+                              size: 17,
+                              color: p.textSecondary,
+                            ),
+                            const SizedBox(width: 10),
+                            Text(loc.importfeatfromwiki),
+                          ],
+                        ),
                       ),
                   ],
                 ),
@@ -1110,13 +1114,10 @@ class CharacterProfilePageState extends State<CharacterProfilePage> {
                   ),
                   for (final feat in entry.value)
                     ListTile(
-                      contentPadding:
-                          const EdgeInsets.symmetric(horizontal: 16),
-                      leading: DndIcon(
-                        DndIcons.star,
-                        size: 18,
-                        color: p.gold,
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 16,
                       ),
+                      leading: DndIcon(DndIcons.star, size: 18, color: p.gold),
                       title: Text(
                         feat.name,
                         maxLines: 1,
@@ -1124,11 +1125,13 @@ class CharacterProfilePageState extends State<CharacterProfilePage> {
                       ),
                       trailing: _canEditExtras
                           ? IconButton(
-                              icon: Icon(Icons.close_rounded,
-                                  color: p.textSecondary, size: 19),
+                              icon: Icon(
+                                Icons.close_rounded,
+                                color: p.textSecondary,
+                                size: 19,
+                              ),
                               tooltip: loc.delete,
-                              onPressed: () =>
-                                  _showDeleteFeatDialog(feat),
+                              onPressed: () => _showDeleteFeatDialog(feat),
                             )
                           : null,
                       onTap: _canEditExtras

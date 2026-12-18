@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:dnd/classes/wiki_catalog.dart';
 import 'package:dnd/classes/wiki_classes.dart';
@@ -76,6 +78,7 @@ class _WikiCategoryPageState extends State<WikiCategoryPage> {
     widget.catalog.addListener(_onCatalogChanged);
     widget.userState.addListener(_onUserChanged);
     _picker?.addListener(_onPickerChanged);
+    unawaited(widget.userState.load());
     _loadEntries();
     _searchController.addListener(() {
       if (_searchController.text == _query) return;
@@ -763,31 +766,29 @@ class _WikiCategoryPageState extends State<WikiCategoryPage> {
         );
       }
     }
-    if (!_isPicker) {
-      final preference = widget.userState.duplicateEditionPreference;
-      chips.add(
-        WikiFilterChip(
-          key: const ValueKey('wiki-filter-version-preference'),
-          label: wikiVersionPreferenceChipLabel(preference, loc),
-          selected: preference != WikiDuplicateEditionPreference.off,
-          onTap: () => _pickOption(
-            title: loc.wikiVersionPreference,
-            options: [
-              for (final option in WikiDuplicateEditionPreference.values)
-                MapEntry(option.name, wikiVersionPreferenceLabel(option, loc)),
-            ],
-            current: preference.name,
-            onSelected: (value) {
-              final selected = WikiDuplicateEditionPreference.values.firstWhere(
-                (option) => option.name == value,
-                orElse: () => WikiDuplicateEditionPreference.off,
-              );
-              widget.userState.setDuplicateEditionPreference(selected);
-            },
-          ),
+    final preference = widget.userState.duplicateEditionPreference;
+    chips.add(
+      WikiFilterChip(
+        key: const ValueKey('wiki-filter-version-preference'),
+        label: wikiVersionPreferenceChipLabel(preference, loc),
+        selected: preference != WikiDuplicateEditionPreference.off,
+        onTap: () => _pickOption(
+          title: loc.wikiVersionPreference,
+          options: [
+            for (final option in WikiDuplicateEditionPreference.values)
+              MapEntry(option.name, wikiVersionPreferenceLabel(option, loc)),
+          ],
+          current: preference.name,
+          onSelected: (value) {
+            final selected = WikiDuplicateEditionPreference.values.firstWhere(
+              (option) => option.name == value,
+              orElse: () => WikiDuplicateEditionPreference.off,
+            );
+            widget.userState.setDuplicateEditionPreference(selected);
+          },
         ),
-      );
-    }
+      ),
+    );
     return chips;
   }
 
@@ -926,23 +927,32 @@ class _WikiCategoryPageState extends State<WikiCategoryPage> {
     final p = DndPalette.of(context);
     final filtered = _applyFilters(_entries);
     final preference = widget.userState.duplicateEditionPreference;
-    final groups = _isPicker
-        ? null
-        : groupWikiEntries(
-            category: widget.category,
-            entries: filtered,
-            preference: preference,
-            sourceFilter: _sourceFilter,
-          );
-    final displayEntries = _isPicker
-        ? filtered
-        : [for (final group in groups!) group.representative as dynamic];
-    final filteredCardCount = displayEntries.length;
-    final totalCardCount = _isPicker
-        ? _entries.length
-        : wikiGroupedEntryCount(category: widget.category, entries: _entries);
-    final chips = _buildFilterChips(loc, _entries);
+    final groups = groupWikiEntries(
+      category: widget.category,
+      entries: filtered,
+      preference: preference,
+      sourceFilter: _sourceFilter,
+    );
     final picker = _picker;
+    final displayEntries = <dynamic>[];
+    for (final group in groups) {
+      var shown = group.representative;
+      if (picker != null) {
+        for (final entry in group.entries) {
+          if (picker.isSelected(entry)) {
+            shown = entry;
+            break;
+          }
+        }
+      }
+      displayEntries.add(shown);
+    }
+    final filteredCardCount = displayEntries.length;
+    final totalCardCount = wikiGroupedEntryCount(
+      category: widget.category,
+      entries: _entries,
+    );
+    final chips = _buildFilterChips(loc, _entries);
     final isMultiPicker = _isMultiPicker;
     final banner = _buildPickerBanner();
 
@@ -1080,8 +1090,8 @@ class _WikiCategoryPageState extends State<WikiCategoryPage> {
                           separatorBuilder: (_, _) => const SizedBox(height: 8),
                           itemBuilder: (context, index) {
                             final entry = displayEntries[index];
-                            final group = groups?[index];
-                            final groupEntries = group?.entries ?? [entry];
+                            final group = groups[index];
+                            final groupEntries = group.entries;
                             final selected =
                                 isMultiPicker &&
                                 picker != null &&
@@ -1106,7 +1116,7 @@ class _WikiCategoryPageState extends State<WikiCategoryPage> {
                                       widget.category,
                                       groupEntries,
                                     ),
-                              versionCount: group?.versionCount ?? 1,
+                              versionCount: group.versionCount,
                               onToggleFavorite: picker != null
                                   ? null
                                   : () => widget.userState.toggleFavoriteGroup(
