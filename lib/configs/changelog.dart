@@ -34,6 +34,31 @@ class ChangelogRelease {
 /// [ChangelogRelease] entry here with short DE/EN items per category.
 const List<ChangelogRelease> changelogReleases = [
   ChangelogRelease(
+    version: '4.10.0',
+    entries: [
+      ChangelogEntry(
+        category: ChangelogCategory.features,
+        de: 'Wiki-Einträge mit gleichem Namen werden jetzt zu einer Karte mit Versionsanzahl zusammengefasst; die Quellenangabe öffnet eine Versionsauswahl und wechselt die angezeigte Version direkt im Eintrag.',
+        en: 'Wiki entries sharing a name are now grouped into one card with a version count; the source tag opens a version chooser and swaps the displayed version directly inside the entry.',
+      ),
+      ChangelogEntry(
+        category: ChangelogCategory.features,
+        de: 'In den Einstellungen lassen sich jetzt alle gespeicherten Versionshinweise ansehen; die Changelog-Historie wurde bis zur ersten getaggten Version 1.0.3 ergänzt.',
+        en: 'Settings now lets you browse all stored release notes; the changelog history was backfilled through the first tagged release, 1.0.3.',
+      ),
+      ChangelogEntry(
+        category: ChangelogCategory.improvements,
+        de: 'Neue globale Versionspriorität (Aus / 2014 bevorzugen / 2024 bevorzugen) bestimmt bei gleichen Namen die angezeigte Edition in Browsen, Suche, Favoriten und Verlauf; Quellenfilter und Reprint-Verknüpfungen bleiben vorrangig.',
+        en: 'A new global version preference (Off / Prefer 2014 / Prefer 2024) chooses the displayed edition for duplicate names across browsing, search, favorites and recent entries; source filters and reprint links still take priority.',
+      ),
+      ChangelogEntry(
+        category: ChangelogCategory.improvements,
+        de: 'Favoriten werden jetzt namensbasiert verwaltet; gespeicherte und zuletzt gelesene Karten zeigen passende Varianten als eine Karte mit Versionsanzahl.',
+        en: 'Favorites are now managed at name level; saved and recently viewed cards group matching variants into one card with a version count.',
+      ),
+    ],
+  ),
+  ChangelogRelease(
     version: '4.9.1',
     entries: [
       ChangelogEntry(
@@ -160,6 +185,462 @@ const List<ChangelogRelease> changelogReleases = [
         category: ChangelogCategory.fixes,
         de: 'Behoben: Auf der Ausrüstungsseite fehlte das gemeinsame Hinzufügen-/Importmenü.',
         en: 'Fixed the missing shared add/import menu on the Equipment screen.',
+      ),
+    ],
+  ),
+
+  ChangelogRelease(
+    version: '4.6.0',
+    entries: [
+      ChangelogEntry(
+        category: ChangelogCategory.features,
+        de: 'Notizen unterstützen jetzt Blockbearbeitung, Bilder, Vektorzeichnungen, Kameraaufnahmen und Bildannotationen.',
+        en: 'Notes now support block-based editing, images, vector drawings, camera capture and image annotations.',
+      ),
+      ChangelogEntry(
+        category: ChangelogCategory.features,
+        de: 'Wiki-Importe bewahren jetzt Quellenangaben, und Detailseiten verlinken verwandte Einträge.',
+        en: 'Wiki imports now preserve source provenance, and detail pages link related entries.',
+      ),
+      ChangelogEntry(
+        category: ChangelogCategory.fixes,
+        de: 'Behoben: Gespeicherte Wiki-Karten liefen mit Quellen-Badges über.',
+        en: 'Fixed saved wiki entry cards overflowing with provenance badges.',
+      ),
+    ],
+  ),
+  ChangelogRelease(
+    version: '4.5.0',
+    entries: [
+      ChangelogEntry(
+        category: ChangelogCategory.features,
+        de: 'Neuer Kompendium-Hub mit Kategoriebrowser, globaler Suche, Favoriten und zuletzt gelesenen Einträgen.',
+        en: 'New Compendium hub with category browser, global search, favorites and recently viewed entries.',
+      ),
+      ChangelogEntry(
+        category: ChangelogCategory.improvements,
+        de: 'Weniger Neuaufbauten beim Tab-Wechsel im Charakterbereich und ermöglichte Fortschrittsanzeige für APK-Downloads.',
+        en: 'Reduced Character tab rebuilds for smoother tab switching and enabled determinate APK download progress.',
+      ),
+    ],
+  ),
+  ChangelogRelease(
+    version: '4.4.0',
+    entries: [
+      ChangelogEntry(
+        category: ChangelogCategory.features,
+        de: 'Die Zustandsauswahl nutzt jetzt ein Symbolraster mit zusätzlichen Zuständen; RK-, Inspirations- und Initiative-Steuerelemente lassen sich per Halten wiederholen.',
+        en: 'The condition picker now uses an icon grid with additional conditions, and AC, inspiration and initiative controls support hold-to-repeat stepping.',
+      ),
+      ChangelogEntry(
+        category: ChangelogCategory.fixes,
+        de: 'Behoben: Lokalisierte Fertigkeitssymbole auf Deutsch; die Animation der TP-Leiste wurde verfeinert.',
+        en: 'Fixed localized skill icons in German and refined the HP bar width animation.',
+      ),
+    ],
+  ),
+  ChangelogRelease(
+    version: '4.3.0',
+    entries: [
+      ChangelogEntry(
+        category: ChangelogCategory.features,
+        de: 'Neue TP-Leiste mit farbigen Lebensbereichen und Leiste für temporäre TP.',
+        en: 'New HP bar with health-zone colors and a temporary HP strip.',
+      ),
+      ChangelogEntry(
+        category: ChangelogCategory.improvements,
+        de: 'Animierte Wechsel der unteren Tabs, Rast-Aktionen in der App-Leiste sowie Größen- und Fortschrittsanzeige im Updater.',
+        en: 'Animated bottom-tab changes, rest actions moved to the app bar, and download size plus determinate progress in the updater.',
+      ),
+    ],
+  ),
+  ChangelogRelease(
+    version: '4.2.0',
+    entries: [
+      ChangelogEntry(
+        category: ChangelogCategory.features,
+        de: 'Neues Fantasy-Designsystem mit Cinzel- und Inter-Typografie, eigenem D&D-Symbolsatz sowie hellem und dunklem Design für die gesamte App.',
+        en: 'New fantasy design system with Cinzel and Inter typography, a custom D&D icon set, and light and dark themes across the app.',
+      ),
+      ChangelogEntry(
+        category: ChangelogCategory.features,
+        de: 'Neu gestaltete Charakterseite, Startansicht und Navigationsleiste mit dauerhaften unteren Tabs sowie ein Notizsystem mit mehreren charakterbezogenen Notizen.',
+        en: 'Redesigned Character profile, home screen and navigation shell with persistent bottom tabs, plus a multi-note system with character-linked notes.',
+      ),
+      ChangelogEntry(
+        category: ChangelogCategory.improvements,
+        de: 'Modernisierte Flutter- und Android-Werkzeuge; Einstellungen und App-Status liegen nicht mehr im Charakter-Drawer.',
+        en: 'Modernized Flutter and Android tooling and moved settings and app status out of the character drawer.',
+      ),
+    ],
+  ),
+  ChangelogRelease(
+    version: '4.1.0',
+    entries: [
+      ChangelogEntry(
+        category: ChangelogCategory.features,
+        de: 'Erweiterte Foundry-VTT-Unterstützung mit vollständigen Akteurdaten, bearbeitbaren Notizen und Aktionen für lange Rasten.',
+        en: 'Expanded Foundry VTT character support with full actor data, editable notes and long rest actions.',
+      ),
+    ],
+  ),
+  ChangelogRelease(
+    version: '4.0.1',
+    entries: [
+      ChangelogEntry(
+        category: ChangelogCategory.fixes,
+        de: 'Behoben: Zauber fehlten in Foundry-VTT-Charakteransichten.',
+        en: 'Fixed spells missing from Foundry VTT character views.',
+      ),
+    ],
+  ),
+  ChangelogRelease(
+    version: '4.0.0',
+    entries: [
+      ChangelogEntry(
+        category: ChangelogCategory.features,
+        de: 'Foundry-VTT-Integration mit Verbindungseinrichtung und synchronisierten Charakterbögen für Akteure, Werte, Zauber, Gegenstände und Notizen hinzugefügt.',
+        en: 'Added Foundry VTT integration with connection setup and synced character sheets for actors, stats, spells, items and notes.',
+      ),
+    ],
+  ),
+  ChangelogRelease(
+    version: '3.0.5',
+    entries: [
+      ChangelogEntry(
+        category: ChangelogCategory.features,
+        de: 'In den Einstellungen kann jetzt manuell nach App-Updates gesucht werden.',
+        en: 'Settings now includes a manual check-for-updates action.',
+      ),
+    ],
+  ),
+  ChangelogRelease(
+    version: '3.0.4',
+    entries: [
+      ChangelogEntry(
+        category: ChangelogCategory.improvements,
+        de: 'Die automatische Update-Verarbeitung wurde verbessert, Abhängigkeiten aktualisiert und GitLab-Builds ergänzt.',
+        en: 'Improved automatic update handling, refreshed bundled dependencies and added GitLab build support.',
+      ),
+    ],
+  ),
+  ChangelogRelease(
+    version: '3.0.3',
+    entries: [
+      ChangelogEntry(
+        category: ChangelogCategory.fixes,
+        de: 'Behoben: Layout- und Ablaufprobleme im Character Creator sowie Probleme der Build-Automatisierung.',
+        en: 'Fixed Character Creator layout and workflow issues, plus build automation problems.',
+      ),
+    ],
+  ),
+  ChangelogRelease(
+    version: '3.0.2',
+    entries: [
+      ChangelogEntry(
+        category: ChangelogCategory.fixes,
+        de: 'Behoben: Fehler bei der Speicherung von Charakterprofilen und im Character Creator.',
+        en: 'Fixed character profile and Character Creator persistence bugs.',
+      ),
+    ],
+  ),
+  ChangelogRelease(
+    version: '3.0.1',
+    entries: [
+      ChangelogEntry(
+        category: ChangelogCategory.features,
+        de: 'Google-Play-Store-Unterstützung und automatische Update-Verarbeitung für Android hinzugefügt.',
+        en: 'Added Google Play Store release support and automatic update handling for Android.',
+      ),
+      ChangelogEntry(
+        category: ChangelogCategory.improvements,
+        de: 'Abhängigkeiten und Projektlizenz aktualisiert.',
+        en: 'Updated dependencies and project licensing.',
+      ),
+    ],
+  ),
+  ChangelogRelease(
+    version: '3.0.0',
+    entries: [
+      ChangelogEntry(
+        category: ChangelogCategory.features,
+        de: 'Geführten Character Creator mit Wiki-gestützter Klassen-, Rassen-, Hintergrund-, Talent- und Zauberauswahl, Attributwerten, Persönlichkeitsfeldern und Startinventar hinzugefügt.',
+        en: 'Added the guided Character Creator with wiki-backed class, race, background, feat and spell selection, ability scores, personality fields and starting inventory.',
+      ),
+      ChangelogEntry(
+        category: ChangelogCategory.features,
+        de: 'Wiki-Ansicht und Bearbeitung für Ausrüstung und magische Gegenstände hinzugefügt.',
+        en: 'Added wiki browsing and editing for equipment and magic items.',
+      ),
+      ChangelogEntry(
+        category: ChangelogCategory.improvements,
+        de: 'Linux-AppImage-Paketierung hinzugefügt.',
+        en: 'Added Linux AppImage packaging.',
+      ),
+    ],
+  ),
+  ChangelogRelease(
+    version: '2.0.0',
+    entries: [
+      ChangelogEntry(
+        category: ChangelogCategory.features,
+        de: 'Vollständigen Wiki-Editor für Klassen, Rassen, Hintergründe, Talente, Zauber, Kreaturen und Gegenstände hinzugefügt.',
+        en: 'Added the full wiki editor for classes, races, backgrounds, feats, spells, creatures and items.',
+      ),
+      ChangelogEntry(
+        category: ChangelogCategory.fixes,
+        de: 'Behoben: Build-Probleme des Wiki-Editors.',
+        en: 'Fixed wiki editor build issues.',
+      ),
+    ],
+  ),
+  ChangelogRelease(
+    version: '1.6.3',
+    entries: [
+      ChangelogEntry(
+        category: ChangelogCategory.improvements,
+        de: 'Farben und Layouts in Zauberbuch, Charakter, Notizen, Inventar und Sitzungsansichten aufgefrischt.',
+        en: 'Refreshed colors and layouts across the spellbook, character, notes, inventory and session screens.',
+      ),
+    ],
+  ),
+  ChangelogRelease(
+    version: '1.6.2',
+    entries: [
+      ChangelogEntry(
+        category: ChangelogCategory.fixes,
+        de: 'Behoben: Probleme in Host- und Client-Ansichten während Spielsitzungen.',
+        en: 'Fixed host and client view issues during game sessions.',
+      ),
+    ],
+  ),
+  ChangelogRelease(
+    version: '1.6.1',
+    entries: [
+      ChangelogEntry(
+        category: ChangelogCategory.fixes,
+        de: 'Behoben: Verbindungs-, Spielersynchronisations- und Charakterwechselprobleme in Spielsitzungen.',
+        en: 'Fixed game-session connection, player sync and character transition issues.',
+      ),
+    ],
+  ),
+  ChangelogRelease(
+    version: '1.6.0',
+    entries: [
+      ChangelogEntry(
+        category: ChangelogCategory.features,
+        de: 'LAN-Spielsitzungen mit Host-/Beitritts-Lobby, gemeinsamem Initiativtracker, Zugverwaltung und Live-Aktualisierung von TP und RK der Charaktere hinzugefügt.',
+        en: 'Added LAN game sessions with a host/join lobby, shared initiative tracker, turn advancement and live character HP and AC updates.',
+      ),
+    ],
+  ),
+  ChangelogRelease(
+    version: '1.5.7',
+    entries: [
+      ChangelogEntry(
+        category: ChangelogCategory.fixes,
+        de: 'Letzte Korrektur der Initiativebonus-Berechnung.',
+        en: 'Final correction to initiative bonus calculation.',
+      ),
+    ],
+  ),
+  ChangelogRelease(
+    version: '1.5.6',
+    entries: [
+      ChangelogEntry(
+        category: ChangelogCategory.fixes,
+        de: 'Behoben: Falsche Werte beim Initiativebonus.',
+        en: 'Fixed incorrect initiative bonus values.',
+      ),
+    ],
+  ),
+  ChangelogRelease(
+    version: '1.5.5',
+    entries: [
+      ChangelogEntry(
+        category: ChangelogCategory.improvements,
+        de: 'Flutter- und Android-Gradle-Werkzeuge aktualisiert.',
+        en: 'Updated Flutter and Android Gradle tooling.',
+      ),
+      ChangelogEntry(
+        category: ChangelogCategory.fixes,
+        de: 'Behoben: Build-Probleme nach dem Werkzeug-Update.',
+        en: 'Fixed build issues after the tooling update.',
+      ),
+    ],
+  ),
+  ChangelogRelease(
+    version: '1.5.4',
+    entries: [
+      ChangelogEntry(
+        category: ChangelogCategory.improvements,
+        de: 'MIT-Lizenz und Release-Repository hinzugefügt sowie die Release-Tag-Erstellung korrigiert.',
+        en: 'Added the MIT license and release repository, and corrected release tagging.',
+      ),
+    ],
+  ),
+  ChangelogRelease(
+    version: '1.5.2',
+    entries: [
+      ChangelogEntry(
+        category: ChangelogCategory.fixes,
+        de: 'Behoben: Falsche Beschriftung in der Werteansicht.',
+        en: 'Fixed an incorrect label in the stats view.',
+      ),
+    ],
+  ),
+  ChangelogRelease(
+    version: '1.5.1',
+    entries: [
+      ChangelogEntry(
+        category: ChangelogCategory.improvements,
+        de: 'Farben in Charakter- und Wiki-Editor-Ansichten angepasst.',
+        en: 'Adjusted colors in character and wiki editor views.',
+      ),
+    ],
+  ),
+  ChangelogRelease(
+    version: '1.5.0',
+    entries: [
+      ChangelogEntry(
+        category: ChangelogCategory.features,
+        de: 'Beschreibungen für Fertigkeiten in der Werteansicht des Charakters hinzugefügt.',
+        en: 'Added descriptions to skill rows in the character stats view.',
+      ),
+    ],
+  ),
+  ChangelogRelease(
+    version: '1.4.0',
+    entries: [
+      ChangelogEntry(
+        category: ChangelogCategory.features,
+        de: 'Gegenstände und Waffen können jetzt eingestimmt werden; die App verwaltet die Einstimmung und begrenzt sie auf drei Gegenstände.',
+        en: 'Items and weapons now support attunement tracking with a three-item limit.',
+      ),
+    ],
+  ),
+  ChangelogRelease(
+    version: '1.3.0',
+    entries: [
+      ChangelogEntry(
+        category: ChangelogCategory.features,
+        de: 'Vollständige deutsche und englische Lokalisierung mit Sprachauswahl in der App hinzugefügt.',
+        en: 'Added full German and English localization with an in-app language switch.',
+      ),
+      ChangelogEntry(
+        category: ChangelogCategory.fixes,
+        de: 'Behoben: Safe-Area-Abstände auf Geräten mit Aussparungen; der Updater wurde aktualisiert.',
+        en: 'Fixed safe-area spacing on notched devices; the updater was updated.',
+      ),
+    ],
+  ),
+  ChangelogRelease(
+    version: '1.2.2',
+    entries: [
+      ChangelogEntry(
+        category: ChangelogCategory.fixes,
+        de: 'Behoben: TP-Leisten-Anzeige sowie Speichern und Laden von Werten; Übungs- und Initiativberechnungen und Tablet-Layouts wurden korrigiert.',
+        en: 'Fixed health bar display and stat saving/loading; proficiency and initiative calculations and tablet layouts were corrected.',
+      ),
+    ],
+  ),
+  ChangelogRelease(
+    version: '1.2.0',
+    entries: [
+      ChangelogEntry(
+        category: ChangelogCategory.features,
+        de: 'Monochromes Material-You-App-Symbol hinzugefügt.',
+        en: 'Added a monochrome Material You launcher icon.',
+      ),
+      ChangelogEntry(
+        category: ChangelogCategory.improvements,
+        de: 'Darstellung auf größeren Bildschirmen, EP- und Stufenanzeige sowie Tablet-Layouts verbessert.',
+        en: 'Improved larger-screen orientation, XP and level display and tablet layouts.',
+      ),
+    ],
+  ),
+  ChangelogRelease(
+    version: '1.1.0',
+    entries: [
+      ChangelogEntry(
+        category: ChangelogCategory.features,
+        de: 'Integrierte Update-Prüfung und App-Aktualisierung mit Downloadfortschritt hinzugefügt.',
+        en: 'Added built-in update checking and app updating with download progress.',
+      ),
+    ],
+  ),
+  ChangelogRelease(
+    version: '1.0.9',
+    entries: [
+      ChangelogEntry(
+        category: ChangelogCategory.fixes,
+        de: 'Behoben: Importe auf der Zauberbuchseite; die App-Paketierung wurde aktualisiert.',
+        en: 'Fixed spell page imports and updated app packaging.',
+      ),
+    ],
+  ),
+  ChangelogRelease(
+    version: '1.0.8',
+    entries: [
+      ChangelogEntry(
+        category: ChangelogCategory.fixes,
+        de: 'Behoben: Talentimporte in Charakterprofilen.',
+        en: 'Fixed feat imports on character profiles.',
+      ),
+    ],
+  ),
+  ChangelogRelease(
+    version: '1.0.7',
+    entries: [
+      ChangelogEntry(
+        category: ChangelogCategory.improvements,
+        de: 'Android-Release-Signierung und Build-Konfiguration aktualisiert.',
+        en: 'Updated Android release signing and build configuration.',
+      ),
+    ],
+  ),
+  ChangelogRelease(
+    version: '1.0.6',
+    entries: [
+      ChangelogEntry(
+        category: ChangelogCategory.fixes,
+        de: 'Behoben: Notizen wurden nicht aus dem Speicher geladen.',
+        en: 'Fixed notes not loading from storage.',
+      ),
+    ],
+  ),
+  ChangelogRelease(
+    version: '1.0.5',
+    entries: [
+      ChangelogEntry(
+        category: ChangelogCategory.fixes,
+        de: 'Behoben: Import und Export des Bewegungswerts.',
+        en: 'Fixed movement value import and export.',
+      ),
+    ],
+  ),
+  ChangelogRelease(
+    version: '1.0.4',
+    entries: [
+      ChangelogEntry(
+        category: ChangelogCategory.fixes,
+        de: 'Behoben: Parsen von Rettungswürfen.',
+        en: 'Fixed saving throw parsing.',
+      ),
+    ],
+  ),
+  ChangelogRelease(
+    version: '1.0.3',
+    entries: [
+      ChangelogEntry(
+        category: ChangelogCategory.features,
+        de: 'Erste BonoDND-Version mit Charakterprofilen, Attribut- und Fertigkeitsbögen, Rettungswürfen, Zauberbuch, Waffen, Inventar, Notizen und Wiki-Ansicht.',
+        en: 'Initial BonoDND release with character profiles, ability and skill sheets, saving throws, spellbook, weapons, inventory, notes and wiki browsing.',
+      ),
+      ChangelogEntry(
+        category: ChangelogCategory.features,
+        de: 'Zauber zeigen Dauer und Reichweite an.',
+        en: 'Spell entries display duration and reach details.',
       ),
     ],
   ),

@@ -50,7 +50,6 @@ class SettingsPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final localizations = AppLocalizations.of(context)!;
     final p = DndPalette.of(context);
-    final whatsNewRelease = changelogForVersion(appVersion);
 
     return Scaffold(
       appBar: DndAppBar(
@@ -80,7 +79,12 @@ class SettingsPage extends StatelessWidget {
                           valueListenable: isDarkMode,
                           builder: (context, value, _) {
                             return Padding(
-                              padding: const EdgeInsets.fromLTRB(14, 12, 10, 12),
+                              padding: const EdgeInsets.fromLTRB(
+                                14,
+                                12,
+                                10,
+                                12,
+                              ),
                               child: Row(
                                 children: [
                                   _rowLeading(
@@ -132,11 +136,7 @@ class SettingsPage extends StatelessWidget {
                           padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
                           child: Row(
                             children: [
-                              _rowLeading(
-                                context,
-                                DndIcons.chat,
-                                p.accentTeal,
-                              ),
+                              _rowLeading(context, DndIcons.chat, p.accentTeal),
                               const SizedBox(width: 12),
                               Expanded(
                                 child: Column(
@@ -241,7 +241,7 @@ class SettingsPage extends StatelessWidget {
                     iconAsset: DndIcons.inspiration,
                   ),
                   const SizedBox(height: 12),
-                  if (whatsNewRelease != null) ...[
+                  if (changelogReleases.isNotEmpty) ...[
                     DndActionTile(
                       title: localizations.whatsNew,
                       subtitle: localizations.whatsNewSettingsSubtitle,
@@ -251,8 +251,7 @@ class SettingsPage extends StatelessWidget {
                         Navigator.push(
                           context,
                           MaterialPageRoute<void>(
-                            builder: (_) =>
-                                WhatsNewPage(release: whatsNewRelease),
+                            builder: (_) => const WhatsNewHistoryPage(),
                           ),
                         );
                       },
@@ -279,7 +278,9 @@ class SettingsPage extends StatelessWidget {
                                 shape: BoxShape.circle,
                                 gradient: RadialGradient(
                                   colors: [
-                                    p.gold.withValues(alpha: p.isDark ? 0.24 : 0.18),
+                                    p.gold.withValues(
+                                      alpha: p.isDark ? 0.24 : 0.18,
+                                    ),
                                     p.surface.withValues(alpha: 0.8),
                                   ],
                                 ),

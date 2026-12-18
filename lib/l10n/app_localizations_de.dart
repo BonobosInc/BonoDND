@@ -2550,7 +2550,8 @@ class AppLocalizationsDe extends AppLocalizations {
   String get whatsNewGotIt => 'Verstanden';
 
   @override
-  String get whatsNewSettingsSubtitle => 'Änderungen dieser Version ansehen';
+  String get whatsNewSettingsSubtitle =>
+      'Aktuelle und frühere Versionen ansehen';
 
   @override
   String creatorStepOf(Object current, Object total) {
@@ -3370,5 +3371,20 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String wikiVersionsCount(Object count) {
     return '$count Versionen';
+  }
+
+  @override
+  String get whatsNewHistoryTitle => 'Versionsverlauf';
+
+  @override
+  String get whatsNewHistorySubtitle =>
+      'Versionshinweise aller verfügbaren Versionen.';
+
+  @override
+  String get whatsNewCurrentVersion => 'Aktuell';
+
+  @override
+  String whatsNewChangesCount(Object count) {
+    return 'Änderungen: $count';
   }
 }

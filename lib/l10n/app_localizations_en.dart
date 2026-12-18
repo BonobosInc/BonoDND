@@ -2530,7 +2530,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get whatsNewGotIt => 'Got it';
 
   @override
-  String get whatsNewSettingsSubtitle => 'See what changed in this version';
+  String get whatsNewSettingsSubtitle => 'Review current and earlier releases';
 
   @override
   String creatorStepOf(Object current, Object total) {
@@ -3346,5 +3346,20 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String wikiVersionsCount(Object count) {
     return '$count versions';
+  }
+
+  @override
+  String get whatsNewHistoryTitle => 'Version History';
+
+  @override
+  String get whatsNewHistorySubtitle =>
+      'Release notes from every available version.';
+
+  @override
+  String get whatsNewCurrentVersion => 'Current';
+
+  @override
+  String whatsNewChangesCount(Object count) {
+    return 'Changes: $count';
   }
 }

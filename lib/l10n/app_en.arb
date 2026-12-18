@@ -1024,7 +1024,7 @@
     "whatsNewImprovements": "Improvements",
     "whatsNewFixes": "Bug Fixes",
     "whatsNewGotIt": "Got it",
-    "whatsNewSettingsSubtitle": "See what changed in this version",
+    "whatsNewSettingsSubtitle": "Review current and earlier releases",
     "creatorStepOf": "Step {current} of {total}",
     "@creatorStepOf": {
         "placeholders": {
@@ -1414,6 +1414,15 @@
     "wikiSwitchVersionTooltip": "Show other versions",
     "wikiVersionsCount": "{count} versions",
     "@wikiVersionsCount": {
+        "placeholders": {
+            "count": {}
+        }
+    },
+    "whatsNewHistoryTitle": "Version History",
+    "whatsNewHistorySubtitle": "Release notes from every available version.",
+    "whatsNewCurrentVersion": "Current",
+    "whatsNewChangesCount": "Changes: {count}",
+    "@whatsNewChangesCount": {
         "placeholders": {
             "count": {}
         }

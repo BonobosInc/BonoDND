@@ -27,9 +27,8 @@ Widget _testApp(
     builder: textScale == 1.0
         ? null
         : (context, child) => MediaQuery(
-            data: MediaQuery.of(
-              context,
-            ).copyWith(textScaler: TextScaler.linear(textScale)),
+            data: MediaQuery.of(context)
+                .copyWith(textScaler: TextScaler.linear(textScale)),
             child: child ?? const SizedBox.shrink(),
           ),
     theme: DndTheme.light(),
@@ -67,14 +66,49 @@ void main() {
     test('contains grouped entries for the current release', () {
       final release = changelogForVersion(appVersion);
       expect(release, isNotNull);
-      expect(release!.version, '4.9.1');
+      expect(release!.version, '4.10.0');
       expect(release.entries, isNotEmpty);
-      expect(release.entriesFor(ChangelogCategory.fixes), isNotEmpty);
+      expect(release.entriesFor(ChangelogCategory.features), isNotEmpty);
+      expect(release.entriesFor(ChangelogCategory.improvements), isNotEmpty);
       for (final entry in release.entries) {
         expect(entry.de.trim(), isNotEmpty);
         expect(entry.en.trim(), isNotEmpty);
       }
       expect(changelogForVersion('0.0.0'), isNull);
+    });
+
+    test('backfills tagged release history through 1.0.3', () {
+      expect(changelogReleases.length, greaterThanOrEqualTo(43));
+      final versions = [
+        for (final release in changelogReleases) release.version,
+      ];
+      expect(versions.toSet().length, versions.length);
+      for (var i = 1; i < versions.length; i++) {
+        expect(
+          compareAppVersions(versions[i - 1], versions[i]),
+          greaterThan(0),
+          reason: 'changelogReleases should stay newest-first',
+        );
+      }
+      expect(
+        versions,
+        containsAll([
+          '4.10.0',
+          '4.9.1',
+          '4.7.0',
+          '4.6.0',
+          '3.0.0',
+          '2.0.0',
+          '1.0.3',
+        ]),
+      );
+      for (final release in changelogReleases) {
+        expect(release.entries, isNotEmpty, reason: release.version);
+        for (final entry in release.entries) {
+          expect(entry.de.trim(), isNotEmpty);
+          expect(entry.en.trim(), isNotEmpty);
+        }
+      }
     });
   });
 
@@ -260,19 +294,19 @@ void main() {
     testWidgets('renders localized sections, version and Got it button', (
       tester,
     ) async {
-      final release = changelogForVersion('4.9.1')!;
+      final release = changelogForVersion('4.10.0')!;
       await tester.pumpWidget(_testApp(WhatsNewPage(release: release)));
       await tester.pumpAndSettle();
 
       expect(find.text("What's New"), findsOneWidget);
-      expect(find.text('v4.9.1'), findsOneWidget);
-      expect(find.text('New Features'), findsNothing);
-      expect(find.text('Improvements'), findsNothing);
-      expect(find.text('Bug Fixes'), findsOneWidget);
+      expect(find.text('v4.10.0'), findsOneWidget);
+      expect(find.text('New Features'), findsOneWidget);
+      expect(find.text('Improvements'), findsOneWidget);
+      expect(find.text('Bug Fixes'), findsNothing);
       expect(find.text('Got it'), findsOneWidget);
       expect(
         find.text(
-          'Fixed choppy scrolling on high-refresh-rate devices by making card surfaces, page backgrounds and icons much cheaper to draw, so lists and character sheets scroll more smoothly.',
+          'Wiki entries sharing a name are now grouped into one card with a version count; the source tag opens a version chooser and swaps the displayed version directly inside the entry.',
         ),
         findsOneWidget,
       );
@@ -316,7 +350,7 @@ void main() {
       addTearDown(tester.view.reset);
       await tester.pumpWidget(
         _testApp(
-          WhatsNewPage(release: changelogForVersion('4.9.1')!),
+          WhatsNewPage(release: changelogForVersion('4.10.0')!),
           textScale: 1.3,
         ),
       );
@@ -339,7 +373,7 @@ void main() {
                       context,
                       MaterialPageRoute<void>(
                         builder: (_) => WhatsNewPage(
-                          release: changelogForVersion('4.9.1')!,
+                          release: changelogForVersion('4.10.0')!,
                         ),
                       ),
                     );
@@ -363,8 +397,79 @@ void main() {
     });
   });
 
+  group('WhatsNew history page', () {
+    testWidgets(
+      'shows current expanded, older collapsed, and expands history',
+      (tester) async {
+        tester.view.physicalSize = const Size(1000, 1000);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.reset);
+
+        await tester.pumpWidget(_testApp(const WhatsNewHistoryPage()));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Version History'), findsOneWidget);
+        expect(find.text('Current'), findsOneWidget);
+        expect(find.text('v4.10.0'), findsOneWidget);
+        expect(
+          find.text(
+            'Wiki entries sharing a name are now grouped into one card with a version count; the source tag opens a version chooser and swaps the displayed version directly inside the entry.',
+          ),
+          findsOneWidget,
+        );
+        final olderRelease = find.byKey(
+          const ValueKey('whats-new-history-4.9.0'),
+        );
+        expect(olderRelease, findsOneWidget);
+        expect(find.text('v1.0.3'), findsOneWidget);
+        expect(
+          find.text(
+            'New dice roller with genuine random rolls for d4–d100, mixed dice pools, modifiers, advantage/disadvantage, temporary adjustments and animated results.',
+          ),
+          findsNothing,
+        );
+
+        await tester.tap(olderRelease);
+        await tester.pumpAndSettle();
+        expect(
+          find.text(
+            'New dice roller with genuine random rolls for d4–d100, mixed dice pools, modifiers, advantage/disadvantage, temporary adjustments and animated results.',
+          ),
+          findsOneWidget,
+        );
+        expect(tester.takeException(), isNull);
+      },
+    );
+
+    testWidgets('stays localized and overflow-free on compact screens', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(360, 740);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+
+      await tester.pumpWidget(
+        _testApp(
+          const WhatsNewHistoryPage(),
+          locale: const Locale('de'),
+          textScale: 1.3,
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Versionsverlauf'), findsOneWidget);
+      expect(find.text('Aktuell'), findsOneWidget);
+      expect(find.text('Änderungen: 4'), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('whats-new-history-4.9.0')),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
+    });
+  });
+
   group('Settings What\'s New entry', () {
-    testWidgets('opens the current release notes', (tester) async {
+    testWidgets('opens the version history page', (tester) async {
       await tester.pumpWidget(_testApp(const SettingsPage()));
       await tester.pumpAndSettle();
 
@@ -373,8 +478,10 @@ void main() {
       await tester.ensureVisible(whatsNewTile);
       await tester.tap(whatsNewTile);
       await tester.pumpAndSettle();
-      expect(find.byType(WhatsNewPage), findsOneWidget);
-      expect(find.text('v4.9.1'), findsOneWidget);
+      expect(find.byType(WhatsNewHistoryPage), findsOneWidget);
+      expect(find.text('Version History'), findsOneWidget);
+      expect(find.text('v4.10.0'), findsOneWidget);
+      expect(find.byType(WhatsNewPage), findsNothing);
     });
   });
 }

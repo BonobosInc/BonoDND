@@ -4892,7 +4892,7 @@ abstract class AppLocalizations {
   /// No description provided for @whatsNewSettingsSubtitle.
   ///
   /// In de, this message translates to:
-  /// **'Änderungen dieser Version ansehen'**
+  /// **'Aktuelle und frühere Versionen ansehen'**
   String get whatsNewSettingsSubtitle;
 
   /// No description provided for @creatorStepOf.
@@ -6346,6 +6346,30 @@ abstract class AppLocalizations {
   /// In de, this message translates to:
   /// **'{count} Versionen'**
   String wikiVersionsCount(Object count);
+
+  /// No description provided for @whatsNewHistoryTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Versionsverlauf'**
+  String get whatsNewHistoryTitle;
+
+  /// No description provided for @whatsNewHistorySubtitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Versionshinweise aller verfügbaren Versionen.'**
+  String get whatsNewHistorySubtitle;
+
+  /// No description provided for @whatsNewCurrentVersion.
+  ///
+  /// In de, this message translates to:
+  /// **'Aktuell'**
+  String get whatsNewCurrentVersion;
+
+  /// No description provided for @whatsNewChangesCount.
+  ///
+  /// In de, this message translates to:
+  /// **'Änderungen: {count}'**
+  String whatsNewChangesCount(Object count);
 }
 
 class _AppLocalizationsDelegate
