@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:dnd/classes/wiki_catalog.dart';
 import 'package:dnd/classes/wiki_classes.dart';
+import 'package:dnd/classes/wiki_entry_grouping.dart';
 import 'package:dnd/classes/wiki_picker.dart';
 import 'package:dnd/classes/wiki_user_state.dart';
 import 'package:dnd/classes/wiki_weapon.dart';
@@ -210,7 +211,12 @@ class _WikiCategoryPageState extends State<WikiCategoryPage> {
     } else if (entry is ItemData) {
       parts.addAll([entry.type, entry.dmgType, entry.property, entry.detail]);
     } else if (entry is ClassData) {
-      parts.addAll([entry.spellAbility, entry.armor, entry.weapons, entry.tools]);
+      parts.addAll([
+        entry.spellAbility,
+        entry.armor,
+        entry.weapons,
+        entry.tools,
+      ]);
     } else if (entry is RaceData) {
       parts.addAll([entry.size, entry.ability, entry.proficiency]);
     } else if (entry is BackgroundData) {
@@ -282,9 +288,10 @@ class _WikiCategoryPageState extends State<WikiCategoryPage> {
     }).toList();
     if (query.isEmpty) {
       filtered.sort(
-        (a, b) => wikiEntryName(a)
-            .toLowerCase()
-            .compareTo(wikiEntryName(b).toLowerCase()),
+        (a, b) =>
+            wikiEntryName(a)
+                .toLowerCase()
+                .compareTo(wikiEntryName(b).toLowerCase()),
       );
       return filtered;
     }
@@ -321,16 +328,17 @@ class _WikiCategoryPageState extends State<WikiCategoryPage> {
         return primary.map((e) => e.$2).toList();
       }
       _descriptionFallback = true;
-      final textMatches = filtered.where((entry) {
-        final name = wikiEntryName(entry).toLowerCase();
-        final text = wikiEntryText(entry).toLowerCase();
-        return matchesAll('$name $text');
-      }).toList()
-        ..sort(
-          (a, b) => wikiEntryName(a)
-              .toLowerCase()
-              .compareTo(wikiEntryName(b).toLowerCase()),
-        );
+      final textMatches =
+          filtered.where((entry) {
+            final name = wikiEntryName(entry).toLowerCase();
+            final text = wikiEntryText(entry).toLowerCase();
+            return matchesAll('$name $text');
+          }).toList()..sort(
+            (a, b) =>
+                wikiEntryName(a)
+                    .toLowerCase()
+                    .compareTo(wikiEntryName(b).toLowerCase()),
+          );
       return textMatches;
     }
 
@@ -339,17 +347,18 @@ class _WikiCategoryPageState extends State<WikiCategoryPage> {
         .split(RegExp(r'\s+'))
         .where((t) => t.isNotEmpty)
         .toList();
-    final textMatches = filtered.where((entry) {
-      final name = wikiEntryName(entry).toLowerCase();
-      final text = wikiEntryText(entry).toLowerCase();
-      final combined = '$name $text';
-      return tokens.every(combined.contains);
-    }).toList()
-      ..sort(
-        (a, b) => wikiEntryName(a)
-            .toLowerCase()
-            .compareTo(wikiEntryName(b).toLowerCase()),
-      );
+    final textMatches =
+        filtered.where((entry) {
+          final name = wikiEntryName(entry).toLowerCase();
+          final text = wikiEntryText(entry).toLowerCase();
+          final combined = '$name $text';
+          return tokens.every(combined.contains);
+        }).toList()..sort(
+          (a, b) =>
+              wikiEntryName(a)
+                  .toLowerCase()
+                  .compareTo(wikiEntryName(b).toLowerCase()),
+        );
     return textMatches;
   }
 
@@ -754,6 +763,31 @@ class _WikiCategoryPageState extends State<WikiCategoryPage> {
         );
       }
     }
+    if (!_isPicker) {
+      final preference = widget.userState.duplicateEditionPreference;
+      chips.add(
+        WikiFilterChip(
+          key: const ValueKey('wiki-filter-version-preference'),
+          label: wikiVersionPreferenceChipLabel(preference, loc),
+          selected: preference != WikiDuplicateEditionPreference.off,
+          onTap: () => _pickOption(
+            title: loc.wikiVersionPreference,
+            options: [
+              for (final option in WikiDuplicateEditionPreference.values)
+                MapEntry(option.name, wikiVersionPreferenceLabel(option, loc)),
+            ],
+            current: preference.name,
+            onSelected: (value) {
+              final selected = WikiDuplicateEditionPreference.values.firstWhere(
+                (option) => option.name == value,
+                orElse: () => WikiDuplicateEditionPreference.off,
+              );
+              widget.userState.setDuplicateEditionPreference(selected);
+            },
+          ),
+        ),
+      );
+    }
     return chips;
   }
 
@@ -891,6 +925,22 @@ class _WikiCategoryPageState extends State<WikiCategoryPage> {
     final loc = AppLocalizations.of(context)!;
     final p = DndPalette.of(context);
     final filtered = _applyFilters(_entries);
+    final preference = widget.userState.duplicateEditionPreference;
+    final groups = _isPicker
+        ? null
+        : groupWikiEntries(
+            category: widget.category,
+            entries: filtered,
+            preference: preference,
+            sourceFilter: _sourceFilter,
+          );
+    final displayEntries = _isPicker
+        ? filtered
+        : [for (final group in groups!) group.representative as dynamic];
+    final filteredCardCount = displayEntries.length;
+    final totalCardCount = _isPicker
+        ? _entries.length
+        : wikiGroupedEntryCount(category: widget.category, entries: _entries);
     final chips = _buildFilterChips(loc, _entries);
     final picker = _picker;
     final isMultiPicker = _isMultiPicker;
@@ -952,8 +1002,8 @@ class _WikiCategoryPageState extends State<WikiCategoryPage> {
                       Expanded(
                         child: Text(
                           loc.showingResults(
-                            '${filtered.length}',
-                            '${_entries.length}',
+                            '$filteredCardCount',
+                            '$totalCardCount',
                           ),
                           style: TextStyle(
                             fontFamily: 'Inter',
@@ -1006,7 +1056,7 @@ class _WikiCategoryPageState extends State<WikiCategoryPage> {
                           message: loc.operationFailed,
                           onRetry: _loadEntries,
                         )
-                      : filtered.isEmpty
+                      : displayEntries.isEmpty
                       ? SingleChildScrollView(
                           child: DndEmptyState(
                             iconAsset: DndIcons.search,
@@ -1026,10 +1076,12 @@ class _WikiCategoryPageState extends State<WikiCategoryPage> {
                         )
                       : ListView.separated(
                           padding: const EdgeInsets.fromLTRB(16, 4, 16, 28),
-                          itemCount: filtered.length,
+                          itemCount: displayEntries.length,
                           separatorBuilder: (_, _) => const SizedBox(height: 8),
                           itemBuilder: (context, index) {
-                            final entry = filtered[index];
+                            final entry = displayEntries[index];
+                            final group = groups?[index];
+                            final groupEntries = group?.entries ?? [entry];
                             final selected =
                                 isMultiPicker &&
                                 picker != null &&
@@ -1045,15 +1097,22 @@ class _WikiCategoryPageState extends State<WikiCategoryPage> {
                                   widget.weaponPicker && entry is ItemData
                                   ? DndIcons.weaponIcon(entry.name)
                                   : null,
-                              isFavorite: widget.userState.isFavorite(
-                                widget.category,
-                                entry,
-                              ),
-                              onToggleFavorite: picker != null
-                                  ? null
-                                  : () => widget.userState.toggleFavorite(
+                              isFavorite: _isPicker
+                                  ? widget.userState.isFavorite(
                                       widget.category,
                                       entry,
+                                    )
+                                  : widget.userState.isFavoriteGroup(
+                                      widget.category,
+                                      groupEntries,
+                                    ),
+                              versionCount: group?.versionCount ?? 1,
+                              onToggleFavorite: picker != null
+                                  ? null
+                                  : () => widget.userState.toggleFavoriteGroup(
+                                      widget.category,
+                                      groupEntries,
+                                      representative: entry,
                                     ),
                               selected: selected,
                               onSelectionChanged:

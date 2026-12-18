@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:dnd/classes/wiki_classes.dart';
+import 'package:dnd/classes/wiki_entry_grouping.dart';
 import 'package:dnd/classes/wiki_parser.dart';
 import 'package:dnd/classes/wiki_provenance.dart';
 
@@ -173,10 +174,18 @@ class WikiCatalog extends ChangeNotifier {
   Future<Map<WikiCategory, int>> _loadCounts() async {
     try {
       final raw = await parser.getEntityCounts();
-      final mapped = <WikiCategory, int>{
-        for (final category in WikiCategory.values)
-          category: raw[category.name] ?? 0,
-      };
+      final mapped = <WikiCategory, int>{};
+      for (final category in WikiCategory.values) {
+        try {
+          final entries = await this.entries(category);
+          mapped[category] = wikiGroupedEntryCount(
+            category: category,
+            entries: entries,
+          );
+        } catch (_) {
+          mapped[category] = raw[category.name] ?? 0;
+        }
+      }
       _counts = mapped;
       return Map<WikiCategory, int>.unmodifiable(mapped);
     } catch (_) {

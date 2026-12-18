@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:dnd/classes/wiki_catalog.dart';
 import 'package:dnd/classes/wiki_classes.dart';
+import 'package:dnd/classes/wiki_entry_grouping.dart';
 import 'package:dnd/classes/wiki_provenance.dart';
 import 'package:dnd/l10n/app_localizations.dart';
 import 'package:dnd/theme/dnd_palette.dart';
@@ -309,10 +310,12 @@ class _WikiDetailHeroState extends State<WikiDetailHero> {
     if (scope == null || catalog == null || _loading) return;
     _loading = true;
     try {
-      final name = normalizeWikiName(wikiEntryName(scope.entry));
-      final siblings = (await catalog.entries(scope.category))
-          .where((item) => normalizeWikiName(wikiEntryName(item)) == name)
-          .toList();
+      final allEntries = await catalog.entries(scope.category);
+      final siblings = wikiVersionCandidates(
+        category: scope.category,
+        allEntries: allEntries,
+        currentEntry: scope.entry,
+      );
       if (!mounted) return;
       setState(() => _siblings = siblings);
     } catch (_) {
@@ -341,6 +344,148 @@ class _WikiDetailHeroState extends State<WikiDetailHero> {
     if (identical(sibling, entry)) return true;
     final siblingId = wikiEntryId(sibling);
     return siblingId != null && siblingId == wikiEntryId(entry);
+  }
+
+  String _versionSubtitle(dynamic entry, AppLocalizations loc) {
+    final meta = wikiEntryMeta(entry);
+    if (meta == null) return loc.wikiUnspecified;
+    final parts = <String>[];
+    if (meta.primary.source.trim().isNotEmpty) {
+      parts.add(meta.primary.source.trim());
+    }
+    if (meta.page.trim().isNotEmpty) {
+      parts.add('p. ${meta.page.trim()}');
+    }
+    final extra = meta.extraSources.length;
+    if (extra > 0) parts.add('+$extra');
+    return parts.isEmpty ? loc.wikiUnspecified : parts.join(' · ');
+  }
+
+  Future<void> _showVersionChooser(
+    WikiDetailScope scope,
+    List<dynamic> versions,
+  ) async {
+    final loc = AppLocalizations.of(context)!;
+    final p = DndPalette.of(context);
+    await showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: p.card,
+      isScrollControlled: true,
+      showDragHandle: true,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(DndRadius.xl)),
+      ),
+      builder: (sheetContext) {
+        return SafeArea(
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              maxHeight: MediaQuery.sizeOf(sheetContext).height * 0.68,
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(18, 0, 8, 8),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              loc.wikiVersionsTitle,
+                              style: Theme.of(sheetContext)
+                                  .textTheme
+                                  .titleLarge,
+                            ),
+                            Text(
+                              loc.wikiVersionsHint,
+                              style: TextStyle(
+                                fontFamily: 'Inter',
+                                fontSize: 12.5,
+                                color: p.textSecondary,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      IconButton(
+                        tooltip: loc.close,
+                        onPressed: () => Navigator.of(sheetContext).pop(),
+                        icon: Icon(Icons.close_rounded, color: p.textSecondary),
+                      ),
+                    ],
+                  ),
+                ),
+                Divider(height: 1, color: p.divider),
+                Flexible(
+                  child: ListView.separated(
+                    shrinkWrap: true,
+                    padding: const EdgeInsets.fromLTRB(8, 6, 8, 14),
+                    itemCount: versions.length,
+                    separatorBuilder: (_, _) =>
+                        Divider(height: 1, indent: 14, color: p.divider),
+                    itemBuilder: (context, index) {
+                      final version = versions[index];
+                      final selected = _isCurrentEntry(version, scope.entry);
+                      return ListTile(
+                        key: ValueKey(
+                          'wiki-version-choice-${wikiEntryId(version) ?? _versionLabel(version, loc)}',
+                        ),
+                        selected: selected,
+                        leading: Icon(
+                          selected
+                              ? Icons.check_circle_rounded
+                              : Icons.circle_outlined,
+                          size: 20,
+                          color: selected ? p.gold : p.textMuted,
+                        ),
+                        title: Text(
+                          _versionLabel(version, loc),
+                          style: TextStyle(
+                            fontFamily: 'Inter',
+                            fontSize: 14,
+                            fontWeight: selected
+                                ? FontWeight.w700
+                                : FontWeight.w500,
+                            color: p.textPrimary,
+                          ),
+                        ),
+                        subtitle: Text(
+                          _versionSubtitle(version, loc),
+                          style: TextStyle(
+                            fontFamily: 'Inter',
+                            fontSize: 12,
+                            color: p.textSecondary,
+                          ),
+                        ),
+                        trailing: selected
+                            ? Text(
+                                loc.wikiCurrentVersion,
+                                style: TextStyle(
+                                  fontFamily: 'Inter',
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w600,
+                                  color: p.gold,
+                                ),
+                              )
+                            : null,
+                        onTap: () {
+                          Navigator.of(sheetContext).pop();
+                          if (!selected) scope.onSwitchEntry?.call(version);
+                        },
+                      );
+                    },
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
   }
 
   Widget _metaRow({
@@ -401,9 +546,17 @@ class _WikiDetailHeroState extends State<WikiDetailHero> {
     final page = meta?.page.trim() ?? '';
     final editionLabel = wikiEditionLabel(entry, loc);
     final extraSources = meta?.extraSources ?? const <WikiSourceRef>[];
-    final otherVersions = _siblings
+    final orderedVersions = sortWikiVersionCandidates(
+      _siblings,
+      preference:
+          scope.userState?.duplicateEditionPreference ??
+          WikiDuplicateEditionPreference.off,
+    );
+    final otherVersions = orderedVersions
         .where((sibling) => !_isCurrentEntry(sibling, entry))
         .toList();
+    final canSwitchVersions =
+        orderedVersions.length > 1 && scope.onSwitchEntry != null;
 
     final sourceValue = Wrap(
       crossAxisAlignment: WrapCrossAlignment.center,
@@ -431,12 +584,41 @@ class _WikiDetailHeroState extends State<WikiDetailHero> {
           ),
       ],
     );
+    final sourceField = canSwitchVersions
+        ? Tooltip(
+            key: const ValueKey('wiki-source-version-trigger'),
+            message: loc.wikiSwitchVersionTooltip,
+            child: Material(
+              color: Colors.transparent,
+              child: InkWell(
+                borderRadius: BorderRadius.circular(DndRadius.pill),
+                onTap: () => _showVersionChooser(scope, orderedVersions),
+                child: Ink(
+                  padding: const EdgeInsets.fromLTRB(8, 5, 6, 5),
+                  decoration: BoxDecoration(
+                    color: p.surfaceAlt.withValues(alpha: 0.55),
+                    borderRadius: BorderRadius.circular(DndRadius.pill),
+                    border: Border.all(color: p.gold.withValues(alpha: 0.3)),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Flexible(child: sourceValue),
+                      const SizedBox(width: 4),
+                      Icon(Icons.expand_more_rounded, size: 16, color: p.gold),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          )
+        : sourceValue;
 
     final rows = <Widget>[
       _metaRow(
         key: const ValueKey('wiki-meta-source'),
         label: loc.wikiSource,
-        value: sourceValue,
+        value: sourceField,
       ),
       _metaRow(
         key: const ValueKey('wiki-meta-edition'),
@@ -494,10 +676,7 @@ class _WikiDetailHeroState extends State<WikiDetailHero> {
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        ...rows,
-        versions,
-      ],
+      children: [...rows, versions],
     );
   }
 
@@ -582,18 +761,12 @@ class _WikiDetailHeroState extends State<WikiDetailHero> {
                     const SizedBox(height: 3),
                     Text(
                       title,
-                      style: Theme.of(context).textTheme.headlineLarge?.copyWith(
-                            fontSize: 28,
-                            height: 1.15,
-                          ),
+                      style: Theme.of(context).textTheme.headlineLarge
+                          ?.copyWith(fontSize: 28, height: 1.15),
                     ),
                     if (badges.isNotEmpty) ...[
                       const SizedBox(height: 10),
-                      Wrap(
-                        spacing: 6,
-                        runSpacing: 6,
-                        children: badges,
-                      ),
+                      Wrap(spacing: 6, runSpacing: 6, children: badges),
                     ],
                   ],
                 ),
@@ -917,7 +1090,10 @@ class _FactsGrid extends StatelessWidget {
           runSpacing: 10,
           children: [
             for (final fact in facts)
-              SizedBox(width: width, child: _FactTile(fact: fact)),
+              SizedBox(
+                width: width,
+                child: _FactTile(fact: fact),
+              ),
           ],
         );
       },
@@ -1030,11 +1206,7 @@ class WikiFactGrid extends StatelessWidget {
   final List<WikiFact> facts;
   final int minItemWidth;
 
-  const WikiFactGrid({
-    super.key,
-    required this.facts,
-    this.minItemWidth = 180,
-  });
+  const WikiFactGrid({super.key, required this.facts, this.minItemWidth = 180});
 
   @override
   Widget build(BuildContext context) {
@@ -1045,14 +1217,16 @@ class WikiFactGrid extends StatelessWidget {
         final columns = width >= minItemWidth * 3 + 32
             ? 3
             : (width >= minItemWidth * 2 + 16 ? 2 : 1);
-        final tileWidth =
-            (width - (columns - 1) * 16) / columns;
+        final tileWidth = (width - (columns - 1) * 16) / columns;
         return Wrap(
           spacing: 16,
           runSpacing: 12,
           children: [
             for (final fact in facts)
-              SizedBox(width: tileWidth, child: _FactTile(fact: fact)),
+              SizedBox(
+                width: tileWidth,
+                child: _FactTile(fact: fact),
+              ),
           ],
         );
       },
@@ -1115,10 +1289,7 @@ class WikiListRow extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          if (leading != null) ...[
-            leading!,
-            const SizedBox(width: 10),
-          ],
+          if (leading != null) ...[leading!, const SizedBox(width: 10)],
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -1294,7 +1465,9 @@ class _WikiRelatedSectionState extends State<WikiRelatedSection> {
     if (scope == null) return const SizedBox.shrink();
     final loc = AppLocalizations.of(context)!;
     final p = DndPalette.of(context);
-    if (_related.isEmpty && _classSpells.isEmpty) return const SizedBox.shrink();
+    if (_related.isEmpty && _classSpells.isEmpty) {
+      return const SizedBox.shrink();
+    }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -1334,7 +1507,8 @@ class _WikiRelatedSectionState extends State<WikiRelatedSection> {
           Padding(
             padding: const EdgeInsets.only(bottom: 22),
             child: Theme(
-              data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+              data: Theme.of(context)
+                  .copyWith(dividerColor: Colors.transparent),
               child: ExpansionTile(
                 tilePadding: const EdgeInsets.symmetric(horizontal: 4),
                 childrenPadding: const EdgeInsets.only(bottom: 6),
@@ -1391,11 +1565,7 @@ class _VersionChip extends StatelessWidget {
   final String label;
   final VoidCallback onTap;
 
-  const _VersionChip({
-    super.key,
-    required this.label,
-    required this.onTap,
-  });
+  const _VersionChip({super.key, required this.label, required this.onTap});
 
   @override
   Widget build(BuildContext context) {
@@ -1413,23 +1583,37 @@ class _VersionChip extends StatelessWidget {
           onTap: onTap,
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(Icons.swap_horiz_rounded, size: 14, color: p.gold),
-                const SizedBox(width: 6),
-                Text(
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final labelWidget = Text(
                   label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     fontFamily: 'Inter',
                     fontSize: 12,
                     fontWeight: FontWeight.w500,
                     color: p.textPrimary,
                   ),
-                ),
-                const SizedBox(width: 2),
-                Icon(Icons.chevron_right_rounded, size: 16, color: p.textMuted),
-              ],
+                );
+                return Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.swap_horiz_rounded, size: 14, color: p.gold),
+                    const SizedBox(width: 6),
+                    if (constraints.hasBoundedWidth)
+                      Flexible(child: labelWidget)
+                    else
+                      labelWidget,
+                    const SizedBox(width: 2),
+                    Icon(
+                      Icons.chevron_right_rounded,
+                      size: 16,
+                      color: p.textMuted,
+                    ),
+                  ],
+                );
+              },
             ),
           ),
         ),

@@ -1,5 +1,6 @@
 import 'package:dnd/classes/wiki_catalog.dart';
 import 'package:dnd/classes/wiki_classes.dart';
+import 'package:dnd/classes/wiki_entry_grouping.dart';
 import 'package:dnd/classes/wiki_provenance.dart';
 import 'package:dnd/l10n/app_localizations.dart';
 
@@ -72,6 +73,30 @@ String wikiPickerLabel(
   return '$name — $source';
 }
 
+String wikiVersionPreferenceLabel(
+  WikiDuplicateEditionPreference preference,
+  AppLocalizations loc,
+) {
+  switch (preference) {
+    case WikiDuplicateEditionPreference.off:
+      return loc.wikiVersionPreferenceOff;
+    case WikiDuplicateEditionPreference.prefer2014:
+      return loc.wikiVersionPreference2014;
+    case WikiDuplicateEditionPreference.prefer2024:
+      return loc.wikiVersionPreference2024;
+  }
+}
+
+String wikiVersionPreferenceChipLabel(
+  WikiDuplicateEditionPreference preference,
+  AppLocalizations loc,
+) {
+  final label = wikiVersionPreferenceLabel(preference, loc);
+  return preference == WikiDuplicateEditionPreference.off
+      ? loc.wikiVersionPreference
+      : '${loc.wikiVersionPreference}: $label';
+}
+
 class WikiFilterOption {
   final String key;
   final String label;
@@ -134,7 +159,6 @@ List<WikiFilterOption> wikiEditionFilterOptions(
   return [
     for (final edition in sorted)
       WikiFilterOption(key: edition, label: edition),
-    if (hasUnspecified)
-      WikiFilterOption(key: '', label: loc.wikiUnspecified),
+    if (hasUnspecified) WikiFilterOption(key: '', label: loc.wikiUnspecified),
   ];
 }

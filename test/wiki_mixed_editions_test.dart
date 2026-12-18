@@ -180,30 +180,30 @@ void main() {
 
     await tester.tap(find.text('Spells'));
     await tester.pumpAndSettle();
-    expect(find.text('Fireball'), findsNWidgets(2));
-    expect(find.text("Player's Handbook (2014)"), findsOneWidget);
+    expect(find.text('Fireball'), findsOneWidget);
     expect(find.text("Player's Handbook (2024)"), findsOneWidget);
-    expect(find.text('2 of 2'), findsOneWidget);
+    expect(find.text('2 versions'), findsOneWidget);
+    expect(find.text('1 of 1'), findsOneWidget);
 
     // Filter by 2024 edition.
     await tester.tap(find.text('Edition'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('2024').last);
     await tester.pumpAndSettle();
-    expect(find.text('1 of 2'), findsOneWidget);
+    expect(find.text('1 of 1'), findsOneWidget);
     expect(find.text('Fireball'), findsOneWidget);
 
     // Clear the filter and open the 2024 entry.
     await tester.tap(find.text('Clear filters'));
     await tester.pumpAndSettle();
-    expect(find.text('Fireball'), findsNWidgets(2));
+    expect(find.text('Fireball'), findsOneWidget);
     await tester.tap(find.text("Player's Handbook (2024)"));
     await tester.pumpAndSettle();
     expect(find.text('new fireball text'), findsOneWidget);
     expect(find.text('Related'), findsOneWidget);
     expect(find.widgetWithText(ActionChip, 'Wizard'), findsOneWidget);
 
-    // Source/edition metadata is static and labelled, not a button.
+    // The source tag is an explicit version-switch affordance.
     final sourceMeta = find.byKey(const ValueKey('wiki-meta-source'));
     expect(sourceMeta, findsOneWidget);
     expect(
@@ -213,16 +213,17 @@ void main() {
       ),
       findsOneWidget,
     );
-    expect(
-      find.descendant(of: sourceMeta, matching: find.byType(InkWell)),
-      findsNothing,
+    final versionTrigger = find.byKey(
+      const ValueKey('wiki-source-version-trigger'),
     );
+    expect(versionTrigger, findsOneWidget);
     expect(
-      find.byKey(const ValueKey('wiki-meta-edition')),
+      find.descendant(of: versionTrigger, matching: find.byType(InkWell)),
       findsOneWidget,
     );
+    expect(find.byKey(const ValueKey('wiki-meta-edition')), findsOneWidget);
 
-    // Only the other version is offered as a clickable switch.
+    // The explicit Other versions control remains available.
     expect(find.text('Other versions'), findsOneWidget);
     expect(find.byKey(const ValueKey('wiki-version-2')), findsNothing);
     final otherVersion = find.byKey(const ValueKey('wiki-version-1'));
@@ -232,8 +233,13 @@ void main() {
       findsOneWidget,
     );
 
-    // Switch to the 2014 version via the explicit other-version control.
-    await tester.tap(otherVersion);
+    // Source tag opens the chooser; selecting a version swaps in place.
+    await tester.tap(versionTrigger);
+    await tester.pumpAndSettle();
+    expect(find.text('Versions'), findsOneWidget);
+    expect(find.byKey(const ValueKey('wiki-version-choice-2')), findsOneWidget);
+    expect(find.byKey(const ValueKey('wiki-version-choice-1')), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('wiki-version-choice-1')));
     await tester.pumpAndSettle();
     expect(find.text('old fireball text'), findsOneWidget);
     expect(
@@ -244,7 +250,16 @@ void main() {
       findsOneWidget,
     );
     expect(find.byKey(const ValueKey('wiki-version-1')), findsNothing);
-    expect(find.byKey(const ValueKey('wiki-version-2')), findsOneWidget);
+    final otherVersion2024 = find.byKey(const ValueKey('wiki-version-2'));
+    expect(otherVersion2024, findsOneWidget);
+
+    // Explicit Other versions chip switches back to 2024 as well.
+    await tester.tap(otherVersion2024);
+    await tester.pumpAndSettle();
+    expect(find.text('new fireball text'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('wiki-version-1')));
+    await tester.pumpAndSettle();
+    expect(find.text('old fireball text'), findsOneWidget);
     expect(tester.takeException(), isNull);
 
     // Navigate back to the hub and follow an inline auto-link.
@@ -258,8 +273,7 @@ void main() {
     await tester.pumpAndSettle();
     final linked = find.byWidgetPredicate(
       (widget) =>
-          widget is RichText &&
-          widget.text.toPlainText().contains('Longsword'),
+          widget is RichText && widget.text.toPlainText().contains('Longsword'),
     );
     expect(linked, findsOneWidget);
     await tester.tap(linked);

@@ -314,31 +314,45 @@ class WikiFilterChip extends StatelessWidget {
         onTap: onTap,
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (icon != null) ...[
-                Icon(icon, size: 15, color: selected ? p.gold : p.textMuted),
-                const SizedBox(width: 5),
-              ],
-              Text(
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final labelWidget = Text(
                 label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
                 style: TextStyle(
                   fontFamily: 'Inter',
                   fontSize: 12.5,
                   fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
                   color: selected ? p.textPrimary : p.textSecondary,
                 ),
-              ),
-              if (showChevron) ...[
-                const SizedBox(width: 2),
-                Icon(
-                  Icons.expand_more_rounded,
-                  size: 16,
-                  color: selected ? p.gold : p.textMuted,
-                ),
-              ],
-            ],
+              );
+              return Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (icon != null) ...[
+                    Icon(
+                      icon,
+                      size: 15,
+                      color: selected ? p.gold : p.textMuted,
+                    ),
+                    const SizedBox(width: 5),
+                  ],
+                  if (constraints.hasBoundedWidth)
+                    Flexible(child: labelWidget)
+                  else
+                    labelWidget,
+                  if (showChevron) ...[
+                    const SizedBox(width: 2),
+                    Icon(
+                      Icons.expand_more_rounded,
+                      size: 16,
+                      color: selected ? p.gold : p.textMuted,
+                    ),
+                  ],
+                ],
+              );
+            },
           ),
         ),
       ),
@@ -409,6 +423,45 @@ class WikiSourceBadge extends StatelessWidget {
   }
 }
 
+class WikiVersionBadge extends StatelessWidget {
+  final int count;
+
+  const WikiVersionBadge({super.key, required this.count});
+
+  @override
+  Widget build(BuildContext context) {
+    if (count <= 1) return const SizedBox.shrink();
+    final loc = AppLocalizations.of(context)!;
+    final p = DndPalette.of(context);
+    return Container(
+      key: const ValueKey('wiki-version-count-badge'),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration: BoxDecoration(
+        color: p.gold.withValues(alpha: p.isDark ? 0.12 : 0.09),
+        borderRadius: BorderRadius.circular(DndRadius.pill),
+        border: Border.all(color: p.gold.withValues(alpha: 0.35)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(Icons.layers_outlined, size: 12, color: p.gold),
+          const SizedBox(width: 4),
+          Text(
+            loc.wikiVersionsCount('$count'),
+            style: TextStyle(
+              fontFamily: 'Inter',
+              fontSize: 10.5,
+              fontWeight: FontWeight.w600,
+              color: p.gold,
+              height: 1.2,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class WikiEntryRow extends StatelessWidget {
   final WikiCategory category;
   final dynamic entry;
@@ -416,6 +469,7 @@ class WikiEntryRow extends StatelessWidget {
   final String? highlight;
   final String? iconAsset;
   final bool isFavorite;
+  final int versionCount;
   final bool selected;
   final VoidCallback onTap;
   final VoidCallback? onToggleFavorite;
@@ -429,6 +483,7 @@ class WikiEntryRow extends StatelessWidget {
     this.highlight,
     this.iconAsset,
     this.isFavorite = false,
+    this.versionCount = 1,
     this.selected = false,
     required this.onTap,
     this.onToggleFavorite,
@@ -522,10 +577,20 @@ class WikiEntryRow extends StatelessWidget {
                     padding: const EdgeInsets.only(top: 2),
                     child: _buildSubtitle(loc, p, sub),
                   ),
-                if (wikiEntryMeta(entry) != null)
+                if (wikiEntryMeta(entry) != null || versionCount > 1)
                   Padding(
                     padding: const EdgeInsets.only(top: 4),
-                    child: WikiSourceBadge(entry: entry, compact: true),
+                    child: Wrap(
+                      spacing: 6,
+                      runSpacing: 4,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        if (wikiEntryMeta(entry) != null)
+                          WikiSourceBadge(entry: entry, compact: true),
+                        if (versionCount > 1)
+                          WikiVersionBadge(count: versionCount),
+                      ],
+                    ),
                   ),
               ],
             ),
@@ -559,12 +624,14 @@ class WikiEntryRow extends StatelessWidget {
 class WikiSavedEntryCard extends StatelessWidget {
   final WikiCategory category;
   final dynamic entry;
+  final int versionCount;
   final VoidCallback onTap;
 
   const WikiSavedEntryCard({
     super.key,
     required this.category,
     required this.entry,
+    this.versionCount = 1,
     required this.onTap,
   });
 
@@ -625,6 +692,10 @@ class WikiSavedEntryCard extends StatelessWidget {
             if (wikiEntryMeta(entry) != null) ...[
               const SizedBox(height: 4),
               WikiSourceBadge(entry: entry, compact: true, singleLine: true),
+            ],
+            if (versionCount > 1) ...[
+              const SizedBox(height: 4),
+              WikiVersionBadge(count: versionCount),
             ],
           ],
         ),

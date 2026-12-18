@@ -3342,4 +3342,33 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get rollSpellRoll => 'Zauber würfeln';
+
+  @override
+  String get wikiVersionPreference => 'Versionspriorität';
+
+  @override
+  String get wikiVersionPreferenceOff => 'Aus';
+
+  @override
+  String get wikiVersionPreference2014 => '2014 bevorzugen';
+
+  @override
+  String get wikiVersionPreference2024 => '2024 bevorzugen';
+
+  @override
+  String get wikiVersionsTitle => 'Versionen';
+
+  @override
+  String get wikiVersionsHint => 'Wähle die anzuzeigende Version';
+
+  @override
+  String get wikiCurrentVersion => 'Aktuell';
+
+  @override
+  String get wikiSwitchVersionTooltip => 'Andere Versionen anzeigen';
+
+  @override
+  String wikiVersionsCount(Object count) {
+    return '$count Versionen';
+  }
 }

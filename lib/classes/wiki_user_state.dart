@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:dnd/classes/wiki_catalog.dart';
 import 'package:dnd/classes/wiki_classes.dart';
+import 'package:dnd/classes/wiki_entry_grouping.dart';
 import 'package:dnd/classes/wiki_provenance.dart';
 
 @immutable
@@ -76,15 +77,21 @@ class WikiSavedRef {
 class WikiUserState extends ChangeNotifier {
   static const String _recentsKey = 'wiki_recent_entries';
   static const String _favoritesKey = 'wiki_favorite_entries';
+  static const String _duplicateEditionPreferenceKey =
+      'wiki_duplicate_edition_preference';
   static const int maxRecents = 8;
 
   List<WikiSavedRef> _recents = [];
   List<WikiSavedRef> _favorites = [];
+  WikiDuplicateEditionPreference _duplicateEditionPreference =
+      WikiDuplicateEditionPreference.off;
   bool _loaded = false;
   Future<void>? _loading;
 
   List<WikiSavedRef> get recents => List.unmodifiable(_recents);
   List<WikiSavedRef> get favorites => List.unmodifiable(_favorites);
+  WikiDuplicateEditionPreference get duplicateEditionPreference =>
+      _duplicateEditionPreference;
   bool get isLoaded => _loaded;
 
   Future<void> load() {
@@ -97,9 +104,13 @@ class WikiUserState extends ChangeNotifier {
       final prefs = await SharedPreferences.getInstance();
       _recents = _decode(prefs.getString(_recentsKey));
       _favorites = _decode(prefs.getString(_favoritesKey));
+      _duplicateEditionPreference = WikiDuplicateEditionPreference.fromId(
+        prefs.getString(_duplicateEditionPreferenceKey),
+      );
     } catch (_) {
       _recents = [];
       _favorites = [];
+      _duplicateEditionPreference = WikiDuplicateEditionPreference.off;
     }
     _loaded = true;
     _loading = null;
@@ -111,7 +122,10 @@ class WikiUserState extends ChangeNotifier {
     try {
       final decoded = jsonDecode(raw);
       if (decoded is! List) return [];
-      return decoded.map(WikiSavedRef.fromJson).whereType<WikiSavedRef>().toList();
+      return decoded
+          .map(WikiSavedRef.fromJson)
+          .whereType<WikiSavedRef>()
+          .toList();
     } catch (_) {
       return [];
     }
@@ -180,6 +194,62 @@ class WikiUserState extends ChangeNotifier {
     notifyListeners();
   }
 
+  bool isFavoriteGroup(WikiCategory category, Iterable<dynamic> entries) {
+    final groupEntries = entries.toList();
+    if (groupEntries.isEmpty) return false;
+    final first = groupEntries.first;
+    if (wikiEntryCanGroup(first)) {
+      return isFavorite(category, wikiEntryName(first));
+    }
+    return groupEntries.any((entry) => isFavorite(category, entry));
+  }
+
+  Future<void> toggleFavoriteGroup(
+    WikiCategory category,
+    Iterable<dynamic> entries, {
+    required dynamic representative,
+  }) async {
+    final groupEntries = entries.toList();
+    if (groupEntries.isEmpty) return;
+    await load();
+    final firstName = wikiEntryName(groupEntries.first);
+    final nameLevel = wikiEntryCanGroup(groupEntries.first);
+    bool matchesGroup(WikiSavedRef item) {
+      if (nameLevel) return item.matchesName(category, firstName);
+      return groupEntries.any((entry) => item.matchesEntry(category, entry));
+    }
+
+    final hasSavedVariant = _favorites.any(matchesGroup);
+    if (hasSavedVariant) {
+      _favorites.removeWhere(matchesGroup);
+    } else {
+      final name = wikiEntryName(representative);
+      if (name.trim().isEmpty) return;
+      final meta = wikiEntryMetaOrDefault(representative);
+      _favorites.insert(
+        0,
+        WikiSavedRef(
+          category: category,
+          name: name,
+          timestamp: DateTime.now().millisecondsSinceEpoch,
+          sourceKey: meta.sourceKey,
+        ),
+      );
+    }
+    await _persist();
+    notifyListeners();
+  }
+
+  Future<void> setDuplicateEditionPreference(
+    WikiDuplicateEditionPreference value,
+  ) async {
+    await load();
+    if (_duplicateEditionPreference == value) return;
+    _duplicateEditionPreference = value;
+    await _persist();
+    notifyListeners();
+  }
+
   /// Migrates legacy name-only references to identity-aware refs and optionally
   /// prunes entries that no longer exist in the catalog.
   Future<void> reconcileWithCatalog(
@@ -187,7 +257,8 @@ class WikiUserState extends ChangeNotifier {
     bool pruneMissing = false,
   }) async {
     await load();
-    final hasLegacy = _recents.any((ref) => ref.sourceKey == null) ||
+    final hasLegacy =
+        _recents.any((ref) => ref.sourceKey == null) ||
         _favorites.any((ref) => ref.sourceKey == null);
     if (!hasLegacy && !pruneMissing) return;
 
@@ -241,6 +312,10 @@ class WikiUserState extends ChangeNotifier {
       await prefs.setString(
         _favoritesKey,
         jsonEncode(_favorites.map((ref) => ref.toJson()).toList()),
+      );
+      await prefs.setString(
+        _duplicateEditionPreferenceKey,
+        _duplicateEditionPreference.id,
       );
     } catch (_) {
       // Persistence is best-effort; in-memory state still updates.

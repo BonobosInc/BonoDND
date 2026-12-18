@@ -1403,5 +1403,19 @@
             "name": {}
         }
     },
-    "rollSpellRoll": "Zauber würfeln"
+    "rollSpellRoll": "Zauber würfeln",
+    "wikiVersionPreference": "Versionspriorität",
+    "wikiVersionPreferenceOff": "Aus",
+    "wikiVersionPreference2014": "2014 bevorzugen",
+    "wikiVersionPreference2024": "2024 bevorzugen",
+    "wikiVersionsTitle": "Versionen",
+    "wikiVersionsHint": "Wähle die anzuzeigende Version",
+    "wikiCurrentVersion": "Aktuell",
+    "wikiSwitchVersionTooltip": "Andere Versionen anzeigen",
+    "wikiVersionsCount": "{count} Versionen",
+    "@wikiVersionsCount": {
+        "placeholders": {
+            "count": {}
+        }
+    }
 }

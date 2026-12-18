@@ -3318,4 +3318,33 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get rollSpellRoll => 'Roll spell';
+
+  @override
+  String get wikiVersionPreference => 'Version preference';
+
+  @override
+  String get wikiVersionPreferenceOff => 'Off';
+
+  @override
+  String get wikiVersionPreference2014 => 'Prefer 2014';
+
+  @override
+  String get wikiVersionPreference2024 => 'Prefer 2024';
+
+  @override
+  String get wikiVersionsTitle => 'Versions';
+
+  @override
+  String get wikiVersionsHint => 'Choose the version to display';
+
+  @override
+  String get wikiCurrentVersion => 'Current';
+
+  @override
+  String get wikiSwitchVersionTooltip => 'Show other versions';
+
+  @override
+  String wikiVersionsCount(Object count) {
+    return '$count versions';
+  }
 }

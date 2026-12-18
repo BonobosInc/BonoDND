@@ -3,8 +3,10 @@ import 'dart:async';
 import 'package:dnd/configs/colours.dart';
 import 'package:dnd/classes/wiki_catalog.dart';
 import 'package:dnd/classes/wiki_classes.dart';
+import 'package:dnd/classes/wiki_entry_grouping.dart';
 import 'package:dnd/classes/wiki_import.dart';
 import 'package:dnd/classes/wiki_parser.dart';
+import 'package:dnd/classes/wiki_provenance.dart';
 import 'package:dnd/classes/wiki_user_state.dart';
 import 'package:dnd/l10n/app_localizations.dart';
 import 'package:dnd/theme/dnd_palette.dart';
@@ -44,8 +46,11 @@ class WikiPage extends StatefulWidget {
 class _ResolvedSavedEntry {
   final WikiCategory category;
   final dynamic entry;
+  final List<dynamic> entries;
 
-  const _ResolvedSavedEntry(this.category, this.entry);
+  const _ResolvedSavedEntry(this.category, this.entry, this.entries);
+
+  int get versionCount => entries.length;
 }
 
 class WikiPageState extends State<WikiPage> {
@@ -100,13 +105,38 @@ class WikiPageState extends State<WikiPage> {
     List<WikiSavedRef> refs,
   ) async {
     final resolved = <_ResolvedSavedEntry>[];
+    final seenGroups = <String>{};
+    final preference = _userState.duplicateEditionPreference;
     for (final ref in refs) {
       try {
         final matches = await _catalog.findAllByName(ref.category, ref.name);
-        for (final entry in matches) {
-          if (!ref.matchesEntry(ref.category, entry)) continue;
-          resolved.add(_ResolvedSavedEntry(ref.category, entry));
+        final savedEntries = matches
+            .where((entry) => ref.matchesEntry(ref.category, entry))
+            .toList();
+        if (savedEntries.isEmpty) continue;
+        final entry = savedEntries.first;
+        final groupable = wikiEntryCanGroup(entry);
+        final key = groupable
+            ? 'group:${ref.category.name}:${normalizeWikiName(wikiEntryName(entry))}'
+            : 'single:${ref.category.name}:${wikiEntryId(entry) ?? identityHashCode(entry)}';
+        if (!seenGroups.add(key)) continue;
+
+        final allEntries = await _catalog.entries(ref.category);
+        final candidates = wikiVersionCandidates(
+          category: ref.category,
+          allEntries: allEntries,
+          currentEntry: entry,
+        );
+        dynamic representative = entry;
+        if (groupable && preference != WikiDuplicateEditionPreference.off) {
+          representative = selectWikiGroupRepresentative(
+            candidates,
+            preference: preference,
+          );
         }
+        resolved.add(
+          _ResolvedSavedEntry(ref.category, representative, candidates),
+        );
       } catch (_) {
         continue;
       }
@@ -645,9 +675,7 @@ class WikiPageState extends State<WikiPage> {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const DndCircularProgressIndicator(
-                  size: DndSpinnerSize.medium,
-                ),
+                const DndCircularProgressIndicator(size: DndSpinnerSize.medium),
                 const SizedBox(width: 16),
                 Flexible(child: Text(message)),
               ],
@@ -758,12 +786,7 @@ class WikiPageState extends State<WikiPage> {
     }
   }
 
-  Widget _previewCountRow(
-    String label,
-    int value,
-    Color color,
-    DndPalette p,
-  ) {
+  Widget _previewCountRow(String label, int value, Color color, DndPalette p) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 3),
       child: Row(
@@ -831,7 +854,8 @@ class WikiPageState extends State<WikiPage> {
     final replaceAll = _previewReplaceAll;
     final counts = plan.countsFor(replaceAll: replaceAll);
     final categoryLabel = {
-      for (final category in WikiCategory.values) category.name: category.label(loc),
+      for (final category in WikiCategory.values)
+        category.name: category.label(loc),
     };
     Widget sourceChip(WikiImportDetectedSource source) {
       return Container(
@@ -1016,9 +1040,8 @@ class WikiPageState extends State<WikiPage> {
                     if (plan.additionalSources.isNotEmpty) ...[
                       const SizedBox(height: 8),
                       Theme(
-                        data: Theme.of(context).copyWith(
-                          dividerColor: Colors.transparent,
-                        ),
+                        data: Theme.of(context)
+                            .copyWith(dividerColor: Colors.transparent),
                         child: ExpansionTile(
                           tilePadding: EdgeInsets.zero,
                           title: Text(
@@ -1050,9 +1073,8 @@ class WikiPageState extends State<WikiPage> {
                     if (plan.conflicts.isNotEmpty && !replaceAll) ...[
                       const SizedBox(height: 8),
                       Theme(
-                        data: Theme.of(context).copyWith(
-                          dividerColor: Colors.transparent,
-                        ),
+                        data: Theme.of(context)
+                            .copyWith(dividerColor: Colors.transparent),
                         child: ExpansionTile(
                           tilePadding: EdgeInsets.zero,
                           title: Text(
@@ -1107,9 +1129,8 @@ class WikiPageState extends State<WikiPage> {
                     if (plan.warnings.isNotEmpty) ...[
                       const SizedBox(height: 6),
                       Theme(
-                        data: Theme.of(context).copyWith(
-                          dividerColor: Colors.transparent,
-                        ),
+                        data: Theme.of(context)
+                            .copyWith(dividerColor: Colors.transparent),
                         child: ExpansionTile(
                           tilePadding: EdgeInsets.zero,
                           title: Text(
@@ -1332,7 +1353,7 @@ class WikiPageState extends State<WikiPage> {
         DndSectionHeader(title: title, iconAsset: iconAsset),
         const SizedBox(height: 12),
         SizedBox(
-          height: 132,
+          height: 148,
           child: ListView.separated(
             scrollDirection: Axis.horizontal,
             itemCount: entries.length,
@@ -1342,6 +1363,7 @@ class WikiPageState extends State<WikiPage> {
               return WikiSavedEntryCard(
                 category: saved.category,
                 entry: saved.entry,
+                versionCount: saved.versionCount,
                 onTap: () => _openSavedEntry(saved),
               );
             },

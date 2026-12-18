@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:dnd/classes/wiki_catalog.dart';
+import 'package:dnd/classes/wiki_entry_grouping.dart';
 import 'package:dnd/classes/wiki_user_state.dart';
 import 'package:dnd/l10n/app_localizations.dart';
 import 'package:dnd/theme/dnd_palette.dart';
@@ -18,12 +19,14 @@ class _SearchListItem {
   final String? title;
   final int? count;
   final WikiSearchHit? hit;
+  final List<dynamic> groupEntries;
 
   const _SearchListItem.header(this.title, this.count)
     : kind = _SearchItemKind.header,
-      hit = null;
+      hit = null,
+      groupEntries = const [];
 
-  const _SearchListItem.hit(this.hit)
+  const _SearchListItem.hit(this.hit, {this.groupEntries = const []})
     : kind = _SearchItemKind.hit,
       title = null,
       count = null;
@@ -162,7 +165,8 @@ class _WikiSearchPageState extends State<WikiSearchPage> {
     final loc = AppLocalizations.of(context)!;
     final editions = wikiEditionFilterOptions(sampleEntries, loc);
     final sources = wikiSourceFilterOptions(sampleEntries, loc);
-    if (editions.isEmpty && sources.isEmpty) return;
+    final showPreference = widget.callbacks.picker == null;
+    if (!showPreference && editions.isEmpty && sources.isEmpty) return;
     final p = DndPalette.of(context);
     await showModalBottomSheet<void>(
       context: context,
@@ -204,6 +208,41 @@ class _WikiSearchPageState extends State<WikiSearchPage> {
                       ],
                     ),
                     const SizedBox(height: 8),
+                    if (showPreference) ...[
+                      Text(
+                        loc.wikiVersionPreference,
+                        style: TextStyle(
+                          fontFamily: 'Inter',
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w600,
+                          color: p.textSecondary,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 6,
+                        children: [
+                          for (final option
+                              in WikiDuplicateEditionPreference.values)
+                            WikiFilterChip(
+                              label: wikiVersionPreferenceLabel(option, loc),
+                              selected:
+                                  widget.userState.duplicateEditionPreference ==
+                                  option,
+                              showChevron: false,
+                              onTap: () async {
+                                await widget.userState
+                                    .setDuplicateEditionPreference(option);
+                                if (sheetContext.mounted) {
+                                  setSheetState(() {});
+                                }
+                              },
+                            ),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+                    ],
                     if (editions.isNotEmpty) ...[
                       Text(
                         loc.wikiEdition,
@@ -226,8 +265,7 @@ class _WikiSearchPageState extends State<WikiSearchPage> {
                               showChevron: false,
                               onTap: () {
                                 setState(() {
-                                  _editionFilter =
-                                      _editionFilter == option.key
+                                  _editionFilter = _editionFilter == option.key
                                       ? null
                                       : option.key;
                                 });
@@ -316,13 +354,27 @@ class _WikiSearchPageState extends State<WikiSearchPage> {
 
   List<_SearchListItem> _buildSearchItems(AppLocalizations loc) {
     final items = <_SearchListItem>[];
-    final titleHits = _hits.where((hit) => hit.titleMatch).toList();
-    final descriptionHits = _hits.where((hit) => !hit.titleMatch).toList();
+    final useGrouping = widget.callbacks.picker == null;
+    final hits = useGrouping
+        ? groupWikiSearchHits(
+            _hits,
+            preference: widget.userState.duplicateEditionPreference,
+          )
+        : _hits;
+    final titleHits = hits.where((hit) => hit.titleMatch).toList();
+    final descriptionHits = hits.where((hit) => !hit.titleMatch).toList();
+
+    _SearchListItem hitItem(WikiSearchHit hit) => _SearchListItem.hit(
+      hit,
+      groupEntries: useGrouping
+          ? wikiSearchGroupEntries(_hits, hit)
+          : [hit.entry],
+    );
 
     if (titleHits.isNotEmpty) {
       items.add(_SearchListItem.header(loc.titleMatches, titleHits.length));
       for (final hit in titleHits) {
-        items.add(_SearchListItem.hit(hit));
+        items.add(hitItem(hit));
       }
     }
 
@@ -334,7 +386,7 @@ class _WikiSearchPageState extends State<WikiSearchPage> {
         if (group.isEmpty) continue;
         items.add(_SearchListItem.header(category.label(loc), group.length));
         for (final hit in group) {
-          items.add(_SearchListItem.hit(hit));
+          items.add(hitItem(hit));
         }
       }
     }
@@ -362,6 +414,19 @@ class _WikiSearchPageState extends State<WikiSearchPage> {
     final p = DndPalette.of(context);
     final items = _buildSearchItems(loc);
     final trimmedQuery = _query.trim();
+    final preference = widget.userState.duplicateEditionPreference;
+    final preferenceApplies =
+        widget.callbacks.picker == null &&
+        preference != WikiDuplicateEditionPreference.off;
+    final filterLabels = <String>[
+      if (_editionFilter != null)
+        _editionFilter!.isEmpty ? loc.wikiUnspecified : _editionFilter!,
+      if (_sourceFilter != null)
+        _sourceFilter!.isEmpty
+            ? loc.wikiUnspecified
+            : (_sourceFilterLabel ?? _sourceFilter!),
+      if (preferenceApplies) wikiVersionPreferenceLabel(preference, loc),
+    ];
 
     return Scaffold(
       appBar: DndAppBar(title: loc.search, iconAsset: DndIcons.search),
@@ -411,20 +476,10 @@ class _WikiSearchPageState extends State<WikiSearchPage> {
                         ],
                         const SizedBox(width: 8),
                         WikiFilterChip(
-                          label: _editionFilter == null && _sourceFilter == null
+                          label: filterLabels.isEmpty
                               ? loc.wikiSource
-                              : [
-                                  if (_editionFilter != null)
-                                    _editionFilter!.isEmpty
-                                        ? loc.wikiUnspecified
-                                        : _editionFilter!,
-                                  if (_sourceFilter != null)
-                                    _sourceFilter!.isEmpty
-                                        ? loc.wikiUnspecified
-                                        : (_sourceFilterLabel ?? _sourceFilter!),
-                                ].join(' · '),
-                          selected:
-                              _editionFilter != null || _sourceFilter != null,
+                              : filterLabels.join(' · '),
+                          selected: filterLabels.isNotEmpty,
                           icon: Icons.tune_rounded,
                           onTap: _openProvenanceFilters,
                         ),
@@ -497,6 +552,10 @@ class _WikiSearchPageState extends State<WikiSearchPage> {
                               );
                             }
                             final hit = item.hit!;
+                            final groupEntries = item.groupEntries.isEmpty
+                                ? [hit.entry]
+                                : item.groupEntries;
+                            final useGrouping = widget.callbacks.picker == null;
                             return Padding(
                               padding: const EdgeInsets.only(bottom: 8),
                               child: WikiEntryRow(
@@ -506,12 +565,27 @@ class _WikiSearchPageState extends State<WikiSearchPage> {
                                     ? wikiEntrySubtitle(hit.entry, loc)
                                     : _descriptionSnippet(hit, trimmedQuery),
                                 highlight: hit.titleMatch ? null : trimmedQuery,
-                                isFavorite: widget.userState.isFavorite(
-                                  hit.category,
-                                  hit.entry,
-                                ),
-                                onToggleFavorite: () => widget.userState
-                                    .toggleFavorite(hit.category, hit.entry),
+                                versionCount: groupEntries.length,
+                                isFavorite: useGrouping
+                                    ? widget.userState.isFavoriteGroup(
+                                        hit.category,
+                                        groupEntries,
+                                      )
+                                    : widget.userState.isFavorite(
+                                        hit.category,
+                                        hit.entry,
+                                      ),
+                                onToggleFavorite: useGrouping
+                                    ? () =>
+                                          widget.userState.toggleFavoriteGroup(
+                                            hit.category,
+                                            groupEntries,
+                                            representative: hit.entry,
+                                          )
+                                    : () => widget.userState.toggleFavorite(
+                                        hit.category,
+                                        hit.entry,
+                                      ),
                                 onTap: () => _openHit(hit),
                               ),
                             );

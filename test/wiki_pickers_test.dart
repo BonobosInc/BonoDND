@@ -1550,7 +1550,8 @@ void main() {
     expect(find.text('Items'), findsNothing);
     await tester.tap(find.text('Classes'));
     await tester.pumpAndSettle();
-    expect(find.text('Wizard'), findsNWidgets(2));
+    expect(find.text('Wizard'), findsOneWidget);
+    expect(find.text('2 versions'), findsOneWidget);
     await tester.tap(find.text("Player's Handbook (2024)").first);
     await tester.pumpAndSettle();
     // importFeat keeps feature checkboxes and Done in app bar.

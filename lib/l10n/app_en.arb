@@ -1403,5 +1403,19 @@
             "name": {}
         }
     },
-    "rollSpellRoll": "Roll spell"
+    "rollSpellRoll": "Roll spell",
+    "wikiVersionPreference": "Version preference",
+    "wikiVersionPreferenceOff": "Off",
+    "wikiVersionPreference2014": "Prefer 2014",
+    "wikiVersionPreference2024": "Prefer 2024",
+    "wikiVersionsTitle": "Versions",
+    "wikiVersionsHint": "Choose the version to display",
+    "wikiCurrentVersion": "Current",
+    "wikiSwitchVersionTooltip": "Show other versions",
+    "wikiVersionsCount": "{count} versions",
+    "@wikiVersionsCount": {
+        "placeholders": {
+            "count": {}
+        }
+    }
 }

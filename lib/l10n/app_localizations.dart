@@ -6292,6 +6292,60 @@ abstract class AppLocalizations {
   /// In de, this message translates to:
   /// **'Zauber würfeln'**
   String get rollSpellRoll;
+
+  /// No description provided for @wikiVersionPreference.
+  ///
+  /// In de, this message translates to:
+  /// **'Versionspriorität'**
+  String get wikiVersionPreference;
+
+  /// No description provided for @wikiVersionPreferenceOff.
+  ///
+  /// In de, this message translates to:
+  /// **'Aus'**
+  String get wikiVersionPreferenceOff;
+
+  /// No description provided for @wikiVersionPreference2014.
+  ///
+  /// In de, this message translates to:
+  /// **'2014 bevorzugen'**
+  String get wikiVersionPreference2014;
+
+  /// No description provided for @wikiVersionPreference2024.
+  ///
+  /// In de, this message translates to:
+  /// **'2024 bevorzugen'**
+  String get wikiVersionPreference2024;
+
+  /// No description provided for @wikiVersionsTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Versionen'**
+  String get wikiVersionsTitle;
+
+  /// No description provided for @wikiVersionsHint.
+  ///
+  /// In de, this message translates to:
+  /// **'Wähle die anzuzeigende Version'**
+  String get wikiVersionsHint;
+
+  /// No description provided for @wikiCurrentVersion.
+  ///
+  /// In de, this message translates to:
+  /// **'Aktuell'**
+  String get wikiCurrentVersion;
+
+  /// No description provided for @wikiSwitchVersionTooltip.
+  ///
+  /// In de, this message translates to:
+  /// **'Andere Versionen anzeigen'**
+  String get wikiSwitchVersionTooltip;
+
+  /// No description provided for @wikiVersionsCount.
+  ///
+  /// In de, this message translates to:
+  /// **'{count} Versionen'**
+  String wikiVersionsCount(Object count);
 }
 
 class _AppLocalizationsDelegate
