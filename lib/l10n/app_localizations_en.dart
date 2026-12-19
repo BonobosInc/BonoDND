@@ -999,16 +999,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'Please wait while the new version is being downloaded.';
 
   @override
-  String downloadProgress(String received, String total, String percent) {
-    return '$received / $total ($percent%)';
-  }
-
-  @override
-  String downloadProgressUnknown(String received) {
-    return '$received downloaded';
-  }
-
-  @override
   String get installPermissionTitle => 'Installation Not Allowed';
 
   @override

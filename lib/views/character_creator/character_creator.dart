@@ -237,7 +237,9 @@ class _CharacterCreatorPageState extends State<CharacterCreatorPage> {
       final affected = draft.previewAbilityInvalidation();
       if (affected.isNotEmpty) {
         final loc = AppLocalizations.of(context)!;
-        final labels = affected.map((s) => '• ${_stepTitle(loc, s)}').join('\n');
+        final labels = affected
+            .map((s) => '• ${_stepTitle(loc, s)}')
+            .join('\n');
         final confirmed = await showDialog<bool>(
           context: context,
           builder: (context) => AlertDialog(
@@ -369,7 +371,9 @@ class _CharacterCreatorPageState extends State<CharacterCreatorPage> {
       isScrollControlled: true,
       builder: (sheetContext) {
         final p = DndPalette.of(sheetContext);
-        final steps = draft.visibleSteps.where((s) => s != CreatorStepId.review);
+        final steps = draft.visibleSteps.where(
+          (s) => s != CreatorStepId.review,
+        );
         return SafeArea(
           child: ConstrainedBox(
             constraints: BoxConstraints(
@@ -419,7 +423,10 @@ class _CharacterCreatorPageState extends State<CharacterCreatorPage> {
                               : reachable
                               ? loc.creatorChoose
                               : loc.creatorStepLocked,
-                          style: TextStyle(color: p.textSecondary, fontSize: 12),
+                          style: TextStyle(
+                            color: p.textSecondary,
+                            fontSize: 12,
+                          ),
                         ),
                         trailing: draft.isOptionalStep(step)
                             ? DndBadge(label: loc.creatorOptional)
@@ -477,10 +484,7 @@ class _CharacterCreatorPageState extends State<CharacterCreatorPage> {
                       children: [
                         Text(loc.operationFailed),
                         const SizedBox(height: 12),
-                        FilledButton(
-                          onPressed: _load,
-                          child: Text(loc.retry),
-                        ),
+                        FilledButton(onPressed: _load, child: Text(loc.retry)),
                       ],
                     ),
                   ),
@@ -489,8 +493,7 @@ class _CharacterCreatorPageState extends State<CharacterCreatorPage> {
               ? const SizedBox.shrink()
               : _buildScrollBody(context, loc, draft),
         ),
-        bottomNavigationBar:
-            _loading || _loadError != null || draft == null
+        bottomNavigationBar: _loading || _loadError != null || draft == null
             ? null
             : _buildFooter(context, loc, draft),
       ),
@@ -543,9 +546,8 @@ class _CharacterCreatorPageState extends State<CharacterCreatorPage> {
                   children: [
                     Text(
                       _stepTitle(loc, step),
-                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        color: p.textPrimary,
-                      ),
+                      style: Theme.of(context).textTheme.titleMedium
+                          ?.copyWith(color: p.textPrimary),
                     ),
                     const SizedBox(height: 2),
                     Text(
@@ -590,7 +592,8 @@ class _CharacterCreatorPageState extends State<CharacterCreatorPage> {
     final p = DndPalette.of(context);
     final step = draft.currentStep;
     final isReview = step == CreatorStepId.review;
-    final showSkip = draft.isOptionalStep(step) &&
+    final showSkip =
+        draft.isOptionalStep(step) &&
         draft.isOptionalStepEmpty(step) &&
         !isReview;
     return DecoratedBox(
@@ -608,44 +611,80 @@ class _CharacterCreatorPageState extends State<CharacterCreatorPage> {
               constraints: const BoxConstraints(maxWidth: 900),
               child: Row(
                 children: [
-                  if (!draft.isFirstStep)
-                    OutlinedButton(
-                      key: const ValueKey('creator-footer-back'),
-                      onPressed: _isSaving ? null : draft.goBack,
-                      child: Text(loc.creatorBack),
+                  Expanded(
+                    child: Row(
+                      children: [
+                        if (!draft.isFirstStep)
+                          Flexible(
+                            child: OutlinedButton(
+                              key: const ValueKey('creator-footer-back'),
+                              onPressed: _isSaving ? null : draft.goBack,
+                              child: Text(
+                                loc.creatorBack,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          ),
+                        if (showSkip) ...[
+                          const SizedBox(width: 6),
+                          Flexible(
+                            child: TextButton(
+                              key: const ValueKey('creator-skip'),
+                              onPressed: _isSaving
+                                  ? null
+                                  : draft.skipCurrentOptional,
+                              child: Text(
+                                loc.creatorSkipForNow,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ],
                     ),
-                  if (showSkip) ...[
-                    const SizedBox(width: 6),
-                    TextButton(
-                      key: const ValueKey('creator-skip'),
-                      onPressed: _isSaving ? null : draft.skipCurrentOptional,
-                      child: Text(loc.creatorSkipForNow),
-                    ),
-                  ],
-                  const Spacer(),
-                  if (isReview)
-                    FilledButton.icon(
-                      key: const ValueKey('creator-create'),
-                      onPressed: _isSaving || !draft.canCreate
-                          ? null
-                          : _onCreate,
-                      icon: _isSaving
-                          ? DndCircularProgressIndicator(
-                              size: DndSpinnerSize.compact,
-                              color: p.onGold,
+                  ),
+                  const SizedBox(width: 8),
+                  Flexible(
+                    child: Align(
+                      alignment: Alignment.centerRight,
+                      heightFactor: 1.0,
+                      child: isReview
+                          ? FilledButton.icon(
+                              key: const ValueKey('creator-create'),
+                              onPressed: _isSaving || !draft.canCreate
+                                  ? null
+                                  : _onCreate,
+                              icon: _isSaving
+                                  ? DndCircularProgressIndicator(
+                                      size: DndSpinnerSize.compact,
+                                      color: p.onGold,
+                                    )
+                                  : const Icon(Icons.check_rounded, size: 18),
+                              label: Text(
+                                _isSaving
+                                    ? loc.creatorSaving
+                                    : loc.creatorCreateCharacter,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
                             )
-                          : const Icon(Icons.check_rounded, size: 18),
-                      label: Text(
-                        _isSaving ? loc.creatorSaving : loc.creatorCreateCharacter,
-                      ),
-                    )
-                  else
-                    FilledButton.icon(
-                      key: const ValueKey('creator-continue'),
-                      onPressed: _isSaving ? null : _onContinue,
-                      icon: const Icon(Icons.arrow_forward_rounded, size: 18),
-                      label: Text(loc.creatorContinue),
+                          : FilledButton.icon(
+                              key: const ValueKey('creator-continue'),
+                              onPressed: _isSaving ? null : _onContinue,
+                              icon: const Icon(
+                                Icons.arrow_forward_rounded,
+                                size: 18,
+                              ),
+                              label: Text(
+                                loc.creatorContinue,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
                     ),
+                  ),
                 ],
               ),
             ),
@@ -707,8 +746,7 @@ class _CharacterCreatorPageState extends State<CharacterCreatorPage> {
         : nameErrorKey == 'nameTooLong'
         ? loc.creatorNameTooLong
         : loc.creatorCharacterExists;
-    if (_nameController.text != draft.name &&
-        _nameController.text.isEmpty) {
+    if (_nameController.text != draft.name && _nameController.text.isEmpty) {
       _nameController.text = draft.name;
     }
     return DndCard(
@@ -735,6 +773,7 @@ class _CharacterCreatorPageState extends State<CharacterCreatorPage> {
           DropdownButtonFormField<int>(
             key: ValueKey('creator-level-dropdown-${draft.level}'),
             initialValue: draft.level,
+            isExpanded: true,
             decoration: InputDecoration(
               labelText: loc.level,
               prefixIcon: Padding(
@@ -746,7 +785,11 @@ class _CharacterCreatorPageState extends State<CharacterCreatorPage> {
               for (var i = 1; i <= draft.maxLevel; i++)
                 DropdownMenuItem(
                   value: i,
-                  child: Text(loc.creatorLevelOption(i)),
+                  child: Text(
+                    loc.creatorLevelOption(i),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
                 ),
             ],
             onChanged: (value) async {
@@ -1095,23 +1138,42 @@ class _CharacterCreatorPageState extends State<CharacterCreatorPage> {
               DropdownButtonFormField<String>(
                 key: ValueKey('ability-method-${draft.abilityMethod}'),
                 initialValue: draft.abilityMethod,
-                decoration: InputDecoration(labelText: loc.creatorAbilityMethod),
+                isExpanded: true,
+                decoration: InputDecoration(
+                  labelText: loc.creatorAbilityMethod,
+                ),
                 items: [
                   DropdownMenuItem(
                     value: 'standard',
-                    child: Text(loc.standardArray),
+                    child: Text(
+                      loc.standardArray,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
                   ),
                   DropdownMenuItem(
                     value: 'pointBuy',
-                    child: Text(loc.pointBuy),
+                    child: Text(
+                      loc.pointBuy,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
                   ),
                   DropdownMenuItem(
                     value: 'rolled',
-                    child: Text(loc.roll4d6),
+                    child: Text(
+                      loc.roll4d6,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
                   ),
                   DropdownMenuItem(
                     value: 'custom',
-                    child: Text(loc.custom),
+                    child: Text(
+                      loc.custom,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
                   ),
                 ],
                 onChanged: (value) {
@@ -1136,7 +1198,9 @@ class _CharacterCreatorPageState extends State<CharacterCreatorPage> {
         _buildAbilityTotalsSection(context, loc, draft, p),
         if (_stepAttempted && error != null) ...[
           const SizedBox(height: 10),
-          _InlineError(text: _abilityErrorText(loc, error) ?? loc.completeallsteps),
+          _InlineError(
+            text: _abilityErrorText(loc, error) ?? loc.completeallsteps,
+          ),
         ],
       ],
     );
@@ -1396,7 +1460,8 @@ class _CharacterCreatorPageState extends State<CharacterCreatorPage> {
     final originBonuses = draft.originBonuses();
     final primaryPattern = draft.primaryActivePattern;
     final patterns = draft.primaryChoicePatterns;
-    final primarySourceTitle = draft.backgroundMechanics.ability?.choices.isNotEmpty == true
+    final primarySourceTitle =
+        draft.backgroundMechanics.ability?.choices.isNotEmpty == true
         ? loc.creatorStepOrigin
         : draft.backgroundMechanics.ability?.isNotEmpty == true
         ? loc.background
@@ -1491,7 +1556,11 @@ class _CharacterCreatorPageState extends State<CharacterCreatorPage> {
           ],
           if (draft.primaryNeedsAssignments && primaryPattern != null) ...[
             const SizedBox(height: 10),
-            for (var slot = 0; slot < primaryPattern.amounts.length; slot++) ...[
+            for (
+              var slot = 0;
+              slot < primaryPattern.amounts.length;
+              slot++
+            ) ...[
               _BonusAssignmentRow(
                 key: ValueKey('creator-primary-slot-$slot'),
                 amount: primaryPattern.amounts[slot],
@@ -1573,7 +1642,10 @@ class _CharacterCreatorPageState extends State<CharacterCreatorPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(loc.creatorFinalStats, style: Theme.of(context).textTheme.titleMedium),
+          Text(
+            loc.creatorFinalStats,
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
           const SizedBox(height: 10),
           Row(
             children: [
@@ -1706,8 +1778,10 @@ class _CharacterCreatorPageState extends State<CharacterCreatorPage> {
   ) {
     final classOptions = draft.availableClassSkillOptions;
     final requiredCount = draft.requiredClassSkillCount;
-    final remaining = (requiredCount - draft.classSkillSelections.length)
-        .clamp(0, requiredCount);
+    final remaining = (requiredCount - draft.classSkillSelections.length).clamp(
+      0,
+      requiredCount,
+    );
     final decisions = draft.proficiencyDecisions;
     final autoSkills = <String>{
       ...draft.proficientSkills.difference(draft.classSkillSelections),
@@ -1837,9 +1911,7 @@ class _CharacterCreatorPageState extends State<CharacterCreatorPage> {
                                 initialSelected: draft.decisionSelected(
                                   decision.id,
                                 ),
-                                maxCount: draft.decisionRequiredCount(
-                                  decision,
-                                ),
+                                maxCount: draft.decisionRequiredCount(decision),
                                 labelFor: (o) => _optionLabel(loc, o),
                               ),
                             );
@@ -1964,12 +2036,16 @@ class _CharacterCreatorPageState extends State<CharacterCreatorPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text(group.title, style: Theme.of(context).textTheme.titleMedium),
+                Text(
+                  group.title,
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
                 const SizedBox(height: 8),
                 if (group.grants.length > 1 && !group.locked)
                   DropdownButtonFormField<int>(
                     key: ValueKey('spell-variant-${group.id}'),
                     initialValue: group.selectedIndex,
+                    isExpanded: true,
                     decoration: InputDecoration(
                       labelText: loc.creatorSpellGrantVariant,
                     ),
@@ -1977,7 +2053,11 @@ class _CharacterCreatorPageState extends State<CharacterCreatorPage> {
                       for (var i = 0; i < group.grants.length; i++)
                         DropdownMenuItem(
                           value: i,
-                          child: Text(_titleCase(group.grants[i].name)),
+                          child: Text(
+                            _titleCase(group.grants[i].name),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
                         ),
                     ],
                     onChanged: (value) {
@@ -1996,7 +2076,9 @@ class _CharacterCreatorPageState extends State<CharacterCreatorPage> {
                 else
                   _InlineError(text: loc.creatorChoose),
                 if (group.selectedIndex != null) ...[
-                  if (group.grants[group.selectedIndex!].abilityChoices
+                  if (group
+                      .grants[group.selectedIndex!]
+                      .abilityChoices
                       .isNotEmpty) ...[
                     const SizedBox(height: 10),
                     DropdownButtonFormField<String>(
@@ -2005,15 +2087,22 @@ class _CharacterCreatorPageState extends State<CharacterCreatorPage> {
                         group.id,
                         group.grants[group.selectedIndex!],
                       ),
+                      isExpanded: true,
                       decoration: InputDecoration(
                         labelText: loc.creatorSpellAbilityChoice,
                       ),
                       items: [
-                        for (final ability in group.grants[group.selectedIndex!]
-                            .abilityChoices)
+                        for (final ability
+                            in group
+                                .grants[group.selectedIndex!]
+                                .abilityChoices)
                           DropdownMenuItem(
                             value: ability,
-                            child: Text(_abilityName(loc, ability)),
+                            child: Text(
+                              _abilityName(loc, ability),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
                           ),
                       ],
                       onChanged: (value) {
@@ -2073,8 +2162,7 @@ class _CharacterCreatorPageState extends State<CharacterCreatorPage> {
               showError: _stepAttempted,
               onChange: () => _pickSpellsForQuota(draft, quotas[i], loc),
             ),
-            if (i < quotas.length - 1)
-              Divider(height: 18, color: p.divider),
+            if (i < quotas.length - 1) Divider(height: 18, color: p.divider),
           ],
         ],
       ),
@@ -2303,9 +2391,7 @@ class _CharacterCreatorPageState extends State<CharacterCreatorPage> {
                               Padding(
                                 padding: const EdgeInsets.only(top: 4),
                                 child: Text(
-                                  prompt.selected
-                                      .map((i) => i.name)
-                                      .join(', '),
+                                  prompt.selected.map((i) => i.name).join(', '),
                                   style: TextStyle(
                                     fontFamily: 'Inter',
                                     fontSize: 12,
@@ -2494,11 +2580,35 @@ class _CharacterCreatorPageState extends State<CharacterCreatorPage> {
               DropdownButtonFormField<String>(
                 key: ValueKey('hp-method-${draft.hpMethod}'),
                 initialValue: draft.hpMethod,
-                decoration: InputDecoration(labelText: loc.creatorAbilityMethod),
+                isExpanded: true,
+                decoration: InputDecoration(
+                  labelText: loc.creatorAbilityMethod,
+                ),
                 items: [
-                  DropdownMenuItem(value: 'median', child: Text(loc.medianHp)),
-                  DropdownMenuItem(value: 'roll', child: Text(loc.rollHp)),
-                  DropdownMenuItem(value: 'custom', child: Text(loc.customHp)),
+                  DropdownMenuItem(
+                    value: 'median',
+                    child: Text(
+                      loc.medianHp,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  DropdownMenuItem(
+                    value: 'roll',
+                    child: Text(
+                      loc.rollHp,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  DropdownMenuItem(
+                    value: 'custom',
+                    child: Text(
+                      loc.customHp,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
                 ],
                 onChanged: (value) {
                   if (value != null && value != draft.hpMethod) {
@@ -2517,8 +2627,7 @@ class _CharacterCreatorPageState extends State<CharacterCreatorPage> {
                 children: [
                   DndBadge(label: loc.creatorHitDieValue(faces)),
                   DndBadge(
-                    label:
-                        '${loc.creatorConModifier}: ${_signed(conMod)}',
+                    label: '${loc.creatorConModifier}: ${_signed(conMod)}',
                   ),
                   DndBadge(label: loc.creatorLevelOption(draft.level)),
                 ],
@@ -2552,7 +2661,10 @@ class _CharacterCreatorPageState extends State<CharacterCreatorPage> {
                       padding: const EdgeInsets.symmetric(vertical: 2),
                       child: Text(
                         '${loc.levelHp(i + 1, draft.rolledHpParts[i])}${i == 0 ? ' ${loc.maxLevel}' : ''}',
-                        style: const TextStyle(fontFamily: 'Inter', fontSize: 13),
+                        style: const TextStyle(
+                          fontFamily: 'Inter',
+                          fontSize: 13,
+                        ),
                       ),
                     )
                 else
@@ -2561,7 +2673,10 @@ class _CharacterCreatorPageState extends State<CharacterCreatorPage> {
                       padding: const EdgeInsets.symmetric(vertical: 2),
                       child: Text(
                         '${loc.levelHp(i, i == 1 ? draft.medianHp - (draft.level - 1) * _draftPerLevelMedian(draft) : _draftPerLevelMedian(draft))}${i == 1 ? ' ${loc.maxLevel}' : ''}',
-                        style: const TextStyle(fontFamily: 'Inter', fontSize: 13),
+                        style: const TextStyle(
+                          fontFamily: 'Inter',
+                          fontSize: 13,
+                        ),
                       ),
                     ),
                 if (draft.hpMethod == 'roll') ...[
@@ -2579,9 +2694,8 @@ class _CharacterCreatorPageState extends State<CharacterCreatorPage> {
                 const SizedBox(height: 10),
                 Text(
                   loc.totalHpValue(draft.hpValue ?? 0),
-                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                    color: p.accentTeal,
-                  ),
+                  style: Theme.of(context).textTheme.titleLarge
+                      ?.copyWith(color: p.accentTeal),
                 ),
               ],
             ],
@@ -2650,10 +2764,7 @@ class _CharacterCreatorPageState extends State<CharacterCreatorPage> {
           children: [
             _ReviewLine(label: loc.race, value: draft.race!.name),
             _ReviewLine(label: loc.classKey, value: draft.classData!.name),
-            _ReviewLine(
-              label: loc.background,
-              value: draft.background!.name,
-            ),
+            _ReviewLine(label: loc.background, value: draft.background!.name),
           ],
         ),
         _ReviewSection(
@@ -2686,14 +2797,18 @@ class _CharacterCreatorPageState extends State<CharacterCreatorPage> {
             if (draft.originBonuses().isNotEmpty)
               _ReviewLine(
                 label: loc.creatorBonusColumn,
-                value: draft.originBonuses().entries
+                value: draft
+                    .originBonuses()
+                    .entries
                     .map((e) => '${_abilityLabel(loc, e.key)} +${e.value}')
                     .join(', '),
               ),
             if (draft.featBonuses().isNotEmpty)
               _ReviewLine(
                 label: loc.creatorFeatBonuses(loc.feat),
-                value: draft.featBonuses().entries
+                value: draft
+                    .featBonuses()
+                    .entries
                     .map((e) => '${_abilityLabel(loc, e.key)} +${e.value}')
                     .join(', '),
               ),
@@ -2860,8 +2975,7 @@ class _CharacterCreatorPageState extends State<CharacterCreatorPage> {
     }
   }
 
-  String _saveName(AppLocalizations loc, String key) =>
-      _abilityName(loc, key);
+  String _saveName(AppLocalizations loc, String key) => _abilityName(loc, key);
 
   String _skillLabel(AppLocalizations loc, String key) {
     switch (key) {
@@ -3248,10 +3362,7 @@ class _BonusAssignmentRow extends StatelessWidget {
                   ),
                   child: Text(
                     abilityLabel(opts.first),
-                    style: const TextStyle(
-                      fontFamily: 'Inter',
-                      fontSize: 13.5,
-                    ),
+                    style: const TextStyle(fontFamily: 'Inter', fontSize: 13.5),
                   ),
                 )
               : Container(
@@ -3350,9 +3461,7 @@ class _DecisionSelector extends StatelessWidget {
               key: ValueKey('decision-pick-${decision.id}'),
               onPressed: onPickMany,
               icon: const Icon(Icons.checklist_rounded, size: 18),
-              label: Text(
-                loc.creatorChooseOptions(requiredCount, kindLabel),
-              ),
+              label: Text(loc.creatorChooseOptions(requiredCount, kindLabel)),
             )
           else
             Wrap(
@@ -3423,9 +3532,7 @@ class _OptionSelectionDialogState extends State<_OptionSelectionDialog> {
     }).toList();
     return AlertDialog(
       key: const ValueKey('creator-option-dialog'),
-      title: Text(
-        '${widget.title} (${_selected.length}/${widget.maxCount})',
-      ),
+      title: Text('${widget.title} (${_selected.length}/${widget.maxCount})'),
       content: SizedBox(
         width: 460,
         height: 420,
@@ -3449,7 +3556,10 @@ class _OptionSelectionDialogState extends State<_OptionSelectionDialog> {
                       contentPadding: EdgeInsets.zero,
                       title: Text(
                         widget.labelFor(option),
-                        style: const TextStyle(fontFamily: 'Inter', fontSize: 13),
+                        style: const TextStyle(
+                          fontFamily: 'Inter',
+                          fontSize: 13,
+                        ),
                       ),
                       value: _selected.contains(option),
                       onChanged: (checked) {

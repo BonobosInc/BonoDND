@@ -37,7 +37,11 @@ class _WizardParser extends WikiParser {
 
   @override
   Future<List<BackgroundData>> get backgrounds async => [
-    BackgroundData(name: 'Soldier', proficiency: 'Athletics, Intimidation', traits: const []),
+    BackgroundData(
+      name: 'Soldier',
+      proficiency: 'Athletics, Intimidation',
+      traits: const [],
+    ),
   ];
 
   @override
@@ -50,7 +54,13 @@ class _WizardParser extends WikiParser {
 
   @override
   Future<List<ItemData>> get items async => [
-    ItemData(name: 'Longsword', type: 'M', weight: '3', value: '15', text: 'Sword'),
+    ItemData(
+      name: 'Longsword',
+      type: 'M',
+      weight: '3',
+      value: '15',
+      text: 'Sword',
+    ),
   ];
 }
 
@@ -73,9 +83,8 @@ Widget _app(
     builder: textScale == 1.0
         ? null
         : (context, child) => MediaQuery(
-            data: MediaQuery.of(context).copyWith(
-              textScaler: TextScaler.linear(textScale),
-            ),
+            data: MediaQuery.of(context)
+                .copyWith(textScaler: TextScaler.linear(textScale)),
             child: child ?? const SizedBox.shrink(),
           ),
     theme: DndTheme.light(),
@@ -88,7 +97,9 @@ Widget _app(
 }
 
 void main() {
-  testWidgets('wizard starts clean, validates names and advances to origin', (tester) async {
+  testWidgets('wizard starts clean, validates names and advances to origin', (
+    tester,
+  ) async {
     tester.view.physicalSize = const Size(1280, 900);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
@@ -122,7 +133,10 @@ void main() {
     await tester.pump();
     await tester.tap(find.byKey(const ValueKey('creator-continue')));
     await tester.pumpAndSettle();
-    expect(find.text('A character with this name already exists.'), findsWidgets);
+    expect(
+      find.text('A character with this name already exists.'),
+      findsWidgets,
+    );
     expect(find.text('Origin'), findsNothing);
 
     await tester.enterText(
@@ -137,68 +151,69 @@ void main() {
     expect(find.text('Choose Race'), findsWidgets);
   });
 
-  testWidgets('standard array dropdown swaps scores instead of disabling used values', (tester) async {
-    tester.view.physicalSize = const Size(1280, 900);
-    tester.view.devicePixelRatio = 1.0;
-    addTearDown(tester.view.reset);
-    await tester.pumpWidget(
-      _app(
-        CharacterCreatorPage(
-          wikiParser: _WizardParser(),
-          profileManager: _WizardManager(),
+  testWidgets(
+    'standard array dropdown swaps scores instead of disabling used values',
+    (tester) async {
+      tester.view.physicalSize = const Size(1280, 900);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        _app(
+          CharacterCreatorPage(
+            wikiParser: _WizardParser(),
+            profileManager: _WizardManager(),
+          ),
         ),
-      ),
-    );
-    await tester.pumpAndSettle();
-
-    await tester.enterText(
-      find.byKey(const ValueKey('creator-name-field')),
-      'Swap Hero',
-    );
-    await tester.pump();
-    await tester.tap(find.byKey(const ValueKey('creator-continue')));
-    await tester.pumpAndSettle();
-
-    Future<void> pickOrigin(String cardKey, String entryName) async {
-      await tester.tap(find.byKey(ValueKey(cardKey)));
+      );
       await tester.pumpAndSettle();
-      await tester.tap(find.text(entryName).first);
+
+      await tester.enterText(
+        find.byKey(const ValueKey('creator-name-field')),
+        'Swap Hero',
+      );
+      await tester.pump();
+      await tester.tap(find.byKey(const ValueKey('creator-continue')));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Select').last);
+
+      Future<void> pickOrigin(String cardKey, String entryName) async {
+        await tester.tap(find.byKey(ValueKey(cardKey)));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text(entryName).first);
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Select').last);
+        await tester.pumpAndSettle();
+      }
+
+      await pickOrigin('creator-race-card', 'Dragonborn');
+      await pickOrigin('creator-class-card', 'Fighter');
+      await pickOrigin('creator-background-card', 'Soldier');
+
+      await tester.tap(find.byKey(const ValueKey('creator-continue')));
       await tester.pumpAndSettle();
-    }
+      await tester.tap(find.byKey(const ValueKey('creator-skip')));
+      await tester.pumpAndSettle();
+      expect(find.text('Ability Scores'), findsOneWidget);
 
-    await pickOrigin('creator-race-card', 'Dragonborn');
-    await pickOrigin('creator-class-card', 'Fighter');
-    await pickOrigin('creator-background-card', 'Soldier');
+      // All six standard values are in use; choosing 13 for CHA must swap CON.
+      await tester.tap(find.byKey(const ValueKey('ability-standard-CHA-8')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('13').last);
+      await tester.pumpAndSettle();
 
-    await tester.tap(find.byKey(const ValueKey('creator-continue')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('creator-skip')));
-    await tester.pumpAndSettle();
-    expect(find.text('Ability Scores'), findsOneWidget);
-
-    // All six standard values are in use; choosing 13 for CHA must swap CON.
-    await tester.tap(
-      find.byKey(const ValueKey('ability-standard-CHA-8')),
-    );
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('13').last);
-    await tester.pumpAndSettle();
-
-    expect(
-      find.byKey(const ValueKey('ability-standard-CHA-13')),
-      findsOneWidget,
-    );
-    expect(
-      find.byKey(const ValueKey('ability-standard-CON-8')),
-      findsOneWidget,
-    );
-    expect(
-      find.byKey(const ValueKey('ability-standard-CON-13')),
-      findsNothing,
-    );
-  });
+      expect(
+        find.byKey(const ValueKey('ability-standard-CHA-13')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey('ability-standard-CON-8')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey('ability-standard-CON-13')),
+        findsNothing,
+      );
+    },
+  );
 
   testWidgets('wizard fits compact screens without overflow', (tester) async {
     tester.view.physicalSize = const Size(430, 900);
@@ -216,6 +231,63 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('Identität'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('German ability method dropdown fits compact width', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(360, 800);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      _app(
+        CharacterCreatorPage(
+          wikiParser: _WizardParser(),
+          profileManager: _WizardManager(),
+        ),
+        locale: const Locale('de'),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.enterText(
+      find.byKey(const ValueKey('creator-name-field')),
+      'Komfort Held',
+    );
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('creator-continue')));
+    await tester.pumpAndSettle();
+
+    Future<void> pickOrigin(String cardKey, String entryName) async {
+      await tester.tap(find.byKey(ValueKey(cardKey)));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(entryName).first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Auswählen').last);
+      await tester.pumpAndSettle();
+    }
+
+    await pickOrigin('creator-race-card', 'Dragonborn');
+    await pickOrigin('creator-class-card', 'Fighter');
+    await pickOrigin('creator-background-card', 'Soldier');
+    await tester.tap(find.byKey(const ValueKey('creator-continue')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('creator-skip')));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.byKey(const ValueKey('ability-method-standard')),
+      findsOneWidget,
+    );
+    expect(find.text('Standardwerte'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    await tester.tap(find.byKey(const ValueKey('ability-method-standard')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('4d6 würfeln, niedrigsten verwerfen').last);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('ability-method-rolled')), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

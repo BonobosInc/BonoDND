@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:material_3_expressive/material_3_expressive.dart'
-    show M3EProgressIndicator;
+    show M3ELoadingIndicator;
 import 'package:dnd/theme/dnd_palette.dart';
 import 'package:dnd/widgets/dnd_icon.dart';
 
@@ -127,7 +127,10 @@ class DndAppBar extends StatelessWidget implements PreferredSizeWidget {
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
             colors: [
-              Color.alphaBlend(p.gold.withValues(alpha: p.isDark ? 0.05 : 0.07), p.surface),
+              Color.alphaBlend(
+                p.gold.withValues(alpha: p.isDark ? 0.05 : 0.07),
+                p.surface,
+              ),
               p.surface,
             ],
           ),
@@ -151,7 +154,9 @@ class DndAppBar extends StatelessWidget implements PreferredSizeWidget {
                   title,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: theme.appBarTheme.titleTextStyle ?? theme.textTheme.titleLarge,
+                  style:
+                      theme.appBarTheme.titleTextStyle ??
+                      theme.textTheme.titleLarge,
                 ),
                 if (subtitle != null)
                   Text(
@@ -348,16 +353,15 @@ class DndSectionHeader extends StatelessWidget {
                     padding: const EdgeInsets.only(top: 2),
                     child: Text(
                       subtitle!,
-                      style: theme.textTheme.bodySmall?.copyWith(color: p.textSecondary),
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: p.textSecondary,
+                      ),
                     ),
                   ),
               ],
             ),
           ),
-          if (trailing != null) ...[
-            const SizedBox(width: 8),
-            trailing!,
-          ],
+          if (trailing != null) ...[const SizedBox(width: 8), trailing!],
         ],
       ),
     );
@@ -384,7 +388,10 @@ class DndOrnament extends StatelessWidget {
               height: 1,
               decoration: BoxDecoration(
                 gradient: LinearGradient(
-                  colors: [tint.withValues(alpha: 0), tint.withValues(alpha: 0.45)],
+                  colors: [
+                    tint.withValues(alpha: 0),
+                    tint.withValues(alpha: 0.45),
+                  ],
                 ),
               ),
             ),
@@ -408,7 +415,10 @@ class DndOrnament extends StatelessWidget {
               height: 1,
               decoration: BoxDecoration(
                 gradient: LinearGradient(
-                  colors: [tint.withValues(alpha: 0.45), tint.withValues(alpha: 0)],
+                  colors: [
+                    tint.withValues(alpha: 0.45),
+                    tint.withValues(alpha: 0),
+                  ],
                 ),
               ),
             ),
@@ -446,11 +456,14 @@ class DndIconBadge extends StatelessWidget {
       decoration: BoxDecoration(
         color: filled
             ? tint
-            : Color.alphaBlend(tint.withValues(alpha: p.isDark ? 0.14 : 0.10), p.surface),
-        borderRadius: BorderRadius.circular(size >= 56 ? DndRadius.xl : DndRadius.md),
-        border: Border.all(
-          color: tint.withValues(alpha: filled ? 0.0 : 0.30),
+            : Color.alphaBlend(
+                tint.withValues(alpha: p.isDark ? 0.14 : 0.10),
+                p.surface,
+              ),
+        borderRadius: BorderRadius.circular(
+          size >= 56 ? DndRadius.xl : DndRadius.md,
         ),
+        border: Border.all(color: tint.withValues(alpha: filled ? 0.0 : 0.30)),
       ),
       alignment: Alignment.center,
       child: DndIcon(asset, size: iconSize, color: filled ? p.onGold : tint),
@@ -464,12 +477,7 @@ class DndBadge extends StatelessWidget {
   final Color? color;
   final String? iconAsset;
 
-  const DndBadge({
-    super.key,
-    required this.label,
-    this.color,
-    this.iconAsset,
-  });
+  const DndBadge({super.key, required this.label, this.color, this.iconAsset});
 
   @override
   Widget build(BuildContext context) {
@@ -495,7 +503,12 @@ class DndBadge extends StatelessWidget {
               fontFamily: 'Inter',
               fontSize: 11.5,
               fontWeight: FontWeight.w600,
-              color: p.isDark ? tint : Color.alphaBlend(tint.withValues(alpha: 0.85), p.textPrimary),
+              color: p.isDark
+                  ? tint
+                  : Color.alphaBlend(
+                      tint.withValues(alpha: 0.85),
+                      p.textPrimary,
+                    ),
               letterSpacing: 0.2,
               height: 1.2,
             ),
@@ -586,7 +599,10 @@ class DndPrimaryButton extends StatelessWidget {
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(minHeight: 46),
                   child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 20,
+                      vertical: 12,
+                    ),
                     child: content,
                   ),
                 ),
@@ -639,9 +655,14 @@ class DndSecondaryButton extends StatelessWidget {
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(minHeight: 46),
                   child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 18,
+                      vertical: 12,
+                    ),
                     child: Row(
-                      mainAxisSize: expand ? MainAxisSize.max : MainAxisSize.min,
+                      mainAxisSize: expand
+                          ? MainAxisSize.max
+                          : MainAxisSize.min,
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         if (iconAsset != null) ...[
@@ -707,7 +728,12 @@ class DndActionTile extends StatelessWidget {
       child: Row(
         children: [
           if (iconAsset != null) ...[
-            DndIconBadge(asset: iconAsset!, size: 40, iconSize: 21, color: accentColor ?? p.gold),
+            DndIconBadge(
+              asset: iconAsset!,
+              size: 40,
+              iconSize: 21,
+              color: accentColor ?? p.gold,
+            ),
             const SizedBox(width: 12),
           ],
           Expanded(
@@ -744,7 +770,11 @@ class DndActionTile extends StatelessWidget {
           const SizedBox(width: 8),
           trailing ??
               (onTap != null
-                  ? Icon(Icons.chevron_right_rounded, color: p.textMuted, size: 22)
+                  ? Icon(
+                      Icons.chevron_right_rounded,
+                      color: p.textMuted,
+                      size: 22,
+                    )
                   : const SizedBox.shrink()),
         ],
       ),
@@ -779,7 +809,10 @@ class DndEmptyState extends StatelessWidget {
     final theme = Theme.of(context);
     return Center(
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: DndSpacing.lg, vertical: DndSpacing.md),
+        padding: const EdgeInsets.symmetric(
+          horizontal: DndSpacing.lg,
+          vertical: DndSpacing.md,
+        ),
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 440),
           child: Column(
@@ -824,7 +857,8 @@ class DndEmptyState extends StatelessWidget {
                   onPressed: onAction,
                 ),
               ],
-              if (secondaryActionLabel != null && onSecondaryAction != null) ...[
+              if (secondaryActionLabel != null &&
+                  onSecondaryAction != null) ...[
                 const SizedBox(height: 10),
                 TextButton(
                   onPressed: onSecondaryAction,
@@ -840,64 +874,31 @@ class DndEmptyState extends StatelessWidget {
 }
 
 enum DndSpinnerSize {
-  compact(18),
-  medium(24),
-  large(40);
+  compact(24),
+  medium(32),
+  large(48);
 
   final double diameter;
 
   const DndSpinnerSize(this.diameter);
 }
 
-/// Shared Material 3 Expressive wavy circular spinner.
+/// Shared Material 3 Expressive loading indicator.
 class DndCircularProgressIndicator extends StatelessWidget {
   final DndSpinnerSize size;
   final Color? color;
-  final double? value;
 
   const DndCircularProgressIndicator({
     super.key,
     this.size = DndSpinnerSize.medium,
     this.color,
-    this.value,
   });
 
   @override
   Widget build(BuildContext context) {
     final p = DndPalette.of(context);
     final activeColor = color ?? p.gold;
-    final strokeWidth = switch (size) {
-      DndSpinnerSize.compact => 2.5,
-      DndSpinnerSize.medium => 3.0,
-      DndSpinnerSize.large => 4.0,
-    };
-    final amplitude = switch (size) {
-      DndSpinnerSize.compact => 0.55,
-      DndSpinnerSize.medium => 0.75,
-      DndSpinnerSize.large => 0.9,
-    };
-    final gapSize = switch (size) {
-      DndSpinnerSize.compact => 2.0,
-      DndSpinnerSize.medium => 2.5,
-      DndSpinnerSize.large => 3.5,
-    };
-    final wavelength = switch (size) {
-      DndSpinnerSize.compact => 5.0,
-      DndSpinnerSize.medium => 7.6,
-      DndSpinnerSize.large => 7.5,
-    };
-    return M3EProgressIndicator.circularWavy(
-      value: value,
-      size: size.diameter,
-      color: activeColor,
-      trackColor: activeColor.withValues(alpha: 0.28),
-      strokeWidth: strokeWidth,
-      trackStrokeWidth: strokeWidth,
-      showTrack: true,
-      gapSize: gapSize,
-      amplitude: amplitude,
-      wavelength: wavelength,
-    );
+    return M3ELoadingIndicator(size: size.diameter, color: activeColor);
   }
 }
 
@@ -959,12 +960,22 @@ class DndErrorState extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            DndIconBadge(asset: DndIcons.hazard, size: 64, iconSize: 32, color: p.error),
+            DndIconBadge(
+              asset: DndIcons.hazard,
+              size: 64,
+              iconSize: 32,
+              color: p.error,
+            ),
             const SizedBox(height: 16),
             Text(
               message,
               textAlign: TextAlign.center,
-              style: TextStyle(fontFamily: 'Inter', fontSize: 14, color: p.textSecondary, height: 1.45),
+              style: TextStyle(
+                fontFamily: 'Inter',
+                fontSize: 14,
+                color: p.textSecondary,
+                height: 1.45,
+              ),
             ),
             if (onRetry != null) ...[
               const SizedBox(height: 18),
@@ -1012,7 +1023,11 @@ class DndDialog extends StatelessWidget {
             borderRadius: BorderRadius.circular(DndRadius.xl),
             border: Border.all(color: p.gold.withValues(alpha: 0.32)),
             boxShadow: [
-              BoxShadow(color: p.shadowSoft, blurRadius: 32, offset: const Offset(0, 14)),
+              BoxShadow(
+                color: p.shadowSoft,
+                blurRadius: 32,
+                offset: const Offset(0, 14),
+              ),
             ],
           ),
           child: ClipRRect(
@@ -1029,7 +1044,11 @@ class DndDialog extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         if (iconAsset != null) ...[
-                          DndIconBadge(asset: iconAsset!, size: 44, iconSize: 24),
+                          DndIconBadge(
+                            asset: iconAsset!,
+                            size: 44,
+                            iconSize: 24,
+                          ),
                           const SizedBox(width: 12),
                         ],
                         Expanded(
@@ -1043,7 +1062,9 @@ class DndDialog extends StatelessWidget {
                                   padding: const EdgeInsets.only(top: 3),
                                   child: Text(
                                     subtitle!,
-                                    style: theme.textTheme.bodySmall?.copyWith(color: p.textSecondary),
+                                    style: theme.textTheme.bodySmall?.copyWith(
+                                      color: p.textSecondary,
+                                    ),
                                   ),
                                 ),
                             ],
@@ -1051,8 +1072,13 @@ class DndDialog extends StatelessWidget {
                         ),
                         IconButton(
                           onPressed: () => Navigator.of(context).maybePop(),
-                          icon: DndIcon(DndIcons.close, size: 18, color: p.textSecondary),
-                          tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
+                          icon: DndIcon(
+                            DndIcons.close,
+                            size: 18,
+                            color: p.textSecondary,
+                          ),
+                          tooltip: MaterialLocalizations.of(context)
+                              .closeButtonTooltip,
                         ),
                       ],
                     ),
@@ -1120,7 +1146,9 @@ Future<bool> showDndConfirmDialog(
             style: destructive
                 ? FilledButton.styleFrom(
                     backgroundColor: p.error,
-                    foregroundColor: p.isDark ? const Color(0xFF1B1112) : Colors.white,
+                    foregroundColor: p.isDark
+                        ? const Color(0xFF1B1112)
+                        : Colors.white,
                   )
                 : null,
             onPressed: () => Navigator.of(dialogContext).pop(true),
