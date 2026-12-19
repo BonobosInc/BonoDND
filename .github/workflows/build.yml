@@ -139,11 +139,14 @@ jobs:
           printf 'storePassword=%s\nkeyPassword=%s\nkeyAlias=%s\nstoreFile=keystore.jks\n' \
             "$KEYSTORE_PASSWORD" "$KEY_PASSWORD" "$KEY_ALIAS" > android/key.properties
 
-      - name: Build APK
+      - name: Build APK (sideload flavor)
         env:
           VERSION: ${{ needs.prepare.outputs.version }}
           BUILD_NUMBER: ${{ needs.prepare.outputs.build_number }}
-        run: flutter build apk --release --build-name "$VERSION" --build-number "$BUILD_NUMBER"
+        run: flutter build apk --release --flavor sideload --build-name "$VERSION" --build-number "$BUILD_NUMBER"
+
+      - name: Stage APK artifact
+        run: cp build/app/outputs/flutter-apk/app-sideload-release.apk build/app/outputs/flutter-apk/app-release.apk
 
       - name: Save APK artifact
         uses: actions/upload-artifact@v7
@@ -152,11 +155,16 @@ jobs:
           path: build/app/outputs/flutter-apk/app-release.apk
           retention-days: 7
 
-      - name: Build AppBundle (disable in-app update checks for Play Store)
+      - name: Build AppBundle (play flavor, disable in-app update checks for Play Store)
         env:
           VERSION: ${{ needs.prepare.outputs.version }}
           BUILD_NUMBER: ${{ needs.prepare.outputs.build_number }}
-        run: flutter build appbundle --release --build-name "$VERSION" --build-number "$BUILD_NUMBER" --dart-define=CHECK_UPDATES=false
+        run: flutter build appbundle --release --flavor play --build-name "$VERSION" --build-number "$BUILD_NUMBER" --dart-define=CHECK_UPDATES=false
+
+      - name: Stage AppBundle artifact
+        run: |
+          mkdir -p build/app/outputs/bundle/release
+          cp build/app/outputs/bundle/playRelease/app-play-release.aab build/app/outputs/bundle/release/app-release.aab
 
       - name: Save AppBundle artifact
         uses: actions/upload-artifact@v7

@@ -54,7 +54,7 @@ flutter run -d linux
 flutter run -d macos
 
 # For mobile
-flutter run -d android
+flutter run -d android --flavor sideload
 flutter run -d ios
 
 # For web
@@ -64,10 +64,15 @@ flutter run -d chrome
 ### Building for Production
 
 #### Android
+The Android project has two flavors: `play` (AAB for Google Play; in-app update checks disabled)
+and `sideload` (APK with the built-in APK updater and `REQUEST_INSTALL_PACKAGES` permission).
+
 ```bash
-flutter build apk --release
-# or for app bundle
-flutter build appbundle --release
+# Sideloaded APK with in-app updater
+flutter build apk --release --flavor sideload
+
+# Google Play app bundle (in-app updates disabled)
+flutter build appbundle --release --flavor play --dart-define=CHECK_UPDATES=false
 ```
 
 #### Windows
@@ -167,7 +172,7 @@ details on the license history and third-party assets (for example
 
 ## Version
 
-Current version: 4.12.2
+Current version: 4.12.3
 
 ## Acknowledgments
 

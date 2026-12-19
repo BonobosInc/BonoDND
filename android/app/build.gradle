@@ -31,6 +31,17 @@ android {
         versionName = flutter.versionName
     }
 
+    flavorDimensions += "distribution"
+
+    productFlavors {
+        play {
+            dimension = "distribution"
+        }
+        sideload {
+            dimension = "distribution"
+        }
+    }
+
     signingConfigs {
         release {
             keyAlias keystoreProperties['keyAlias']

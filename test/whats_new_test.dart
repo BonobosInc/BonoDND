@@ -66,7 +66,7 @@ void main() {
     test('contains grouped entries for the current release', () {
       final release = changelogForVersion(appVersion);
       expect(release, isNotNull);
-      expect(release!.version, '4.12.2');
+      expect(release!.version, '4.12.3');
       expect(release.entries, isNotEmpty);
       expect(release.entriesFor(ChangelogCategory.features), isNotEmpty);
       expect(release.entriesFor(ChangelogCategory.improvements), isNotEmpty);
@@ -94,6 +94,7 @@ void main() {
       expect(
         versions,
         containsAll([
+          '4.12.3',
           '4.12.2',
           '4.12.1',
           '4.12.0',
@@ -415,16 +416,16 @@ void main() {
 
         expect(find.text('Version History'), findsOneWidget);
         expect(find.text('Current'), findsOneWidget);
-        expect(find.text('v4.12.2'), findsOneWidget);
+        expect(find.text('v4.12.3'), findsOneWidget);
         expect(
           find.text(
-            'Automated tests and SHA-256 checksums for every release package are now part of publishing, while Android, AppImage and Linux packages continue to be built automatically.',
+            'Android builds now come as separate Play Store and sideload flavors: the Play bundle has in-app update checks disabled, while the APK keeps automatic updates enabled.',
           ),
           findsOneWidget,
         );
         expect(
           find.text(
-            'App builds and releases are now published through GitHub while the release dashboard and automatic update checks remain available as before.',
+            'Automated tests and SHA-256 checksums for every release package are now part of publishing, while Android, AppImage and Linux packages continue to be built automatically.',
           ),
           findsNothing,
         );

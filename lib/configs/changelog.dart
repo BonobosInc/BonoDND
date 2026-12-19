@@ -34,6 +34,26 @@ class ChangelogRelease {
 /// [ChangelogRelease] entry here with short DE/EN items per category.
 const List<ChangelogRelease> changelogReleases = [
   ChangelogRelease(
+    version: '4.12.3',
+    entries: [
+      ChangelogEntry(
+        category: ChangelogCategory.features,
+        de: 'Android-Builds gibt es jetzt als getrennte Play-Store- und Sideload-Varianten: Das Play-Bundle hat die In-App-Update-Prüfung deaktiviert, während die APK weiterhin automatische Updates unterstützt.',
+        en: 'Android builds now come as separate Play Store and sideload flavors: the Play bundle has in-app update checks disabled, while the APK keeps automatic updates enabled.',
+      ),
+      ChangelogEntry(
+        category: ChangelogCategory.improvements,
+        de: 'Das Play-Store-Bundle fordert keine eingeschränkten Installations- oder Speicherberechtigungen mehr an; Dateifreigaben nutzen jetzt den app-eigenen Speicherbereich.',
+        en: 'The Play Store bundle no longer requests restricted install or storage permissions, and file sharing now uses app-specific storage.',
+      ),
+      ChangelogEntry(
+        category: ChangelogCategory.fixes,
+        de: 'Behoben: Die Ablehnung durch Google Play wegen nicht deklarierter Berechtigungen (REQUEST_INSTALL_PACKAGES und MANAGE_EXTERNAL_STORAGE) im App-Bundle wurde beseitigt.',
+        en: 'Fixed Google Play rejecting the app bundle for undeclared permissions (REQUEST_INSTALL_PACKAGES and MANAGE_EXTERNAL_STORAGE).',
+      ),
+    ],
+  ),
+  ChangelogRelease(
     version: '4.12.2',
     entries: [
       ChangelogEntry(
