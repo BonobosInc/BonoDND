@@ -802,7 +802,7 @@ class CharacterProfilePageState extends State<CharacterProfilePage> {
     final descriptionController = TextEditingController(text: feat.description);
     String? selectedType = feat.type;
 
-    showDialog(
+    showDndDialog(
       context: context,
       builder: (dialogContext) {
         String? nameError;
@@ -869,7 +869,7 @@ class CharacterProfilePageState extends State<CharacterProfilePage> {
                     decoration: InputDecoration(labelText: loc.description),
                   ),
                   const SizedBox(height: 14),
-                  DropdownButtonFormField<String>(
+                  DndDropdownButtonFormField<String>(
                     dropdownColor: p.cardElevated,
                     initialValue: selectedType,
                     items: [
@@ -1019,6 +1019,7 @@ class CharacterProfilePageState extends State<CharacterProfilePage> {
         ),
         trailing: _canEditExtras
             ? PopupMenuButton<String>(
+                popUpAnimationStyle: DndMotion.menuAnimationStyle(context),
                 tooltip: loc.moreActions,
                 icon: Icon(Icons.add_rounded, color: p.gold),
                 onSelected: (value) {
@@ -1137,7 +1138,7 @@ class CharacterProfilePageState extends State<CharacterProfilePage> {
   void _showFeatDetailsReadOnly(ProfileFeat feat) {
     final loc = AppLocalizations.of(context)!;
     final p = DndPalette.of(context);
-    showDialog(
+    showDndDialog(
       context: context,
       builder: (context) => DndDialog(
         title: feat.name,

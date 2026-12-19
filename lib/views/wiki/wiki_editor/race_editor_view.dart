@@ -25,10 +25,24 @@ class AddRacePageState extends State<AddRacePage> {
   final List<FeatureData> _traits = [];
 
   final List<String> _allSkills = [
-    'Acrobatics', 'Animal Handling', 'Arcana', 'Athletics', 'Deception',
-    'History', 'Insight', 'Intimidation', 'Investigation', 'Medicine',
-    'Nature', 'Perception', 'Performance', 'Persuasion', 'Religion',
-    'Sleight of Hand', 'Stealth', 'Survival'
+    'Acrobatics',
+    'Animal Handling',
+    'Arcana',
+    'Athletics',
+    'Deception',
+    'History',
+    'Insight',
+    'Intimidation',
+    'Investigation',
+    'Medicine',
+    'Nature',
+    'Perception',
+    'Performance',
+    'Persuasion',
+    'Religion',
+    'Sleight of Hand',
+    'Stealth',
+    'Survival',
   ];
   Set<String> _selectedProficiencies = {};
 
@@ -71,7 +85,10 @@ class AddRacePageState extends State<AddRacePage> {
 
     // Parse ability modifiers (e.g., "Str 2, Cha 1" or "Strength +2, Charisma +1")
     if (race.ability.isNotEmpty) {
-      final modifiers = race.ability.split(',').map((s) => s.trim()).where((s) => s.isNotEmpty);
+      final modifiers = race.ability
+          .split(',')
+          .map((s) => s.trim())
+          .where((s) => s.isNotEmpty);
       for (final modifier in modifiers) {
         final parts = modifier.split(' ');
         if (parts.length == 2) {
@@ -104,7 +121,7 @@ class AddRacePageState extends State<AddRacePage> {
   }
 
   void _editTrait({FeatureData? trait}) async {
-    final updatedTrait = await showDialog<FeatureData>(
+    final updatedTrait = await showDndDialog<FeatureData>(
       context: context,
       builder: (BuildContext context) {
         return TraitEditDialog(trait: trait);
@@ -126,7 +143,7 @@ class AddRacePageState extends State<AddRacePage> {
   }
 
   void _showProficiencySelector() async {
-    final selected = await showDialog<Set<String>>(
+    final selected = await showDndDialog<Set<String>>(
       context: context,
       builder: (context) => ProficiencySelector(
         allSkills: _allSkills,
@@ -142,7 +159,7 @@ class AddRacePageState extends State<AddRacePage> {
   }
 
   void _showAbilityModifierSelector() async {
-    final modifiers = await showDialog<Map<String, int>>(
+    final modifiers = await showDndDialog<Map<String, int>>(
       context: context,
       builder: (context) => AbilityModifierSelector(
         abilities: _abilities,
@@ -186,12 +203,7 @@ class AddRacePageState extends State<AddRacePage> {
       appBar: DndAppBar(
         title: loc.addRace,
         iconAsset: DndIcons.person,
-        actions: [
-          IconButton(
-            icon: Icon(Icons.save),
-            onPressed: _saveRace,
-          ),
-        ],
+        actions: [IconButton(icon: Icon(Icons.save), onPressed: _saveRace)],
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16.0),
@@ -270,8 +282,8 @@ class AddRacePageState extends State<AddRacePage> {
                           _abilityModifiers.isEmpty
                               ? 'Select ability score increases...'
                               : _abilityModifiers.entries
-                                  .map((e) => '${e.key} ${e.value}')
-                                  .join(', '),
+                                    .map((e) => '${e.key} ${e.value}')
+                                    .join(', '),
                           style: TextStyle(
                             color: _abilityModifiers.isEmpty
                                 ? AppColors.textColorDark
@@ -368,7 +380,9 @@ class AddRacePageState extends State<AddRacePage> {
                           color: AppColors.cardColor,
                           elevation: 4.0,
                           margin: const EdgeInsets.symmetric(
-                              vertical: 8.0, horizontal: 0),
+                            vertical: 8.0,
+                            horizontal: 0,
+                          ),
                           child: ListTile(
                             title: Text(
                               trait.name,
@@ -379,13 +393,17 @@ class AddRacePageState extends State<AddRacePage> {
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
-                                  color: AppColors.textColorLight
-                                      .withValues(alpha: 0.7)),
+                                color: AppColors.textColorLight.withValues(
+                                  alpha: 0.7,
+                                ),
+                              ),
                             ),
                             onTap: () => _editTrait(trait: trait),
                             trailing: IconButton(
-                              icon: Icon(Icons.delete,
-                                  color: AppColors.textColorDark),
+                              icon: Icon(
+                                Icons.delete,
+                                color: AppColors.textColorDark,
+                              ),
                               onPressed: () {
                                 setState(() {
                                   _traits.remove(trait);
@@ -494,8 +512,9 @@ class _TraitEditDialogState extends State<TraitEditDialog> {
   void initState() {
     super.initState();
     _nameController = TextEditingController(text: widget.trait?.name ?? '');
-    _descriptionController =
-        TextEditingController(text: widget.trait?.description ?? '');
+    _descriptionController = TextEditingController(
+      text: widget.trait?.description ?? '',
+    );
   }
 
   @override
@@ -575,7 +594,8 @@ class AbilityModifierSelector extends StatefulWidget {
   });
 
   @override
-  State<AbilityModifierSelector> createState() => _AbilityModifierSelectorState();
+  State<AbilityModifierSelector> createState() =>
+      _AbilityModifierSelectorState();
 }
 
 class _AbilityModifierSelectorState extends State<AbilityModifierSelector> {
@@ -620,22 +640,31 @@ class _AbilityModifierSelectorState extends State<AbilityModifierSelector> {
                         ),
                       ),
                     ),
-                    DropdownButton<int?>(
+                    DndDropdownButton<int?>(
                       value: currentValue,
                       hint: const Text('None'),
                       dropdownColor: AppColors.cardColor,
                       items: [
                         DropdownMenuItem<int?>(
                           value: null,
-                          child: Text('None', style: TextStyle(color: AppColors.textColorLight)),
+                          child: Text(
+                            'None',
+                            style: TextStyle(color: AppColors.textColorLight),
+                          ),
                         ),
                         DropdownMenuItem(
                           value: 1,
-                          child: Text('1', style: TextStyle(color: AppColors.textColorLight)),
+                          child: Text(
+                            '1',
+                            style: TextStyle(color: AppColors.textColorLight),
+                          ),
                         ),
                         DropdownMenuItem(
                           value: 2,
-                          child: Text('2', style: TextStyle(color: AppColors.textColorLight)),
+                          child: Text(
+                            '2',
+                            style: TextStyle(color: AppColors.textColorLight),
+                          ),
                         ),
                       ],
                       onChanged: (value) {

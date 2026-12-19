@@ -225,6 +225,7 @@ class NotesPageState extends State<NotesPage> {
         actions: [
           if (_canEditExtras)
             PopupMenuButton<String>(
+              popUpAnimationStyle: DndMotion.menuAnimationStyle(context),
               icon: Icon(Icons.add_rounded, color: p.gold),
               tooltip: loc.add,
               onSelected: (String value) {
@@ -381,7 +382,7 @@ class NotesPageState extends State<NotesPage> {
     );
     String? selectedType = feat.type;
 
-    showDialog(
+    showDndDialog(
       context: context,
       builder: (dialogContext) {
         String? nameError;
@@ -448,7 +449,7 @@ class NotesPageState extends State<NotesPage> {
                     decoration: InputDecoration(labelText: loc.description),
                   ),
                   const SizedBox(height: 14),
-                  DropdownButtonFormField<String>(
+                  DndDropdownButtonFormField<String>(
                     dropdownColor: DndPalette.of(context).cardElevated,
                     // ignore: deprecated_member_use
                     value: selectedType,
@@ -855,7 +856,7 @@ class NotesPageState extends State<NotesPage> {
   void _showFeatDetailsReadOnly(Feat feat) {
     final loc = AppLocalizations.of(context)!;
     final p = DndPalette.of(context);
-    showDialog(
+    showDndDialog(
       context: context,
       builder: (context) => DndDialog(
         title: feat.name,

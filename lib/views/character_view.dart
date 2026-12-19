@@ -173,10 +173,11 @@ class CharacterViewState extends State<CharacterView> {
     }
   }
 
-  void _showLevelDialog() {
+  void _showLevelDialog({DndDialogOrigin? origin}) {
     final loc = AppLocalizations.of(context)!;
-    showDialog<int>(
+    showDndDialog<int>(
       context: context,
+      origin: origin,
       builder: (BuildContext context) {
         int tempLevel = level;
 
@@ -263,10 +264,11 @@ class CharacterViewState extends State<CharacterView> {
     );
   }
 
-  void _showXPDialog() {
+  void _showXPDialog({DndDialogOrigin? origin}) {
     final loc = AppLocalizations.of(context)!;
-    showDialog<int>(
+    showDndDialog<int>(
       context: context,
+      origin: origin,
       builder: (BuildContext context) {
         int tempXP = xp;
         TextEditingController controller = TextEditingController(
@@ -342,11 +344,12 @@ class CharacterViewState extends State<CharacterView> {
     return trackers;
   }
 
-  Future<void> _longRest() async {
+  Future<void> _longRest({DndDialogOrigin? origin}) async {
     final loc = AppLocalizations.of(context)!;
     final shouldProceed = await _showConfirmationDialog(
       loc.longrest,
       loc.longrestconfirm,
+      origin: origin,
     );
 
     if (!shouldProceed) return;
@@ -398,11 +401,12 @@ class CharacterViewState extends State<CharacterView> {
     }
   }
 
-  Future<void> _shortRest() async {
+  Future<void> _shortRest({DndDialogOrigin? origin}) async {
     final loc = AppLocalizations.of(context)!;
     final shouldProceed = await _showConfirmationDialog(
       loc.shortrest,
       loc.shortrestconfirm,
+      origin: origin,
     );
 
     if (!shouldProceed) return;
@@ -423,10 +427,15 @@ class CharacterViewState extends State<CharacterView> {
     }
   }
 
-  Future<bool> _showConfirmationDialog(String title, String message) async {
+  Future<bool> _showConfirmationDialog(
+    String title,
+    String message, {
+    DndDialogOrigin? origin,
+  }) async {
     final loc = AppLocalizations.of(context)!;
-    return await showDialog<bool>(
+    return await showDndDialog<bool>(
           context: context,
+          origin: origin,
           builder: (BuildContext context) {
             return AlertDialog(
               title: Text(title),
@@ -466,10 +475,14 @@ class CharacterViewState extends State<CharacterView> {
     );
   }
 
-  void _showProfileImageDialog(BuildContext context) {
+  void _showProfileImageDialog(
+    BuildContext context, {
+    DndDialogOrigin? origin,
+  }) {
     final loc = AppLocalizations.of(context)!;
-    showDialog(
+    showDndDialog(
       context: context,
+      origin: origin,
       builder: (BuildContext context) {
         return Dialog(
           insetPadding: EdgeInsets.zero,
@@ -519,15 +532,20 @@ class CharacterViewState extends State<CharacterView> {
                 child: Text(loc.addimage),
               ),
               SizedBox(height: 10),
-              ElevatedButton(
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.warningColor,
-                  foregroundColor: Colors.white,
+              Builder(
+                builder: (deleteContext) => ElevatedButton(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.warningColor,
+                    foregroundColor: Colors.white,
+                  ),
+                  onPressed: () {
+                    _showDeleteConfirmationDialog(
+                      context,
+                      origin: DndDialogOrigin.fromContext(deleteContext),
+                    );
+                  },
+                  child: Text(loc.deleteimage),
                 ),
-                onPressed: () {
-                  _showDeleteConfirmationDialog(context);
-                },
-                child: Text(loc.deleteimage),
               ),
             ],
           ),
@@ -536,10 +554,14 @@ class CharacterViewState extends State<CharacterView> {
     );
   }
 
-  void _showDeleteConfirmationDialog(BuildContext context) {
+  void _showDeleteConfirmationDialog(
+    BuildContext context, {
+    DndDialogOrigin? origin,
+  }) {
     final loc = AppLocalizations.of(context)!;
-    showDialog(
+    showDndDialog(
       context: context,
+      origin: origin,
       builder: (BuildContext context) {
         return AlertDialog(
           title: Text(loc.deleteimage),
@@ -871,7 +893,7 @@ class CharacterViewState extends State<CharacterView> {
     BuildContext context, {
     required String label,
     required String tooltip,
-    required VoidCallback onTap,
+    required ValueChanged<DndDialogOrigin> onTap,
     int? animatedValue,
     String Function(int value)? formatter,
     bool pulse = false,
@@ -892,27 +914,29 @@ class CharacterViewState extends State<CharacterView> {
       child: Semantics(
         button: true,
         label: tooltip,
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(4),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 2),
-            child: animatedValue == null
-                ? Text(
-                    label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: style,
-                  )
-                : DndAnimatedNumber(
-                    value: animatedValue,
-                    formatter: formatter,
-                    pulse: pulse,
-                    pulseGlowColor: pulseGlowColor,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: style,
-                  ),
+        child: Builder(
+          builder: (triggerContext) => InkWell(
+            onTap: () => onTap(DndDialogOrigin.fromContext(triggerContext)),
+            borderRadius: BorderRadius.circular(4),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 2),
+              child: animatedValue == null
+                  ? Text(
+                      label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: style,
+                    )
+                  : DndAnimatedNumber(
+                      value: animatedValue,
+                      formatter: formatter,
+                      pulse: pulse,
+                      pulseGlowColor: pulseGlowColor,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: style,
+                    ),
+            ),
           ),
         ),
       ),
@@ -923,15 +947,21 @@ class CharacterViewState extends State<CharacterView> {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        IconButton(
-          tooltip: loc.longrest,
-          icon: DndIcon(DndIcons.camp, size: 22, color: p.gold),
-          onPressed: _longRest,
+        Builder(
+          builder: (triggerContext) => IconButton(
+            tooltip: loc.longrest,
+            icon: DndIcon(DndIcons.camp, size: 22, color: p.gold),
+            onPressed: () =>
+                _longRest(origin: DndDialogOrigin.fromContext(triggerContext)),
+          ),
         ),
-        IconButton(
-          tooltip: loc.shortrest,
-          icon: DndIcon(DndIcons.rest, size: 22, color: p.gold),
-          onPressed: _shortRest,
+        Builder(
+          builder: (triggerContext) => IconButton(
+            tooltip: loc.shortrest,
+            icon: DndIcon(DndIcons.rest, size: 22, color: p.gold),
+            onPressed: () =>
+                _shortRest(origin: DndDialogOrigin.fromContext(triggerContext)),
+          ),
         ),
       ],
     );
@@ -940,42 +970,50 @@ class CharacterViewState extends State<CharacterView> {
   Widget _buildAvatar(BuildContext context) {
     final p = DndPalette.of(context);
     const fallback = AssetImage('assets/images/default.png');
-    return GestureDetector(
-      onTap: () => _showProfileImageDialog(context),
-      child: Container(
-        width: 40,
-        height: 40,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          border: Border.all(color: p.gold.withValues(alpha: 0.65), width: 1.4),
-          boxShadow: [
-            BoxShadow(
-              color: p.gold.withValues(alpha: p.isDark ? 0.18 : 0.12),
-              blurRadius: 10,
-              spreadRadius: 1,
-            ),
-          ],
+    return Builder(
+      builder: (avatarContext) => GestureDetector(
+        onTap: () => _showProfileImageDialog(
+          context,
+          origin: DndDialogOrigin.fromContext(avatarContext),
         ),
-        child: ClipOval(
-          child: _profileImagePath is AssetImage
-              ? Image(
-                  image: _profileImagePath as AssetImage,
-                  width: 40,
-                  height: 40,
-                  fit: BoxFit.cover,
-                )
-              : Image.file(
-                  _profileImagePath as File,
-                  width: 40,
-                  height: 40,
-                  fit: BoxFit.cover,
-                  errorBuilder: (_, _, _) => Image(
-                    image: fallback,
+        child: Container(
+          width: 40,
+          height: 40,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            border: Border.all(
+              color: p.gold.withValues(alpha: 0.65),
+              width: 1.4,
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: p.gold.withValues(alpha: p.isDark ? 0.18 : 0.12),
+                blurRadius: 10,
+                spreadRadius: 1,
+              ),
+            ],
+          ),
+          child: ClipOval(
+            child: _profileImagePath is AssetImage
+                ? Image(
+                    image: _profileImagePath as AssetImage,
                     width: 40,
                     height: 40,
                     fit: BoxFit.cover,
+                  )
+                : Image.file(
+                    _profileImagePath as File,
+                    width: 40,
+                    height: 40,
+                    fit: BoxFit.cover,
+                    errorBuilder: (_, _, _) => Image(
+                      image: fallback,
+                      width: 40,
+                      height: 40,
+                      fit: BoxFit.cover,
+                    ),
                   ),
-                ),
+          ),
         ),
       ),
     );
@@ -1070,7 +1108,8 @@ class CharacterViewState extends State<CharacterView> {
                               context,
                               label: '${loc.level} $level',
                               tooltip: '${loc.edit} ${loc.level}',
-                              onTap: _showLevelDialog,
+                              onTap: (origin) =>
+                                  _showLevelDialog(origin: origin),
                               animatedValue: level,
                               formatter: (value) => '${loc.level} $value',
                               pulse: true,
@@ -1093,7 +1132,7 @@ class CharacterViewState extends State<CharacterView> {
                               context,
                               label: '${loc.xp} $xp',
                               tooltip: '${loc.edit} ${loc.xp}',
-                              onTap: _showXPDialog,
+                              onTap: (origin) => _showXPDialog(origin: origin),
                               animatedValue: xp,
                               formatter: (value) => '${loc.xp} $value',
                               pulse: true,

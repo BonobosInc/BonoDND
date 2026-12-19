@@ -5,6 +5,8 @@ import 'package:dnd/theme/dnd_palette.dart';
 import 'package:dnd/widgets/dnd_components.dart';
 import 'package:dnd/widgets/dnd_icon.dart';
 
+export 'package:dnd/widgets/dnd_dropdown.dart';
+
 const List<String> dndStandardWeaponProperties = [
   'Ammunition',
   'Finesse',
@@ -180,7 +182,7 @@ class DndLabeledDropdown<T> extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 6),
-        DropdownButtonFormField<T>(
+        DndDropdownButtonFormField<T>(
           // ignore: deprecated_member_use
           value: value,
           items: items,
@@ -719,58 +721,72 @@ class DndMenuItem<T> {
 class DndOverflowMenu<T> extends StatelessWidget {
   final String tooltip;
   final List<DndMenuItem<T>> items;
-  final ValueChanged<T> onSelected;
+  final ValueChanged<T>? onSelected;
+  final void Function(T value, DndDialogOrigin origin)? onSelectedWithOrigin;
 
   const DndOverflowMenu({
     super.key,
     required this.tooltip,
     required this.items,
-    required this.onSelected,
-  });
+    this.onSelected,
+    this.onSelectedWithOrigin,
+  }) : assert(onSelected != null || onSelectedWithOrigin != null);
 
   @override
   Widget build(BuildContext context) {
     final p = DndPalette.of(context);
-    return PopupMenuButton<T>(
-      tooltip: tooltip,
-      padding: EdgeInsets.zero,
-      icon: Icon(Icons.more_vert_rounded, size: 21, color: p.textSecondary),
-      onSelected: onSelected,
-      itemBuilder: (context) => [
-        for (final item in items)
-          PopupMenuItem<T>(
-            value: item.value,
-            child: Row(
-              children: [
-                if (item.iconAsset != null)
-                  DndIcon(
-                    item.iconAsset!,
-                    size: 18,
-                    color: item.destructive ? p.error : p.gold,
-                  )
-                else if (item.icon != null)
-                  Icon(
-                    item.icon,
-                    size: 18,
-                    color: item.destructive ? p.error : p.gold,
-                  ),
-                const SizedBox(width: 10),
-                Flexible(
-                  child: Text(
-                    item.label,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontFamily: 'Inter',
-                      fontSize: 13.5,
-                      fontWeight: FontWeight.w600,
-                      color: item.destructive ? p.error : p.textPrimary,
+    return Builder(
+      builder: (anchorContext) => PopupMenuButton<T>(
+        popUpAnimationStyle: DndMotion.menuAnimationStyle(context),
+        tooltip: tooltip,
+        padding: EdgeInsets.zero,
+        icon: Icon(Icons.more_vert_rounded, size: 21, color: p.textSecondary),
+        onSelected: (value) {
+          if (onSelectedWithOrigin != null) {
+            onSelectedWithOrigin!(
+              value,
+              DndDialogOrigin.fromContext(anchorContext),
+            );
+          } else {
+            onSelected!(value);
+          }
+        },
+        itemBuilder: (context) => [
+          for (final item in items)
+            PopupMenuItem<T>(
+              value: item.value,
+              child: Row(
+                children: [
+                  if (item.iconAsset != null)
+                    DndIcon(
+                      item.iconAsset!,
+                      size: 18,
+                      color: item.destructive ? p.error : p.gold,
+                    )
+                  else if (item.icon != null)
+                    Icon(
+                      item.icon,
+                      size: 18,
+                      color: item.destructive ? p.error : p.gold,
+                    ),
+                  const SizedBox(width: 10),
+                  Flexible(
+                    child: Text(
+                      item.label,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontFamily: 'Inter',
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w600,
+                        color: item.destructive ? p.error : p.textPrimary,
+                      ),
                     ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
-      ],
+        ],
+      ),
     );
   }
 }
@@ -783,7 +799,7 @@ Future<T?> showDndSheet<T>(
 }) {
   final isWide = MediaQuery.sizeOf(context).width >= 700;
   if (isWide) {
-    return showDialog<T>(
+    return showDndDialog<T>(
       context: context,
       builder: (dialogContext) => Dialog(
         backgroundColor: Colors.transparent,
@@ -798,6 +814,7 @@ Future<T?> showDndSheet<T>(
   }
   return showModalBottomSheet<T>(
     context: context,
+    sheetAnimationStyle: DndMotion.sheetAnimationStyle(context),
     isScrollControlled: true,
     useSafeArea: true,
     backgroundColor: Colors.transparent,
@@ -1252,6 +1269,7 @@ Future<void> showDndAddOptionsSheet(
 }) async {
   final choice = await showModalBottomSheet<String>(
     context: context,
+    sheetAnimationStyle: DndMotion.sheetAnimationStyle(context),
     showDragHandle: true,
     builder: (sheetContext) {
       final p = DndPalette.of(sheetContext);

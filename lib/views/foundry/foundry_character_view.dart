@@ -7,6 +7,7 @@ import 'package:dnd/classes/foundry/foundry_models.dart';
 import 'package:dnd/classes/wiki_parser.dart';
 import 'package:dnd/configs/defines.dart';
 import 'package:dnd/l10n/app_localizations.dart';
+import 'package:dnd/theme/dnd_motion.dart';
 import 'package:dnd/theme/dnd_palette.dart';
 import 'package:dnd/widgets/dnd_components.dart';
 import 'package:dnd/widgets/dnd_icon.dart';
@@ -111,10 +112,7 @@ class _FoundryCharacterViewState extends State<FoundryCharacterView> {
             ),
           ),
           Container(width: 1, color: p.divider),
-          Expanded(
-            flex: 10,
-            child: StatsPage(profileManager: _dataSource),
-          ),
+          Expanded(flex: 10, child: StatsPage(profileManager: _dataSource)),
         ],
       ),
     );
@@ -140,7 +138,10 @@ class _FoundryCharacterViewState extends State<FoundryCharacterView> {
     );
   }
 
-  PreferredSizeWidget _buildAppBar(AppLocalizations loc, {bool showTabs = false}) {
+  PreferredSizeWidget _buildAppBar(
+    AppLocalizations loc, {
+    bool showTabs = false,
+  }) {
     final p = DndPalette.of(context);
     return DndAppBar(
       title: _dataSource.actor.name,
@@ -198,10 +199,12 @@ class _FoundryCharacterViewState extends State<FoundryCharacterView> {
                   iconAsset: DndIcons.backpack,
                   iconColor: DndPalette.of(context).accentYellow,
                   label: loc.equipments,
-                  onTap: () => _push((_) => BagPage(
-                        profileManager: _dataSource,
-                        wikiParser: widget.wikiParser,
-                      )),
+                  onTap: () => _push(
+                    (_) => BagPage(
+                      profileManager: _dataSource,
+                      wikiParser: widget.wikiParser,
+                    ),
+                  ),
                 ),
                 _drawerTile(
                   iconAsset: DndIcons.weaponIcon('sword'),
@@ -214,19 +217,23 @@ class _FoundryCharacterViewState extends State<FoundryCharacterView> {
                   iconAsset: DndIcons.spell,
                   iconColor: DndPalette.of(context).accentPurple,
                   label: loc.spells,
-                  onTap: () => _push((_) => SpellManagementPage(
-                        profileManager: _dataSource,
-                        wikiParser: widget.wikiParser,
-                      )),
+                  onTap: () => _push(
+                    (_) => SpellManagementPage(
+                      profileManager: _dataSource,
+                      wikiParser: widget.wikiParser,
+                    ),
+                  ),
                 ),
                 _drawerTile(
                   iconAsset: DndIcons.note,
                   iconColor: DndPalette.of(context).accentCyan,
                   label: loc.notes,
-                  onTap: () => _push((_) => NotesPage(
-                        profileManager: _dataSource,
-                        wikiParser: widget.wikiParser,
-                      )),
+                  onTap: () => _push(
+                    (_) => NotesPage(
+                      profileManager: _dataSource,
+                      wikiParser: widget.wikiParser,
+                    ),
+                  ),
                 ),
               ],
             ),
@@ -267,25 +274,24 @@ class _FoundryCharacterViewState extends State<FoundryCharacterView> {
         children: [
           Row(
             children: [
-              DndIconBadge(
-                asset: DndIcons.character,
-                size: 44,
-                iconSize: 24,
-              ),
+              DndIconBadge(asset: DndIcons.character, size: 44, iconSize: 24),
               const SizedBox(width: 10),
               Expanded(
                 child: Text(
                   _dataSource.actor.name,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                        fontSize: 17,
-                        color: p.textPrimary,
-                      ),
+                  style: Theme.of(context).textTheme.titleLarge
+                      ?.copyWith(fontSize: 17, color: p.textPrimary),
                 ),
               ),
               PopupMenuButton<int>(
-                icon: DndIcon(DndIcons.settings, size: 20, color: p.textSecondary),
+                popUpAnimationStyle: DndMotion.menuAnimationStyle(context),
+                icon: DndIcon(
+                  DndIcons.settings,
+                  size: 20,
+                  color: p.textSecondary,
+                ),
                 onSelected: (value) async {
                   if (value == 1) {
                     await _longRest();
@@ -328,8 +334,10 @@ class _FoundryCharacterViewState extends State<FoundryCharacterView> {
 
   Future<void> _longRest() async {
     final loc = AppLocalizations.of(context)!;
-    final shouldProceed =
-        await _showConfirmationDialog(loc.longrest, loc.longrestconfirm);
+    final shouldProceed = await _showConfirmationDialog(
+      loc.longrest,
+      loc.longrestconfirm,
+    );
     if (!shouldProceed) return;
 
     await widget.client.rest(_dataSource.actor.id);
@@ -349,7 +357,7 @@ class _FoundryCharacterViewState extends State<FoundryCharacterView> {
 
   Future<bool> _showConfirmationDialog(String title, String message) async {
     final loc = AppLocalizations.of(context)!;
-    return await showDialog<bool>(
+    return await showDndDialog<bool>(
           context: context,
           builder: (BuildContext context) {
             return AlertDialog(
@@ -401,7 +409,11 @@ class _FoundryCharacterViewState extends State<FoundryCharacterView> {
             color: p.textPrimary,
           ),
         ),
-        trailing: Icon(Icons.chevron_right_rounded, size: 20, color: p.textMuted),
+        trailing: Icon(
+          Icons.chevron_right_rounded,
+          size: 20,
+          color: p.textMuted,
+        ),
         onTap: onTap,
       ),
     );
@@ -409,9 +421,6 @@ class _FoundryCharacterViewState extends State<FoundryCharacterView> {
 
   void _push(WidgetBuilder builder) {
     Navigator.pop(context);
-    Navigator.push(
-      context,
-      MaterialPageRoute(builder: builder),
-    );
+    Navigator.push(context, MaterialPageRoute(builder: builder));
   }
 }

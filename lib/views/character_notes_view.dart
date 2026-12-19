@@ -176,11 +176,15 @@ class _CharacterNotesTabState extends State<CharacterNotesTab>
     }
   }
 
-  Future<void> _deleteNote(CharacterNote note) async {
+  Future<void> _deleteNote(
+    CharacterNote note, {
+    DndDialogOrigin? origin,
+  }) async {
     if (_readOnly || note.id == null) return;
     final loc = AppLocalizations.of(context)!;
     final confirmed = await showDndConfirmDialog(
       context,
+      origin: origin,
       title: loc.deleteNote,
       message: loc.deleteNoteConfirm,
       confirmLabel: loc.delete,
@@ -353,6 +357,9 @@ class _CharacterNotesTabState extends State<CharacterNotesTab>
                       ),
                       const SizedBox(width: 6),
                       PopupMenuButton<_NoteSort>(
+                        popUpAnimationStyle: DndMotion.menuAnimationStyle(
+                          context,
+                        ),
                         tooltip: loc.noteSort,
                         icon: Icon(
                           Icons.sort_rounded,
@@ -540,69 +547,75 @@ class _CharacterNotesTabState extends State<CharacterNotesTab>
                   padding: const EdgeInsets.only(left: 6, top: 1),
                   child: Icon(Icons.push_pin_rounded, size: 15, color: p.gold),
                 ),
-              PopupMenuButton<String>(
-                padding: EdgeInsets.zero,
-                tooltip: loc.moreActions,
-                icon: Icon(
-                  Icons.more_vert_rounded,
-                  size: 19,
-                  color: p.textSecondary,
+              Builder(
+                builder: (menuContext) => PopupMenuButton<String>(
+                  popUpAnimationStyle: DndMotion.menuAnimationStyle(context),
+                  padding: EdgeInsets.zero,
+                  tooltip: loc.moreActions,
+                  icon: Icon(
+                    Icons.more_vert_rounded,
+                    size: 19,
+                    color: p.textSecondary,
+                  ),
+                  color: p.cardElevated,
+                  onSelected: (value) {
+                    if (value == 'pin') {
+                      _togglePin(note);
+                    } else if (value == 'delete') {
+                      _deleteNote(
+                        note,
+                        origin: DndDialogOrigin.fromContext(menuContext),
+                      );
+                    }
+                  },
+                  itemBuilder: (context) => [
+                    if (!_readOnly)
+                      PopupMenuItem<String>(
+                        value: 'pin',
+                        child: Row(
+                          children: [
+                            Icon(
+                              note.pinned
+                                  ? Icons.push_pin_outlined
+                                  : Icons.push_pin_rounded,
+                              size: 18,
+                              color: p.textSecondary,
+                            ),
+                            const SizedBox(width: 10),
+                            Flexible(
+                              child: Text(
+                                note.pinned ? loc.unpinNote : loc.pinNote,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    if (!_readOnly)
+                      PopupMenuItem<String>(
+                        value: 'delete',
+                        child: Row(
+                          children: [
+                            Icon(
+                              Icons.delete_outline_rounded,
+                              size: 18,
+                              color: p.error,
+                            ),
+                            const SizedBox(width: 10),
+                            Flexible(
+                              child: Text(
+                                loc.deleteNote,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(color: p.error),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                  ],
                 ),
-                color: p.cardElevated,
-                onSelected: (value) {
-                  if (value == 'pin') {
-                    _togglePin(note);
-                  } else if (value == 'delete') {
-                    _deleteNote(note);
-                  }
-                },
-                itemBuilder: (context) => [
-                  if (!_readOnly)
-                    PopupMenuItem<String>(
-                      value: 'pin',
-                      child: Row(
-                        children: [
-                          Icon(
-                            note.pinned
-                                ? Icons.push_pin_outlined
-                                : Icons.push_pin_rounded,
-                            size: 18,
-                            color: p.textSecondary,
-                          ),
-                          const SizedBox(width: 10),
-                          Flexible(
-                            child: Text(
-                              note.pinned ? loc.unpinNote : loc.pinNote,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  if (!_readOnly)
-                    PopupMenuItem<String>(
-                      value: 'delete',
-                      child: Row(
-                        children: [
-                          Icon(
-                            Icons.delete_outline_rounded,
-                            size: 18,
-                            color: p.error,
-                          ),
-                          const SizedBox(width: 10),
-                          Flexible(
-                            child: Text(
-                              loc.deleteNote,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(color: p.error),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                ],
               ),
             ],
           ),

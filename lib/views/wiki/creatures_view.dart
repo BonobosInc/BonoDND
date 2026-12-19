@@ -642,7 +642,7 @@ class CreateCreaturePageState extends State<CreateCreaturePage> {
     final traitNameController = TextEditingController();
     final traitDescriptionController = TextEditingController();
 
-    await showDialog<void>(
+    await showDndDialog<void>(
       context: context,
       builder: (BuildContext context) {
         return AlertDialog(
@@ -697,7 +697,7 @@ class CreateCreaturePageState extends State<CreateCreaturePage> {
     final cActionDescriptionController = TextEditingController();
     final cActionAttackController = TextEditingController();
 
-    await showDialog<void>(
+    await showDndDialog<void>(
       context: context,
       builder: (BuildContext context) {
         return AlertDialog(
@@ -760,7 +760,7 @@ class CreateCreaturePageState extends State<CreateCreaturePage> {
     final legendaryActionNameController = TextEditingController();
     final legendaryActionDescriptionController = TextEditingController();
 
-    await showDialog<void>(
+    await showDndDialog<void>(
       context: context,
       builder: (BuildContext context) {
         return AlertDialog(
@@ -818,7 +818,7 @@ class CreateCreaturePageState extends State<CreateCreaturePage> {
         : item is CAction
         ? item.name
         : (item as Legendary).name;
-    showDialog(
+    showDndDialog(
       context: context,
       builder: (BuildContext context) {
         return AlertDialog(
@@ -890,7 +890,7 @@ class CreateCreaturePageState extends State<CreateCreaturePage> {
       nameLabel = loc.legendaryaction;
     }
 
-    await showDialog<void>(
+    await showDndDialog<void>(
       context: context,
       builder: (BuildContext context) {
         return AlertDialog(
@@ -1013,8 +1013,7 @@ class CreatureDetailPage extends StatelessWidget {
       if (hpValue.isNotEmpty) WikiFact(loc.hp, hpValue),
       if (creature.speed.trim().isNotEmpty)
         WikiFact(loc.movement, creature.speed.trim()),
-      if (creature.cr.trim().isNotEmpty)
-        WikiFact(loc.cr, creature.cr.trim()),
+      if (creature.cr.trim().isNotEmpty) WikiFact(loc.cr, creature.cr.trim()),
       if (creature.size.trim().isNotEmpty)
         WikiFact(loc.size, _sizeLabel(creature.size)),
       if (creature.type.trim().isNotEmpty)
@@ -1034,10 +1033,7 @@ class CreatureDetailPage extends StatelessWidget {
     }
     if (creature.resistances.trim().isNotEmpty) {
       facts.add(
-        WikiFact(
-          loc.resistances,
-          humanizeWikiLegacyList(creature.resistances),
-        ),
+        WikiFact(loc.resistances, humanizeWikiLegacyList(creature.resistances)),
       );
     }
     if (creature.vulnerabilities.trim().isNotEmpty) {
@@ -1050,10 +1046,7 @@ class CreatureDetailPage extends StatelessWidget {
     }
     if (creature.immunities.trim().isNotEmpty) {
       facts.add(
-        WikiFact(
-          loc.immunities,
-          humanizeWikiLegacyList(creature.immunities),
-        ),
+        WikiFact(loc.immunities, humanizeWikiLegacyList(creature.immunities)),
       );
     }
     if (creature.conditionImmunities.trim().isNotEmpty) {
@@ -1224,7 +1217,8 @@ class CreatureDetailPage extends StatelessWidget {
                     (action) => (
                       title: action.name,
                       text: action.description,
-                      note: action.attack != null &&
+                      note:
+                          action.attack != null &&
                               action.attack!.trim().isNotEmpty
                           ? '${loc.action}: ${_attackLabel(action.attack!)}'
                           : null,
@@ -1285,11 +1279,9 @@ class CreatureDetailPage extends StatelessWidget {
           if (combat.isNotEmpty)
             LayoutBuilder(
               builder: (context, constraints) {
-                final columns = constraints.maxWidth >= 420
-                    ? combat.length
-                    : 2;
-                final width = (constraints.maxWidth - (columns - 1) * 10) /
-                    columns;
+                final columns = constraints.maxWidth >= 420 ? combat.length : 2;
+                final width =
+                    (constraints.maxWidth - (columns - 1) * 10) / columns;
                 return Wrap(
                   spacing: 10,
                   runSpacing: 10,
@@ -1314,8 +1306,8 @@ class CreatureDetailPage extends StatelessWidget {
                 final columns = constraints.maxWidth >= 600
                     ? 6
                     : (constraints.maxWidth >= 360 ? 3 : 2);
-                final width = (constraints.maxWidth - (columns - 1) * 8) /
-                    columns;
+                final width =
+                    (constraints.maxWidth - (columns - 1) * 8) / columns;
                 return Wrap(
                   spacing: 8,
                   runSpacing: 8,
@@ -1420,7 +1412,7 @@ class CreatureDetailPage extends StatelessWidget {
     Creature creature,
   ) async {
     final loc = AppLocalizations.of(context)!;
-    return showDialog<Creature?>(
+    return showDndDialog<Creature?>(
       context: context,
       builder: (context) {
         return AlertDialog(

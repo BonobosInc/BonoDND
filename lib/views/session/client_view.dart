@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:dnd/classes/client.dart';
 import 'package:dnd/l10n/app_localizations.dart';
+import 'package:dnd/theme/dnd_motion.dart';
 import 'package:dnd/theme/dnd_palette.dart';
 import 'package:dnd/widgets/dnd_components.dart';
 import 'package:dnd/widgets/dnd_icon.dart';
@@ -231,6 +232,7 @@ class _ClientPageState extends State<ClientPage> {
             ),
           ),
           PopupMenuButton<String>(
+            popUpAnimationStyle: DndMotion.menuAnimationStyle(context),
             icon: Icon(Icons.more_vert_rounded, color: p.gold),
             onSelected: (value) async {
               if (value == 'quit') {

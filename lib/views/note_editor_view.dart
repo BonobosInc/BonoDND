@@ -567,6 +567,7 @@ class _NoteEditorPageState extends State<NoteEditorPage>
   Future<_NoteImagePickChoice?> _showImageSourceSheet() {
     return showModalBottomSheet<_NoteImagePickChoice>(
       context: context,
+      sheetAnimationStyle: DndMotion.sheetAnimationStyle(context),
       showDragHandle: true,
       builder: (sheetContext) {
         final loc = AppLocalizations.of(sheetContext)!;
@@ -1057,7 +1058,7 @@ class _NoteEditorPageState extends State<NoteEditorPage>
   void _viewImage(_BlockEntry entry) {
     final initialPath = entry.attachment?.localPath;
     if (initialPath == null || !File(initialPath).existsSync()) return;
-    showDialog<void>(
+    showDndDialog<void>(
       context: context,
       barrierColor: Colors.black87,
       builder: (dialogContext) {
@@ -1320,6 +1321,7 @@ class _NoteEditorPageState extends State<NoteEditorPage>
                   ),
                 ),
                 PopupMenuButton<String>(
+                  popUpAnimationStyle: DndMotion.menuAnimationStyle(context),
                   padding: EdgeInsets.zero,
                   tooltip: loc.moreActions,
                   icon: Icon(
@@ -1560,6 +1562,7 @@ class _NoteEditorPageState extends State<NoteEditorPage>
                   onPressed: () => unawaited(_annotateImage(entry)),
                 ),
               PopupMenuButton<String>(
+                popUpAnimationStyle: DndMotion.menuAnimationStyle(context),
                 padding: EdgeInsets.zero,
                 tooltip: loc.moreActions,
                 icon: Icon(
@@ -1813,7 +1816,7 @@ class _NoteEditorPageState extends State<NoteEditorPage>
                   ),
                   Padding(
                     padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
-                    child: DropdownButtonFormField<String>(
+                    child: DndDropdownButtonFormField<String>(
                       key: const ValueKey('note-category-field'),
                       initialValue: _category ?? '',
                       dropdownColor: p.cardElevated,

@@ -151,10 +151,14 @@ class ProfileHomeScreenState extends State<ProfileHomeScreen> {
     showDndSnackBar(context, AppLocalizations.of(context)!.characterCreated);
   }
 
-  Future<void> _deleteProfile(Character profile) async {
+  Future<void> _deleteProfile(
+    Character profile, {
+    DndDialogOrigin? origin,
+  }) async {
     final loc = AppLocalizations.of(context)!;
     final confirmDelete = await showDndConfirmDialog(
       context,
+      origin: origin,
       title: loc.deletechar,
       message: loc.deletecharconfirm(profile.name),
       confirmLabel: loc.yes,
@@ -236,32 +240,33 @@ class ProfileHomeScreenState extends State<ProfileHomeScreen> {
     }
   }
 
-  Future<void> _addNewProfile() async {
+  Future<void> _addNewProfile({DndDialogOrigin? origin}) async {
     final isEmpty = await widget.wikiParser.isEmpty();
     if (kDebugMode) {
       print('Wiki isEmpty: $isEmpty');
     }
     if (isEmpty) {
-      await _showBlankCharacterDialog();
+      await _showBlankCharacterDialog(origin: origin);
       return;
     }
 
-    final String? creationChoice = await _askCreationMethod();
+    final String? creationChoice = await _askCreationMethod(origin: origin);
     if (kDebugMode) {
       print('Creation choice: $creationChoice');
     }
     if (creationChoice == 'creator') {
       await _navigateToCharacterCreator();
     } else if (creationChoice == 'blank') {
-      await _showBlankCharacterDialog();
+      await _showBlankCharacterDialog(origin: origin);
     }
   }
 
-  Future<String?> _askCreationMethod() async {
+  Future<String?> _askCreationMethod({DndDialogOrigin? origin}) async {
     final loc = AppLocalizations.of(context)!;
 
-    return showDialog<String>(
+    return showDndDialog<String>(
       context: context,
+      origin: origin,
       builder: (BuildContext dialogContext) {
         return DndDialog(
           title: loc.newchar,
@@ -316,12 +321,13 @@ class ProfileHomeScreenState extends State<ProfileHomeScreen> {
     }
   }
 
-  Future<void> _showBlankCharacterDialog() async {
+  Future<void> _showBlankCharacterDialog({DndDialogOrigin? origin}) async {
     final loc = AppLocalizations.of(context)!;
     String profileName = '';
 
-    await showDialog<void>(
+    await showDndDialog<void>(
       context: context,
+      origin: origin,
       builder: (BuildContext context) {
         bool isCreatingProfile = false;
         String? nameError;
@@ -424,10 +430,11 @@ class ProfileHomeScreenState extends State<ProfileHomeScreen> {
     );
   }
 
-  Future<void> _clearDatabase() async {
+  Future<void> _clearDatabase({DndDialogOrigin? origin}) async {
     final loc = AppLocalizations.of(context)!;
     final confirmDelete = await showDndConfirmDialog(
       context,
+      origin: origin,
       title: loc.cleardatabase,
       message: loc.cleardatabaseconfirm,
       confirmLabel: loc.yes,
@@ -465,12 +472,16 @@ class ProfileHomeScreenState extends State<ProfileHomeScreen> {
     ScaffoldMessenger.of(context).showSnackBar(snackBar);
   }
 
-  Future<void> _renameProfile(Character oldProfile) async {
+  Future<void> _renameProfile(
+    Character oldProfile, {
+    DndDialogOrigin? origin,
+  }) async {
     final loc = AppLocalizations.of(context)!;
     String newName = '';
 
-    await showDialog<void>(
+    await showDndDialog<void>(
       context: context,
+      origin: origin,
       builder: (BuildContext dialogContext) {
         String? nameError;
         bool isSaving = false;
@@ -610,10 +621,15 @@ class ProfileHomeScreenState extends State<ProfileHomeScreen> {
     }
   }
 
-  Future<void> showExportDialog(BuildContext context, Character profile) async {
+  Future<void> showExportDialog(
+    BuildContext context,
+    Character profile, {
+    DndDialogOrigin? origin,
+  }) async {
     final loc = AppLocalizations.of(context)!;
-    await showDialog<void>(
+    await showDndDialog<void>(
       context: context,
+      origin: origin,
       barrierDismissible: true,
       builder: (BuildContext dialogContext) {
         bool isLoading = false;
@@ -828,10 +844,14 @@ class ProfileHomeScreenState extends State<ProfileHomeScreen> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: [
-        DndPrimaryButton(
-          label: loc.newchar,
-          iconAsset: DndIcons.character,
-          onPressed: _addNewProfile,
+        Builder(
+          builder: (buttonContext) => DndPrimaryButton(
+            label: loc.newchar,
+            iconAsset: DndIcons.character,
+            onPressed: () => _addNewProfile(
+              origin: DndDialogOrigin.fromContext(buttonContext),
+            ),
+          ),
         ),
         const SizedBox(height: 10),
         DndSecondaryButton(
@@ -1004,37 +1024,50 @@ class ProfileHomeScreenState extends State<ProfileHomeScreen> {
                 ],
               ),
             ),
-            PopupMenuButton<String>(
-              tooltip: loc.moreActions,
-              padding: EdgeInsets.zero,
-              icon: Icon(
-                Icons.more_vert_rounded,
-                color: p.textSecondary,
-                size: 20,
+            Builder(
+              builder: (menuContext) => PopupMenuButton<String>(
+                popUpAnimationStyle: DndMotion.menuAnimationStyle(context),
+                tooltip: loc.moreActions,
+                padding: EdgeInsets.zero,
+                icon: Icon(
+                  Icons.more_vert_rounded,
+                  color: p.textSecondary,
+                  size: 20,
+                ),
+                onSelected: (value) async {
+                  if (value == 'delete') {
+                    await _deleteProfile(
+                      profile,
+                      origin: DndDialogOrigin.fromContext(menuContext),
+                    );
+                  } else if (value == 'dump') {
+                    await showExportDialog(
+                      context,
+                      profile,
+                      origin: DndDialogOrigin.fromContext(menuContext),
+                    );
+                  } else if (value == 'rename') {
+                    await _renameProfile(
+                      profile,
+                      origin: DndDialogOrigin.fromContext(menuContext),
+                    );
+                  }
+                },
+                itemBuilder: (BuildContext context) {
+                  return [
+                    _menuItem(context, loc.rename, DndIcons.build, 'rename'),
+                    _menuItem(context, loc.export, DndIcons.trade, 'dump'),
+                    const PopupMenuDivider(),
+                    _menuItem(
+                      context,
+                      loc.deletechar,
+                      DndIcons.close,
+                      'delete',
+                      color: p.error,
+                    ),
+                  ];
+                },
               ),
-              onSelected: (value) async {
-                if (value == 'delete') {
-                  await _deleteProfile(profile);
-                } else if (value == 'dump') {
-                  await showExportDialog(context, profile);
-                } else if (value == 'rename') {
-                  await _renameProfile(profile);
-                }
-              },
-              itemBuilder: (BuildContext context) {
-                return [
-                  _menuItem(context, loc.rename, DndIcons.build, 'rename'),
-                  _menuItem(context, loc.export, DndIcons.trade, 'dump'),
-                  const PopupMenuDivider(),
-                  _menuItem(
-                    context,
-                    loc.deletechar,
-                    DndIcons.close,
-                    'delete',
-                    color: p.error,
-                  ),
-                ];
-              },
             ),
           ],
         ),
@@ -1082,44 +1115,57 @@ class ProfileHomeScreenState extends State<ProfileHomeScreen> {
         subtitle: loc.appTagline,
         iconAsset: DndIcons.logoDnd,
         actions: [
-          PopupMenuButton<String>(
-            tooltip: loc.moreActions,
-            icon: Icon(Icons.more_vert_rounded, color: p.gold),
-            onSelected: (value) async {
-              switch (value) {
-                case 'clear':
-                  await _clearDatabase();
-                  break;
-                case 'import':
-                  await _importProfileFromXmlFile();
-                  break;
-                case 'settings':
-                  _openSettings();
-                  break;
-                case 'info':
-                  showAppStatusDialog(context);
-                  break;
-                case 'session':
-                  await _openSession();
-                  break;
-              }
-            },
-            itemBuilder: (BuildContext context) {
-              return [
-                _menuItem(context, loc.importchar, DndIcons.scroll, 'import'),
-                _menuItem(
-                  context,
-                  loc.cleardatabase,
-                  DndIcons.hazard,
-                  'clear',
-                  color: p.error,
-                ),
-                const PopupMenuDivider(),
-                _menuItem(context, loc.settings, DndIcons.settings, 'settings'),
-                _menuItem(context, loc.session, DndIcons.party, 'session'),
-                _menuItem(context, 'BonoDND', DndIcons.inspiration, 'info'),
-              ];
-            },
+          Builder(
+            builder: (menuContext) => PopupMenuButton<String>(
+              popUpAnimationStyle: DndMotion.menuAnimationStyle(context),
+              tooltip: loc.moreActions,
+              icon: Icon(Icons.more_vert_rounded, color: p.gold),
+              onSelected: (value) async {
+                switch (value) {
+                  case 'clear':
+                    await _clearDatabase(
+                      origin: DndDialogOrigin.fromContext(menuContext),
+                    );
+                    break;
+                  case 'import':
+                    await _importProfileFromXmlFile();
+                    break;
+                  case 'settings':
+                    _openSettings();
+                    break;
+                  case 'info':
+                    showAppStatusDialog(
+                      context,
+                      origin: DndDialogOrigin.fromContext(menuContext),
+                    );
+                    break;
+                  case 'session':
+                    await _openSession();
+                    break;
+                }
+              },
+              itemBuilder: (BuildContext context) {
+                return [
+                  _menuItem(context, loc.importchar, DndIcons.scroll, 'import'),
+                  _menuItem(
+                    context,
+                    loc.cleardatabase,
+                    DndIcons.hazard,
+                    'clear',
+                    color: p.error,
+                  ),
+                  const PopupMenuDivider(),
+                  _menuItem(
+                    context,
+                    loc.settings,
+                    DndIcons.settings,
+                    'settings',
+                  ),
+                  _menuItem(context, loc.session, DndIcons.party, 'session'),
+                  _menuItem(context, 'BonoDND', DndIcons.inspiration, 'info'),
+                ];
+              },
+            ),
           ),
         ],
       ),

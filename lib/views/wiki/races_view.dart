@@ -69,7 +69,10 @@ class RaceDetailPageState extends State<RaceDetailPage> {
     if (grouped.isNotEmpty) {
       for (final entry in grouped.entries) {
         facts.add(
-          WikiFact(wikiProficiencyLabel(loc, entry.key), entry.value.join(' · ')),
+          WikiFact(
+            wikiProficiencyLabel(loc, entry.key),
+            entry.value.join(' · '),
+          ),
         );
       }
     } else if (race.proficiency.trim().isNotEmpty) {
@@ -145,7 +148,8 @@ class RaceDetailPageState extends State<RaceDetailPage> {
       ),
       bottomNavigationBar: buildWikiPickerBottomBar(context),
       badges: [
-        if (race.size.trim().isNotEmpty) WikiHeroBadge(_raceSizeLabel(race.size)),
+        if (race.size.trim().isNotEmpty)
+          WikiHeroBadge(_raceSizeLabel(race.size)),
         if (race.speed > 0) WikiHeroBadge('${race.speed} ft'),
       ],
       facts: _facts(loc),
@@ -263,7 +267,7 @@ class TraitDetailPage extends StatelessWidget {
     FeatureData traitData,
   ) async {
     final loc = AppLocalizations.of(context)!;
-    return showDialog<FeatureData?>(
+    return showDndDialog<FeatureData?>(
       context: context,
       builder: (context) {
         return AlertDialog(

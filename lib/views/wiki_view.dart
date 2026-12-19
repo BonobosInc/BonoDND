@@ -593,6 +593,7 @@ class WikiPageState extends State<WikiPage> {
     final loc = AppLocalizations.of(context)!;
     showModalBottomSheet(
       context: context,
+      sheetAnimationStyle: DndMotion.sheetAnimationStyle(context),
       builder: (context) => Container(
         padding: const EdgeInsets.symmetric(vertical: 20),
         child: Column(
@@ -666,7 +667,7 @@ class WikiPageState extends State<WikiPage> {
   ) async {
     if (!mounted) return null;
     unawaited(
-      showDialog<void>(
+      showDndDialog<void>(
         context: context,
         barrierDismissible: false,
         builder: (_) => Dialog(
@@ -821,6 +822,7 @@ class WikiPageState extends State<WikiPage> {
     _previewReplaceAll = false;
     return showModalBottomSheet<bool>(
       context: context,
+      sheetAnimationStyle: DndMotion.sheetAnimationStyle(context),
       isScrollControlled: true,
       backgroundColor: p.card,
       shape: const RoundedRectangleBorder(
@@ -1230,6 +1232,7 @@ class WikiPageState extends State<WikiPage> {
         ),
         if (!widget.importFeat)
           PopupMenuButton<String>(
+            popUpAnimationStyle: DndMotion.menuAnimationStyle(context),
             icon: Icon(Icons.more_vert_rounded, color: p.gold),
             onSelected: (value) async {
               if (value == 'import') {

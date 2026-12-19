@@ -43,7 +43,10 @@ class BackgroundDetailPageState extends State<BackgroundDetailPage> {
     if (grouped.isNotEmpty) {
       for (final entry in grouped.entries) {
         facts.add(
-          WikiFact(wikiProficiencyLabel(loc, entry.key), entry.value.join(' · ')),
+          WikiFact(
+            wikiProficiencyLabel(loc, entry.key),
+            entry.value.join(' · '),
+          ),
         );
       }
     } else if (bg.proficiency.trim().isNotEmpty) {
@@ -263,7 +266,7 @@ class FeatureDetailPage extends StatelessWidget {
     BuildContext context,
     FeatureData featureData,
   ) async {
-    return showDialog<FeatureData?>(
+    return showDndDialog<FeatureData?>(
       context: context,
       builder: (context) {
         return AlertDialog(

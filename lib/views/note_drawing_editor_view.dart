@@ -802,7 +802,7 @@ class _NoteDrawingEditorPageState extends State<NoteDrawingEditorPage>
   Future<void> _pickCustomColor() async {
     final loc = AppLocalizations.of(context)!;
     var hsv = HSVColor.fromColor(Color(_color));
-    final result = await showDialog<Color>(
+    final result = await showDndDialog<Color>(
       context: context,
       builder: (dialogContext) {
         return StatefulBuilder(

@@ -150,7 +150,7 @@ class _AbilityScoresPageState extends State<AbilityScoresPage> {
               SizedBox(width: screenWidth * 0.05),
               SizedBox(
                 width: screenWidth * 0.25,
-                child: DropdownButton<int>(
+                child: DndDropdownButton<int>(
                   dropdownColor: AppColors.cardColor,
                   isExpanded: true,
                   value: baseScore == 0 ? null : baseScore,
@@ -376,7 +376,7 @@ class _AbilityScoresPageState extends State<AbilityScoresPage> {
                 SizedBox(width: screenWidth * 0.05),
                 SizedBox(
                   width: screenWidth * 0.25,
-                  child: DropdownButton<int>(
+                  child: DndDropdownButton<int>(
                     dropdownColor: AppColors.cardColor,
                     isExpanded: true,
                     value: assignedIndex == -1 ? null : assignedIndex,
@@ -466,7 +466,7 @@ class _AbilityScoresPageState extends State<AbilityScoresPage> {
                       ),
                       const SizedBox(width: 12),
                       Expanded(
-                        child: DropdownButtonFormField<String>(
+                        child: DndDropdownButtonFormField<String>(
                           dropdownColor: AppColors.cardColor,
                           // ignore: deprecated_member_use
                           value: bonusAssignments[index],
@@ -675,7 +675,7 @@ class _AbilityScoresPageState extends State<AbilityScoresPage> {
                         ),
                       ),
                       const SizedBox(height: 12),
-                      DropdownButtonFormField<String>(
+                      DndDropdownButtonFormField<String>(
                         dropdownColor: AppColors.cardColor,
                         // ignore: deprecated_member_use
                         value: selectedMethod,
@@ -925,7 +925,7 @@ class _HPSelectionPageState extends State<HPSelectionPage> {
                         ),
                       ),
                       const SizedBox(height: 12),
-                      DropdownButtonFormField<String>(
+                      DndDropdownButtonFormField<String>(
                         dropdownColor: AppColors.cardColor,
                         // ignore: deprecated_member_use
                         value: selectedMethod,

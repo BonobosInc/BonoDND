@@ -297,10 +297,14 @@ class WeaponPageState extends State<WeaponPage> {
     showDndSnackBar(context, loc.wikiImportedCount('${selected.length}', noun));
   }
 
-  Future<void> _showDeleteConfirmationDialog(Weapon weapon) async {
+  Future<void> _showDeleteConfirmationDialog(
+    Weapon weapon, {
+    DndDialogOrigin? origin,
+  }) async {
     final loc = AppLocalizations.of(context)!;
     final confirmed = await showDndConfirmDialog(
       context,
+      origin: origin,
       title: loc.confirmdelete,
       message: loc.confirmItemDelete(weapon.name),
       confirmLabel: loc.delete,
@@ -313,12 +317,16 @@ class WeaponPageState extends State<WeaponPage> {
     }
   }
 
-  void _handleWeaponMenu(Weapon weapon, _WeaponMenuAction action) {
+  void _handleWeaponMenu(
+    Weapon weapon,
+    _WeaponMenuAction action, {
+    DndDialogOrigin? origin,
+  }) {
     switch (action) {
       case _WeaponMenuAction.edit:
         _openWeaponEditor(weapon: weapon);
       case _WeaponMenuAction.delete:
-        _showDeleteConfirmationDialog(weapon);
+        _showDeleteConfirmationDialog(weapon, origin: origin);
     }
   }
 
@@ -608,7 +616,8 @@ class WeaponPageState extends State<WeaponPage> {
                   destructive: true,
                 ),
               ],
-              onSelected: (action) => _handleWeaponMenu(weapon, action),
+              onSelectedWithOrigin: (action, origin) =>
+                  _handleWeaponMenu(weapon, action, origin: origin),
             )
           : null,
     );
@@ -814,13 +823,14 @@ class _WeaponEditorSheetState extends State<_WeaponEditorSheet> {
     super.dispose();
   }
 
-  void _handleAttunementChanged(bool? value) {
+  void _handleAttunementChanged(bool? value, {DndDialogOrigin? origin}) {
     final isNowChecked = value == true;
     if (!_attuned && isNowChecked && _attunementCount >= 3) {
       final loc = AppLocalizations.of(context)!;
       final p = DndPalette.of(context);
-      showDialog(
+      showDndDialog(
         context: context,
+        origin: origin,
         builder: (dialogContext) => DndDialog(
           title: loc.attunementlimitReached,
           iconAsset: DndIcons.attunement,
@@ -1017,30 +1027,40 @@ class _WeaponEditorSheetState extends State<_WeaponEditorSheet> {
                   removeTooltipBuilder: loc.removeProperty,
                 ),
                 const SizedBox(height: 8),
-                InkWell(
-                  borderRadius: BorderRadius.circular(DndRadius.sm),
-                  onTap: () => _handleAttunementChanged(!_attuned),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 4),
-                    child: Row(
-                      children: [
-                        Checkbox(
-                          value: _attuned,
-                          onChanged: _handleAttunementChanged,
-                        ),
-                        const SizedBox(width: 4),
-                        Expanded(
-                          child: Text(
-                            loc.attunement,
-                            style: TextStyle(
-                              fontFamily: 'Inter',
-                              fontSize: 14,
-                              fontWeight: FontWeight.w500,
-                              color: p.textPrimary,
+                Builder(
+                  builder: (attunementContext) => InkWell(
+                    borderRadius: BorderRadius.circular(DndRadius.sm),
+                    onTap: () => _handleAttunementChanged(
+                      !_attuned,
+                      origin: DndDialogOrigin.fromContext(attunementContext),
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 4),
+                      child: Row(
+                        children: [
+                          Checkbox(
+                            value: _attuned,
+                            onChanged: (value) => _handleAttunementChanged(
+                              value,
+                              origin: DndDialogOrigin.fromContext(
+                                attunementContext,
+                              ),
                             ),
                           ),
-                        ),
-                      ],
+                          const SizedBox(width: 4),
+                          Expanded(
+                            child: Text(
+                              loc.attunement,
+                              style: TextStyle(
+                                fontFamily: 'Inter',
+                                fontSize: 14,
+                                fontWeight: FontWeight.w500,
+                                color: p.textPrimary,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ),

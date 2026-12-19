@@ -4,6 +4,7 @@ import 'package:dnd/classes/wiki_classes.dart';
 import 'package:dnd/classes/wiki_entry_grouping.dart';
 import 'package:dnd/classes/wiki_provenance.dart';
 import 'package:dnd/l10n/app_localizations.dart';
+import 'package:dnd/theme/dnd_motion.dart';
 import 'package:dnd/theme/dnd_palette.dart';
 import 'package:dnd/views/wiki/wiki_detail_shared.dart';
 import 'package:dnd/views/wiki/wiki_provenance_ui.dart';
@@ -374,6 +375,7 @@ class _WikiDetailHeroState extends State<WikiDetailHero> {
     final p = DndPalette.of(context);
     await showModalBottomSheet<void>(
       context: context,
+      sheetAnimationStyle: DndMotion.sheetAnimationStyle(context),
       backgroundColor: p.card,
       isScrollControlled: true,
       showDragHandle: true,

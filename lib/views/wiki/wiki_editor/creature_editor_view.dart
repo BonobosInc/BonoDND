@@ -9,7 +9,11 @@ class AddCreaturePage extends StatefulWidget {
   final Future<void> Function(Creature) onSave;
   final Creature? existingCreature;
 
-  const AddCreaturePage({super.key, required this.onSave, this.existingCreature});
+  const AddCreaturePage({
+    super.key,
+    required this.onSave,
+    this.existingCreature,
+  });
 
   @override
   AddCreaturePageState createState() => AddCreaturePageState();
@@ -108,7 +112,7 @@ class AddCreaturePageState extends State<AddCreaturePage> {
   }
 
   void _addTrait() async {
-    final trait = await showDialog<Trait>(
+    final trait = await showDndDialog<Trait>(
       context: context,
       builder: (context) => TraitDialog(),
     );
@@ -118,7 +122,7 @@ class AddCreaturePageState extends State<AddCreaturePage> {
   }
 
   void _addAction() async {
-    final action = await showDialog<CAction>(
+    final action = await showDndDialog<CAction>(
       context: context,
       builder: (context) => ActionDialog(),
     );
@@ -128,7 +132,7 @@ class AddCreaturePageState extends State<AddCreaturePage> {
   }
 
   void _addLegendaryAction() async {
-    final legendary = await showDialog<Legendary>(
+    final legendary = await showDndDialog<Legendary>(
       context: context,
       builder: (context) => LegendaryDialog(),
     );
@@ -181,12 +185,7 @@ class AddCreaturePageState extends State<AddCreaturePage> {
       appBar: DndAppBar(
         title: loc.addMonster,
         iconAsset: DndIcons.monster,
-        actions: [
-          IconButton(
-            icon: Icon(Icons.save),
-            onPressed: _saveCreature,
-          ),
-        ],
+        actions: [IconButton(icon: Icon(Icons.save), onPressed: _saveCreature)],
       ),
       body: SingleChildScrollView(
         padding: EdgeInsets.all(16.0),
@@ -557,34 +556,42 @@ class AddCreaturePageState extends State<AddCreaturePage> {
             SizedBox(height: 16),
             _buildListSection(loc.traits, _traits.length, _addTrait, () {
               return _traits
-                  .map((t) => ListTile(
-                        title: Text(t.name),
-                        subtitle: Text(t.description, maxLines: 2),
-                        trailing: IconButton(
-                          icon: Icon(Icons.delete),
-                          onPressed: () => setState(() => _traits.remove(t)),
-                        ),
-                      ))
+                  .map(
+                    (t) => ListTile(
+                      title: Text(t.name),
+                      subtitle: Text(t.description, maxLines: 2),
+                      trailing: IconButton(
+                        icon: Icon(Icons.delete),
+                        onPressed: () => setState(() => _traits.remove(t)),
+                      ),
+                    ),
+                  )
                   .toList();
             }, loc),
             SizedBox(height: 20),
             _buildListSection(loc.actions, _actions.length, _addAction, () {
               return _actions
-                  .map((a) => ListTile(
-                        title: Text(a.name),
-                        subtitle: Text(a.description, maxLines: 2),
-                        trailing: IconButton(
-                          icon: Icon(Icons.delete),
-                          onPressed: () => setState(() => _actions.remove(a)),
-                        ),
-                      ))
+                  .map(
+                    (a) => ListTile(
+                      title: Text(a.name),
+                      subtitle: Text(a.description, maxLines: 2),
+                      trailing: IconButton(
+                        icon: Icon(Icons.delete),
+                        onPressed: () => setState(() => _actions.remove(a)),
+                      ),
+                    ),
+                  )
                   .toList();
             }, loc),
             SizedBox(height: 20),
-            _buildListSection(loc.legendaryActions, _legendaryActions.length,
-                _addLegendaryAction, () {
-              return _legendaryActions
-                  .map((l) => ListTile(
+            _buildListSection(
+              loc.legendaryActions,
+              _legendaryActions.length,
+              _addLegendaryAction,
+              () {
+                return _legendaryActions
+                    .map(
+                      (l) => ListTile(
                         title: Text(l.name),
                         subtitle: Text(l.description, maxLines: 2),
                         trailing: IconButton(
@@ -592,17 +599,25 @@ class AddCreaturePageState extends State<AddCreaturePage> {
                           onPressed: () =>
                               setState(() => _legendaryActions.remove(l)),
                         ),
-                      ))
-                  .toList();
-            }, loc),
+                      ),
+                    )
+                    .toList();
+              },
+              loc,
+            ),
           ],
         ),
       ),
     );
   }
 
-  Widget _buildListSection(String title, int count, VoidCallback onAdd,
-      List<Widget> Function() buildItems, AppLocalizations loc) {
+  Widget _buildListSection(
+    String title,
+    int count,
+    VoidCallback onAdd,
+    List<Widget> Function() buildItems,
+    AppLocalizations loc,
+  ) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [

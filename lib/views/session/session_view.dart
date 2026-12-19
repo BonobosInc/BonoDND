@@ -120,7 +120,7 @@ class _LobbyPageState extends State<LobbyPage> {
 
     Character? selectedCharacter;
 
-    showDialog(
+    showDndDialog(
       context: context,
       builder: (dialogContext) {
         final loc = AppLocalizations.of(dialogContext)!;
@@ -138,7 +138,7 @@ class _LobbyPageState extends State<LobbyPage> {
                         color: DndPalette.of(context).textSecondary,
                       ),
                     )
-                  : DropdownButtonFormField<Character>(
+                  : DndDropdownButtonFormField<Character>(
                       dropdownColor: DndPalette.of(context).cardElevated,
                       initialValue: selectedCharacter,
                       items: widget.profiles!

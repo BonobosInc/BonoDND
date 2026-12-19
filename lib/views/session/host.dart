@@ -61,7 +61,7 @@ class _HostPageState extends State<HostPage> {
 
   Future<bool?> _showStopConfirmationDialog() {
     final loc = AppLocalizations.of(context)!;
-    return showDialog<bool>(
+    return showDndDialog<bool>(
       context: context,
       builder: (context) {
         return AlertDialog(
@@ -88,7 +88,7 @@ class _HostPageState extends State<HostPage> {
       text: currentInitiative.toString(),
     );
 
-    showDialog(
+    showDndDialog(
       context: context,
       builder: (context) {
         return AlertDialog(
@@ -504,7 +504,7 @@ class _HostPageState extends State<HostPage> {
 
     // Show custom dialog with edit options
     final loc = AppLocalizations.of(context)!;
-    showDialog(
+    showDndDialog(
       context: context,
       builder: (context) {
         return AlertDialog(
@@ -586,7 +586,7 @@ class _HostPageState extends State<HostPage> {
       text: monster['name'],
     );
 
-    showDialog(
+    showDndDialog(
       context: context,
       builder: (context) {
         return AlertDialog(
@@ -632,7 +632,7 @@ class _HostPageState extends State<HostPage> {
       text: monster['maxHp'].toString(),
     );
 
-    showDialog(
+    showDndDialog(
       context: context,
       builder: (context) {
         return AlertDialog(
@@ -690,7 +690,7 @@ class _HostPageState extends State<HostPage> {
       text: monster['ac'].toString(),
     );
 
-    showDialog(
+    showDndDialog(
       context: context,
       builder: (context) {
         return AlertDialog(

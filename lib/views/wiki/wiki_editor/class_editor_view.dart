@@ -25,13 +25,32 @@ class AddClassPageState extends State<AddClassPage> {
   final Map<int, Slots> _slotsByLevel = {};
 
   final List<String> _savingThrows = [
-    'Strength', 'Dexterity', 'Constitution', 'Intelligence', 'Wisdom', 'Charisma'
+    'Strength',
+    'Dexterity',
+    'Constitution',
+    'Intelligence',
+    'Wisdom',
+    'Charisma',
   ];
   final List<String> _allSkills = [
-    'Acrobatics', 'Animal Handling', 'Arcana', 'Athletics', 'Deception',
-    'History', 'Insight', 'Intimidation', 'Investigation', 'Medicine',
-    'Nature', 'Perception', 'Performance', 'Persuasion', 'Religion',
-    'Sleight of Hand', 'Stealth', 'Survival'
+    'Acrobatics',
+    'Animal Handling',
+    'Arcana',
+    'Athletics',
+    'Deception',
+    'History',
+    'Insight',
+    'Intimidation',
+    'Investigation',
+    'Medicine',
+    'Nature',
+    'Perception',
+    'Performance',
+    'Persuasion',
+    'Religion',
+    'Sleight of Hand',
+    'Stealth',
+    'Survival',
   ];
   Set<String> _selectedProficiencies = {};
 
@@ -92,7 +111,7 @@ class AddClassPageState extends State<AddClassPage> {
   }
 
   void _showProficiencySelector() async {
-    final selected = await showDialog<Set<String>>(
+    final selected = await showDndDialog<Set<String>>(
       context: context,
       builder: (context) => ClassProficiencySelector(
         savingThrows: _savingThrows,
@@ -175,10 +194,7 @@ class AddClassPageState extends State<AddClassPage> {
                   )
                 : null,
             onTap: () => _editLevel(level),
-            trailing: Icon(
-              Icons.edit,
-              color: AppColors.textColorLight,
-            ),
+            trailing: Icon(Icons.edit, color: AppColors.textColorLight),
             tileColor: AppColors.cardColor,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(12.0),
@@ -196,12 +212,7 @@ class AddClassPageState extends State<AddClassPage> {
       appBar: DndAppBar(
         title: loc.addClass,
         iconAsset: DndIcons.spellbook,
-        actions: [
-          IconButton(
-            icon: Icon(Icons.save),
-            onPressed: _saveClass,
-          ),
-        ],
+        actions: [IconButton(icon: Icon(Icons.save), onPressed: _saveClass)],
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16.0),
@@ -371,7 +382,7 @@ class EditLevelPageState extends State<EditLevelPage> {
   }
 
   void _editFeature({FeatureData? feature}) async {
-    final updatedFeature = await showDialog<FeatureData>(
+    final updatedFeature = await showDndDialog<FeatureData>(
       context: context,
       builder: (BuildContext context) {
         return FeatureEditDialog(feature: feature);
@@ -452,11 +463,11 @@ class EditLevelPageState extends State<EditLevelPage> {
                       itemCount: 10,
                       gridDelegate:
                           const SliverGridDelegateWithFixedCrossAxisCount(
-                        crossAxisCount: 5,
-                        crossAxisSpacing: 8,
-                        mainAxisSpacing: 8,
-                        childAspectRatio: 1.2,
-                      ),
+                            crossAxisCount: 5,
+                            crossAxisSpacing: 8,
+                            mainAxisSpacing: 8,
+                            childAspectRatio: 1.2,
+                          ),
                       itemBuilder: (context, index) {
                         return TextField(
                           controller: _slotControllers[index],
@@ -518,7 +529,9 @@ class EditLevelPageState extends State<EditLevelPage> {
                           color: AppColors.cardColor,
                           elevation: 4.0,
                           margin: const EdgeInsets.symmetric(
-                              vertical: 8.0, horizontal: 0),
+                            vertical: 8.0,
+                            horizontal: 0,
+                          ),
                           child: ListTile(
                             title: Text(
                               feature.name,
@@ -527,16 +540,20 @@ class EditLevelPageState extends State<EditLevelPage> {
                             subtitle: Text(
                               feature.description,
                               style: TextStyle(
-                                  color: AppColors.textColorLight
-                                      .withValues(alpha: 0.7)),
+                                color: AppColors.textColorLight.withValues(
+                                  alpha: 0.7,
+                                ),
+                              ),
                             ),
                             onTap: () => _editFeature(feature: feature),
                             trailing: SizedBox(
                               width: 35,
                               height: 35,
                               child: IconButton(
-                                icon: Icon(Icons.close,
-                                    color: AppColors.textColorDark),
+                                icon: Icon(
+                                  Icons.close,
+                                  color: AppColors.textColorDark,
+                                ),
                                 iconSize: 20.0,
                                 padding: EdgeInsets.zero,
                                 onPressed: () {
@@ -582,8 +599,9 @@ class _FeatureEditDialogState extends State<FeatureEditDialog> {
   void initState() {
     super.initState();
     _nameController = TextEditingController(text: widget.feature?.name ?? '');
-    _descriptionController =
-        TextEditingController(text: widget.feature?.description ?? '');
+    _descriptionController = TextEditingController(
+      text: widget.feature?.description ?? '',
+    );
   }
 
   @override
@@ -663,7 +681,8 @@ class ClassProficiencySelector extends StatefulWidget {
   });
 
   @override
-  State<ClassProficiencySelector> createState() => _ClassProficiencySelectorState();
+  State<ClassProficiencySelector> createState() =>
+      _ClassProficiencySelectorState();
 }
 
 class _ClassProficiencySelectorState extends State<ClassProficiencySelector> {

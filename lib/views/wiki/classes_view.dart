@@ -517,7 +517,7 @@ class FeatureDetailPage extends StatelessWidget {
     BuildContext context,
     FeatureData featureData,
   ) async {
-    return showDialog<FeatureData?>(
+    return showDndDialog<FeatureData?>(
       context: context,
       builder: (context) {
         return AlertDialog(

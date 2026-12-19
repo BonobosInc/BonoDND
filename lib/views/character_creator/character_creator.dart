@@ -158,7 +158,7 @@ class _CharacterCreatorPageState extends State<CharacterCreatorPage> {
     final draft = _draft;
     if (draft == null || !draft.isDirty) return true;
     final loc = AppLocalizations.of(context)!;
-    final result = await showDialog<bool>(
+    final result = await showDndDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
         title: Text(loc.exitCharacterCreator),
@@ -197,7 +197,7 @@ class _CharacterCreatorPageState extends State<CharacterCreatorPage> {
     if (!mounted || affected.isEmpty || !draft.hasPendingChange) return;
     final loc = AppLocalizations.of(context)!;
     final labels = affected.map((s) => '• ${_stepTitle(loc, s)}').join('\n');
-    final confirmed = await showDialog<bool>(
+    final confirmed = await showDndDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
         key: const ValueKey('creator-invalidation-dialog'),
@@ -251,7 +251,7 @@ class _CharacterCreatorPageState extends State<CharacterCreatorPage> {
         final labels = affected
             .map((s) => '• ${_stepTitle(loc, s)}')
             .join('\n');
-        final confirmed = await showDialog<bool>(
+        final confirmed = await showDndDialog<bool>(
           context: context,
           builder: (context) => AlertDialog(
             key: const ValueKey('creator-invalidation-dialog'),
@@ -378,6 +378,7 @@ class _CharacterCreatorPageState extends State<CharacterCreatorPage> {
     final loc = AppLocalizations.of(context)!;
     await showModalBottomSheet<void>(
       context: context,
+      sheetAnimationStyle: DndMotion.sheetAnimationStyle(context),
       showDragHandle: true,
       isScrollControlled: true,
       builder: (sheetContext) {
@@ -796,7 +797,7 @@ class _CharacterCreatorPageState extends State<CharacterCreatorPage> {
             ),
           ),
           const SizedBox(height: 18),
-          DropdownButtonFormField<int>(
+          DndDropdownButtonFormField<int>(
             key: ValueKey('creator-level-dropdown-${draft.level}'),
             initialValue: draft.level,
             isExpanded: true,
@@ -1161,7 +1162,7 @@ class _CharacterCreatorPageState extends State<CharacterCreatorPage> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              DropdownButtonFormField<String>(
+              DndDropdownButtonFormField<String>(
                 key: ValueKey('ability-method-${draft.abilityMethod}'),
                 initialValue: draft.abilityMethod,
                 isExpanded: true,
@@ -1255,7 +1256,7 @@ class _CharacterCreatorPageState extends State<CharacterCreatorPage> {
                     border: Border.all(color: p.border),
                     borderRadius: BorderRadius.circular(8),
                   ),
-                  child: DropdownButton<int>(
+                  child: DndDropdownButton<int>(
                     key: ValueKey(
                       'ability-standard-$key-${draft.baseScores[key]}',
                     ),
@@ -1382,7 +1383,7 @@ class _CharacterCreatorPageState extends State<CharacterCreatorPage> {
                     border: Border.all(color: p.border),
                     borderRadius: BorderRadius.circular(8),
                   ),
-                  child: DropdownButton<int?>(
+                  child: DndDropdownButton<int?>(
                     key: ValueKey(
                       'ability-rolled-$key-${draft.rolledAssignments[key]}',
                     ),
@@ -1927,7 +1928,7 @@ class _CharacterCreatorPageState extends State<CharacterCreatorPage> {
                         draft.toggleDecisionOption(decision.id, option),
                     onPickMany: decision.options.length > 8
                         ? () async {
-                            final result = await showDialog<List<String>>(
+                            final result = await showDndDialog<List<String>>(
                               context: context,
                               builder: (_) => _OptionSelectionDialog(
                                 title: loc.creatorSelectOptionsTitle(
@@ -2068,7 +2069,7 @@ class _CharacterCreatorPageState extends State<CharacterCreatorPage> {
                 ),
                 const SizedBox(height: 8),
                 if (group.grants.length > 1 && !group.locked)
-                  DropdownButtonFormField<int>(
+                  DndDropdownButtonFormField<int>(
                     key: ValueKey('spell-variant-${group.id}'),
                     initialValue: group.selectedIndex,
                     isExpanded: true,
@@ -2107,7 +2108,7 @@ class _CharacterCreatorPageState extends State<CharacterCreatorPage> {
                       .abilityChoices
                       .isNotEmpty) ...[
                     const SizedBox(height: 10),
-                    DropdownButtonFormField<String>(
+                    DndDropdownButtonFormField<String>(
                       key: ValueKey('spell-ability-${group.id}'),
                       initialValue: draft.spellAbilitySelection(
                         group.id,
@@ -2603,7 +2604,7 @@ class _CharacterCreatorPageState extends State<CharacterCreatorPage> {
                 ),
               ),
               const SizedBox(height: 12),
-              DropdownButtonFormField<String>(
+              DndDropdownButtonFormField<String>(
                 key: ValueKey('hp-method-${draft.hpMethod}'),
                 initialValue: draft.hpMethod,
                 isExpanded: true,
@@ -3464,7 +3465,7 @@ class _BonusAssignmentRow extends StatelessWidget {
                     border: Border.all(color: p.border),
                     borderRadius: BorderRadius.circular(8),
                   ),
-                  child: DropdownButton<String>(
+                  child: DndDropdownButton<String>(
                     key: ValueKey('bonus-dropdown-$validValue'),
                     value: validValue,
                     isExpanded: true,

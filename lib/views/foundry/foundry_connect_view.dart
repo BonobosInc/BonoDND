@@ -66,9 +66,8 @@ class _FoundryConnectViewState extends State<FoundryConnectView> {
 
     if (users.isEmpty) {
       final loc = AppLocalizations.of(context)!;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(loc.foundryConnectionFailed)),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(loc.foundryConnectionFailed)));
     } else {
       await _saveUrl();
     }
@@ -88,9 +87,8 @@ class _FoundryConnectViewState extends State<FoundryConnectView> {
     if (!authed) {
       if (!mounted) return;
       setState(() => _isConnecting = false);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(loc.foundryAuthFailed)),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(loc.foundryAuthFailed)));
       return;
     }
 
@@ -100,9 +98,8 @@ class _FoundryConnectViewState extends State<FoundryConnectView> {
     if (!client.isConnected) {
       if (!mounted) return;
       setState(() => _isConnecting = false);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(loc.foundryConnectionFailed)),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(loc.foundryConnectionFailed)));
       return;
     }
 
@@ -116,26 +113,22 @@ class _FoundryConnectViewState extends State<FoundryConnectView> {
       setState(() => _isConnecting = false);
       await client.disconnect();
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(loc.foundryModuleNotActive)),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(loc.foundryModuleNotActive)));
       return;
     }
 
     if (!mounted) return;
     setState(() => _isConnecting = false);
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(loc.foundryConnected)),
-    );
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(loc.foundryConnected)));
 
     Navigator.pushReplacement(
       context,
       MaterialPageRoute(
-        builder: (_) => FoundryCharacterListView(
-          client: client,
-          wikiParser: WikiParser(),
-        ),
+        builder: (_) =>
+            FoundryCharacterListView(client: client, wikiParser: WikiParser()),
       ),
     );
   }
@@ -229,28 +222,34 @@ class _FoundryConnectViewState extends State<FoundryConnectView> {
                       onPressed: _isFetching ? null : _fetchUsers,
                     )
                   else ...[
-                    DropdownButtonFormField<String>(
+                    DndDropdownButtonFormField<String>(
                       dropdownColor: p.cardElevated,
                       // ignore: deprecated_member_use
                       value: _selectedUser?['_id'],
                       items: _users
-                          .map((u) => DropdownMenuItem<String>(
-                                value: u['_id'] as String,
-                                child: Text(u['name'] as String),
-                              ))
+                          .map(
+                            (u) => DropdownMenuItem<String>(
+                              value: u['_id'] as String,
+                              child: Text(u['name'] as String),
+                            ),
+                          )
                           .toList(),
                       onChanged: (id) {
                         setState(() {
-                          _selectedUser =
-                              _users.firstWhere((u) => u['_id'] == id);
+                          _selectedUser = _users.firstWhere(
+                            (u) => u['_id'] == id,
+                          );
                         });
                       },
                       decoration: InputDecoration(
                         labelText: loc.foundryUserId,
                         prefixIcon: Padding(
                           padding: const EdgeInsets.all(14),
-                          child: DndIcon(DndIcons.person,
-                              size: 18, color: p.gold),
+                          child: DndIcon(
+                            DndIcons.person,
+                            size: 18,
+                            color: p.gold,
+                          ),
                         ),
                       ),
                     ),
@@ -268,8 +267,11 @@ class _FoundryConnectViewState extends State<FoundryConnectView> {
                         labelText: loc.foundryPassword,
                         prefixIcon: Padding(
                           padding: const EdgeInsets.all(14),
-                          child: DndIcon(DndIcons.lock,
-                              size: 18, color: p.gold),
+                          child: DndIcon(
+                            DndIcons.lock,
+                            size: 18,
+                            color: p.gold,
+                          ),
                         ),
                       ),
                     ),

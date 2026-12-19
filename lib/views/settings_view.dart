@@ -169,7 +169,7 @@ class SettingsPage extends StatelessWidget {
                                 valueListenable: appLocale,
                                 builder: (context, value, child) {
                                   return DropdownButtonHideUnderline(
-                                    child: DropdownButton<Locale>(
+                                    child: DndDropdownButton<Locale>(
                                       value: value,
                                       borderRadius: BorderRadius.circular(12),
                                       dropdownColor: p.cardElevated,

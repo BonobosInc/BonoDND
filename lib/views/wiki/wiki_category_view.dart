@@ -376,6 +376,7 @@ class _WikiCategoryPageState extends State<WikiCategoryPage> {
     final p = DndPalette.of(context);
     final result = await showModalBottomSheet<String>(
       context: context,
+      sheetAnimationStyle: DndMotion.sheetAnimationStyle(context),
       backgroundColor: p.card,
       isScrollControlled: true,
       shape: const RoundedRectangleBorder(

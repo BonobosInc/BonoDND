@@ -197,7 +197,7 @@ class AddItemPageState extends State<AddItemPage> {
                       ),
                     ),
                     const SizedBox(height: 12),
-                    DropdownButtonFormField<String>(
+                    DndDropdownButtonFormField<String>(
                       // ignore: deprecated_member_use
                       value: _selectedTypeCode,
                       decoration: InputDecoration(

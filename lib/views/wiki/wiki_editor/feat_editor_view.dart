@@ -22,7 +22,12 @@ class AddFeatPageState extends State<AddFeatPage> {
   final _modifierController = TextEditingController();
 
   final List<String> _abilities = [
-    'Strength', 'Dexterity', 'Constitution', 'Intelligence', 'Wisdom', 'Charisma'
+    'Strength',
+    'Dexterity',
+    'Constitution',
+    'Intelligence',
+    'Wisdom',
+    'Charisma',
   ];
   String? _selectedAbility;
   int _modifierValue = 1;
@@ -95,12 +100,7 @@ class AddFeatPageState extends State<AddFeatPage> {
       appBar: DndAppBar(
         title: loc.addTalent,
         iconAsset: DndIcons.book,
-        actions: [
-          IconButton(
-            icon: Icon(Icons.save),
-            onPressed: _saveFeat,
-          ),
-        ],
+        actions: [IconButton(icon: Icon(Icons.save), onPressed: _saveFeat)],
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16.0),
@@ -171,7 +171,7 @@ class AddFeatPageState extends State<AddFeatPage> {
                       children: [
                         Expanded(
                           flex: 2,
-                          child: DropdownButtonFormField<String>(
+                          child: DndDropdownButtonFormField<String>(
                             // ignore: deprecated_member_use
                             value: _selectedAbility,
                             decoration: InputDecoration(
@@ -195,7 +195,7 @@ class AddFeatPageState extends State<AddFeatPage> {
                         ),
                         const SizedBox(width: 12),
                         Expanded(
-                          child: DropdownButtonFormField<int>(
+                          child: DndDropdownButtonFormField<int>(
                             // ignore: deprecated_member_use
                             value: _modifierValue,
                             decoration: InputDecoration(

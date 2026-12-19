@@ -144,7 +144,7 @@ void _showUpdateDialog(
   String apkUrl,
 ) {
   final loc = AppLocalizations.of(context)!;
-  showDialog(
+  showDndDialog(
     context: context,
     barrierDismissible: false,
     builder: (dialogContext) => AlertDialog(
@@ -288,7 +288,7 @@ Future<void> _downloadAndInstallApk(BuildContext context, String url) async {
   if (context.mounted) {
     final loc = AppLocalizations.of(context)!;
     dialogOpen = true;
-    showDialog(
+    showDndDialog(
       context: context,
       barrierDismissible: false,
       builder: (_) => PopScope(
@@ -361,7 +361,7 @@ Future<void> _downloadAndInstallApk(BuildContext context, String url) async {
 
     if (e.toString().contains("INSTALL_FAILED_PERMISSION_DENIED")) {
       if (context.mounted) {
-        showDialog(
+        showDndDialog(
           context: context,
           builder: (dialogContext) => AlertDialog(
             title: Text(loc.installPermissionTitle),
@@ -384,7 +384,7 @@ Future<void> _downloadAndInstallApk(BuildContext context, String url) async {
       }
     } else {
       if (context.mounted) {
-        showDialog(
+        showDndDialog(
           context: context,
           builder: (dialogContext) => AlertDialog(
             title: Text(loc.updateFailedTitle),

@@ -1827,7 +1827,7 @@ void main() {
       await tester.tap(find.byTooltip('Add Condition'));
       await tester.pumpAndSettle();
 
-      expect(find.byType(DropdownButtonFormField<String>), findsNothing);
+      expect(find.byType(DndDropdownButtonFormField<String>), findsNothing);
       expect(find.text('Blinded'), findsOneWidget);
       expect(find.text('Sleep'), findsOneWidget);
 

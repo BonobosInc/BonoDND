@@ -15,6 +15,7 @@ import 'package:dnd/theme/dnd_theme.dart';
 import 'package:dnd/views/dice/dice_entry.dart';
 import 'package:dnd/views/wiki/wiki_editor/item_editor_view.dart';
 import 'package:dnd/views/wiki/wiki_editor/spell_editor_view.dart';
+import 'package:dnd/widgets/dnd_dropdown.dart';
 
 class _SequenceRandom implements math.Random {
   _SequenceRandom(this.values);
@@ -294,7 +295,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(
         tester
-            .widget<DropdownButton<int>>(
+            .widget<DndDropdownButton<int>>(
               find.byKey(const ValueKey('roll-spell-cast-level')),
             )
             .value,

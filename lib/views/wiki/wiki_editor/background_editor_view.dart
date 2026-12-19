@@ -10,7 +10,11 @@ class AddBackgroundPage extends StatefulWidget {
   final Future<void> Function(BackgroundData) onSave;
   final BackgroundData? existingBackground;
 
-  const AddBackgroundPage({super.key, required this.onSave, this.existingBackground});
+  const AddBackgroundPage({
+    super.key,
+    required this.onSave,
+    this.existingBackground,
+  });
 
   @override
   AddBackgroundPageState createState() => AddBackgroundPageState();
@@ -22,10 +26,24 @@ class AddBackgroundPageState extends State<AddBackgroundPage> {
   final List<FeatureData> _traits = [];
 
   final List<String> _allSkills = [
-    'Acrobatics', 'Animal Handling', 'Arcana', 'Athletics', 'Deception',
-    'History', 'Insight', 'Intimidation', 'Investigation', 'Medicine',
-    'Nature', 'Perception', 'Performance', 'Persuasion', 'Religion',
-    'Sleight of Hand', 'Stealth', 'Survival'
+    'Acrobatics',
+    'Animal Handling',
+    'Arcana',
+    'Athletics',
+    'Deception',
+    'History',
+    'Insight',
+    'Intimidation',
+    'Investigation',
+    'Medicine',
+    'Nature',
+    'Perception',
+    'Performance',
+    'Persuasion',
+    'Religion',
+    'Sleight of Hand',
+    'Stealth',
+    'Survival',
   ];
   Set<String> _selectedProficiencies = {};
 
@@ -61,7 +79,7 @@ class AddBackgroundPageState extends State<AddBackgroundPage> {
   }
 
   void _editTrait({FeatureData? trait}) async {
-    final updatedTrait = await showDialog<FeatureData>(
+    final updatedTrait = await showDndDialog<FeatureData>(
       context: context,
       builder: (BuildContext context) {
         return TraitEditDialog(trait: trait);
@@ -83,7 +101,7 @@ class AddBackgroundPageState extends State<AddBackgroundPage> {
   }
 
   void _showProficiencySelector() async {
-    final selected = await showDialog<Set<String>>(
+    final selected = await showDndDialog<Set<String>>(
       context: context,
       builder: (context) => ProficiencySelector(
         allSkills: _allSkills,
@@ -119,10 +137,7 @@ class AddBackgroundPageState extends State<AddBackgroundPage> {
         title: loc.addBackground,
         iconAsset: DndIcons.book,
         actions: [
-          IconButton(
-            icon: Icon(Icons.save),
-            onPressed: _saveBackground,
-          ),
+          IconButton(icon: Icon(Icons.save), onPressed: _saveBackground),
         ],
       ),
       body: SingleChildScrollView(
@@ -237,7 +252,9 @@ class AddBackgroundPageState extends State<AddBackgroundPage> {
                           color: AppColors.cardColor,
                           elevation: 4.0,
                           margin: const EdgeInsets.symmetric(
-                              vertical: 8.0, horizontal: 0),
+                            vertical: 8.0,
+                            horizontal: 0,
+                          ),
                           child: ListTile(
                             title: Text(
                               trait.name,
@@ -248,13 +265,17 @@ class AddBackgroundPageState extends State<AddBackgroundPage> {
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
-                                  color: AppColors.textColorLight
-                                      .withValues(alpha: 0.7)),
+                                color: AppColors.textColorLight.withValues(
+                                  alpha: 0.7,
+                                ),
+                              ),
                             ),
                             onTap: () => _editTrait(trait: trait),
                             trailing: IconButton(
-                              icon: Icon(Icons.delete,
-                                  color: AppColors.textColorDark),
+                              icon: Icon(
+                                Icons.delete,
+                                color: AppColors.textColorDark,
+                              ),
                               onPressed: () {
                                 setState(() {
                                   _traits.remove(trait);
@@ -297,8 +318,9 @@ class _TraitEditDialogState extends State<TraitEditDialog> {
   void initState() {
     super.initState();
     _nameController = TextEditingController(text: widget.trait?.name ?? '');
-    _descriptionController =
-        TextEditingController(text: widget.trait?.description ?? '');
+    _descriptionController = TextEditingController(
+      text: widget.trait?.description ?? '',
+    );
   }
 
   @override

@@ -46,6 +46,28 @@ class DndMotion {
     duration: durationFor(context, expansion),
     curve: curveFor(context, standardCurve),
   );
+
+  /// Anchored menus and dropdown panels: 250ms open / 150ms close.
+  static AnimationStyle menuAnimationStyle(BuildContext context) =>
+      reduceMotion(context)
+      ? AnimationStyle.noAnimation
+      : const AnimationStyle(
+          duration: medium,
+          reverseDuration: short,
+          curve: emphasizedCurve,
+          reverseCurve: emphasizedAccelerate,
+        );
+
+  /// Native modal bottom sheets: 300ms open / 250ms close.
+  static AnimationStyle sheetAnimationStyle(BuildContext context) =>
+      reduceMotion(context)
+      ? AnimationStyle.noAnimation
+      : const AnimationStyle(
+          duration: standard,
+          reverseDuration: medium,
+          curve: emphasizedCurve,
+          reverseCurve: emphasizedAccelerate,
+        );
 }
 
 /// Default app page transition using Material 3 Shared Axis X.

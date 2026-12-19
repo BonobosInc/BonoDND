@@ -427,80 +427,91 @@ class StatsPageState extends State<StatsPage> {
     final p = DndPalette.of(context);
     int abilityModifier = ((abilityScore - 10) / 2).floor();
 
-    final card = DndCard(
-      padding: const EdgeInsets.all(12),
-      accentColor: color,
-      onTap: () => _showEditDialog(statName, abilityScore, field),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Row(
-            children: [
-              DndIconBadge(
-                asset: iconAsset,
-                size: 28,
-                iconSize: 15,
-                color: color,
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  statName.toUpperCase(),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontFamily: 'Inter',
-                    fontSize: 10.5,
-                    fontWeight: FontWeight.w600,
-                    letterSpacing: 0.5,
-                    color: p.textSecondary,
+    final card = Builder(
+      builder: (triggerContext) => DndCard(
+        padding: const EdgeInsets.all(12),
+        accentColor: color,
+        onTap: () => _showEditDialog(
+          statName,
+          abilityScore,
+          field,
+          origin: DndDialogOrigin.fromContext(triggerContext),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Row(
+              children: [
+                DndIconBadge(
+                  asset: iconAsset,
+                  size: 28,
+                  iconSize: 15,
+                  color: color,
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    statName.toUpperCase(),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontFamily: 'Inter',
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w600,
+                      letterSpacing: 0.5,
+                      color: p.textSecondary,
+                    ),
                   ),
                 ),
-              ),
-              IconButton(
-                tooltip: AppLocalizations.of(context)!.rollQuickRoll(statName),
-                visualDensity: VisualDensity.compact,
-                constraints: const BoxConstraints(minWidth: 34, minHeight: 34),
-                padding: EdgeInsets.zero,
-                onPressed: () => _rollAbility(field, statName),
-                icon: DndIcon(DndIcons.roll, size: 17, color: p.gold),
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              DndAnimatedNumber(
-                value: abilityScore,
-                pulse: true,
-                style: TextStyle(
-                  fontFamily: 'Cinzel',
-                  fontSize: 26,
-                  fontWeight: FontWeight.w700,
-                  height: 1.0,
-                  color: p.textPrimary,
+                IconButton(
+                  tooltip: AppLocalizations.of(context)!
+                      .rollQuickRoll(statName),
+                  visualDensity: VisualDensity.compact,
+                  constraints: const BoxConstraints(
+                    minWidth: 34,
+                    minHeight: 34,
+                  ),
+                  padding: EdgeInsets.zero,
+                  onPressed: () => _rollAbility(field, statName),
+                  icon: DndIcon(DndIcons.roll, size: 17, color: p.gold),
                 ),
-              ),
-              const SizedBox(width: 8),
-              Padding(
-                padding: const EdgeInsets.only(bottom: 2),
-                child: DndAnimatedNumber(
-                  value: abilityModifier,
-                  formatter: (value) => value >= 0 ? '+$value' : '$value',
+              ],
+            ),
+            const SizedBox(height: 10),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                DndAnimatedNumber(
+                  value: abilityScore,
                   pulse: true,
                   style: TextStyle(
-                    fontFamily: 'Inter',
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w600,
-                    color: abilityModifier >= 0 ? p.success : p.error,
+                    fontFamily: 'Cinzel',
+                    fontSize: 26,
+                    fontWeight: FontWeight.w700,
+                    height: 1.0,
+                    color: p.textPrimary,
                   ),
                 ),
-              ),
-            ],
-          ),
-        ],
+                const SizedBox(width: 8),
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 2),
+                  child: DndAnimatedNumber(
+                    value: abilityModifier,
+                    formatter: (value) => value >= 0 ? '+$value' : '$value',
+                    pulse: true,
+                    style: TextStyle(
+                      fontFamily: 'Inter',
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w600,
+                      color: abilityModifier >= 0 ? p.success : p.error,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
       ),
     );
     return Tooltip(
@@ -516,13 +527,15 @@ class StatsPageState extends State<StatsPage> {
   Future<void> _showEditDialog(
     String statName,
     int currentScore,
-    String field,
-  ) async {
+    String field, {
+    DndDialogOrigin? origin,
+  }) async {
     final loc = AppLocalizations.of(context)!;
     int newScore = currentScore;
 
-    await showDialog(
+    await showDndDialog(
       context: context,
+      origin: origin,
       builder: (context) {
         final dp = DndPalette.of(context);
         return StatefulBuilder(
@@ -603,11 +616,13 @@ class StatsPageState extends State<StatsPage> {
   Future<void> _showSavingThrowDialog(
     String statName,
     int proficiency,
-    String field,
-  ) async {
+    String field, {
+    DndDialogOrigin? origin,
+  }) async {
     final loc = AppLocalizations.of(context)!;
-    await showDialog(
+    await showDndDialog(
       context: context,
+      origin: origin,
       builder: (context) {
         final dp = DndPalette.of(context);
         return StatefulBuilder(
@@ -680,65 +695,72 @@ class StatsPageState extends State<StatsPage> {
       child: Semantics(
         button: true,
         label: '${loc.edit} $statName',
-        child: InkWell(
-          onTap: () => _showSavingThrowDialog(statName, proficiency, field),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-            child: Row(
-              children: [
-                DndIconBadge(
-                  asset: DndIcons.savingThrow,
-                  size: 34,
-                  iconSize: 18,
-                  color: isProficient ? p.gold : p.textMuted,
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Text(
-                    statName,
-                    style: TextStyle(
-                      fontFamily: 'Inter',
-                      fontSize: 14,
-                      fontWeight: FontWeight.w500,
-                      color: p.textPrimary,
-                    ),
+        child: Builder(
+          builder: (rowContext) => InkWell(
+            onTap: () => _showSavingThrowDialog(
+              statName,
+              proficiency,
+              field,
+              origin: DndDialogOrigin.fromContext(rowContext),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+              child: Row(
+                children: [
+                  DndIconBadge(
+                    asset: DndIcons.savingThrow,
+                    size: 34,
+                    iconSize: 18,
+                    color: isProficient ? p.gold : p.textMuted,
                   ),
-                ),
-                if (isProficient)
-                  Padding(
-                    padding: const EdgeInsets.only(right: 10),
-                    child: Container(
-                      width: 7,
-                      height: 7,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: p.gold,
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      statName,
+                      style: TextStyle(
+                        fontFamily: 'Inter',
+                        fontSize: 14,
+                        fontWeight: FontWeight.w500,
+                        color: p.textPrimary,
                       ),
                     ),
                   ),
-                DndAnimatedNumber(
-                  value: savingThrowBonus,
-                  formatter: (value) => value >= 0 ? '+$value' : '$value',
-                  pulse: true,
-                  style: TextStyle(
-                    fontFamily: 'Cinzel',
-                    fontSize: 17,
-                    fontWeight: FontWeight.w600,
-                    color: isProficient ? p.gold : p.textPrimary,
+                  if (isProficient)
+                    Padding(
+                      padding: const EdgeInsets.only(right: 10),
+                      child: Container(
+                        width: 7,
+                        height: 7,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: p.gold,
+                        ),
+                      ),
+                    ),
+                  DndAnimatedNumber(
+                    value: savingThrowBonus,
+                    formatter: (value) => value >= 0 ? '+$value' : '$value',
+                    pulse: true,
+                    style: TextStyle(
+                      fontFamily: 'Cinzel',
+                      fontSize: 17,
+                      fontWeight: FontWeight.w600,
+                      color: isProficient ? p.gold : p.textPrimary,
+                    ),
                   ),
-                ),
-                IconButton(
-                  tooltip: loc.rollQuickRoll(statName),
-                  visualDensity: VisualDensity.compact,
-                  constraints: const BoxConstraints(
-                    minWidth: 38,
-                    minHeight: 38,
+                  IconButton(
+                    tooltip: loc.rollQuickRoll(statName),
+                    visualDensity: VisualDensity.compact,
+                    constraints: const BoxConstraints(
+                      minWidth: 38,
+                      minHeight: 38,
+                    ),
+                    padding: EdgeInsets.zero,
+                    onPressed: () => _rollSave(field, statName),
+                    icon: DndIcon(DndIcons.roll, size: 18, color: p.gold),
                   ),
-                  padding: EdgeInsets.zero,
-                  onPressed: () => _rollSave(field, statName),
-                  icon: DndIcon(DndIcons.roll, size: 18, color: p.gold),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),
@@ -750,11 +772,13 @@ class StatsPageState extends State<StatsPage> {
     String skillName,
     int proficiency,
     int hasExpertise,
-    String field,
-  ) async {
+    String field, {
+    DndDialogOrigin? origin,
+  }) async {
     final loc = AppLocalizations.of(context)!;
-    await showDialog(
+    await showDndDialog(
       context: context,
+      origin: origin,
       builder: (context) {
         final dp = DndPalette.of(context);
         return StatefulBuilder(
@@ -925,39 +949,42 @@ class StatsPageState extends State<StatsPage> {
             label: '${loc.edit} $skillName',
             child: Tooltip(
               message: loc.edit,
-              child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: () => _showSkillDialog(
-                  skillName,
-                  proficiency,
-                  hasExpertise,
-                  field,
-                ),
-                child: Container(
-                  constraints: const BoxConstraints(minWidth: 50),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 5,
+              child: Builder(
+                builder: (bonusContext) => GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => _showSkillDialog(
+                    skillName,
+                    proficiency,
+                    hasExpertise,
+                    field,
+                    origin: DndDialogOrigin.fromContext(bonusContext),
                   ),
-                  decoration: BoxDecoration(
-                    color: p.surfaceAlt,
-                    borderRadius: BorderRadius.circular(DndRadius.sm),
-                    border: Border.all(
-                      color: isProficient
-                          ? p.gold.withValues(alpha: 0.45)
-                          : p.border,
+                  child: Container(
+                    constraints: const BoxConstraints(minWidth: 50),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 5,
                     ),
-                  ),
-                  child: DndAnimatedNumber(
-                    value: skillBonus,
-                    formatter: (value) => value >= 0 ? '+$value' : '$value',
-                    pulse: true,
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontFamily: 'Inter',
-                      fontSize: 13.5,
-                      fontWeight: FontWeight.w600,
-                      color: isProficient ? p.gold : p.textPrimary,
+                    decoration: BoxDecoration(
+                      color: p.surfaceAlt,
+                      borderRadius: BorderRadius.circular(DndRadius.sm),
+                      border: Border.all(
+                        color: isProficient
+                            ? p.gold.withValues(alpha: 0.45)
+                            : p.border,
+                      ),
+                    ),
+                    child: DndAnimatedNumber(
+                      value: skillBonus,
+                      formatter: (value) => value >= 0 ? '+$value' : '$value',
+                      pulse: true,
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontFamily: 'Inter',
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w600,
+                        color: isProficient ? p.gold : p.textPrimary,
+                      ),
                     ),
                   ),
                 ),
@@ -1154,39 +1181,42 @@ class StatsPageState extends State<StatsPage> {
       child: Column(
         children: [
           for (int index = 0; index < skillData.length; index++) ...[
-            GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: () {
-                final skill = skillData[index];
-                showDialog(
-                  context: context,
-                  builder: (dialogContext) => DndDialog(
-                    title: '${skill['name']} (${skill['attribute']})',
-                    iconAsset: DndIcons.skillIcon(skill['define']),
-                    content: Text(
-                      skill['description'] ?? '',
-                      style: TextStyle(
-                        fontFamily: 'Inter',
-                        fontSize: 14,
-                        height: 1.5,
-                        color: DndPalette.of(dialogContext).textSecondary,
+            Builder(
+              builder: (skillContext) => GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () {
+                  final skill = skillData[index];
+                  showDndDialog(
+                    context: context,
+                    origin: DndDialogOrigin.fromContext(skillContext),
+                    builder: (dialogContext) => DndDialog(
+                      title: '${skill['name']} (${skill['attribute']})',
+                      iconAsset: DndIcons.skillIcon(skill['define']),
+                      content: Text(
+                        skill['description'] ?? '',
+                        style: TextStyle(
+                          fontFamily: 'Inter',
+                          fontSize: 14,
+                          height: 1.5,
+                          color: DndPalette.of(dialogContext).textSecondary,
+                        ),
                       ),
+                      actions: [
+                        FilledButton(
+                          onPressed: () => Navigator.of(dialogContext).pop(),
+                          child: Text(loc.ok),
+                        ),
+                      ],
                     ),
-                    actions: [
-                      FilledButton(
-                        onPressed: () => Navigator.of(dialogContext).pop(),
-                        child: Text(loc.ok),
-                      ),
-                    ],
-                  ),
-                );
-              },
-              child: _buildSkillRow(
-                skillData[index]['name'],
-                skillData[index]['prof'],
-                skillData[index]['ex'],
-                skillData[index]['define'],
-                skillData[index]['ability'],
+                  );
+                },
+                child: _buildSkillRow(
+                  skillData[index]['name'],
+                  skillData[index]['prof'],
+                  skillData[index]['ex'],
+                  skillData[index]['define'],
+                  skillData[index]['ability'],
+                ),
               ),
             ),
             if (index != skillData.length - 1)

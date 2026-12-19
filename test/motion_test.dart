@@ -1,7 +1,8 @@
 import 'package:animations/animations.dart'
-    show OpenContainer, SharedAxisTransition;
+    show FadeThroughTransition, OpenContainer, SharedAxisTransition;
 import 'package:dnd/theme/dnd_motion.dart';
 import 'package:dnd/theme/dnd_theme.dart';
+import 'package:dnd/widgets/dnd_components.dart';
 import 'package:dnd/widgets/dnd_expandable.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -69,6 +70,20 @@ void main() {
       expect(
         DndMotion.curveFor(reducedContext, DndMotion.standardCurve),
         Curves.linear,
+      );
+      final menuStyle = DndMotion.menuAnimationStyle(normalContext);
+      expect(menuStyle.duration, DndMotion.medium);
+      expect(menuStyle.reverseDuration, DndMotion.short);
+      final sheetStyle = DndMotion.sheetAnimationStyle(normalContext);
+      expect(sheetStyle.duration, DndMotion.standard);
+      expect(sheetStyle.reverseDuration, DndMotion.medium);
+      expect(
+        DndMotion.menuAnimationStyle(reducedContext),
+        AnimationStyle.noAnimation,
+      );
+      expect(
+        DndMotion.sheetAnimationStyle(reducedContext),
+        AnimationStyle.noAnimation,
       );
     });
 
@@ -343,6 +358,193 @@ void main() {
       await tester.pumpWidget(build(20));
       await tester.pump();
       expect(find.text('20'), findsOneWidget);
+    });
+  });
+
+  group('DndDropdownButton', () {
+    testWidgets('opens anchored menu, selects and updates value', (
+      tester,
+    ) async {
+      int? selected = 1;
+      await tester.pumpWidget(
+        _app(
+          Scaffold(
+            body: Center(
+              child: StatefulBuilder(
+                builder: (context, setState) => DndDropdownButton<int>(
+                  key: const ValueKey('motion-dropdown'),
+                  value: selected,
+                  isExpanded: true,
+                  items: const [
+                    DropdownMenuItem(value: 1, child: Text('One')),
+                    DropdownMenuItem(value: 2, child: Text('Two')),
+                    DropdownMenuItem(value: 3, child: Text('Three')),
+                  ],
+                  onChanged: (value) => setState(() => selected = value),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('One'), findsOneWidget);
+      expect(find.text('Two'), findsNothing);
+
+      await tester.tap(find.byKey(const ValueKey('motion-dropdown')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 80));
+      expect(find.text('Two'), findsOneWidget);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Two'));
+      await tester.pumpAndSettle();
+      expect(selected, 2);
+      expect(find.text('Two'), findsOneWidget);
+      expect(find.text('One'), findsNothing);
+    });
+
+    testWidgets('opens instantly under reduced motion', (tester) async {
+      await tester.pumpWidget(
+        _app(
+          Scaffold(
+            body: Center(
+              child: DndDropdownButton<int>(
+                key: const ValueKey('motion-dropdown'),
+                value: 1,
+                items: const [
+                  DropdownMenuItem(value: 1, child: Text('One')),
+                  DropdownMenuItem(value: 2, child: Text('Two')),
+                ],
+                onChanged: (_) {},
+              ),
+            ),
+          ),
+          reduceMotion: true,
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('motion-dropdown')));
+      await tester.pump();
+      expect(find.text('Two'), findsOneWidget);
+    });
+  });
+
+  group('Dnd overlays', () {
+    testWidgets('dialog from trigger uses container transform surface', (
+      tester,
+    ) async {
+      final triggerKey = GlobalKey();
+      await tester.pumpWidget(
+        _app(
+          Scaffold(
+            body: Center(
+              child: Builder(
+                builder: (context) => ElevatedButton(
+                  key: triggerKey,
+                  onPressed: () {
+                    showDndDialog<void>(
+                      context: context,
+                      origin: DndDialogOrigin.fromKey(triggerKey),
+                      builder: (_) => const DndDialog(
+                        title: 'Dialog title',
+                        content: Text('Dialog body'),
+                      ),
+                    );
+                  },
+                  child: const Text('Open dialog'),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Open dialog'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 40));
+      expect(
+        find.byKey(const ValueKey('dnd-dialog-transform-surface')),
+        findsOneWidget,
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Dialog title'), findsOneWidget);
+      expect(find.text('Dialog body'), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('dnd-dialog-transform-surface')),
+        findsNothing,
+      );
+
+      Navigator.of(tester.element(find.text('Dialog body'))).pop();
+      await tester.pumpAndSettle();
+      expect(find.text('Dialog body'), findsNothing);
+    });
+
+    testWidgets('dialog without origin uses fade through motion', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _app(
+          Scaffold(
+            body: Builder(
+              builder: (context) => ElevatedButton(
+                onPressed: () {
+                  showDndDialog<void>(
+                    context: context,
+                    builder: (_) => const DndDialog(
+                      title: 'Fallback dialog',
+                      content: Text('Fallback body'),
+                    ),
+                  );
+                },
+                child: const Text('Open fallback'),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Open fallback'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 80));
+      expect(find.byType(FadeThroughTransition), findsWidgets);
+      await tester.pumpAndSettle();
+      expect(find.text('Fallback body'), findsOneWidget);
+    });
+
+    testWidgets('dialog transition is instant under reduced motion', (
+      tester,
+    ) async {
+      final triggerKey = GlobalKey();
+      await tester.pumpWidget(
+        _app(
+          Scaffold(
+            body: Builder(
+              builder: (context) => ElevatedButton(
+                key: triggerKey,
+                onPressed: () {
+                  showDndDialog<void>(
+                    context: context,
+                    origin: DndDialogOrigin.fromKey(triggerKey),
+                    builder: (_) => const AlertDialog(
+                      title: Text('Reduced dialog'),
+                      content: Text('Reduced body'),
+                    ),
+                  );
+                },
+                child: const Text('Open reduced'),
+              ),
+            ),
+          ),
+          reduceMotion: true,
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Open reduced'));
+      await tester.pump();
+      await tester.pump();
+      expect(find.text('Reduced body'), findsOneWidget);
+      expect(find.byType(FadeThroughTransition), findsNothing);
     });
   });
 

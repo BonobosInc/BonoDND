@@ -171,6 +171,7 @@ class _WikiSearchPageState extends State<WikiSearchPage> {
     final p = DndPalette.of(context);
     await showModalBottomSheet<void>(
       context: context,
+      sheetAnimationStyle: DndMotion.sheetAnimationStyle(context),
       backgroundColor: p.card,
       isScrollControlled: true,
       shape: const RoundedRectangleBorder(

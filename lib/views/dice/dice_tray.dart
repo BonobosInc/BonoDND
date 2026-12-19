@@ -61,6 +61,7 @@ Future<void> showDiceTray(
 
   await showModalBottomSheet<void>(
     context: context,
+    sheetAnimationStyle: DndMotion.sheetAnimationStyle(context),
     isScrollControlled: true,
     useSafeArea: true,
     showDragHandle: true,
@@ -787,7 +788,7 @@ class _UpcastSelector extends StatelessWidget {
               ),
             ),
           ),
-          DropdownButton<int>(
+          DndDropdownButton<int>(
             key: const ValueKey('roll-spell-cast-level'),
             value: controller.spellCastLevel,
             underline: const SizedBox.shrink(),
@@ -1141,7 +1142,7 @@ class _AbilityDropdown extends StatelessWidget {
               ),
             ),
           ),
-          DropdownButton<String?>(
+          DndDropdownButton<String?>(
             value: value,
             underline: const SizedBox.shrink(),
             dropdownColor: p.cardElevated,

@@ -359,6 +359,7 @@ class MainStatsPageState extends State<MainStatsPage> {
     String field,
     dynamic currentValue, {
     bool isCount = false,
+    DndDialogOrigin? origin,
   }) async {
     final loc = AppLocalizations.of(context)!;
     final p = DndPalette.of(context);
@@ -368,8 +369,9 @@ class MainStatsPageState extends State<MainStatsPage> {
       text: currentValue.toString(),
     );
 
-    await showDialog(
+    await showDndDialog(
       context: context,
+      origin: origin,
       builder: (context) {
         return StatefulBuilder(
           builder: (context, setState) {
@@ -473,7 +475,7 @@ class MainStatsPageState extends State<MainStatsPage> {
     );
   }
 
-  void _showEditCreatureHPDialog(int index) {
+  void _showEditCreatureHPDialog(int index, {DndDialogOrigin? origin}) {
     final loc = AppLocalizations.of(context)!;
     TextEditingController hpController = TextEditingController(
       text: creatures[index].currentHP.toString(),
@@ -482,8 +484,9 @@ class MainStatsPageState extends State<MainStatsPage> {
       text: creatures[index].maxHP.toString(),
     );
 
-    showDialog(
+    showDndDialog(
       context: context,
+      origin: origin,
       builder: (context) {
         return AlertDialog(
           title: Text("${loc.hpfor} ${creatures[index].name}"),
@@ -537,7 +540,7 @@ class MainStatsPageState extends State<MainStatsPage> {
     );
   }
 
-  Future<void> _showEditHpDialog() async {
+  Future<void> _showEditHpDialog({DndDialogOrigin? origin}) async {
     final loc = AppLocalizations.of(context)!;
     int newCurrentHP = currentHP;
     int newMaxHP = maxHP;
@@ -553,8 +556,9 @@ class MainStatsPageState extends State<MainStatsPage> {
       text: tempHP.toString(),
     );
 
-    await showDialog(
+    await showDndDialog(
       context: context,
+      origin: origin,
       builder: (context) {
         return AlertDialog(
           title: const Text("HP"),
@@ -628,7 +632,7 @@ class MainStatsPageState extends State<MainStatsPage> {
     int newTrackerMaxValue = 0;
     String newTrackerType = 'never';
 
-    await showDialog(
+    await showDndDialog(
       context: context,
       builder: (context) {
         return StatefulBuilder(
@@ -646,7 +650,7 @@ class MainStatsPageState extends State<MainStatsPage> {
                     },
                   ),
                   const SizedBox(height: 16),
-                  DropdownButtonFormField<String>(
+                  DndDropdownButtonFormField<String>(
                     initialValue: newTrackerType,
                     items: [
                       DropdownMenuItem(value: 'never', child: Text(loc.never)),
@@ -762,7 +766,7 @@ class MainStatsPageState extends State<MainStatsPage> {
     );
   }
 
-  Future<void> _editTracker(Tracker tracker) async {
+  Future<void> _editTracker(Tracker tracker, {DndDialogOrigin? origin}) async {
     final loc = AppLocalizations.of(context)!;
     String editedTrackerName = tracker.tracker;
     int editedValue = tracker.value ?? 0;
@@ -771,8 +775,9 @@ class MainStatsPageState extends State<MainStatsPage> {
         ? tracker.type!
         : 'never';
 
-    await showDialog(
+    await showDndDialog(
       context: context,
+      origin: origin,
       builder: (context) {
         return StatefulBuilder(
           builder: (context, setState) {
@@ -789,7 +794,7 @@ class MainStatsPageState extends State<MainStatsPage> {
                     },
                   ),
                   const SizedBox(height: 16),
-                  DropdownButtonFormField<String>(
+                  DndDropdownButtonFormField<String>(
                     initialValue: editedTrackerType,
                     items: [
                       DropdownMenuItem(value: 'never', child: Text(loc.never)),
@@ -973,15 +978,19 @@ class MainStatsPageState extends State<MainStatsPage> {
     );
   }
 
-  Future<void> _showConditionPickerDialog({Condition? existing}) async {
+  Future<void> _showConditionPickerDialog({
+    Condition? existing,
+    DndDialogOrigin? origin,
+  }) async {
     final loc = AppLocalizations.of(context)!;
     final p = DndPalette.of(context);
     ConditionOption? selected = existing == null
         ? null
         : ConditionCatalog.optionFor(existing.condition, loc);
 
-    await showDialog(
+    await showDndDialog(
       context: context,
+      origin: origin,
       builder: (dialogContext) {
         return StatefulBuilder(
           builder: (context, setState) {
@@ -1049,8 +1058,8 @@ class MainStatsPageState extends State<MainStatsPage> {
     );
   }
 
-  Future<void> _editCondition(Condition condition) =>
-      _showConditionPickerDialog(existing: condition);
+  Future<void> _editCondition(Condition condition, {DndDialogOrigin? origin}) =>
+      _showConditionPickerDialog(existing: condition, origin: origin);
 
   Future<void> _removeCondition(int? conditionID) async {
     await widget.profileManager.removeCondition(conditionID!);
@@ -1130,7 +1139,7 @@ class MainStatsPageState extends State<MainStatsPage> {
     int newMaxHitDice = maxHitDice;
     String newHealFactor = healFactor;
 
-    await showDialog(
+    await showDndDialog(
       context: context,
       builder: (context) {
         return StatefulBuilder(
@@ -1322,125 +1331,133 @@ class MainStatsPageState extends State<MainStatsPage> {
     AppLocalizations loc,
     DndPalette p,
   ) {
-    return DndCard(
-      accentColor: p.gold,
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              DndIconBadge(
-                asset: DndIcons.hpFull,
-                size: 38,
-                iconSize: 20,
-                color: p.health,
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  loc.hp.toUpperCase(),
-                  style: TextStyle(
-                    fontFamily: 'Inter',
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    letterSpacing: 1.0,
-                    color: p.textSecondary,
+    return Builder(
+      builder: (sectionContext) => DndCard(
+        accentColor: p.gold,
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                DndIconBadge(
+                  asset: DndIcons.hpFull,
+                  size: 38,
+                  iconSize: 20,
+                  color: p.health,
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    loc.hp.toUpperCase(),
+                    style: TextStyle(
+                      fontFamily: 'Inter',
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      letterSpacing: 1.0,
+                      color: p.textSecondary,
+                    ),
                   ),
                 ),
-              ),
-              IconButton(
-                tooltip: loc.editHp,
-                onPressed: _showEditHpDialog,
-                style: IconButton.styleFrom(
-                  minimumSize: const Size(44, 44),
-                  foregroundColor: p.gold,
+                IconButton(
+                  tooltip: loc.editHp,
+                  onPressed: () => _showEditHpDialog(
+                    origin: DndDialogOrigin.fromContext(sectionContext),
+                  ),
+                  style: IconButton.styleFrom(
+                    minimumSize: const Size(44, 44),
+                    foregroundColor: p.gold,
+                  ),
+                  icon: Icon(Icons.edit_rounded, size: 18, color: p.gold),
                 ),
-                icon: Icon(Icons.edit_rounded, size: 18, color: p.gold),
-              ),
-              if (tempHP > 0)
-                DndBadge(
-                  label: '$tempHP Temp',
-                  animatedValue: tempHP,
-                  animatedFormatter: (value) => '$value Temp',
-                  pulseValue: true,
-                  iconAsset: DndIcons.hpTemp,
-                  color: p.info,
-                ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Expanded(
-                child: GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTap: _showEditHpDialog,
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: [
-                      DndAnimatedNumber(
-                        value: currentHP,
-                        pulse: true,
-                        style: TextStyle(
-                          fontFamily: 'Cinzel',
-                          fontSize: 34,
-                          fontWeight: FontWeight.w700,
-                          height: 1.05,
-                          color: p.textPrimary,
-                        ),
-                      ),
-                      Padding(
-                        padding: const EdgeInsets.only(left: 6, bottom: 3),
-                        child: DndAnimatedNumber(
-                          value: maxHP,
-                          formatter: (value) => '/ $value',
+                if (tempHP > 0)
+                  DndBadge(
+                    label: '$tempHP Temp',
+                    animatedValue: tempHP,
+                    animatedFormatter: (value) => '$value Temp',
+                    pulseValue: true,
+                    iconAsset: DndIcons.hpTemp,
+                    color: p.info,
+                  ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Expanded(
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () => _showEditHpDialog(
+                      origin: DndDialogOrigin.fromContext(sectionContext),
+                    ),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        DndAnimatedNumber(
+                          value: currentHP,
+                          pulse: true,
                           style: TextStyle(
                             fontFamily: 'Cinzel',
-                            fontSize: 19,
-                            fontWeight: FontWeight.w600,
-                            color: p.textSecondary,
+                            fontSize: 34,
+                            fontWeight: FontWeight.w700,
+                            height: 1.05,
+                            color: p.textPrimary,
                           ),
                         ),
-                      ),
-                    ],
+                        Padding(
+                          padding: const EdgeInsets.only(left: 6, bottom: 3),
+                          child: DndAnimatedNumber(
+                            value: maxHP,
+                            formatter: (value) => '/ $value',
+                            style: TextStyle(
+                              fontFamily: 'Cinzel',
+                              fontSize: 19,
+                              fontWeight: FontWeight.w600,
+                              color: p.textSecondary,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
-              ),
-              _hpStepButton(
-                context,
-                icon: Icons.remove_rounded,
-                color: p.damage,
-                onTap: _decrementHP,
-                onLongPressStart: (_) => _startDecrementing(),
-                onLongPressEnd: (_) => _stopTimer(),
-              ),
-              const SizedBox(width: 8),
-              _hpStepButton(
-                context,
-                icon: Icons.add_rounded,
-                color: p.health,
-                onTap: _incrementHP,
-                onLongPressStart: (_) => _startIncrementing(),
-                onLongPressEnd: (_) => _stopTimer(),
-              ),
-            ],
-          ),
-          const SizedBox(height: 14),
-          GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: _showEditHpDialog,
-            child: DndHpBar(
-              current: currentHP,
-              max: maxHP,
-              height: 14,
-              borderRadius: 7,
-              tempHp: tempHP,
-              widthDuration: _hpBarWidthDuration(_characterHpWidthAnimated),
+                _hpStepButton(
+                  context,
+                  icon: Icons.remove_rounded,
+                  color: p.damage,
+                  onTap: _decrementHP,
+                  onLongPressStart: (_) => _startDecrementing(),
+                  onLongPressEnd: (_) => _stopTimer(),
+                ),
+                const SizedBox(width: 8),
+                _hpStepButton(
+                  context,
+                  icon: Icons.add_rounded,
+                  color: p.health,
+                  onTap: _incrementHP,
+                  onLongPressStart: (_) => _startIncrementing(),
+                  onLongPressEnd: (_) => _stopTimer(),
+                ),
+              ],
             ),
-          ),
-        ],
+            const SizedBox(height: 14),
+            GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () => _showEditHpDialog(
+                origin: DndDialogOrigin.fromContext(sectionContext),
+              ),
+              child: DndHpBar(
+                current: currentHP,
+                max: maxHP,
+                height: 14,
+                borderRadius: 7,
+                tempHp: tempHP,
+                widthDuration: _hpBarWidthDuration(_characterHpWidthAnimated),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -1537,35 +1554,44 @@ class MainStatsPageState extends State<MainStatsPage> {
                               'condition-${condition.uuid ?? condition.condition}',
                             ),
                             travel: 6,
-                            child: DndCard(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 10,
-                                vertical: 8,
-                              ),
-                              onTap: () => _editCondition(condition),
-                              onLongPress: () =>
-                                  _showDeleteConfirmationDialogCondition(
-                                    condition,
+                            child: Builder(
+                              builder: (conditionContext) => DndCard(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 8,
+                                ),
+                                onTap: () => _editCondition(
+                                  condition,
+                                  origin: DndDialogOrigin.fromContext(
+                                    conditionContext,
                                   ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  DndIcon(
-                                    DndIcons.conditionIcon(condition.condition),
-                                    size: 16,
-                                    color: p.accentOrange,
-                                  ),
-                                  const SizedBox(width: 7),
-                                  Text(
-                                    condition.condition,
-                                    style: TextStyle(
-                                      fontFamily: 'Inter',
-                                      fontSize: 12.5,
-                                      fontWeight: FontWeight.w500,
-                                      color: p.textPrimary,
+                                ),
+                                onLongPress: () =>
+                                    _showDeleteConfirmationDialogCondition(
+                                      condition,
                                     ),
-                                  ),
-                                ],
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    DndIcon(
+                                      DndIcons.conditionIcon(
+                                        condition.condition,
+                                      ),
+                                      size: 16,
+                                      color: p.accentOrange,
+                                    ),
+                                    const SizedBox(width: 7),
+                                    Text(
+                                      condition.condition,
+                                      style: TextStyle(
+                                        fontFamily: 'Inter',
+                                        fontSize: 12.5,
+                                        fontWeight: FontWeight.w500,
+                                        color: p.textPrimary,
+                                      ),
+                                    ),
+                                  ],
+                                ),
                               ),
                             ),
                           ),
@@ -1609,43 +1635,52 @@ class MainStatsPageState extends State<MainStatsPage> {
                                 travel: 6,
                                 child: SizedBox(
                                   width: tileWidth,
-                                  child: DndCard(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 12,
-                                      vertical: 10,
-                                    ),
-                                    onTap: () => _editTracker(tracker),
-                                    onLongPress: () =>
-                                        _showDeleteConfirmationDialog(tracker),
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        Text(
-                                          tracker.tracker,
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: TextStyle(
-                                            fontFamily: 'Inter',
-                                            fontSize: 11.5,
-                                            fontWeight: FontWeight.w500,
-                                            color: p.textSecondary,
-                                          ),
+                                  child: Builder(
+                                    builder: (trackerContext) => DndCard(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 12,
+                                        vertical: 10,
+                                      ),
+                                      onTap: () => _editTracker(
+                                        tracker,
+                                        origin: DndDialogOrigin.fromContext(
+                                          trackerContext,
                                         ),
-                                        const SizedBox(height: 4),
-                                        DndAnimatedNumber(
-                                          value: tracker.value ?? 0,
-                                          pulse: true,
-                                          style: TextStyle(
-                                            fontFamily: 'Cinzel',
-                                            fontSize: 22,
-                                            fontWeight: FontWeight.w700,
-                                            height: 1.1,
-                                            color: p.textPrimary,
+                                      ),
+                                      onLongPress: () =>
+                                          _showDeleteConfirmationDialog(
+                                            tracker,
                                           ),
-                                        ),
-                                      ],
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Text(
+                                            tracker.tracker,
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: TextStyle(
+                                              fontFamily: 'Inter',
+                                              fontSize: 11.5,
+                                              fontWeight: FontWeight.w500,
+                                              color: p.textSecondary,
+                                            ),
+                                          ),
+                                          const SizedBox(height: 4),
+                                          DndAnimatedNumber(
+                                            value: tracker.value ?? 0,
+                                            pulse: true,
+                                            style: TextStyle(
+                                              fontFamily: 'Cinzel',
+                                              fontSize: 22,
+                                              fontWeight: FontWeight.w700,
+                                              height: 1.1,
+                                              color: p.textPrimary,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
                                     ),
                                   ),
                                 ),
@@ -1773,16 +1808,23 @@ class MainStatsPageState extends State<MainStatsPage> {
                               ],
                             ),
                             const SizedBox(height: 10),
-                            GestureDetector(
-                              behavior: HitTestBehavior.opaque,
-                              onTap: () => _showEditCreatureHPDialog(i),
-                              child: DndHpBar(
-                                current: creatures[i].currentHP,
-                                max: creatures[i].maxHP,
-                                height: 8,
-                                borderRadius: 6,
-                                widthDuration: _hpBarWidthDuration(
-                                  _creatureHpWidthAnimated,
+                            Builder(
+                              builder: (creatureContext) => GestureDetector(
+                                behavior: HitTestBehavior.opaque,
+                                onTap: () => _showEditCreatureHPDialog(
+                                  i,
+                                  origin: DndDialogOrigin.fromContext(
+                                    creatureContext,
+                                  ),
+                                ),
+                                child: DndHpBar(
+                                  current: creatures[i].currentHP,
+                                  max: creatures[i].maxHP,
+                                  height: 8,
+                                  borderRadius: 6,
+                                  widthDuration: _hpBarWidthDuration(
+                                    _creatureHpWidthAnimated,
+                                  ),
                                 ),
                               ),
                             ),
@@ -1829,92 +1871,95 @@ class MainStatsPageState extends State<MainStatsPage> {
     }
 
     final loc = AppLocalizations.of(context)!;
-    final card = DndCard(
-      padding: const EdgeInsets.all(10),
-      accentColor: color,
-      onTap: isClickable
-          ? () {
-              dynamic displayValue = value;
-              if (statType == Defines.statInitiativeBonus) {
-                displayValue = initiativeBonus;
+    final card = Builder(
+      builder: (triggerContext) => DndCard(
+        padding: const EdgeInsets.all(10),
+        accentColor: color,
+        onTap: isClickable
+            ? () {
+                dynamic displayValue = value;
+                if (statType == Defines.statInitiativeBonus) {
+                  displayValue = initiativeBonus;
+                }
+                _showEditStatDialog(
+                  name,
+                  statType,
+                  displayValue,
+                  isCount: isCount,
+                  origin: DndDialogOrigin.fromContext(triggerContext),
+                );
               }
-              _showEditStatDialog(
-                name,
-                statType,
-                displayValue,
-                isCount: isCount,
-              );
-            }
-          : null,
-      child: SizedBox(
-        height: 84,
-        child: Stack(
-          children: [
-            Center(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  DndIcon(iconAsset, size: 18, color: color),
-                  const SizedBox(height: 6),
-                  FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: value is int
-                        ? DndAnimatedNumber(
-                            value: value,
-                            pulse: true,
-                            style: TextStyle(
-                              fontFamily: 'Cinzel',
-                              fontSize: 22,
-                              fontWeight: FontWeight.w700,
-                              height: 1.1,
-                              color: p.textPrimary,
+            : null,
+        child: SizedBox(
+          height: 84,
+          child: Stack(
+            children: [
+              Center(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    DndIcon(iconAsset, size: 18, color: color),
+                    const SizedBox(height: 6),
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: value is int
+                          ? DndAnimatedNumber(
+                              value: value,
+                              pulse: true,
+                              style: TextStyle(
+                                fontFamily: 'Cinzel',
+                                fontSize: 22,
+                                fontWeight: FontWeight.w700,
+                                height: 1.1,
+                                color: p.textPrimary,
+                              ),
+                            )
+                          : Text(
+                              '$value',
+                              style: TextStyle(
+                                fontFamily: 'Cinzel',
+                                fontSize: 22,
+                                fontWeight: FontWeight.w700,
+                                height: 1.1,
+                                color: p.textPrimary,
+                              ),
                             ),
-                          )
-                        : Text(
-                            '$value',
-                            style: TextStyle(
-                              fontFamily: 'Cinzel',
-                              fontSize: 22,
-                              fontWeight: FontWeight.w700,
-                              height: 1.1,
-                              color: p.textPrimary,
-                            ),
-                          ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    name,
-                    textAlign: TextAlign.center,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontFamily: 'Inter',
-                      fontSize: 10.5,
-                      fontWeight: FontWeight.w500,
-                      height: 1.25,
-                      color: p.textSecondary,
                     ),
-                  ),
-                ],
-              ),
-            ),
-            if (onRoll != null)
-              Positioned(
-                right: -6,
-                top: -6,
-                child: IconButton(
-                  tooltip: rollLabel ?? loc.rollQuickRoll(name),
-                  visualDensity: VisualDensity.compact,
-                  constraints: const BoxConstraints(
-                    minWidth: 32,
-                    minHeight: 32,
-                  ),
-                  padding: EdgeInsets.zero,
-                  onPressed: onRoll,
-                  icon: DndIcon(DndIcons.roll, size: 16, color: p.gold),
+                    const SizedBox(height: 4),
+                    Text(
+                      name,
+                      textAlign: TextAlign.center,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontFamily: 'Inter',
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w500,
+                        height: 1.25,
+                        color: p.textSecondary,
+                      ),
+                    ),
+                  ],
                 ),
               ),
-          ],
+              if (onRoll != null)
+                Positioned(
+                  right: -6,
+                  top: -6,
+                  child: IconButton(
+                    tooltip: rollLabel ?? loc.rollQuickRoll(name),
+                    visualDensity: VisualDensity.compact,
+                    constraints: const BoxConstraints(
+                      minWidth: 32,
+                      minHeight: 32,
+                    ),
+                    padding: EdgeInsets.zero,
+                    onPressed: onRoll,
+                    icon: DndIcon(DndIcons.roll, size: 16, color: p.gold),
+                  ),
+                ),
+            ],
+          ),
         ),
       ),
     );

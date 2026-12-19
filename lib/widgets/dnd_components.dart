@@ -4,6 +4,10 @@ import 'package:material_3_expressive/material_3_expressive.dart'
 import 'package:dnd/theme/dnd_motion.dart';
 import 'package:dnd/theme/dnd_palette.dart';
 import 'package:dnd/widgets/dnd_icon.dart';
+import 'package:dnd/widgets/dnd_overlays.dart';
+
+export 'package:dnd/widgets/dnd_dropdown.dart';
+export 'package:dnd/widgets/dnd_overlays.dart';
 
 /// Width breakpoints used for adaptive layouts across the app.
 class DndBreakpoints {
@@ -1147,11 +1151,16 @@ class DndDialog extends StatelessWidget {
                   Flexible(
                     child: SingleChildScrollView(
                       padding: const EdgeInsets.fromLTRB(22, 4, 22, 20),
-                      child: DndEntrance(
-                        duration: DndMotion.short,
-                        travel: 6,
-                        child: content,
-                      ),
+                      child:
+                          DndDialogMotionScope.maybeOf(context)
+                                  ?.containerTransform ==
+                              true
+                          ? content
+                          : DndEntrance(
+                              duration: DndMotion.short,
+                              travel: 6,
+                              child: content,
+                            ),
                     ),
                   ),
                   if (actions.isNotEmpty) ...[
@@ -1185,10 +1194,12 @@ Future<bool> showDndConfirmDialog(
   required String cancelLabel,
   String? iconAsset,
   bool destructive = false,
+  DndDialogOrigin? origin,
 }) async {
   final p = DndPalette.of(context);
-  final result = await showDialog<bool>(
+  final result = await showDndDialog<bool>(
     context: context,
+    origin: origin,
     builder: (dialogContext) {
       return DndDialog(
         title: title,

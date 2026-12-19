@@ -53,11 +53,7 @@ class AppStatusDialog extends StatelessWidget {
             const SizedBox(height: 14),
             Row(
               children: [
-                DndIconBadge(
-                  asset: DndIcons.logoDnd,
-                  size: 38,
-                  iconSize: 20,
-                ),
+                DndIconBadge(asset: DndIcons.logoDnd, size: 38, iconSize: 20),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
@@ -87,14 +83,15 @@ class AppStatusDialog extends StatelessWidget {
   }
 }
 
-void showAppStatusDialog(BuildContext context) {
+void showAppStatusDialog(BuildContext context, {DndDialogOrigin? origin}) {
   final loc = AppLocalizations.of(context)!;
   String version = appVersion;
 
   String content = "${loc.bonodnd}\nVersion: $version\n";
 
-  showDialog(
+  showDndDialog(
     context: context,
+    origin: origin,
     builder: (BuildContext context) {
       return AppStatusDialog(
         title: 'BonoDND',
@@ -108,7 +105,7 @@ void showAppStatusDialog(BuildContext context) {
 }
 
 void _showImageDialog(BuildContext context) {
-  showDialog(
+  showDndDialog(
     context: context,
     barrierDismissible: true,
     builder: (BuildContext context) {
@@ -122,7 +119,10 @@ void _showImageDialog(BuildContext context) {
             Container(
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                border: Border.all(color: p.gold.withValues(alpha: 0.65), width: 2),
+                border: Border.all(
+                  color: p.gold.withValues(alpha: 0.65),
+                  width: 2,
+                ),
                 boxShadow: [
                   BoxShadow(
                     color: p.shadowSoft,
@@ -143,7 +143,8 @@ void _showImageDialog(BuildContext context) {
             const SizedBox(height: 14),
             Text(
               'BonoDND',
-              style: Theme.of(context).textTheme.titleLarge?.copyWith(color: p.textPrimary),
+              style: Theme.of(context).textTheme.titleLarge
+                  ?.copyWith(color: p.textPrimary),
             ),
           ],
         ),

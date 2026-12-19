@@ -148,7 +148,7 @@ class AddSpellPageState extends State<AddSpellPage> {
                     Row(
                       children: [
                         Expanded(
-                          child: DropdownButtonFormField<String>(
+                          child: DndDropdownButtonFormField<String>(
                             // ignore: deprecated_member_use
                             value: _selectedLevel,
                             isExpanded: true,
