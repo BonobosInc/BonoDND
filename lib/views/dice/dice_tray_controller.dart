@@ -1,6 +1,7 @@
 import 'package:dnd/classes/dice/character_roll_resolver.dart';
 import 'package:dnd/classes/dice/dice_engine.dart';
 import 'package:dnd/classes/dice/dice_models.dart';
+import 'package:dnd/classes/dice/roll_automation.dart';
 import 'package:dnd/classes/dice/roll_storage.dart';
 import 'package:flutter/foundation.dart';
 
@@ -41,6 +42,9 @@ class DiceTrayLaunch {
     this.checkExpression,
     this.weaponSetup,
     this.spellSetup,
+    this.automaticWeaponSetup,
+    this.automaticSpellSetup,
+    this.spellAutomation,
     this.sourceId,
     this.setupSaved = false,
     this.canSaveSetup = true,
@@ -59,6 +63,9 @@ class DiceTrayLaunch {
   final DiceExpression? checkExpression;
   final WeaponRollSetup? weaponSetup;
   final SpellRollSetup? spellSetup;
+  final WeaponRollSetup? automaticWeaponSetup;
+  final SpellRollSetup? automaticSpellSetup;
+  final SpellRollAutomation? spellAutomation;
   final int? sourceId;
   final bool setupSaved;
   final bool canSaveSetup;
@@ -72,9 +79,21 @@ class DiceTrayController extends ChangeNotifier {
       canSaveSetup = launch.canSaveSetup,
       _engine = launch.engine ?? DiceRollEngine(),
       _setupSaved = launch.setupSaved,
-      _setupDirty = !launch.setupSaved,
+      _setupDirty =
+          !launch.setupSaved &&
+          launch.automaticWeaponSetup == null &&
+          launch.automaticSpellSetup == null,
       _weaponSetup = launch.weaponSetup ?? const WeaponRollSetup(),
       _spellSetup = launch.spellSetup ?? const SpellRollSetup(),
+      _autoWeaponSetup = launch.automaticWeaponSetup,
+      _autoSpellSetup =
+          launch.automaticSpellSetup ??
+          (launch.spellAutomation?.hasUsableSetup == true
+              ? launch.spellAutomation!.setupAt(
+                  launch.spellAutomation!.baseLevel,
+                )
+              : null),
+      _spellCastLevel = launch.spellAutomation?.baseLevel ?? 0,
       _baseCheckExpression = launch.checkExpression ?? DiceExpression(),
       _action = launch.initialAction {
     _manualExpression = DiceExpression();
@@ -95,6 +114,9 @@ class DiceTrayController extends ChangeNotifier {
   final DiceExpression _baseCheckExpression;
   WeaponRollSetup _weaponSetup;
   SpellRollSetup _spellSetup;
+  final WeaponRollSetup? _autoWeaponSetup;
+  final SpellRollSetup? _autoSpellSetup;
+  int _spellCastLevel;
   DiceTrayAction _action;
   RollMode _mode = RollMode.normal;
   int _situationalModifier = 0;
@@ -116,6 +138,25 @@ class DiceTrayController extends ChangeNotifier {
   bool get historyLoading => _historyLoading;
   bool get setupSaved => _setupSaved;
   bool get setupDirty => _setupDirty;
+  bool get hasAutomaticSetup =>
+      _autoWeaponSetup != null || _autoSpellSetup != null;
+  bool get isAutomaticSetup =>
+      hasAutomaticSetup && !_setupSaved && !_setupDirty;
+  bool get canResetToAutomatic => _setupSaved && hasAutomaticSetup;
+  bool get hasVersatileWeapon =>
+      launch.kind == DiceTrayKind.weapon &&
+      _weaponSetup.alternateDamageGroups.isNotEmpty;
+  bool get weaponTwoHanded => _weaponSetup.twoHanded;
+  bool get hasUpcastSelector =>
+      launch.kind == DiceTrayKind.spell &&
+      (launch.spellAutomation?.hasUpcast ?? false);
+  int get spellCastLevel => _spellCastLevel;
+  List<int> get spellCastLevels =>
+      hasUpcastSelector ? launch.spellAutomation!.castLevels : const [];
+  List<String> get spellSaveAbilities => launch.kind == DiceTrayKind.spell
+      ? (launch.spellAutomation?.saveAbilities ?? const [])
+      : const [];
+  int? get spellSaveDc => launch.snapshot?.spellSaveDc;
   DiceTrayAction get action => _action;
   RollMode get mode => _mode;
   int get situationalModifier => _situationalModifier;
@@ -323,6 +364,70 @@ class DiceTrayController extends ChangeNotifier {
     _markSetupChanged();
   }
 
+  void setWeaponTwoHanded(bool twoHanded) {
+    if (launch.kind != DiceTrayKind.weapon) return;
+    final setup = _weaponSetup;
+    if (setup.alternateDamageGroups.isEmpty) return;
+    if (setup.twoHanded == twoHanded) return;
+    _weaponSetup = setup.copyWith(
+      damageGroups: setup.alternateDamageGroups,
+      alternateDamageGroups: setup.damageGroups,
+      damageBonus: setup.alternateDamageBonus,
+      alternateDamageBonus: setup.damageBonus,
+      twoHanded: twoHanded,
+    );
+    if (_setupSaved) _setupDirty = true;
+    _notify();
+  }
+
+  void setSpellCastLevel(int level) {
+    if (launch.kind != DiceTrayKind.spell) return;
+    final automation = launch.spellAutomation;
+    if (automation == null || !automation.hasUpcast) return;
+    if (level < automation.baseLevel || level > 9) return;
+    if (level == _spellCastLevel) return;
+    final oldAuto = automation.setupAt(_spellCastLevel);
+    final newAuto = automation.setupAt(level);
+    if (isAutomaticSetup) {
+      _spellSetup = newAuto;
+    } else {
+      final current = _spellSetup;
+      final groups = _applySetupDiceDelta(
+        current.damageGroups,
+        oldAuto.damageGroups,
+        newAuto.damageGroups,
+      );
+      _spellSetup = current.copyWith(
+        damageGroups: groups,
+        damageBonus:
+            current.damageBonus + newAuto.damageBonus - oldAuto.damageBonus,
+        damageEnabled: current.damageEnabled && groups.isNotEmpty,
+      );
+      _setupDirty = true;
+    }
+    _spellCastLevel = level;
+    _notify();
+  }
+
+  static List<DiceGroup> _applySetupDiceDelta(
+    List<DiceGroup> current,
+    List<DiceGroup> oldAuto,
+    List<DiceGroup> newAuto,
+  ) {
+    int countFor(List<DiceGroup> groups, DiceType type) => groups
+        .where((group) => group.type == type)
+        .fold(0, (sum, group) => sum + group.count);
+    final result = <DiceGroup>[];
+    for (final type in DiceType.values) {
+      final count =
+          countFor(current, type) -
+          countFor(oldAuto, type) +
+          countFor(newAuto, type);
+      if (count > 0) result.add(DiceGroup(type: type, count: count));
+    }
+    return result;
+  }
+
   void _normalizeAction() {
     if (!primaryEnabled && secondaryEnabled) {
       _action = DiceTrayAction.secondary;
@@ -389,8 +494,12 @@ class DiceTrayController extends ChangeNotifier {
     _markSetupChanged();
   }
 
-  Future<void> saveSetupIfNeeded() async {
-    if (!_setupDirty || !canSaveSetup || launch.sourceId == null) return;
+  Future<void> saveSetupIfNeeded({bool includeAutomatic = false}) async {
+    if ((!_setupDirty && !(includeAutomatic && isAutomaticSetup)) ||
+        !canSaveSetup ||
+        launch.sourceId == null) {
+      return;
+    }
     final kind = launch.kind == DiceTrayKind.weapon
         ? RollSetupKind.weapon
         : RollSetupKind.spell;
@@ -400,6 +509,27 @@ class DiceTrayController extends ChangeNotifier {
     await storage.saveRollSetup(kind, launch.sourceId!, config);
     _setupSaved = true;
     _setupDirty = false;
+    _notify();
+  }
+
+  Future<void> resetSetupToAutomatic() async {
+    if (_isRolling || !canResetToAutomatic) return;
+    final sourceId = launch.sourceId;
+    final kind = launch.kind == DiceTrayKind.weapon
+        ? RollSetupKind.weapon
+        : RollSetupKind.spell;
+    if (sourceId != null) {
+      await storage.deleteRollSetup(kind, sourceId);
+    }
+    if (launch.kind == DiceTrayKind.weapon && _autoWeaponSetup != null) {
+      _weaponSetup = _autoWeaponSetup;
+    } else if (launch.kind == DiceTrayKind.spell && _autoSpellSetup != null) {
+      _spellSetup = _autoSpellSetup;
+      _spellCastLevel = launch.spellAutomation?.baseLevel ?? 0;
+    }
+    _setupSaved = false;
+    _setupDirty = false;
+    _normalizeAction();
     _notify();
   }
 

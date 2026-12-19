@@ -110,6 +110,32 @@ abstract class CharacterDataSource {
     String? value,
     String? properties,
   });
+  Future<void> addWeaponWithAutomation({
+    required String weapon,
+    String? attribute,
+    String? reach,
+    String? bonus,
+    String? damage,
+    String? damagetype,
+    String? description,
+    int? attunement,
+    String? weight,
+    String? value,
+    String? properties,
+    String? automation,
+  }) => addWeapon(
+    weapon: weapon,
+    attribute: attribute,
+    reach: reach,
+    bonus: bonus,
+    damage: damage,
+    damagetype: damagetype,
+    description: description,
+    attunement: attunement,
+    weight: weight,
+    value: value,
+    properties: properties,
+  );
   Future<void> updateWeapons({
     required dynamic uuid,
     String? weapon,
@@ -134,6 +160,22 @@ abstract class CharacterDataSource {
     String? reach,
     String? duration,
   });
+  Future<void> addSpellWithAutomation({
+    required String spellName,
+    String? status,
+    int? level,
+    String? description,
+    String? reach,
+    String? duration,
+    String? automation,
+  }) => addSpell(
+    spellName: spellName,
+    status: status,
+    level: level,
+    description: description,
+    reach: reach,
+    duration: duration,
+  );
   Future<void> updateSpell({
     required dynamic uuid,
     String? spellName,

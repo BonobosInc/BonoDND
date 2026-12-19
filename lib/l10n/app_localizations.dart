@@ -5909,6 +5909,18 @@ abstract class AppLocalizations {
   /// **'Wurfeinstellungen'**
   String get rollSetupTitle;
 
+  /// No description provided for @rollSetupAutomatic.
+  ///
+  /// In de, this message translates to:
+  /// **'Automatisch aus Eintragsdaten'**
+  String get rollSetupAutomatic;
+
+  /// No description provided for @rollSetupResetAutomatic.
+  ///
+  /// In de, this message translates to:
+  /// **'Auf Automatik zurücksetzen'**
+  String get rollSetupResetAutomatic;
+
   /// No description provided for @rollSetupSaved.
   ///
   /// In de, this message translates to:
@@ -5932,6 +5944,30 @@ abstract class AppLocalizations {
   /// In de, this message translates to:
   /// **'Einstellungen speichern'**
   String get rollSetupSave;
+
+  /// No description provided for @rollWeaponOneHanded.
+  ///
+  /// In de, this message translates to:
+  /// **'Einhändig'**
+  String get rollWeaponOneHanded;
+
+  /// No description provided for @rollWeaponTwoHanded.
+  ///
+  /// In de, this message translates to:
+  /// **'Zweihändig'**
+  String get rollWeaponTwoHanded;
+
+  /// No description provided for @rollSpellCastLevel.
+  ///
+  /// In de, this message translates to:
+  /// **'Zaubergrad'**
+  String get rollSpellCastLevel;
+
+  /// No description provided for @rollSpellSaveHint.
+  ///
+  /// In de, this message translates to:
+  /// **'Rettungswurf {saves} · SG {dc}'**
+  String rollSpellSaveHint(Object saves, Object dc);
 
   /// No description provided for @rollSetupAttackAbility.
   ///

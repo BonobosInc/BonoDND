@@ -1,6 +1,7 @@
 import 'package:dnd/classes/dice/character_roll_resolver.dart';
 import 'package:dnd/classes/dice/dice_engine.dart';
 import 'package:dnd/classes/dice/dice_models.dart';
+import 'package:dnd/classes/dice/roll_automation.dart';
 import 'package:dnd/classes/dice/roll_storage.dart';
 import 'package:dnd/classes/session_manager.dart';
 import 'package:dnd/views/dice/dice_tray.dart';
@@ -73,9 +74,12 @@ Future<void> openWeaponDiceTray(
   if (sourceId != null) {
     saved = await storage.loadRollSetup(RollSetupKind.weapon, sourceId);
   }
-  final setup = saved == null
-      ? defaultWeaponRollSetup(weaponRow)
-      : WeaponRollSetup.fromJson(saved);
+  final automatic = buildAutomaticWeaponRollSetup(weaponRow, snapshot);
+  final savedSetup = saved == null ? null : WeaponRollSetup.fromJson(saved);
+  final savedUsable = savedSetup != null && isWeaponRollSetupUsable(savedSetup);
+  final setup = savedUsable
+      ? savedSetup
+      : (automatic ?? defaultWeaponRollSetup(weaponRow));
   if (!context.mounted) return;
   await showDiceTray(
     context,
@@ -88,8 +92,9 @@ Future<void> openWeaponDiceTray(
       session: _activeSession(),
       contextName: weaponName,
       weaponSetup: setup,
+      automaticWeaponSetup: automatic,
       sourceId: sourceId,
-      setupSaved: saved != null,
+      setupSaved: savedUsable,
       canSaveSetup: canSaveSetup && sourceId != null,
       snapshot: snapshot,
     ),
@@ -112,9 +117,15 @@ Future<void> openSpellDiceTray(
   if (sourceId != null) {
     saved = await storage.loadRollSetup(RollSetupKind.spell, sourceId);
   }
-  final setup = saved == null
-      ? const SpellRollSetup()
-      : SpellRollSetup.fromJson(saved);
+  final automation = buildSpellRollAutomation(spellRow, snapshot);
+  final automaticSetup = automation?.setupAt(automation.baseLevel);
+  final automaticAvailable =
+      automaticSetup != null && isSpellRollSetupUsable(automaticSetup);
+  final savedSetup = saved == null ? null : SpellRollSetup.fromJson(saved);
+  final savedUsable = savedSetup != null && isSpellRollSetupUsable(savedSetup);
+  final setup = savedUsable
+      ? savedSetup
+      : (automaticAvailable ? automaticSetup : const SpellRollSetup());
   final initialAction = !setup.attackEnabled && setup.damageEnabled
       ? DiceTrayAction.secondary
       : DiceTrayAction.primary;
@@ -130,8 +141,10 @@ Future<void> openSpellDiceTray(
       session: _activeSession(),
       contextName: spellName,
       spellSetup: setup,
+      automaticSpellSetup: automaticAvailable ? automaticSetup : null,
+      spellAutomation: automation,
       sourceId: sourceId,
-      setupSaved: saved != null,
+      setupSaved: savedUsable,
       canSaveSetup: canSaveSetup && sourceId != null,
       snapshot: snapshot,
       initialAction: initialAction,

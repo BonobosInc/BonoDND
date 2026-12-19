@@ -3118,6 +3118,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get rollSetupTitle => 'Roll setup';
 
   @override
+  String get rollSetupAutomatic => 'Automatic from entry data';
+
+  @override
+  String get rollSetupResetAutomatic => 'Reset to automatic';
+
+  @override
   String get rollSetupSaved => 'Saved for this entry';
 
   @override
@@ -3128,6 +3134,20 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get rollSetupSave => 'Save setup';
+
+  @override
+  String get rollWeaponOneHanded => 'One-handed';
+
+  @override
+  String get rollWeaponTwoHanded => 'Two-handed';
+
+  @override
+  String get rollSpellCastLevel => 'Cast level';
+
+  @override
+  String rollSpellSaveHint(Object saves, Object dc) {
+    return '$saves save · DC $dc';
+  }
 
   @override
   String get rollSetupAttackAbility => 'Attack ability';

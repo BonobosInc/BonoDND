@@ -72,6 +72,11 @@ const _xdmg2024 = WikiEntryMeta(
   origin: 'imported',
 );
 
+const _fireballAutomation =
+    '{"schema":1,"kind":"spell","attack":false,"saveAbilities":["dexterity"],"primary":{"kind":"damage","formula":"8d6"}}';
+const _battleaxeAutomation =
+    '{"schema":1,"kind":"weapon","weaponType":"M","category":"martial","dmg1":"1d8","dmg2":"1d10","properties":["V"]}';
+
 class _PickerParser extends WikiParser {
   @override
   Future<List<SpellData>> get spells async => [
@@ -100,6 +105,7 @@ class _PickerParser extends WikiParser {
       components: 'V, S, M',
       duration: 'Instantaneous',
       text: 'new fireball text',
+      automation: _fireballAutomation,
       id: 2,
       meta: _xphb2024,
     ),
@@ -388,6 +394,7 @@ class _PickerParser extends WikiParser {
       dmgType: 'S',
       property: 'M,V',
       text: 'A versatile battleaxe.',
+      automation: _battleaxeAutomation,
       id: 64,
       meta: _phb2014,
     ),
@@ -581,6 +588,58 @@ class _PickerManager extends ProfileManager {
       'reach': reach,
       'duration': duration,
     });
+  }
+
+  @override
+  Future<void> addSpellWithAutomation({
+    required String spellName,
+    String? status,
+    int? level,
+    String? description,
+    String? reach,
+    String? duration,
+    String? automation,
+  }) async {
+    await addSpell(
+      spellName: spellName,
+      status: status,
+      level: level,
+      description: description,
+      reach: reach,
+      duration: duration,
+    );
+    spells.last['automation'] = automation ?? '';
+  }
+
+  @override
+  Future<void> addWeaponWithAutomation({
+    required String weapon,
+    String? attribute,
+    String? reach,
+    String? bonus,
+    String? damage,
+    String? damagetype,
+    String? description,
+    int? attunement,
+    String? weight,
+    String? value,
+    String? properties,
+    String? automation,
+  }) async {
+    await addWeapon(
+      weapon: weapon,
+      attribute: attribute,
+      reach: reach,
+      bonus: bonus,
+      damage: damage,
+      damagetype: damagetype,
+      description: description,
+      attunement: attunement,
+      weight: weight,
+      value: value,
+      properties: properties,
+    );
+    addedWeapons.last['automation'] = automation ?? '';
   }
 
   @override
@@ -1191,6 +1250,7 @@ void main() {
       expect(importedFireball['reach'], '150 feet');
       expect(importedFireball['duration'], 'Instantaneous');
       expect(importedFireball['description'], 'new fireball text');
+      expect(importedFireball['automation'], _fireballAutomation);
       expect(find.text('2 Spells imported'), findsOneWidget);
       expect(find.text('Fireball'), findsOneWidget);
       expect(tester.takeException(), isNull);
@@ -1540,10 +1600,20 @@ void main() {
     expect(axe[Defines.weaponAttunement], 0);
     expect(axe[Defines.weaponWeight], '4');
     expect(axe[Defines.weaponValue], '10');
-    expect(axe[Defines.weaponProperties], 'Versatile');
-    expect(axe[Defines.weaponDescription], contains('Versatile: 1d10'));
-    expect(axe[Defines.weaponDescription], isNot(contains('Properties:')));
-    expect(axe[Defines.weaponDescription], isNot(contains('Weight:')));
+    final battleaxeRow = manager.addedWeapons.firstWhere(
+      (w) => w[Defines.weaponName] == 'Battleaxe',
+    );
+    expect(battleaxeRow[Defines.weaponProperties], 'Versatile');
+    expect(
+      battleaxeRow[Defines.weaponDescription],
+      contains('Versatile: 1d10'),
+    );
+    expect(
+      battleaxeRow[Defines.weaponDescription],
+      isNot(contains('Properties:')),
+    );
+    expect(battleaxeRow[Defines.weaponDescription], isNot(contains('Weight:')));
+    expect(battleaxeRow['automation'], _battleaxeAutomation);
     final flame = manager.addedWeapons.firstWhere(
       (w) => w[Defines.weaponName] == 'Flame Tongue',
     );

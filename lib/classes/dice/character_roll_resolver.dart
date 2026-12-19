@@ -38,17 +38,44 @@ class CharacterRollSnapshot {
     required this.saves,
     required this.skills,
     required this.info,
+    this.proficiencies = const {},
   });
 
   final Map<String, dynamic> stats;
   final Map<String, dynamic> saves;
   final List<Map<String, dynamic>> skills;
   final Map<String, dynamic> info;
+  final Map<String, dynamic> proficiencies;
+
+  int get level => _asInt(stats[Defines.statLevel]);
 
   int get proficiencyBonus {
     final stored = _asInt(stats[Defines.statProficiencyBonus]);
     if (stored > 0) return stored;
-    return rollProficiencyBonusForLevel(_asInt(stats[Defines.statLevel]));
+    return rollProficiencyBonusForLevel(level);
+  }
+
+  String? get spellcastingAbilityKey {
+    final raw = (info[Defines.infoSpellcastingAbility] ?? '').toString().trim();
+    if (raw.isEmpty) return null;
+    return abilityNamesToKeys[raw.toLowerCase()] ??
+        (abilityStatFields.containsKey(raw.toUpperCase())
+            ? raw.toUpperCase()
+            : null);
+  }
+
+  int get spellcastingAbilityModifier {
+    final key = spellcastingAbilityKey;
+    if (key == null) return 0;
+    return abilityModifierFor(key);
+  }
+
+  int get spellSaveDc {
+    final stored = _asInt(stats[Defines.statSpellSaveDC]);
+    if (stored > 0) return stored;
+    final ability = spellcastingAbilityKey;
+    if (ability == null) return 8 + proficiencyBonus;
+    return 8 + proficiencyBonus + abilityModifierFor(ability);
   }
 
   int abilityScore(String abilityKey) {
@@ -213,11 +240,19 @@ class CharacterRollSnapshot {
   }
 
   DiceExpression spellDamage(SpellRollSetup setup) {
+    final abilityModifier = setup.addSpellcastingModifier
+        ? spellcastingAbilityModifier
+        : 0;
     return DiceExpression(
       groups: setup.damageGroups,
       modifierSources: [
         if (setup.damageBonus != 0)
           RollModifierSource(key: 'damageBonus', value: setup.damageBonus),
+        if (abilityModifier != 0)
+          RollModifierSource(
+            key: 'spellcastingAbility',
+            value: abilityModifier,
+          ),
       ],
     );
   }
@@ -234,6 +269,7 @@ class CharacterRollResolver {
       source.getSavingThrows(),
       source.getSkills(),
       source.getProfileInfo(),
+      source.getProficiencies(),
     ]);
     Map<String, dynamic> firstRow(List<Map<String, dynamic>> rows) =>
         rows.isEmpty
@@ -244,6 +280,7 @@ class CharacterRollResolver {
       saves: firstRow(results[1]),
       skills: results[2].map((row) => Map<String, dynamic>.from(row)).toList(),
       info: firstRow(results[3]),
+      proficiencies: firstRow(results[4]),
     );
   }
 }

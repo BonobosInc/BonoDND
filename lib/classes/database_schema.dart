@@ -117,6 +117,7 @@ class DatabaseSchema {
       'description': 'TEXT',
       'reach': 'TEXT',
       'duration': 'TEXT',
+      'automation': 'TEXT',
     },
     'weapons': {
       'ID': 'INTEGER PRIMARY KEY AUTOINCREMENT',
@@ -132,6 +133,7 @@ class DatabaseSchema {
       'weight': 'TEXT',
       'value': 'TEXT',
       'properties': 'TEXT',
+      'automation': 'TEXT',
     },
     'feats': {
       'ID': 'INTEGER PRIMARY KEY AUTOINCREMENT',

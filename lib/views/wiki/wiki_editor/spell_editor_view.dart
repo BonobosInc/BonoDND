@@ -79,6 +79,7 @@ class AddSpellPageState extends State<AddSpellPage> {
   }
 
   Future<void> _saveSpell() async {
+    final existing = widget.existingSpell;
     final spellData = SpellData(
       name: _nameController.text.trim(),
       classes: _classes,
@@ -90,6 +91,8 @@ class AddSpellPageState extends State<AddSpellPage> {
       components: _componentsController.text.trim(),
       duration: _durationController.text.trim(),
       text: _textController.text.trim(),
+      rolls: existing?.rolls ?? const [],
+      automation: existing?.automation ?? '',
     );
 
     await widget.onSave(spellData);
@@ -105,12 +108,7 @@ class AddSpellPageState extends State<AddSpellPage> {
       appBar: DndAppBar(
         title: loc.addSpellWiki,
         iconAsset: DndIcons.spell,
-        actions: [
-          IconButton(
-            icon: Icon(Icons.save),
-            onPressed: _saveSpell,
-          ),
-        ],
+        actions: [IconButton(icon: Icon(Icons.save), onPressed: _saveSpell)],
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16.0),
@@ -161,7 +159,10 @@ class AddSpellPageState extends State<AddSpellPage> {
                               fillColor: AppColors.primaryColor,
                             ),
                             items: [
-                              DropdownMenuItem(value: '0', child: Text('0 (${loc.cantrip})')),
+                              DropdownMenuItem(
+                                value: '0',
+                                child: Text('0 (${loc.cantrip})'),
+                              ),
                               DropdownMenuItem(value: '1', child: Text('1')),
                               DropdownMenuItem(value: '2', child: Text('2')),
                               DropdownMenuItem(value: '3', child: Text('3')),

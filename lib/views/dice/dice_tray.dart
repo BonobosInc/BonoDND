@@ -380,6 +380,18 @@ class _TrayConfigSection extends StatelessWidget {
                 controller.launch.kind == DiceTrayKind.spell) ...[
               const SizedBox(height: 10),
               _ConfiguredSetupPanel(controller: controller),
+              if (controller.hasVersatileWeapon) ...[
+                const SizedBox(height: 10),
+                _VersatileSelector(controller: controller),
+              ],
+              if (controller.hasUpcastSelector) ...[
+                const SizedBox(height: 10),
+                _UpcastSelector(controller: controller),
+              ],
+              if (controller.spellSaveAbilities.isNotEmpty) ...[
+                const SizedBox(height: 10),
+                _SpellSaveHint(controller: controller),
+              ],
               const SizedBox(height: 12),
               _ActionSelector(controller: controller),
               const SizedBox(height: 12),
@@ -698,6 +710,166 @@ class _TemporaryAdjustments extends StatelessWidget {
   }
 }
 
+class _VersatileSelector extends StatelessWidget {
+  const _VersatileSelector({required this.controller});
+
+  final DiceTrayController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    final loc = AppLocalizations.of(context)!;
+    final p = DndPalette.of(context);
+    final enabled = !controller.isRolling;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          loc.rollSetupDamageDice.toUpperCase(),
+          style: TextStyle(
+            fontFamily: 'Inter',
+            fontSize: 10.5,
+            fontWeight: FontWeight.w600,
+            letterSpacing: 0.5,
+            color: p.textSecondary,
+          ),
+        ),
+        const SizedBox(height: 6),
+        KeyedSubtree(
+          key: const ValueKey('roll-versatile-toggle'),
+          child: SegmentedButton<bool>(
+            showSelectedIcon: false,
+            emptySelectionAllowed: false,
+            selected: {controller.weaponTwoHanded},
+            onSelectionChanged: enabled
+                ? (selection) => controller.setWeaponTwoHanded(selection.first)
+                : null,
+            segments: [
+              ButtonSegment(value: false, label: Text(loc.rollWeaponOneHanded)),
+              ButtonSegment(value: true, label: Text(loc.rollWeaponTwoHanded)),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _UpcastSelector extends StatelessWidget {
+  const _UpcastSelector({required this.controller});
+
+  final DiceTrayController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    final loc = AppLocalizations.of(context)!;
+    final p = DndPalette.of(context);
+    final levels = controller.spellCastLevels;
+    if (levels.length <= 1) return const SizedBox.shrink();
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      decoration: BoxDecoration(
+        color: p.surfaceAlt.withValues(alpha: 0.5),
+        borderRadius: BorderRadius.circular(DndRadius.md),
+        border: Border.all(color: p.border),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              loc.rollSpellCastLevel,
+              style: TextStyle(
+                fontFamily: 'Inter',
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+                color: p.textPrimary,
+              ),
+            ),
+          ),
+          DropdownButton<int>(
+            key: const ValueKey('roll-spell-cast-level'),
+            value: controller.spellCastLevel,
+            underline: const SizedBox.shrink(),
+            onChanged: controller.isRolling
+                ? null
+                : (value) {
+                    if (value != null) controller.setSpellCastLevel(value);
+                  },
+            items: [
+              for (final level in levels)
+                DropdownMenuItem<int>(
+                  value: level,
+                  child: Text('${loc.level} $level'),
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SpellSaveHint extends StatelessWidget {
+  const _SpellSaveHint({required this.controller});
+
+  final DiceTrayController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    final loc = AppLocalizations.of(context)!;
+    final p = DndPalette.of(context);
+    final saves = controller.spellSaveAbilities
+        .map((ability) => _saveAbilityLabel(loc, ability))
+        .join(', ');
+    final dc = controller.spellSaveDc ?? 0;
+    return Container(
+      key: const ValueKey('roll-spell-save-hint'),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      decoration: BoxDecoration(
+        color: p.surfaceAlt.withValues(alpha: 0.35),
+        borderRadius: BorderRadius.circular(DndRadius.md),
+        border: Border.all(color: p.border),
+      ),
+      child: Row(
+        children: [
+          Icon(Icons.shield_outlined, size: 16, color: p.accentCyan),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              loc.rollSpellSaveHint(saves, '$dc'),
+              style: TextStyle(
+                fontFamily: 'Inter',
+                fontSize: 12.5,
+                fontWeight: FontWeight.w500,
+                color: p.textSecondary,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+String _saveAbilityLabel(AppLocalizations loc, String raw) {
+  switch (raw.trim().toLowerCase()) {
+    case 'strength':
+      return loc.strength;
+    case 'dexterity':
+      return loc.dexterity;
+    case 'constitution':
+      return loc.constitution;
+    case 'intelligence':
+      return loc.intelligence;
+    case 'wisdom':
+      return loc.wisdom;
+    case 'charisma':
+      return loc.charisma;
+    default:
+      return raw.trim();
+  }
+}
+
 class _ConfiguredSetupPanel extends StatelessWidget {
   const _ConfiguredSetupPanel({required this.controller});
 
@@ -708,13 +880,29 @@ class _ConfiguredSetupPanel extends StatelessWidget {
     final loc = AppLocalizations.of(context)!;
     final p = DndPalette.of(context);
     final isWeapon = controller.launch.kind == DiceTrayKind.weapon;
-    final setupSaved = controller.setupSaved && !controller.setupDirty;
+    final manualSaved = controller.setupSaved && !controller.setupDirty;
+    final automatic = controller.isAutomaticSetup;
     final damageGroups = isWeapon
         ? controller.weaponSetup.damageGroups
         : controller.spellSetup.damageGroups;
     final damageBonus = isWeapon
         ? controller.weaponSetup.damageBonus
         : controller.spellSetup.damageBonus;
+    final String statusText;
+    final Color statusColor;
+    if (automatic) {
+      statusText = loc.rollSetupAutomatic;
+      statusColor = p.gold;
+    } else if (!controller.canSaveSetup) {
+      statusText = loc.rollSetupTemporary;
+      statusColor = p.textSecondary;
+    } else if (manualSaved) {
+      statusText = loc.rollSetupSaved;
+      statusColor = p.health;
+    } else {
+      statusText = loc.rollSetupUnsaved;
+      statusColor = p.textSecondary;
+    }
 
     return Container(
       decoration: BoxDecoration(
@@ -727,7 +915,7 @@ class _ConfiguredSetupPanel extends StatelessWidget {
         childrenPadding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
         shape: const Border(),
         collapsedShape: const Border(),
-        initiallyExpanded: !setupSaved,
+        initiallyExpanded: !(manualSaved || automatic),
         title: Text(
           loc.rollSetupTitle,
           style: TextStyle(
@@ -738,17 +926,11 @@ class _ConfiguredSetupPanel extends StatelessWidget {
           ),
         ),
         subtitle: Text(
-          !controller.canSaveSetup
-              ? loc.rollSetupTemporary
-              : setupSaved
-              ? loc.rollSetupSaved
-              : loc.rollSetupUnsaved,
+          statusText,
           style: TextStyle(
             fontFamily: 'Inter',
             fontSize: 11.5,
-            color: setupSaved && controller.canSaveSetup
-                ? p.health
-                : p.textSecondary,
+            color: statusColor,
           ),
         ),
         children: [
@@ -883,16 +1065,44 @@ class _ConfiguredSetupPanel extends StatelessWidget {
                 ? null
                 : controller.removeSetupDamageDie,
           ),
-          if (controller.canSaveSetup) ...[
+          if (controller.canSaveSetup || controller.canResetToAutomatic) ...[
             const SizedBox(height: 10),
-            Align(
-              alignment: Alignment.centerRight,
-              child: DndSecondaryButton(
-                label: loc.rollSetupSave,
-                onPressed: controller.isRolling || setupSaved
-                    ? null
-                    : controller.saveSetupIfNeeded,
-              ),
+            Row(
+              children: [
+                if (controller.canResetToAutomatic)
+                  Flexible(
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: TextButton(
+                        key: const ValueKey('rollSetupResetAutomatic'),
+                        onPressed: controller.isRolling
+                            ? null
+                            : controller.resetSetupToAutomatic,
+                        child: Text(
+                          loc.rollSetupResetAutomatic,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ),
+                  ),
+                if (controller.canResetToAutomatic && controller.canSaveSetup)
+                  const SizedBox(width: 8),
+                if (controller.canSaveSetup)
+                  Flexible(
+                    child: Align(
+                      alignment: Alignment.centerRight,
+                      child: DndSecondaryButton(
+                        key: const ValueKey('rollSetupSave'),
+                        label: loc.rollSetupSave,
+                        onPressed: controller.isRolling || manualSaved
+                            ? null
+                            : () => controller.saveSetupIfNeeded(
+                                includeAutomatic: true,
+                              ),
+                      ),
+                    ),
+                  ),
+              ],
             ),
           ],
         ],
@@ -2381,6 +2591,8 @@ String _modifierLabel(AppLocalizations loc, RollModifierSource source) {
       return loc.rollSourceWeaponBonus;
     case 'spellAttack':
       return loc.rollSourceSpellAttack;
+    case 'spellcastingAbility':
+      return loc.spellcastingability;
     case 'damageBonus':
       return loc.rollSourceDamageBonus;
     case 'initiative':

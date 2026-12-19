@@ -1,7 +1,10 @@
+import 'dart:convert';
 import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:dnd/classes/character_note.dart';
+import 'package:dnd/classes/dice/character_roll_resolver.dart';
+import 'package:dnd/classes/dice/roll_storage.dart';
 import 'package:dnd/classes/profile_manager.dart';
 import 'package:dnd/classes/wiki_classes.dart';
 import 'package:dnd/classes/wiki_parser.dart';
@@ -12,6 +15,7 @@ import 'package:dnd/theme/dnd_theme.dart';
 import 'package:dnd/views/bag_view.dart';
 import 'package:dnd/views/character_notes_view.dart';
 import 'package:dnd/views/character_profile_view.dart';
+import 'package:dnd/views/dice/dice_entry.dart';
 import 'package:dnd/views/spell_view.dart';
 import 'package:dnd/views/weapon_view.dart';
 import 'package:flutter/rendering.dart';
@@ -379,6 +383,117 @@ Future<void> _expandSpellLevels(WidgetTester tester) async {
     await tester.drag(pageScroll.first, const Offset(0, 2000));
     await tester.pumpAndSettle();
   }
+}
+
+CharacterRollSnapshot _autoTraySnapshot() {
+  return CharacterRollSnapshot(
+    stats: const {
+      Defines.statLevel: 5,
+      Defines.statSTR: 16,
+      Defines.statDEX: 14,
+      Defines.statINT: 18,
+      Defines.statProficiencyBonus: 3,
+      Defines.statSpellSaveDC: 0,
+    },
+    saves: const {},
+    skills: const [],
+    info: const {Defines.infoSpellcastingAbility: 'Intelligence'},
+    proficiencies: const {},
+  );
+}
+
+Map<String, dynamic> _autoTrayWeaponRow() {
+  return {
+    'ID': 501,
+    Defines.weaponName: 'Battleaxe +1',
+    Defines.weaponAttr: '',
+    Defines.weaponReach: '5 ft',
+    Defines.weaponBonus: '',
+    Defines.weaponDamage: '1d8',
+    Defines.weaponDamageType: 'Slashing',
+    Defines.weaponDescription: 'A sturdy versatile axe.',
+    Defines.weaponAttunement: 0,
+    Defines.weaponProperties: 'Versatile',
+    'automation': jsonEncode({
+      'schema': 1,
+      'kind': 'weapon',
+      'weaponType': 'M',
+      'category': 'martial',
+      'dmg1': '1d8',
+      'dmg2': '1d10',
+      'properties': ['V'],
+      'bonusAttack': 1,
+      'bonusDamage': 1,
+    }),
+  };
+}
+
+Map<String, dynamic> _autoTraySpellRow() {
+  return {
+    'ID': 502,
+    'spellname': 'Fireball',
+    'level': 3,
+    'description': 'Each creature must make a Dexterity saving throw. A target takes 8d6 fire damage.',
+    'automation': jsonEncode({
+      'schema': 1,
+      'kind': 'spell',
+      'attack': false,
+      'saveAbilities': ['dexterity'],
+      'primary': {'kind': 'damage', 'formula': '8d6'},
+      'upcast': {'increment': '1d6', 'slotStep': 1},
+    }),
+  };
+}
+
+Widget _trayLauncher(Future<void> Function(BuildContext context) open) {
+  return Scaffold(
+    body: Builder(
+      builder: (context) => Center(
+        child: ElevatedButton(
+          onPressed: () => open(context),
+          child: const Text('Open tray'),
+        ),
+      ),
+    ),
+  );
+}
+
+Future<void> _openWeaponTray(WidgetTester tester, InMemoryRollStorage storage) {
+  return openWeaponDiceTray(
+    tester.element(find.text('Open tray')),
+    storage: storage,
+    snapshot: _autoTraySnapshot(),
+    weaponRow: _autoTrayWeaponRow(),
+    weaponName: 'Battleaxe +1',
+    characterId: 1,
+    characterName: 'Aria',
+  );
+}
+
+Future<void> _openSpellTray(WidgetTester tester, InMemoryRollStorage storage) {
+  return openSpellDiceTray(
+    tester.element(find.text('Open tray')),
+    storage: storage,
+    snapshot: _autoTraySnapshot(),
+    spellRow: _autoTraySpellRow(),
+    spellName: 'Fireball',
+    characterId: 1,
+    characterName: 'Aria',
+  );
+}
+
+Future<void> _tapTray(WidgetTester tester, Finder finder) async {
+  await tester.ensureVisible(finder);
+  await tester.pumpAndSettle();
+  await tester.tap(finder);
+  await tester.pumpAndSettle();
+}
+
+Future<void> _scrollTrayToTop(WidgetTester tester) async {
+  final scrollables = find.byType(SingleChildScrollView);
+  if (scrollables.evaluate().isEmpty) return;
+  await tester.drag(scrollables.last, const Offset(0, 3000));
+  await tester.pumpAndSettle();
 }
 
 Future<void> _capture(
@@ -794,6 +909,129 @@ void main() {
         await tester.tap(find.text('Import Weapons from Wiki'));
         await tester.pumpAndSettle();
       },
+    );
+  });
+
+  testWidgets('automatic weapon and spell tray screenshots', (tester) async {
+    final weaponStorage = InMemoryRollStorage();
+    await _capture(
+      tester,
+      filename: '24_weapon_auto_compact_dark.png',
+      size: const Size(432, 950),
+      page: _trayLauncher((context) => _openWeaponTray(tester, weaponStorage)),
+      dark: true,
+      beforeCapture: (tester) => _tapTray(tester, find.text('Open tray')),
+    );
+    await _capture(
+      tester,
+      filename: '25_weapon_auto_expanded_dark.png',
+      size: const Size(432, 1100),
+      page: _trayLauncher(
+        (context) => _openWeaponTray(tester, InMemoryRollStorage()),
+      ),
+      dark: true,
+      beforeCapture: (tester) async {
+        await _tapTray(tester, find.text('Open tray'));
+        await _tapTray(tester, find.text('Roll setup'));
+      },
+    );
+    await _capture(
+      tester,
+      filename: '26_weapon_saved_override_dark.png',
+      size: const Size(432, 1150),
+      page: _trayLauncher(
+        (context) => _openWeaponTray(tester, InMemoryRollStorage()),
+      ),
+      dark: true,
+      beforeCapture: (tester) async {
+        await _tapTray(tester, find.text('Open tray'));
+        await _tapTray(tester, find.text('Roll setup'));
+        await _tapTray(tester, find.byKey(const ValueKey('rollSetupSave')));
+        await _scrollTrayToTop(tester);
+      },
+    );
+    await _capture(
+      tester,
+      filename: '27_weapon_reset_auto_dark.png',
+      size: const Size(432, 1100),
+      page: _trayLauncher(
+        (context) => _openWeaponTray(tester, InMemoryRollStorage()),
+      ),
+      dark: true,
+      beforeCapture: (tester) async {
+        await _tapTray(tester, find.text('Open tray'));
+        await _tapTray(tester, find.text('Roll setup'));
+        await _tapTray(tester, find.byKey(const ValueKey('rollSetupSave')));
+        await _tapTray(
+          tester,
+          find.byKey(const ValueKey('rollSetupResetAutomatic')),
+        );
+        await _scrollTrayToTop(tester);
+      },
+    );
+    await _capture(
+      tester,
+      filename: '28_spell_auto_compact_dark.png',
+      size: const Size(432, 1000),
+      page: _trayLauncher(
+        (context) => _openSpellTray(tester, InMemoryRollStorage()),
+      ),
+      dark: true,
+      beforeCapture: (tester) => _tapTray(tester, find.text('Open tray')),
+    );
+    await _capture(
+      tester,
+      filename: '29_spell_upcast_expanded_dark.png',
+      size: const Size(432, 1200),
+      page: _trayLauncher(
+        (context) => _openSpellTray(tester, InMemoryRollStorage()),
+      ),
+      dark: true,
+      beforeCapture: (tester) async {
+        await _tapTray(tester, find.text('Open tray'));
+        await tester.tap(find.byKey(const ValueKey('roll-spell-cast-level')));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Level 5').last);
+        await tester.pumpAndSettle();
+        await _tapTray(tester, find.text('Roll setup'));
+      },
+    );
+    await _capture(
+      tester,
+      filename: '30_spell_saved_override_dark.png',
+      size: const Size(432, 1150),
+      page: _trayLauncher(
+        (context) => _openSpellTray(tester, InMemoryRollStorage()),
+      ),
+      dark: true,
+      beforeCapture: (tester) async {
+        await _tapTray(tester, find.text('Open tray'));
+        await _tapTray(tester, find.text('Roll setup'));
+        await _tapTray(tester, find.byKey(const ValueKey('rollSetupSave')));
+        await _scrollTrayToTop(tester);
+      },
+    );
+    await _capture(
+      tester,
+      filename: '31_weapon_auto_compact_light_de.png',
+      size: const Size(432, 950),
+      page: _trayLauncher(
+        (context) => _openWeaponTray(tester, InMemoryRollStorage()),
+      ),
+      dark: false,
+      locale: const Locale('de'),
+      beforeCapture: (tester) => _tapTray(tester, find.text('Open tray')),
+    );
+    await _capture(
+      tester,
+      filename: '32_spell_auto_compact_dark_de.png',
+      size: const Size(432, 1000),
+      page: _trayLauncher(
+        (context) => _openSpellTray(tester, InMemoryRollStorage()),
+      ),
+      dark: true,
+      locale: const Locale('de'),
+      beforeCapture: (tester) => _tapTray(tester, find.text('Open tray')),
     );
   });
 }

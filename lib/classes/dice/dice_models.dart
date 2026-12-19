@@ -448,6 +448,9 @@ class WeaponRollSetup {
     this.damageAbility,
     this.damageBonus = 0,
     this.damageGroups = const [],
+    this.alternateDamageGroups = const [],
+    this.alternateDamageBonus = 0,
+    this.twoHanded = false,
   });
 
   final String? attackAbility;
@@ -456,6 +459,9 @@ class WeaponRollSetup {
   final String? damageAbility;
   final int damageBonus;
   final List<DiceGroup> damageGroups;
+  final List<DiceGroup> alternateDamageGroups;
+  final int alternateDamageBonus;
+  final bool twoHanded;
 
   WeaponRollSetup copyWith({
     String? attackAbility,
@@ -466,6 +472,9 @@ class WeaponRollSetup {
     bool clearDamageAbility = false,
     int? damageBonus,
     List<DiceGroup>? damageGroups,
+    List<DiceGroup>? alternateDamageGroups,
+    int? alternateDamageBonus,
+    bool? twoHanded,
   }) {
     return WeaponRollSetup(
       attackAbility: clearAttackAbility
@@ -478,6 +487,10 @@ class WeaponRollSetup {
           : damageAbility ?? this.damageAbility,
       damageBonus: damageBonus ?? this.damageBonus,
       damageGroups: damageGroups ?? this.damageGroups,
+      alternateDamageGroups:
+          alternateDamageGroups ?? this.alternateDamageGroups,
+      alternateDamageBonus: alternateDamageBonus ?? this.alternateDamageBonus,
+      twoHanded: twoHanded ?? this.twoHanded,
     );
   }
 
@@ -488,6 +501,11 @@ class WeaponRollSetup {
     if (damageAbility != null) 'damageAbility': damageAbility,
     'damageBonus': damageBonus,
     'damageGroups': damageGroups.map((group) => group.toJson()).toList(),
+    'alternateDamageGroups': alternateDamageGroups
+        .map((group) => group.toJson())
+        .toList(),
+    'alternateDamageBonus': alternateDamageBonus,
+    'twoHanded': twoHanded,
   };
 
   factory WeaponRollSetup.fromJson(Map<String, dynamic> json) {
@@ -501,6 +519,16 @@ class WeaponRollSetup {
           .whereType<Map>()
           .map((group) => DiceGroup.fromJson(Map<String, dynamic>.from(group)))
           .toList(),
+      alternateDamageGroups:
+          (json['alternateDamageGroups'] as List? ?? const [])
+              .whereType<Map>()
+              .map(
+                (group) => DiceGroup.fromJson(Map<String, dynamic>.from(group)),
+              )
+              .toList(),
+      alternateDamageBonus:
+          (json['alternateDamageBonus'] as num?)?.toInt() ?? 0,
+      twoHanded: json['twoHanded'] as bool? ?? false,
     );
   }
 }
@@ -511,24 +539,29 @@ class SpellRollSetup {
     this.damageEnabled = false,
     this.damageBonus = 0,
     this.damageGroups = const [],
+    this.addSpellcastingModifier = false,
   });
 
   final bool attackEnabled;
   final bool damageEnabled;
   final int damageBonus;
   final List<DiceGroup> damageGroups;
+  final bool addSpellcastingModifier;
 
   SpellRollSetup copyWith({
     bool? attackEnabled,
     bool? damageEnabled,
     int? damageBonus,
     List<DiceGroup>? damageGroups,
+    bool? addSpellcastingModifier,
   }) {
     return SpellRollSetup(
       attackEnabled: attackEnabled ?? this.attackEnabled,
       damageEnabled: damageEnabled ?? this.damageEnabled,
       damageBonus: damageBonus ?? this.damageBonus,
       damageGroups: damageGroups ?? this.damageGroups,
+      addSpellcastingModifier:
+          addSpellcastingModifier ?? this.addSpellcastingModifier,
     );
   }
 
@@ -537,6 +570,7 @@ class SpellRollSetup {
     'damageEnabled': damageEnabled,
     'damageBonus': damageBonus,
     'damageGroups': damageGroups.map((group) => group.toJson()).toList(),
+    'addSpellcastingModifier': addSpellcastingModifier,
   };
 
   factory SpellRollSetup.fromJson(Map<String, dynamic> json) {
@@ -548,6 +582,8 @@ class SpellRollSetup {
           .whereType<Map>()
           .map((group) => DiceGroup.fromJson(Map<String, dynamic>.from(group)))
           .toList(),
+      addSpellcastingModifier:
+          json['addSpellcastingModifier'] as bool? ?? false,
     );
   }
 }

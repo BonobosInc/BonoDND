@@ -77,12 +77,24 @@ class AddItemPageState extends State<AddItemPage> {
       return;
     }
 
+    final existing = widget.existingItem;
     final item = ItemData(
       name: _nameController.text.trim(),
       type: _selectedTypeCode ?? '',
       weight: _weightController.text.trim(),
       value: _valueController.text.trim(),
       text: _textController.text.trim(),
+      magic: existing?.magic ?? '',
+      detail: existing?.detail ?? '',
+      dmg1: existing?.dmg1 ?? '',
+      dmg2: existing?.dmg2 ?? '',
+      dmgType: existing?.dmgType ?? '',
+      property: existing?.property ?? '',
+      range: existing?.range ?? '',
+      ac: existing?.ac ?? '',
+      strength: existing?.strength ?? '',
+      stealth: existing?.stealth ?? '',
+      automation: existing?.automation ?? '',
     );
 
     await widget.onSave(item);

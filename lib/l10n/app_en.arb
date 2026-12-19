@@ -1330,10 +1330,22 @@
     "rollSpellAttackAction": "Spell attack",
     "rollSpellDamageAction": "Damage / healing",
     "rollSetupTitle": "Roll setup",
+    "rollSetupAutomatic": "Automatic from entry data",
+    "rollSetupResetAutomatic": "Reset to automatic",
     "rollSetupSaved": "Saved for this entry",
     "rollSetupUnsaved": "Not saved yet",
     "rollSetupTemporary": "Temporary (read-only source)",
     "rollSetupSave": "Save setup",
+    "rollWeaponOneHanded": "One-handed",
+    "rollWeaponTwoHanded": "Two-handed",
+    "rollSpellCastLevel": "Cast level",
+    "rollSpellSaveHint": "{saves} save · DC {dc}",
+    "@rollSpellSaveHint": {
+        "placeholders": {
+            "saves": {},
+            "dc": {}
+        }
+    },
     "rollSetupAttackAbility": "Attack ability",
     "rollSetupDamageAbility": "Damage ability",
     "rollSetupNone": "None",

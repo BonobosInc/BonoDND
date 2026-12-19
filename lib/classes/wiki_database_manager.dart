@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:dnd/classes/dice/roll_automation.dart';
 import 'package:dnd/classes/wiki_classes.dart';
 import 'package:dnd/classes/wiki_database_schema.dart';
 import 'package:dnd/classes/wiki_import.dart';
@@ -126,6 +127,7 @@ class WikiDatabaseManager {
       ],
       'wiki_spells': [
         ['rolls', 'TEXT'],
+        ['automation', 'TEXT'],
       ],
       'wiki_class_slots': [
         ['slot10', 'INTEGER'],
@@ -148,6 +150,7 @@ class WikiDatabaseManager {
         ['ac', 'TEXT'],
         ['strength', 'TEXT'],
         ['stealth', 'TEXT'],
+        ['automation', 'TEXT'],
       ],
     };
     for (final tableEntry in columns.entries) {
@@ -177,10 +180,9 @@ class WikiDatabaseManager {
     // adds optional structured creator payloads. Columns are ensured in onOpen.
     if (oldVersion < 5) {
       try {
-        await db.update(
-          'wiki_version',
-          {'versionNumber': WikiDatabaseSchema.version},
-        );
+        await db.update('wiki_version', {
+          'versionNumber': WikiDatabaseSchema.version,
+        });
       } catch (_) {
         // Empty/partial legacy files get their version row created onOpen.
       }
@@ -527,6 +529,7 @@ class WikiDatabaseManager {
       'duration': data.duration,
       'text': data.text,
       'rolls': data.rolls.isEmpty ? null : jsonEncode(data.rolls),
+      'automation': _nonEmptyAutomation(data.automation),
     });
     for (final className in data.classes) {
       await txn.insert('wiki_spell_classes', {
@@ -537,10 +540,7 @@ class WikiDatabaseManager {
     return spellId;
   }
 
-  Future<int> _insertCreatureRowWithTxn(
-    Transaction txn,
-    Creature data,
-  ) async {
+  Future<int> _insertCreatureRowWithTxn(Transaction txn, Creature data) async {
     final creatureId = await txn.insert('wiki_creatures', {
       'name': data.name,
       'size': data.size,
@@ -613,7 +613,13 @@ class WikiDatabaseManager {
       'ac': data.ac,
       'strength': data.strength,
       'stealth': data.stealth,
+      'automation': _nonEmptyAutomation(data.automation),
     });
+  }
+
+  String? _nonEmptyAutomation(String raw) {
+    final normalized = normalizeRollAutomationJson(raw);
+    return normalized.isEmpty ? null : normalized;
   }
 
   Future<int> _insertEntryWithTxn(
@@ -660,14 +666,14 @@ class WikiDatabaseManager {
     final withIdentity = effectiveMeta.identityKey != null
         ? effectiveMeta
         : (effectiveMeta.isImported
-            ? effectiveMeta.copyWith(
-                identityKey: wikiIdentityKey(
-                  category,
-                  name,
-                  effectiveMeta.sourceKey,
-                ),
-              )
-            : effectiveMeta);
+              ? effectiveMeta.copyWith(
+                  identityKey: wikiIdentityKey(
+                    category,
+                    name,
+                    effectiveMeta.sourceKey,
+                  ),
+                )
+              : effectiveMeta);
     await _writeMeta(
       txn,
       category: category,
@@ -711,7 +717,11 @@ class WikiDatabaseManager {
       );
       await txn.delete('wiki_classes', where: 'id = ?', whereArgs: [id]);
     } else if (category == 'races') {
-      await txn.delete('wiki_race_traits', where: 'raceId = ?', whereArgs: [id]);
+      await txn.delete(
+        'wiki_race_traits',
+        where: 'raceId = ?',
+        whereArgs: [id],
+      );
       await txn.delete('wiki_races', where: 'id = ?', whereArgs: [id]);
     } else if (category == 'backgrounds') {
       await txn.delete(
@@ -719,11 +729,7 @@ class WikiDatabaseManager {
         where: 'backgroundId = ?',
         whereArgs: [id],
       );
-      await txn.delete(
-        'wiki_backgrounds',
-        where: 'id = ?',
-        whereArgs: [id],
-      );
+      await txn.delete('wiki_backgrounds', where: 'id = ?', whereArgs: [id]);
     } else if (category == 'feats') {
       await txn.delete('wiki_feats', where: 'id = ?', whereArgs: [id]);
     } else if (category == 'spells') {
@@ -867,8 +873,7 @@ class WikiDatabaseManager {
               final rows = await txn.query(
                 'wiki_entry_meta',
                 columns: ['entryId'],
-                where:
-                    'category = ? AND identityKey = ? AND origin = ? AND modified = 0',
+                where: 'category = ? AND identityKey = ? AND origin = ? AND modified = 0',
                 whereArgs: [item.category, item.identityKey, 'imported'],
                 limit: 1,
               );
@@ -877,11 +882,7 @@ class WikiDatabaseManager {
               }
             }
             if (existingId != null) {
-              await _deleteEntryByIdWithTxn(
-                txn,
-                item.category,
-                existingId,
-              );
+              await _deleteEntryByIdWithTxn(txn, item.category, existingId);
             }
             final meta = wikiEntryMetaOrDefault(item.entry).copyWith(
               origin: 'imported',
@@ -982,7 +983,8 @@ class WikiDatabaseManager {
   Future<int> insertSpell(SpellData spellData) async {
     final db = await database;
     return db.transaction(
-      (txn) => _insertEntryWithTxn(txn, 'spells', spellData, meta: spellData.meta),
+      (txn) =>
+          _insertEntryWithTxn(txn, 'spells', spellData, meta: spellData.meta),
     );
   }
 
@@ -1038,9 +1040,7 @@ class WikiDatabaseManager {
           );
     final autolevelsByClass = <int, List<Map<String, Object?>>>{};
     for (final row in autolevelsMaps) {
-      autolevelsByClass
-          .putIfAbsent(row['classId'] as int, () => [])
-          .add(row);
+      autolevelsByClass.putIfAbsent(row['classId'] as int, () => []).add(row);
     }
     final featuresByAutolevel = <int, List<Map<String, Object?>>>{};
     for (final row in featureMaps) {
@@ -1264,6 +1264,7 @@ class WikiDatabaseManager {
         duration: row['duration'] as String? ?? '',
         text: row['text'] as String? ?? '',
         rolls: rolls,
+        automation: normalizeRollAutomationJson(row['automation']),
         id: id,
         meta: metaById[id] ?? WikiEntryMeta.legacy(),
       );
@@ -1399,6 +1400,7 @@ class WikiDatabaseManager {
         ac: row['ac'] as String? ?? '',
         strength: row['strength'] as String? ?? '',
         stealth: row['stealth'] as String? ?? '',
+        automation: normalizeRollAutomationJson(row['automation']),
         id: id,
         meta: metaById[id] ?? WikiEntryMeta.legacy(),
       );
@@ -1424,11 +1426,7 @@ class WikiDatabaseManager {
     await db.transaction((txn) => _deleteEntryByIdWithTxn(txn, category, id));
   }
 
-  Future<int> updateEntryById(
-    String category,
-    int id,
-    dynamic newData,
-  ) async {
+  Future<int> updateEntryById(String category, int id, dynamic newData) async {
     final db = await database;
     return db.transaction((txn) async {
       final oldMeta = await _metaForEntryId(txn, category, id);
@@ -1512,7 +1510,8 @@ class WikiDatabaseManager {
       deleteEntryByName('creatures', name);
   Future<void> updateCreature(String oldName, Creature newData) =>
       updateEntryByName('creatures', oldName, newData);
-  Future<void> deleteItem(String itemName) => deleteEntryByName('items', itemName);
+  Future<void> deleteItem(String itemName) =>
+      deleteEntryByName('items', itemName);
   Future<void> updateItem(String oldName, ItemData newData) =>
       updateEntryByName('items', oldName, newData);
 

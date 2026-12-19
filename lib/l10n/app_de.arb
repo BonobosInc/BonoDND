@@ -1330,10 +1330,22 @@
     "rollSpellAttackAction": "Zauberangriff",
     "rollSpellDamageAction": "Schaden / Heilung",
     "rollSetupTitle": "Wurfeinstellungen",
+    "rollSetupAutomatic": "Automatisch aus Eintragsdaten",
+    "rollSetupResetAutomatic": "Auf Automatik zurücksetzen",
     "rollSetupSaved": "Für diesen Eintrag gespeichert",
     "rollSetupUnsaved": "Noch nicht gespeichert",
     "rollSetupTemporary": "Vorübergehend (schreibgeschützte Quelle)",
     "rollSetupSave": "Einstellungen speichern",
+    "rollWeaponOneHanded": "Einhändig",
+    "rollWeaponTwoHanded": "Zweihändig",
+    "rollSpellCastLevel": "Zaubergrad",
+    "rollSpellSaveHint": "Rettungswurf {saves} · SG {dc}",
+    "@rollSpellSaveHint": {
+        "placeholders": {
+            "saves": {},
+            "dc": {}
+        }
+    },
     "rollSetupAttackAbility": "Angriffsattribut",
     "rollSetupDamageAbility": "Schadensattribut",
     "rollSetupNone": "Keines",

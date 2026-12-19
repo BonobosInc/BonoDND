@@ -3142,6 +3142,12 @@ class AppLocalizationsDe extends AppLocalizations {
   String get rollSetupTitle => 'Wurfeinstellungen';
 
   @override
+  String get rollSetupAutomatic => 'Automatisch aus Eintragsdaten';
+
+  @override
+  String get rollSetupResetAutomatic => 'Auf Automatik zurücksetzen';
+
+  @override
   String get rollSetupSaved => 'Für diesen Eintrag gespeichert';
 
   @override
@@ -3152,6 +3158,20 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get rollSetupSave => 'Einstellungen speichern';
+
+  @override
+  String get rollWeaponOneHanded => 'Einhändig';
+
+  @override
+  String get rollWeaponTwoHanded => 'Zweihändig';
+
+  @override
+  String get rollSpellCastLevel => 'Zaubergrad';
+
+  @override
+  String rollSpellSaveHint(Object saves, Object dc) {
+    return 'Rettungswurf $saves · SG $dc';
+  }
 
   @override
   String get rollSetupAttackAbility => 'Angriffsattribut';

@@ -4,6 +4,7 @@ import 'package:dnd/configs/defines.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:dnd/classes/character_data_source.dart';
 import 'package:dnd/classes/dice/character_roll_resolver.dart';
+import 'package:dnd/classes/dice/roll_automation.dart';
 import 'package:dnd/classes/dice/roll_storage.dart';
 import 'package:dnd/classes/profile_manager.dart';
 import 'package:dnd/views/dice/dice_entry.dart';
@@ -82,6 +83,7 @@ class WeaponPageState extends State<WeaponPage> {
           Defines.weaponDamageType: weapon.damageType,
           Defines.weaponDescription: weapon.description,
           Defines.weaponAttunement: weapon.attunement,
+          'automation': weapon.automation,
           'ID': weapon.uuid,
         },
         weaponName: weapon.name,
@@ -136,6 +138,7 @@ class WeaponPageState extends State<WeaponPage> {
             weight: weapon[Defines.weaponWeight]?.toString(),
             value: weapon[Defines.weaponValue]?.toString(),
             properties: weapon[Defines.weaponProperties]?.toString(),
+            automation: normalizeRollAutomationJson(weapon['automation']),
             uuid: weapon['ID'],
           ),
         );
@@ -235,6 +238,7 @@ class WeaponPageState extends State<WeaponPage> {
           weight: '',
           value: '',
           properties: '',
+          automation: '',
         );
     final saved = await showDndSheet<bool>(
       context,
@@ -271,7 +275,7 @@ class WeaponPageState extends State<WeaponPage> {
     if (selected == null || selected.isEmpty || !mounted) return;
     for (final item in selected) {
       final importData = mapWikiWeaponItemToCharacter(item, loc);
-      await widget.profileManager.addWeapon(
+      await widget.profileManager.addWeaponWithAutomation(
         weapon: importData.name,
         attribute: '',
         reach: importData.reach,
@@ -283,6 +287,7 @@ class WeaponPageState extends State<WeaponPage> {
         weight: importData.weight,
         value: importData.value,
         properties: joinDndProperties(importData.properties),
+        automation: normalizeRollAutomationJson(item.automation),
       );
     }
     await _fetchWeapons();
@@ -864,6 +869,7 @@ class _WeaponEditorSheetState extends State<_WeaponEditorSheet> {
       weight: _weightController.text.trim(),
       value: _valueController.text.trim(),
       properties: joinDndProperties(_properties),
+      automation: widget.weapon.automation,
       uuid: widget.isNew ? null : widget.weapon.uuid,
     );
     try {
@@ -1073,6 +1079,7 @@ class Weapon {
   String? weight;
   String? value;
   String? properties;
+  String automation;
   Object? uuid;
 
   Weapon({
@@ -1087,6 +1094,7 @@ class Weapon {
     this.weight,
     this.value,
     this.properties,
+    this.automation = '',
     this.uuid,
   });
 }

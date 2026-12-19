@@ -52,11 +52,7 @@ class FeatureData {
   final String description;
   String? type;
 
-  FeatureData({
-    required this.name,
-    required this.description,
-    this.type,
-  });
+  FeatureData({required this.name, required this.description, this.type});
 
   @override
   bool operator ==(Object other) {
@@ -128,21 +124,14 @@ class CAction {
   final String description;
   final String? attack;
 
-  CAction({
-    required this.name,
-    required this.description,
-    this.attack = "",
-  });
+  CAction({required this.name, required this.description, this.attack = ""});
 }
 
 class Legendary {
   final String name;
   final String description;
 
-  Legendary({
-    required this.name,
-    required this.description,
-  });
+  Legendary({required this.name, required this.description});
 }
 
 class FeatModifier {
@@ -181,6 +170,7 @@ class ItemData implements Nameable {
   final String ac;
   final String strength;
   final String stealth;
+  final String automation;
   final int? id;
   final WikiEntryMeta? meta;
 
@@ -200,12 +190,14 @@ class ItemData implements Nameable {
     this.ac = '',
     this.strength = '',
     this.stealth = '',
+    this.automation = '',
     this.id,
     this.meta,
   });
 
   bool get isArmorLike {
-    if (ac.trim().isNotEmpty || strength.trim().isNotEmpty ||
+    if (ac.trim().isNotEmpty ||
+        strength.trim().isNotEmpty ||
         stealth.trim().isNotEmpty) {
       return true;
     }
@@ -327,6 +319,7 @@ class SpellData implements Nameable {
   final String duration;
   final String text;
   final List<String> rolls;
+  final String automation;
   final int? id;
   final WikiEntryMeta? meta;
 
@@ -342,6 +335,7 @@ class SpellData implements Nameable {
     required this.duration,
     required this.text,
     this.rolls = const [],
+    this.automation = '',
     this.id,
     this.meta,
   });

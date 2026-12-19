@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:dnd/classes/character_data_source.dart';
 import 'package:dnd/classes/dice/character_roll_resolver.dart';
+import 'package:dnd/classes/dice/roll_automation.dart';
 import 'package:dnd/classes/dice/roll_storage.dart';
 import 'package:dnd/classes/profile_manager.dart';
 import 'package:dnd/classes/wiki_catalog.dart';
@@ -138,6 +139,7 @@ class SpellManagementPageState extends State<SpellManagementPage> {
           level: level,
           reach: (spell['reach'] ?? '').toString(),
           duration: (spell['duration'] ?? '').toString(),
+          automation: normalizeRollAutomationJson(spell['automation']),
           uuid: spell['ID'],
         ),
       );
@@ -172,7 +174,13 @@ class SpellManagementPageState extends State<SpellManagementPage> {
         context,
         storage: _rollStorage,
         snapshot: snapshot,
-        spellRow: {'ID': spell.uuid, 'spellname': spell.name},
+        spellRow: {
+          'ID': spell.uuid,
+          'spellname': spell.name,
+          'level': spell.level,
+          'description': spell.description,
+          'automation': spell.automation,
+        },
         spellName: spell.name,
         characterId: _activeCharacterId,
         characterName: _activeCharacterName,
@@ -221,6 +229,7 @@ class SpellManagementPageState extends State<SpellManagementPage> {
           level: Defines.spellZero,
           reach: '',
           duration: '',
+          automation: spell?.automation ?? '',
         );
     final saved = await showDndSheet<bool>(
       context,
@@ -243,13 +252,14 @@ class SpellManagementPageState extends State<SpellManagementPage> {
         ? loc.nodescription
         : trimmedDescription;
     if (isNew) {
-      await widget.profileManager.addSpell(
+      await widget.profileManager.addSpellWithAutomation(
         spellName: spell.name,
         status: spell.status,
         level: spell.level,
         description: finalDescription,
         reach: spell.reach ?? '',
         duration: spell.duration ?? '',
+        automation: spell.automation,
       );
     } else {
       await widget.profileManager.updateSpell(
@@ -330,13 +340,14 @@ class SpellManagementPageState extends State<SpellManagementPage> {
       final finalDescription = spell.description.trim().isEmpty
           ? loc.nodescription
           : spell.description;
-      await widget.profileManager.addSpell(
+      await widget.profileManager.addSpellWithAutomation(
         spellName: spell.name,
         status: spell.status,
         level: spell.level,
         description: finalDescription,
         reach: spell.reach ?? '',
         duration: spell.duration ?? '',
+        automation: spell.automation,
       );
     }
     await _fetchSpells();
@@ -359,6 +370,7 @@ class SpellManagementPageState extends State<SpellManagementPage> {
       level: level,
       reach: spellData.range,
       duration: spellData.duration,
+      automation: normalizeRollAutomationJson(spellData.automation),
     );
   }
 
@@ -1538,6 +1550,7 @@ class _SpellEditorSheetState extends State<_SpellEditorSheet> {
       level: _level,
       reach: _reachController.text.trim(),
       duration: _durationController.text.trim(),
+      automation: widget.spell.automation,
       uuid: widget.isNew ? null : widget.spell.uuid,
     );
     try {
@@ -1684,6 +1697,7 @@ class Spell {
   int level;
   String? reach;
   String? duration;
+  String automation;
   Object? uuid;
 
   Spell({
@@ -1693,6 +1707,7 @@ class Spell {
     required this.level,
     this.reach = '',
     this.duration = '',
+    this.automation = '',
     this.uuid,
   });
 }

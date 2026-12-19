@@ -110,6 +110,7 @@ Map<String, dynamic> _entryContentMap(dynamic entry) {
       'duration': entry.duration,
       'text': entry.text,
       'rolls': entry.rolls,
+      'automation': entry.automation,
     };
   }
   if (entry is Creature) {
@@ -177,6 +178,7 @@ Map<String, dynamic> _entryContentMap(dynamic entry) {
       'ac': entry.ac,
       'strength': entry.strength,
       'stealth': entry.stealth,
+      'automation': entry.automation,
     };
   }
   return const {};
@@ -407,8 +409,8 @@ WikiImportPlan buildWikiImportPlan({
     for (final entry in entries) {
       final name = wikiSafeEntryName(entry);
       final meta = wikiEntryMetaOrDefault(entry);
-      final key = meta.identityKey ??
-          wikiIdentityKey(category, name, meta.sourceKey);
+      final key =
+          meta.identityKey ?? wikiIdentityKey(category, name, meta.sourceKey);
       final isProtected = meta.isProtected;
       if (!isProtected) {
         existingByIdentity[key] = entry;
@@ -521,7 +523,8 @@ WikiImportPlan buildWikiImportPlan({
 
       // Protected entries (user-created, legacy, or modified imported) with a
       // colliding name/source are never overwritten by a merge.
-      final protectedMatches = protectedByName[normalizeWikiName(name)] ?? const [];
+      final protectedMatches =
+          protectedByName[normalizeWikiName(name)] ?? const [];
       dynamic blocking;
       for (final candidate in protectedMatches) {
         final candidateMeta = wikiEntryMetaOrDefault(candidate);
@@ -572,13 +575,13 @@ WikiImportPlan buildWikiImportPlan({
   List<WikiImportDetectedSource> sortedSources(
     Map<String, WikiImportDetectedSource> values,
   ) {
-    return values.values.toList()
-      ..sort((a, b) {
-        final labelCompare =
-            a.label.toLowerCase().compareTo(b.label.toLowerCase());
-        if (labelCompare != 0) return labelCompare;
-        return a.sourceKey.compareTo(b.sourceKey);
-      });
+    return values.values.toList()..sort((a, b) {
+      final labelCompare = a.label.toLowerCase().compareTo(
+        b.label.toLowerCase(),
+      );
+      if (labelCompare != 0) return labelCompare;
+      return a.sourceKey.compareTo(b.sourceKey);
+    });
   }
 
   final detectedList = sortedSources(detected);
@@ -592,9 +595,9 @@ WikiImportPlan buildWikiImportPlan({
       categoryOrder[b.category] ?? 99,
     );
     if (categoryCompare != 0) return categoryCompare;
-    return wikiSafeEntryName(a.entry).toLowerCase().compareTo(
-      wikiSafeEntryName(b.entry).toLowerCase(),
-    );
+    return wikiSafeEntryName(a.entry)
+        .toLowerCase()
+        .compareTo(wikiSafeEntryName(b.entry).toLowerCase());
   });
 
   return WikiImportPlan(

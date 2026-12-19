@@ -8,6 +8,7 @@ import 'package:dnd/classes/creator/creator_mechanics.dart';
 import 'package:dnd/classes/database_migrations.dart';
 import 'package:dnd/classes/database_schema.dart';
 import 'package:dnd/classes/dice/dice_models.dart';
+import 'package:dnd/classes/dice/roll_automation.dart';
 import 'package:dnd/classes/dice/roll_storage.dart';
 import 'package:dnd/classes/note_document.dart';
 import 'package:dnd/classes/note_drawing.dart';
@@ -1994,6 +1995,53 @@ class ProfileManager implements CharacterDataSource, RollStorage {
   }
 
   @override
+  Future<void> addWeaponWithAutomation({
+    required String weapon,
+    String? attribute,
+    String? reach,
+    String? bonus,
+    String? damage,
+    String? damagetype,
+    String? description,
+    int? attunement,
+    String? weight,
+    String? value,
+    String? properties,
+    String? automation,
+  }) async {
+    await addWeapon(
+      weapon: weapon,
+      attribute: attribute,
+      reach: reach,
+      bonus: bonus,
+      damage: damage,
+      damagetype: damagetype,
+      description: description,
+      attunement: attunement,
+      weight: weight,
+      value: value,
+      properties: properties,
+    );
+    final normalized = normalizeRollAutomationJson(automation);
+    if (normalized.isEmpty || currentDb == null) return;
+    final rows = await currentDb!.query(
+      'weapons',
+      columns: ['ID'],
+      where: 'charId = ? AND weapon = ?',
+      whereArgs: [selectedID, weapon],
+      orderBy: 'ID DESC',
+      limit: 1,
+    );
+    if (rows.isEmpty) return;
+    await currentDb!.update(
+      'weapons',
+      {'automation': normalized},
+      where: 'ID = ?',
+      whereArgs: [rows.first['ID']],
+    );
+  }
+
+  @override
   Future<void> removeweapon(dynamic uuid) async {
     if (currentDb == null) return;
 
@@ -2085,6 +2133,43 @@ class ProfileManager implements CharacterDataSource, RollStorage {
         print('Error adding spell: $e');
       }
     }
+  }
+
+  @override
+  Future<void> addSpellWithAutomation({
+    required String spellName,
+    String? status,
+    int? level,
+    String? description,
+    String? reach,
+    String? duration,
+    String? automation,
+  }) async {
+    await addSpell(
+      spellName: spellName,
+      status: status,
+      level: level,
+      description: description,
+      reach: reach,
+      duration: duration,
+    );
+    final normalized = normalizeRollAutomationJson(automation);
+    if (normalized.isEmpty || currentDb == null) return;
+    final rows = await currentDb!.query(
+      'spells',
+      columns: ['ID'],
+      where: 'charId = ? AND spellname = ?',
+      whereArgs: [selectedID, spellName],
+      orderBy: 'ID DESC',
+      limit: 1,
+    );
+    if (rows.isEmpty) return;
+    await currentDb!.update(
+      'spells',
+      {'automation': normalized},
+      where: 'ID = ?',
+      whereArgs: [rows.first['ID']],
+    );
   }
 
   @override
@@ -3671,6 +3756,7 @@ class ProfileManager implements CharacterDataSource, RollStorage {
         'ID',
         'reach',
         'duration',
+        'automation',
       ],
       where: 'charId = ?',
       whereArgs: [selectedID],
@@ -4189,6 +4275,10 @@ class ProfileManager implements CharacterDataSource, RollStorage {
           ? spellElement.findElements('duration').first.innerText
           : "";
 
+      final automation = spellElement.findElements('automation').isNotEmpty
+          ? spellElement.findElements('automation').first.innerText
+          : '';
+
       spells.add({
         'name': name,
         'description': description,
@@ -4196,6 +4286,7 @@ class ProfileManager implements CharacterDataSource, RollStorage {
         'level': levelElement,
         'reach': reach,
         'duration': duration,
+        'automation': normalizeRollAutomationJson(automation),
       });
     }
 
@@ -4377,6 +4468,8 @@ class ProfileManager implements CharacterDataSource, RollStorage {
           final value = weaponElement.getElement('value')?.innerText ?? '';
           final properties =
               weaponElement.getElement('properties')?.innerText ?? '';
+          final automation =
+              weaponElement.getElement('automation')?.innerText ?? '';
 
           attacks.add({
             'name': name,
@@ -4390,6 +4483,7 @@ class ProfileManager implements CharacterDataSource, RollStorage {
             'weight': weight,
             'value': value,
             'properties': properties,
+            'automation': normalizeRollAutomationJson(automation),
           });
         }
       }
@@ -5233,13 +5327,14 @@ class ProfileManager implements CharacterDataSource, RollStorage {
 
   Future<void> _importSpells(List<Map<String, dynamic>> parsedSpells) async {
     for (final spell in parsedSpells) {
-      await addSpell(
+      await addSpellWithAutomation(
         spellName: spell['name'],
         status: spell['status'],
         level: spell['level'],
         description: spell['description'],
         reach: spell['reach'],
         duration: spell['duration'],
+        automation: spell['automation']?.toString(),
       );
     }
   }
@@ -5256,7 +5351,7 @@ class ProfileManager implements CharacterDataSource, RollStorage {
 
   Future<void> _importWeapons(List<Map<String, dynamic>> parsedWeapons) async {
     for (final weapon in parsedWeapons) {
-      await addWeapon(
+      await addWeaponWithAutomation(
         weapon: weapon['name']!,
         bonus: weapon['bonus'],
         damage: weapon['damage'],
@@ -5270,6 +5365,7 @@ class ProfileManager implements CharacterDataSource, RollStorage {
         weight: weapon['weight']?.toString() ?? '',
         value: weapon['value']?.toString() ?? '',
         properties: weapon['properties']?.toString() ?? '',
+        automation: weapon['automation']?.toString(),
       );
     }
   }
@@ -5686,6 +5782,13 @@ class ProfileManager implements CharacterDataSource, RollStorage {
                   builder.element('status', nest: spell['status']);
                   builder.element('reach', nest: spell['reach']);
                   builder.element('duration', nest: spell['duration']);
+                  if (spell['automation'] != null &&
+                      spell['automation']!.toString().trim().isNotEmpty) {
+                    builder.element(
+                      'automation',
+                      nest: spell['automation'].toString(),
+                    );
+                  }
                 },
               );
             }
@@ -5763,8 +5866,7 @@ class ProfileManager implements CharacterDataSource, RollStorage {
                       weapon['weight']!.isNotEmpty) {
                     builder.element('weight', nest: weapon['weight']);
                   }
-                  if (weapon['value'] != null &&
-                      weapon['value']!.isNotEmpty) {
+                  if (weapon['value'] != null && weapon['value']!.isNotEmpty) {
                     builder.element('value', nest: weapon['value']);
                   }
                   if (weapon['properties'] != null &&
@@ -5777,6 +5879,13 @@ class ProfileManager implements CharacterDataSource, RollStorage {
                   }
                   if (weapon['attunement'] != null) {
                     builder.element('attunement', nest: weapon['attunement']);
+                  }
+                  if (weapon['automation'] != null &&
+                      weapon['automation']!.toString().trim().isNotEmpty) {
+                    builder.element(
+                      'automation',
+                      nest: weapon['automation'].toString(),
+                    );
                   }
                 },
               );

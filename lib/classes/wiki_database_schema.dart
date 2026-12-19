@@ -118,6 +118,7 @@ class WikiDatabaseSchema {
     'duration': 'TEXT',
     'text': 'TEXT',
     'rolls': 'TEXT',
+    'automation': 'TEXT',
   };
 
   static const Map<String, String> spellClassesTable = {
@@ -199,6 +200,7 @@ class WikiDatabaseSchema {
     'ac': 'TEXT',
     'strength': 'TEXT',
     'stealth': 'TEXT',
+    'automation': 'TEXT',
   };
 
   /// Sidecar provenance/origin metadata for every entry. Keyed by
@@ -230,8 +232,9 @@ class WikiDatabaseSchema {
 
   // Helper methods to generate CREATE TABLE statements
   static String _createTableSql(String tableName, Map<String, String> columns) {
-    final columnDefinitions =
-        columns.entries.map((e) => '${e.key} ${e.value}').join(', ');
+    final columnDefinitions = columns.entries
+        .map((e) => '${e.key} ${e.value}')
+        .join(', ');
     return 'CREATE TABLE IF NOT EXISTS $tableName ($columnDefinitions)';
   }
 
@@ -267,8 +270,7 @@ class WikiDatabaseSchema {
       _createTableSql('wiki_creature_actions', creatureActionsTable);
   static String createCreatureLegendaryTable() =>
       _createTableSql('wiki_creature_legendary', creatureLegendaryTable);
-  static String createItemsTable() =>
-      _createTableSql('wiki_items', itemsTable);
+  static String createItemsTable() => _createTableSql('wiki_items', itemsTable);
   static String createEntryMetaTable() =>
       _createTableSql('wiki_entry_meta', entryMetaTable);
   static String createImportsTable() =>
@@ -285,26 +287,26 @@ class WikiDatabaseSchema {
 
   // Get all table creation statements
   static List<String> get allTableStatements => [
-        createVersionTable(),
-        createMigrationTable(),
-        createClassesTable(),
-        createClassAutolevelsTable(),
-        createClassFeaturesTable(),
-        createClassSlotsTable(),
-        createRacesTable(),
-        createRaceTraitsTable(),
-        createBackgroundsTable(),
-        createBackgroundTraitsTable(),
-        createFeatsTable(),
-        createSpellsTable(),
-        createSpellClassesTable(),
-        createCreaturesTable(),
-        createCreatureTraitsTable(),
-        createCreatureActionsTable(),
-        createCreatureLegendaryTable(),
-        createItemsTable(),
-        createEntryMetaTable(),
-        createImportsTable(),
-        ...indexStatements,
-      ];
+    createVersionTable(),
+    createMigrationTable(),
+    createClassesTable(),
+    createClassAutolevelsTable(),
+    createClassFeaturesTable(),
+    createClassSlotsTable(),
+    createRacesTable(),
+    createRaceTraitsTable(),
+    createBackgroundsTable(),
+    createBackgroundTraitsTable(),
+    createFeatsTable(),
+    createSpellsTable(),
+    createSpellClassesTable(),
+    createCreaturesTable(),
+    createCreatureTraitsTable(),
+    createCreatureActionsTable(),
+    createCreatureLegendaryTable(),
+    createItemsTable(),
+    createEntryMetaTable(),
+    createImportsTable(),
+    ...indexStatements,
+  ];
 }

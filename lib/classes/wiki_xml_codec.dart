@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:dnd/classes/dice/roll_automation.dart';
 import 'package:dnd/classes/wiki_classes.dart';
 import 'package:dnd/classes/wiki_provenance.dart';
 import 'package:xml/xml.dart' as xml;
@@ -81,9 +82,7 @@ List<ClassData> parseClassesXml(xml.XmlDocument document) {
           featureElement,
           fallback: 'Keine Beschreibung vorhanden.',
         );
-        features.add(
-          FeatureData(name: featureName, description: featureText),
-        );
+        features.add(FeatureData(name: featureName, description: featureText));
       }
       Slots? slots;
       final slotsChildren = _children(levelElement, 'slots');
@@ -242,11 +241,11 @@ List<SpellData> parseSpellsXml(xml.XmlDocument document) {
         range: _firstText(element, 'range', fallback: 'N/A'),
         components: _firstText(element, 'components', fallback: 'N/A'),
         duration: _firstText(element, 'duration', fallback: 'N/A'),
-        text: _joinedTexts(
-          element,
-          fallback: 'Keine Beschreibung vorhanden.',
-        ),
+        text: _joinedTexts(element, fallback: 'Keine Beschreibung vorhanden.'),
         rolls: rolls,
+        automation: normalizeRollAutomationJson(
+          _firstText(element, 'automation'),
+        ),
         meta: _metaFor(element),
       ),
     );
@@ -356,6 +355,9 @@ List<ItemData> parseItemsXml(xml.XmlDocument document) {
         ac: _firstText(element, 'ac'),
         strength: _firstText(element, 'strength'),
         stealth: _firstText(element, 'stealth'),
+        automation: normalizeRollAutomationJson(
+          _firstText(element, 'automation'),
+        ),
         meta: _metaFor(element),
       ),
     );
@@ -425,7 +427,9 @@ WikiXmlParseResult parseCompendiumXml(String xmlData) {
             break;
         }
       } catch (error) {
-        warnings.add('$category "$name": skipped (${error.toString().split('\n').first}).');
+        warnings.add(
+          '$category "$name": skipped (${error.toString().split('\n').first}).',
+        );
       }
     }
   }
@@ -448,12 +452,18 @@ Map<String, String> _provenanceAttributes(dynamic entry) {
   final attributes = <String, String>{};
   final meta = wikiEntryMeta(entry);
   if (meta == null) return attributes;
-  if (meta.source.trim().isNotEmpty) attributes['source'] = meta.source.trim();
+  if (meta.source.trim().isNotEmpty) {
+    attributes['source'] = meta.source.trim();
+  }
   if (meta.sourceName.trim().isNotEmpty) {
     attributes['sourceName'] = meta.sourceName.trim();
   }
-  if (meta.edition.trim().isNotEmpty) attributes['edition'] = meta.edition.trim();
-  if (meta.page.trim().isNotEmpty) attributes['page'] = meta.page.trim();
+  if (meta.edition.trim().isNotEmpty) {
+    attributes['edition'] = meta.edition.trim();
+  }
+  if (meta.page.trim().isNotEmpty) {
+    attributes['page'] = meta.page.trim();
+  }
   if (meta.otherSources.isNotEmpty) {
     attributes['otherSources'] = jsonEncode(
       meta.otherSources.map((source) => source.toJson()).toList(),
@@ -471,47 +481,67 @@ void _writeTexts(xml.XmlBuilder builder, String value) {
 }
 
 void _writeClass(xml.XmlBuilder builder, ClassData data) {
-  builder.element('class', attributes: _provenanceAttributes(data), nest: () {
-    builder.element('name', nest: data.name);
-    builder.element('hd', nest: data.hd);
-    builder.element('proficiency', nest: data.proficiency);
-    builder.element('spellAbility', nest: data.spellAbility);
-    builder.element('numSkills', nest: data.numSkills);
-    if (data.armor.isNotEmpty) builder.element('armor', nest: data.armor);
-    if (data.weapons.isNotEmpty) builder.element('weapons', nest: data.weapons);
-    if (data.tools.isNotEmpty) builder.element('tools', nest: data.tools);
-    if (data.wealth.isNotEmpty) builder.element('wealth', nest: data.wealth);
-    for (final level in data.autolevels) {
-      builder.element('autolevel', attributes: {'level': level.level}, nest: () {
-        for (final feature in level.features ?? const <FeatureData>[]) {
-          builder.element('feature', nest: () {
-            builder.element('name', nest: feature.name);
-            _writeTexts(builder, feature.description);
-          });
-        }
-        if (level.slots != null && level.slots!.slots.isNotEmpty) {
-          builder.element('slots', nest: level.slots!.slots.join(', '));
-        }
-      });
-    }
-  });
+  builder.element(
+    'class',
+    attributes: _provenanceAttributes(data),
+    nest: () {
+      builder.element('name', nest: data.name);
+      builder.element('hd', nest: data.hd);
+      builder.element('proficiency', nest: data.proficiency);
+      builder.element('spellAbility', nest: data.spellAbility);
+      builder.element('numSkills', nest: data.numSkills);
+      if (data.armor.isNotEmpty) builder.element('armor', nest: data.armor);
+      if (data.weapons.isNotEmpty) {
+        builder.element('weapons', nest: data.weapons);
+      }
+      if (data.tools.isNotEmpty) builder.element('tools', nest: data.tools);
+      if (data.wealth.isNotEmpty) builder.element('wealth', nest: data.wealth);
+      for (final level in data.autolevels) {
+        builder.element(
+          'autolevel',
+          attributes: {'level': level.level},
+          nest: () {
+            for (final feature in level.features ?? const <FeatureData>[]) {
+              builder.element(
+                'feature',
+                nest: () {
+                  builder.element('name', nest: feature.name);
+                  _writeTexts(builder, feature.description);
+                },
+              );
+            }
+            if (level.slots != null && level.slots!.slots.isNotEmpty) {
+              builder.element('slots', nest: level.slots!.slots.join(', '));
+            }
+          },
+        );
+      }
+    },
+  );
 }
 
 void _writeRace(xml.XmlBuilder builder, RaceData data) {
-  builder.element('race', attributes: _provenanceAttributes(data), nest: () {
-    builder.element('name', nest: data.name);
-    builder.element('size', nest: data.size);
-    builder.element('speed', nest: data.speed.toString());
-    builder.element('ability', nest: data.ability);
-    builder.element('proficiency', nest: data.proficiency);
-    builder.element('spellAbility', nest: data.spellAbility);
-    for (final trait in data.traits) {
-      builder.element('trait', nest: () {
-        builder.element('name', nest: trait.name);
-        _writeTexts(builder, trait.description);
-      });
-    }
-  });
+  builder.element(
+    'race',
+    attributes: _provenanceAttributes(data),
+    nest: () {
+      builder.element('name', nest: data.name);
+      builder.element('size', nest: data.size);
+      builder.element('speed', nest: data.speed.toString());
+      builder.element('ability', nest: data.ability);
+      builder.element('proficiency', nest: data.proficiency);
+      builder.element('spellAbility', nest: data.spellAbility);
+      for (final trait in data.traits) {
+        builder.element(
+          'trait',
+          nest: () {
+            builder.element('name', nest: trait.name);
+            _writeTexts(builder, trait.description);
+          },
+        );
+      }
+    },
+  );
 }
 
 void _writeBackground(xml.XmlBuilder builder, BackgroundData data) {
@@ -522,184 +552,230 @@ void _writeBackground(xml.XmlBuilder builder, BackgroundData data) {
       builder.element('name', nest: data.name);
       builder.element('proficiency', nest: data.proficiency);
       for (final trait in data.traits) {
-        builder.element('trait', nest: () {
-          builder.element('name', nest: trait.name);
-          _writeTexts(builder, trait.description);
-        });
+        builder.element(
+          'trait',
+          nest: () {
+            builder.element('name', nest: trait.name);
+            _writeTexts(builder, trait.description);
+          },
+        );
       }
     },
   );
 }
 
 void _writeFeat(xml.XmlBuilder builder, FeatData data) {
-  builder.element('feat', attributes: _provenanceAttributes(data), nest: () {
-    builder.element('name', nest: data.name);
-    if ((data.prerequisite ?? '').isNotEmpty) {
-      builder.element('prerequisite', nest: data.prerequisite);
-    }
-    _writeTexts(builder, data.text);
-    if (data.modifiers.isNotEmpty) {
-      for (final modifier in data.modifiers) {
-        builder.element(
-          'modifier',
-          attributes: modifier.category.trim().isEmpty
-              ? const <String, String>{}
-              : {'category': modifier.category},
-          nest: modifier.text,
-        );
+  builder.element(
+    'feat',
+    attributes: _provenanceAttributes(data),
+    nest: () {
+      builder.element('name', nest: data.name);
+      if ((data.prerequisite ?? '').isNotEmpty) {
+        builder.element('prerequisite', nest: data.prerequisite);
       }
-    } else if ((data.modifier ?? '').isNotEmpty) {
-      builder.element('modifier', nest: data.modifier);
-    }
-    if (data.proficiency.isNotEmpty) {
-      builder.element('proficiency', nest: data.proficiency);
-    }
-  });
+      _writeTexts(builder, data.text);
+      if (data.modifiers.isNotEmpty) {
+        for (final modifier in data.modifiers) {
+          builder.element(
+            'modifier',
+            attributes: modifier.category.trim().isEmpty
+                ? const <String, String>{}
+                : {'category': modifier.category},
+            nest: modifier.text,
+          );
+        }
+      } else if ((data.modifier ?? '').isNotEmpty) {
+        builder.element('modifier', nest: data.modifier);
+      }
+      if (data.proficiency.isNotEmpty) {
+        builder.element('proficiency', nest: data.proficiency);
+      }
+    },
+  );
 }
 
 void _writeSpell(xml.XmlBuilder builder, SpellData data) {
-  builder.element('spell', attributes: _provenanceAttributes(data), nest: () {
-    builder.element('name', nest: data.name);
-    builder.element('level', nest: data.level);
-    builder.element('school', nest: data.school);
-    builder.element('ritual', nest: data.ritual);
-    builder.element('time', nest: data.time);
-    builder.element('range', nest: data.range);
-    builder.element('components', nest: data.components);
-    builder.element('duration', nest: data.duration);
-    builder.element('classes', nest: data.classes.join(', '));
-    _writeTexts(builder, data.text);
-    for (final roll in data.rolls) {
-      builder.element('roll', nest: roll);
-    }
-  });
+  builder.element(
+    'spell',
+    attributes: _provenanceAttributes(data),
+    nest: () {
+      builder.element('name', nest: data.name);
+      builder.element('level', nest: data.level);
+      builder.element('school', nest: data.school);
+      builder.element('ritual', nest: data.ritual);
+      builder.element('time', nest: data.time);
+      builder.element('range', nest: data.range);
+      builder.element('components', nest: data.components);
+      builder.element('duration', nest: data.duration);
+      builder.element('classes', nest: data.classes.join(', '));
+      _writeTexts(builder, data.text);
+      for (final roll in data.rolls) {
+        builder.element('roll', nest: roll);
+      }
+      if (data.automation.trim().isNotEmpty) {
+        builder.element('automation', nest: data.automation);
+      }
+    },
+  );
 }
 
 void _writeCreature(xml.XmlBuilder builder, Creature data) {
-  builder.element('monster', attributes: _provenanceAttributes(data), nest: () {
-    builder.element('name', nest: data.name);
-    builder.element('size', nest: data.size);
-    builder.element('type', nest: data.type);
-    builder.element('alignment', nest: data.alignment);
-    builder.element(
-      'ac',
-      nest: data.acText.isNotEmpty ? data.acText : data.ac.toString(),
-    );
-    builder.element(
-      'hp',
-      nest: data.hpText.isNotEmpty ? data.hpText : data.maxHP.toString(),
-    );
-    builder.element('speed', nest: data.speed);
-    builder.element('str', nest: data.str.toString());
-    builder.element('dex', nest: data.dex.toString());
-    builder.element('con', nest: data.con.toString());
-    builder.element('int', nest: data.intScore.toString());
-    builder.element('wis', nest: data.wis.toString());
-    builder.element('cha', nest: data.cha.toString());
-    if (data.saves.isNotEmpty) builder.element('save', nest: data.saves);
-    if (data.skills.isNotEmpty) builder.element('skill', nest: data.skills);
-    if (data.resistances.isNotEmpty) builder.element('resist', nest: data.resistances);
-    if (data.vulnerabilities.isNotEmpty) {
-      builder.element('vulnerable', nest: data.vulnerabilities);
-    }
-    if (data.immunities.isNotEmpty) builder.element('immune', nest: data.immunities);
-    if (data.conditionImmunities.isNotEmpty) {
-      builder.element('conditionImmune', nest: data.conditionImmunities);
-    }
-    if (data.senses.isNotEmpty) builder.element('senses', nest: data.senses);
-    builder.element('passive', nest: data.passivePerception.toString());
-    if (data.languages.isNotEmpty) builder.element('languages', nest: data.languages);
-    builder.element('cr', nest: data.cr);
-    for (final trait in data.traits) {
-      builder.element('trait', nest: () {
-        builder.element('name', nest: trait.name);
-        _writeTexts(builder, trait.description);
-      });
-    }
-    for (final action in data.actions) {
-      builder.element('action', nest: () {
-        builder.element('name', nest: action.name);
-        _writeTexts(builder, action.description);
-        if ((action.attack ?? '').isNotEmpty) {
-          builder.element('attack', nest: action.attack);
-        }
-      });
-    }
-    for (final legendary in data.legendaryActions) {
-      builder.element('legendary', nest: () {
-        builder.element('name', nest: legendary.name);
-        _writeTexts(builder, legendary.description);
-      });
-    }
-    if (data.spells.isNotEmpty) builder.element('spells', nest: data.spells);
-    if (data.slots.isNotEmpty) builder.element('slots', nest: data.slots);
-    if (data.environment.isNotEmpty) {
-      builder.element('environment', nest: data.environment);
-    }
-  });
+  builder.element(
+    'monster',
+    attributes: _provenanceAttributes(data),
+    nest: () {
+      builder.element('name', nest: data.name);
+      builder.element('size', nest: data.size);
+      builder.element('type', nest: data.type);
+      builder.element('alignment', nest: data.alignment);
+      builder.element(
+        'ac',
+        nest: data.acText.isNotEmpty ? data.acText : data.ac.toString(),
+      );
+      builder.element(
+        'hp',
+        nest: data.hpText.isNotEmpty ? data.hpText : data.maxHP.toString(),
+      );
+      builder.element('speed', nest: data.speed);
+      builder.element('str', nest: data.str.toString());
+      builder.element('dex', nest: data.dex.toString());
+      builder.element('con', nest: data.con.toString());
+      builder.element('int', nest: data.intScore.toString());
+      builder.element('wis', nest: data.wis.toString());
+      builder.element('cha', nest: data.cha.toString());
+      if (data.saves.isNotEmpty) builder.element('save', nest: data.saves);
+      if (data.skills.isNotEmpty) builder.element('skill', nest: data.skills);
+      if (data.resistances.isNotEmpty) {
+        builder.element('resist', nest: data.resistances);
+      }
+      if (data.vulnerabilities.isNotEmpty) {
+        builder.element('vulnerable', nest: data.vulnerabilities);
+      }
+      if (data.immunities.isNotEmpty) {
+        builder.element('immune', nest: data.immunities);
+      }
+      if (data.conditionImmunities.isNotEmpty) {
+        builder.element('conditionImmune', nest: data.conditionImmunities);
+      }
+      if (data.senses.isNotEmpty) builder.element('senses', nest: data.senses);
+      builder.element('passive', nest: data.passivePerception.toString());
+      if (data.languages.isNotEmpty) {
+        builder.element('languages', nest: data.languages);
+      }
+      builder.element('cr', nest: data.cr);
+      for (final trait in data.traits) {
+        builder.element(
+          'trait',
+          nest: () {
+            builder.element('name', nest: trait.name);
+            _writeTexts(builder, trait.description);
+          },
+        );
+      }
+      for (final action in data.actions) {
+        builder.element(
+          'action',
+          nest: () {
+            builder.element('name', nest: action.name);
+            _writeTexts(builder, action.description);
+            if ((action.attack ?? '').isNotEmpty) {
+              builder.element('attack', nest: action.attack);
+            }
+          },
+        );
+      }
+      for (final legendary in data.legendaryActions) {
+        builder.element(
+          'legendary',
+          nest: () {
+            builder.element('name', nest: legendary.name);
+            _writeTexts(builder, legendary.description);
+          },
+        );
+      }
+      if (data.spells.isNotEmpty) builder.element('spells', nest: data.spells);
+      if (data.slots.isNotEmpty) builder.element('slots', nest: data.slots);
+      if (data.environment.isNotEmpty) {
+        builder.element('environment', nest: data.environment);
+      }
+    },
+  );
 }
 
 void _writeItem(xml.XmlBuilder builder, ItemData data) {
-  builder.element('item', attributes: _provenanceAttributes(data), nest: () {
-    builder.element('name', nest: data.name);
-    builder.element('type', nest: data.type);
-    if (data.magic.isNotEmpty) builder.element('magic', nest: data.magic);
-    if (data.detail.isNotEmpty) builder.element('detail', nest: data.detail);
-    builder.element('weight', nest: data.weight);
-    builder.element('value', nest: data.value);
-    _writeTexts(builder, data.text);
-    if (data.isArmorLike) {
-      if (data.ac.isNotEmpty) builder.element('ac', nest: data.ac);
-      builder.element('strength', nest: data.strength);
-      builder.element('stealth', nest: data.stealth);
-    }
-    if (data.dmg1.isNotEmpty ||
-        data.dmgType.isNotEmpty ||
-        data.property.isNotEmpty) {
-      if (data.dmg1.isNotEmpty) builder.element('dmg1', nest: data.dmg1);
-      if (data.dmg2.isNotEmpty) builder.element('dmg2', nest: data.dmg2);
-      if (data.dmgType.isNotEmpty) builder.element('dmgType', nest: data.dmgType);
-      if (data.property.isNotEmpty) builder.element('property', nest: data.property);
-      builder.element('range', nest: data.range);
-    }
-  });
+  builder.element(
+    'item',
+    attributes: _provenanceAttributes(data),
+    nest: () {
+      builder.element('name', nest: data.name);
+      builder.element('type', nest: data.type);
+      if (data.magic.isNotEmpty) builder.element('magic', nest: data.magic);
+      if (data.detail.isNotEmpty) builder.element('detail', nest: data.detail);
+      builder.element('weight', nest: data.weight);
+      builder.element('value', nest: data.value);
+      _writeTexts(builder, data.text);
+      if (data.isArmorLike) {
+        if (data.ac.isNotEmpty) builder.element('ac', nest: data.ac);
+        builder.element('strength', nest: data.strength);
+        builder.element('stealth', nest: data.stealth);
+      }
+      if (data.dmg1.isNotEmpty ||
+          data.dmgType.isNotEmpty ||
+          data.property.isNotEmpty) {
+        if (data.dmg1.isNotEmpty) builder.element('dmg1', nest: data.dmg1);
+        if (data.dmg2.isNotEmpty) builder.element('dmg2', nest: data.dmg2);
+        if (data.dmgType.isNotEmpty) {
+          builder.element('dmgType', nest: data.dmgType);
+        }
+        if (data.property.isNotEmpty) {
+          builder.element('property', nest: data.property);
+        }
+        builder.element('range', nest: data.range);
+      }
+      if (data.automation.trim().isNotEmpty) {
+        builder.element('automation', nest: data.automation);
+      }
+    },
+  );
 }
 
 String buildWikiCompendiumXml(Map<String, List<dynamic>> entries) {
   final builder = xml.XmlBuilder();
   builder.processing('xml', 'version="1.0" encoding="UTF-8"');
-  builder.element('compendium', attributes: {
-    'version': '5',
-    'auto_indent': 'NO',
-  }, nest: () {
-    builder.comment(' Items ');
-    for (final item in entries['items'] ?? const <ItemData>[]) {
-      _writeItem(builder, item);
-    }
-    builder.comment(' Races ');
-    for (final race in entries['races'] ?? const <RaceData>[]) {
-      _writeRace(builder, race);
-    }
-    builder.comment(' Classes ');
-    for (final cls in entries['classes'] ?? const <ClassData>[]) {
-      _writeClass(builder, cls);
-    }
-    builder.comment(' Feats ');
-    for (final feat in entries['feats'] ?? const <FeatData>[]) {
-      _writeFeat(builder, feat);
-    }
-    builder.comment(' Backgrounds ');
-    for (final background in entries['backgrounds'] ?? const <BackgroundData>[]) {
-      _writeBackground(builder, background);
-    }
-    builder.comment(' Spells ');
-    for (final spell in entries['spells'] ?? const <SpellData>[]) {
-      _writeSpell(builder, spell);
-    }
-    builder.comment(' Monsters ');
-    for (final creature in entries['creatures'] ?? const <Creature>[]) {
-      _writeCreature(builder, creature);
-    }
-  });
+  builder.element(
+    'compendium',
+    attributes: {'version': '5', 'auto_indent': 'NO'},
+    nest: () {
+      builder.comment(' Items ');
+      for (final item in entries['items'] ?? const <ItemData>[]) {
+        _writeItem(builder, item);
+      }
+      builder.comment(' Races ');
+      for (final race in entries['races'] ?? const <RaceData>[]) {
+        _writeRace(builder, race);
+      }
+      builder.comment(' Classes ');
+      for (final cls in entries['classes'] ?? const <ClassData>[]) {
+        _writeClass(builder, cls);
+      }
+      builder.comment(' Feats ');
+      for (final feat in entries['feats'] ?? const <FeatData>[]) {
+        _writeFeat(builder, feat);
+      }
+      builder.comment(' Backgrounds ');
+      for (final background
+          in entries['backgrounds'] ?? const <BackgroundData>[]) {
+        _writeBackground(builder, background);
+      }
+      builder.comment(' Spells ');
+      for (final spell in entries['spells'] ?? const <SpellData>[]) {
+        _writeSpell(builder, spell);
+      }
+      builder.comment(' Monsters ');
+      for (final creature in entries['creatures'] ?? const <Creature>[]) {
+        _writeCreature(builder, creature);
+      }
+    },
+  );
   return builder.buildDocument().toXmlString(pretty: true, indent: '  ');
 }
