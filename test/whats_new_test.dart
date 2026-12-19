@@ -66,7 +66,7 @@ void main() {
     test('contains grouped entries for the current release', () {
       final release = changelogForVersion(appVersion);
       expect(release, isNotNull);
-      expect(release!.version, '4.11.0');
+      expect(release!.version, '4.12.0');
       expect(release.entries, isNotEmpty);
       expect(release.entriesFor(ChangelogCategory.features), isNotEmpty);
       expect(release.entriesFor(ChangelogCategory.improvements), isNotEmpty);
@@ -94,6 +94,7 @@ void main() {
       expect(
         versions,
         containsAll([
+          '4.12.0',
           '4.11.0',
           '4.10.0',
           '4.9.1',
@@ -412,12 +413,18 @@ void main() {
 
         expect(find.text('Version History'), findsOneWidget);
         expect(find.text('Current'), findsOneWidget);
-        expect(find.text('v4.11.0'), findsOneWidget);
+        expect(find.text('v4.12.0'), findsOneWidget);
+        expect(
+          find.text(
+            'Weapons and spells now prepare their quick rolls automatically from entry data: weapons support one- and two-handed modes, spells use cast level plus attack and save values, and each setup stays editable with a reset to automatic.',
+          ),
+          findsOneWidget,
+        );
         expect(
           find.text(
             'The Weapons, Spells and Equipment tabs now share a redesigned interface with summary headers, labeled add/import actions, search, adaptive cards, detail sheets and sectioned editor forms.',
           ),
-          findsOneWidget,
+          findsNothing,
         );
         final olderRelease = find.byKey(
           const ValueKey('whats-new-history-4.9.0'),
@@ -463,7 +470,7 @@ void main() {
 
       expect(find.text('Versionsverlauf'), findsOneWidget);
       expect(find.text('Aktuell'), findsOneWidget);
-      expect(find.text('Änderungen: 10'), findsOneWidget);
+      expect(find.text('Änderungen: 6'), findsOneWidget);
       expect(
         find.byKey(const ValueKey('whats-new-history-4.9.0')),
         findsOneWidget,

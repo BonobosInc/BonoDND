@@ -34,6 +34,41 @@ class ChangelogRelease {
 /// [ChangelogRelease] entry here with short DE/EN items per category.
 const List<ChangelogRelease> changelogReleases = [
   ChangelogRelease(
+    version: '4.12.0',
+    entries: [
+      ChangelogEntry(
+        category: ChangelogCategory.features,
+        de: 'Waffen und Zauber richten ihre Schnellwürfe jetzt automatisch anhand der Eintragsdaten ein: Waffen unterstützen ein- und zweihändige Modi, Zauber Stufen zum Wirken sowie Angriffs- und Rettungswurfswerte; die Einrichtung bleibt anpassbar und lässt sich auf den Automatikstand zurücksetzen.',
+        en: 'Weapons and spells now prepare their quick rolls automatically from entry data: weapons support one- and two-handed modes, spells use cast level plus attack and save values, and each setup stays editable with a reset to automatic.',
+      ),
+      ChangelogEntry(
+        category: ChangelogCategory.features,
+        de: 'Material-3-Bewegung zieht sich jetzt durch die ganze App: geteilte Seiten- und Tab-Übergänge, Container-Transformationen von Karten zu Detailansichten, weiche Aufklappbereiche, animierte Zahlen und dezentes Druckfeedback; bei aktivierter Bewegungsreduzierung erscheinen Änderungen sofort.',
+        en: 'Material 3 motion now runs through the app: shared-axis page and tab transitions, card-to-detail container transforms, smooth expanding sections, animated numbers and subtle press feedback, with instant changes when reduced motion is enabled.',
+      ),
+      ChangelogEntry(
+        category: ChangelogCategory.features,
+        de: 'Menüs, Dropdowns und Dialoge nutzen jetzt abgestimmte Material-3-Übergänge; Erstellungsabläufe wie „Neuer Charakter“ sowie Hinzufügen- und Importoptionen öffnen als responsive Schubladen – als Bottom Sheet auf schmalen und als zentrierte Sheets auf breiten Bildschirmen.',
+        en: 'Menus, dropdowns and dialogs now use coordinated Material 3 transitions, and creation flows such as New Character and add/import options open as responsive drawers: bottom sheets on compact screens and centered sheets on wide layouts.',
+      ),
+      ChangelogEntry(
+        category: ChangelogCategory.improvements,
+        de: 'Neue gewellte Material-3-Ladeanimationen ersetzen die bisherigen Spinner in der gesamten App; beim Update-Download bleiben heruntergeladene Größe und Fortschritt in Prozent sichtbar.',
+        en: 'New wavy Material 3 loading indicators replace the previous spinners across the app, while update downloads keep showing the downloaded size and percentage progress.',
+      ),
+      ChangelogEntry(
+        category: ChangelogCategory.fixes,
+        de: 'Behoben: Die kompakte Ansicht des Character Creators lief auf schmalen Bildschirmen über; die Schritte passen sich jetzt sauber an die verfügbare Breite an.',
+        en: 'Fixed the compact Character Creator overflowing on narrow screens; its steps now fit the available width cleanly.',
+      ),
+      ChangelogEntry(
+        category: ChangelogCategory.fixes,
+        de: 'Behoben: Beim Update-Download gingen Größenangabe und Fortschritt durch die neue Ladeanzeige verloren; beides wird wieder zuverlässig angezeigt.',
+        en: 'Fixed update downloads losing their size readout and progress display with the new loading indicator; both are shown reliably again.',
+      ),
+    ],
+  ),
+  ChangelogRelease(
     version: '4.11.0',
     entries: [
       ChangelogEntry(
