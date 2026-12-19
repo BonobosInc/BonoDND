@@ -1,4 +1,5 @@
 name: "Build"
+
 on:
   push:
     branches:
@@ -6,12 +7,7 @@ on:
       - development
     tags:
       - '*'
-  pull_request:
-    branches:
-      - master
-      - development
-    tags:
-      - '[0-9]+.[0-9]+.[0-9]+'
+  workflow_dispatch:
 
 concurrency:
   group: build-${{ github.ref }}
@@ -19,6 +15,7 @@ concurrency:
 
 env:
   FLUTTER_VERSION: '3.50.3'
+  APP_NAME: 'BonoDND'
 
 jobs:
   check-tag:
@@ -28,19 +25,22 @@ jobs:
       valid: ${{ steps.check.outputs.valid }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Check if tag commit is in master
         id: check
+        shell: bash
         run: |
           if [[ "${{ github.ref }}" == refs/tags/* ]]; then
-            git fetch origin master
-            if git branch -r --contains $GITHUB_SHA | grep origin/master; then
-              echo "valid=true" >> $GITHUB_OUTPUT
+            git fetch origin master:refs/remotes/origin/master
+            if git merge-base --is-ancestor "$GITHUB_SHA" refs/remotes/origin/master; then
+              echo "valid=true" >> "$GITHUB_OUTPUT"
             else
-              echo "valid=false" >> $GITHUB_OUTPUT
+              echo "valid=false" >> "$GITHUB_OUTPUT"
             fi
           else
-            echo "valid=false" >> $GITHUB_OUTPUT
+            echo "valid=false" >> "$GITHUB_OUTPUT"
           fi
 
   build-android:
@@ -50,18 +50,33 @@ jobs:
     if: |
       github.ref == 'refs/heads/master' ||
       github.ref == 'refs/heads/development' ||
+      github.event_name == 'workflow_dispatch' ||
       (startsWith(github.ref, 'refs/tags/') && needs.check-tag.outputs.valid == 'true')
-
     steps:
       - name: Clone repository
         uses: actions/checkout@v4
+
       - name: Update version.dart from tag
         if: startsWith(github.ref, 'refs/tags/')
         shell: bash
         run: |
-          TAG_VERSION=${GITHUB_REF#refs/tags/}
+          TAG_VERSION="${GITHUB_REF#refs/tags/}"
           sed -i "s/const String appVersion = \".*\";/const String appVersion = \"$TAG_VERSION\";/" lib/configs/version.dart
           echo "Updated version.dart to $TAG_VERSION"
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        shell: bash
+        run: |
+          SDKMANAGER="$(command -v sdkmanager || echo "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager")"
+          yes | "$SDKMANAGER" --licenses > /dev/null || true
+          "$SDKMANAGER" "platforms;android-37.0" "build-tools;36.0.0" "ndk;28.2.13676358" "cmake;3.22.1"
+
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
         with:
@@ -81,9 +96,10 @@ jobs:
           echo "keyAlias=${{ secrets.KEY_ALIAS }}" >> android/key.properties
           echo "storeFile=keystore.jks" >> android/key.properties
 
-      - run: flutter build apk --release
+      - name: Build APK
+        run: flutter build apk --release
 
-      - name: Save Build Artifact
+      - name: Save APK Artifact
         uses: actions/upload-artifact@v4
         with:
           name: release-apk
@@ -96,18 +112,33 @@ jobs:
     if: |
       github.ref == 'refs/heads/master' ||
       github.ref == 'refs/heads/development' ||
+      github.event_name == 'workflow_dispatch' ||
       (startsWith(github.ref, 'refs/tags/') && needs.check-tag.outputs.valid == 'true')
-
     steps:
       - name: Clone repository
         uses: actions/checkout@v4
+
       - name: Update version.dart from tag
         if: startsWith(github.ref, 'refs/tags/')
         shell: bash
         run: |
-          TAG_VERSION=${GITHUB_REF#refs/tags/}
+          TAG_VERSION="${GITHUB_REF#refs/tags/}"
           sed -i "s/const String appVersion = \".*\";/const String appVersion = \"$TAG_VERSION\";/" lib/configs/version.dart
           echo "Updated version.dart to $TAG_VERSION"
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        shell: bash
+        run: |
+          SDKMANAGER="$(command -v sdkmanager || echo "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager")"
+          yes | "$SDKMANAGER" --licenses > /dev/null || true
+          "$SDKMANAGER" "platforms;android-37.0" "build-tools;36.0.0" "ndk;28.2.13676358" "cmake;3.22.1"
+
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
         with:
@@ -127,63 +158,14 @@ jobs:
           echo "keyAlias=${{ secrets.KEY_ALIAS }}" >> android/key.properties
           echo "storeFile=keystore.jks" >> android/key.properties
 
-      - name: Build AppBundle (disable GitHub updates)
-        run: flutter build appbundle --release --dart-define=CHECK_GITHUB_UPDATES=false
+      - name: Build AppBundle
+        run: flutter build appbundle --release
 
       - name: Save AppBundle Artifact
         uses: actions/upload-artifact@v4
         with:
           name: release-appbundle
           path: build/app/outputs/bundle/release/app-release.aab
-
-  build-windows:
-    name: Build Windows
-    runs-on: windows-2022
-    needs: [check-tag]
-    if: |
-      github.ref == 'refs/heads/master' ||
-      github.ref == 'refs/heads/development' ||
-      (startsWith(github.ref, 'refs/tags/') && needs.check-tag.outputs.valid == 'true')
-
-    steps:
-      - name: Clone repository
-        uses: actions/checkout@v4
-      - name: Update version.dart from tag
-        if: startsWith(github.ref, 'refs/tags/')
-        shell: bash
-        run: |
-          TAG_VERSION=${GITHUB_REF#refs/tags/}
-          sed -i "s/const String appVersion = \".*\";/const String appVersion = \"$TAG_VERSION\";/" lib/configs/version.dart
-          echo "Updated version.dart to $TAG_VERSION"
-      - name: Set up Flutter
-        uses: subosito/flutter-action@v2
-        with:
-          flutter-version: ${{ env.FLUTTER_VERSION }}
-          channel: 'stable'
-          cache: true
-
-      - name: Install Flutter dependencies
-        run: flutter pub get
-
-      - name: Build Windows
-        run: flutter build windows --release
-
-      - name: Download sqlite.dll
-        run: |
-          Invoke-WebRequest -Uri "https://www.sqlite.org/2025/sqlite-dll-win-x64-3500100.zip" -OutFile "sqlite.zip"
-          Expand-Archive -Path sqlite.zip -DestinationPath sqlite
-          Copy-Item -Path ".\sqlite\sqlite3.dll" -Destination ".\build\windows\x64\runner\Release\sqlite3.dll" -Force
-
-      - name: Zip Windows Build
-        run: |
-          $outputPath = "build\windows\x64\runner\Release"
-          Compress-Archive -Path "$outputPath\*" -DestinationPath "bonodnd-windows.zip" -Force
-
-      - name: Upload Windows Artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: release-windows
-          path: bonodnd-windows.zip
 
   build-linux:
     name: Build Linux
@@ -192,18 +174,20 @@ jobs:
     if: |
       github.ref == 'refs/heads/master' ||
       github.ref == 'refs/heads/development' ||
+      github.event_name == 'workflow_dispatch' ||
       (startsWith(github.ref, 'refs/tags/') && needs.check-tag.outputs.valid == 'true')
-
     steps:
       - name: Clone repository
         uses: actions/checkout@v4
+
       - name: Update version.dart from tag
         if: startsWith(github.ref, 'refs/tags/')
         shell: bash
         run: |
-          TAG_VERSION=${GITHUB_REF#refs/tags/}
+          TAG_VERSION="${GITHUB_REF#refs/tags/}"
           sed -i "s/const String appVersion = \".*\";/const String appVersion = \"$TAG_VERSION\";/" lib/configs/version.dart
           echo "Updated version.dart to $TAG_VERSION"
+
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
         with:
@@ -214,7 +198,7 @@ jobs:
       - name: Install Linux dependencies
         run: |
           sudo apt-get update -y
-          sudo apt-get install -y ninja-build libgtk-3-dev libsqlite3-0
+          sudo apt-get install -y ninja-build libgtk-3-dev libsqlite3-0 liblzma-dev libglu1-mesa wget zip cmake clang lld pkg-config file
 
       - name: Install Flutter dependencies
         run: flutter pub get
@@ -232,44 +216,30 @@ jobs:
           mkdir -p AppDir/usr/bin
           mkdir -p AppDir/usr/lib
           cp -r build/linux/x64/release/bundle/* AppDir/usr/bin/
-
-          # Copy sqlite3 library
           cp /usr/lib/x86_64-linux-gnu/libsqlite3.so.0* AppDir/usr/lib/
-
-          # Create symlink for libsqlite3.so
           ln -s libsqlite3.so.0 AppDir/usr/lib/libsqlite3.so
-
-          # Create .desktop file
-          cat > AppDir/bonodnd.desktop << 'EOF'
-          [Desktop Entry]
-          Name=BonoDND
-          Exec=dnd
-          Icon=bonodnd
-          Type=Application
-          Categories=Utility;Game;
-          EOF
-
-          # Copy icon (adjust path if your icon is elsewhere)
-          if [ -f assets/icon/icon.png ]; then
-            cp assets/icon/icon.png AppDir/bonodnd.png
-          fi
-
-          # Create AppRun
-          cat > AppDir/AppRun << 'EOF'
-          #!/bin/bash
-          APPDIR="$(dirname "$(readlink -f "$0")")"
-          export LD_LIBRARY_PATH="$APPDIR/usr/lib:$APPDIR/usr/bin/lib:$LD_LIBRARY_PATH"
-          exec "$APPDIR/usr/bin/dnd" "$@"
-          EOF
+          printf '%s\n' \
+            '[Desktop Entry]' \
+            'Name=BonoDND' \
+            'Exec=dnd' \
+            'Icon=bonodnd' \
+            'Type=Application' \
+            'Categories=Utility;Game;' \
+            > AppDir/bonodnd.desktop
+          if [ -f assets/icon/icon.png ]; then cp assets/icon/icon.png AppDir/bonodnd.png; fi
+          printf '%s\n' \
+            '#!/bin/bash' \
+            'APPDIR="$(dirname "$(readlink -f "$0")")"' \
+            'export LD_LIBRARY_PATH="$APPDIR/usr/lib:$APPDIR/usr/bin/lib:$LD_LIBRARY_PATH"' \
+            'exec "$APPDIR/usr/bin/dnd" "$@"' \
+            > AppDir/AppRun
           chmod +x AppDir/AppRun
 
       - name: Build AppImage
         run: |
-          ARCH=x86_64 ./appimagetool-x86_64.AppImage AppDir bonodnd-x86_64.AppImage
-        env:
-          APPIMAGE_EXTRACT_AND_RUN: "1"
+          ARCH=x86_64 APPIMAGE_EXTRACT_AND_RUN=1 ./appimagetool-x86_64.AppImage AppDir bonodnd-x86_64.AppImage
 
-      - name: Zip Linux Build (fallback)
+      - name: Zip Linux Build
         run: |
           cd build/linux/x64/release/bundle
           zip -r ../../../../../bonodnd-linux.zip .

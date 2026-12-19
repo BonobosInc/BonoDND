@@ -37,8 +37,8 @@ A comprehensive D&D (Dungeons & Dragons) companion application built with Flutte
 
 1. Clone the repository:
 ```bash
-git clone https://github.com/BonobosInc/dnd-src.git
-cd dnd
+git clone https://github.com/BonobosInc/BonoDND.git
+cd BonoDND
 ```
 
 2. Install dependencies:
@@ -160,11 +160,13 @@ See [docs/FUTURE_IMPROVEMENTS.md](docs/FUTURE_IMPROVEMENTS.md) for planned and p
 
 ## License
 
-See the [LICENSE](LICENSE) file for details.
+BonoDND is licensed under the Apache License 2.0. See [LICENSE](LICENSE) and
+[NOTICE](NOTICE) for details. Third-party assets and fonts keep their own
+licenses (for example `assets/icons/LICENSE` and `assets/fonts/OFL-*.txt`).
 
 ## Version
 
-Current version: 2.0.0
+Current version: 4.12.1
 
 ## Acknowledgments
 

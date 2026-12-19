@@ -34,6 +34,26 @@ class ChangelogRelease {
 /// [ChangelogRelease] entry here with short DE/EN items per category.
 const List<ChangelogRelease> changelogReleases = [
   ChangelogRelease(
+    version: '4.12.1',
+    entries: [
+      ChangelogEntry(
+        category: ChangelogCategory.features,
+        de: 'Release-Builds und die Auslieferung der App laufen jetzt über GitHub; das Release-Dashboard und die automatischen Update-Prüfungen bleiben unverändert verfügbar.',
+        en: 'App builds and releases are now published through GitHub while the release dashboard and automatic update checks remain available as before.',
+      ),
+      ChangelogEntry(
+        category: ChangelogCategory.improvements,
+        de: 'Die Android-, AppImage- und Linux-Pakete werden weiterhin automatisch erstellt; die Release-Seite zeigt neue Versionen direkt nach der Veröffentlichung.',
+        en: 'Android, AppImage and Linux packages are still built automatically, and the release page shows new versions immediately after publishing.',
+      ),
+      ChangelogEntry(
+        category: ChangelogCategory.fixes,
+        de: 'Behoben: Der GitHub-Fallback der Update-Prüfung zeigt jetzt auf das aktuelle BonoDND-Repository.',
+        en: 'Fixed the GitHub update-check fallback to point at the current BonoDND repository.',
+      ),
+    ],
+  ),
+  ChangelogRelease(
     version: '4.12.0',
     entries: [
       ChangelogEntry(

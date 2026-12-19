@@ -13,7 +13,7 @@ import 'package:dnd/l10n/app_localizations.dart';
 import 'package:dnd/widgets/dnd_components.dart';
 
 const String repoOwner = 'BonobosInc';
-const String repoName = 'dnd';
+const String repoName = 'BonoDND';
 const String customBaseUrl = 'https://dnd.bonodnd.de';
 const String customReleasesJson = '$customBaseUrl/data/releases.json';
 const bool updateChecksEnabled = bool.fromEnvironment(

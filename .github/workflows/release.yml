@@ -1,37 +1,56 @@
 name: "Release"
+
 on:
   workflow_run:
     workflows: ["Build"]
     types:
       - completed
-  workflow_dispatch:
+
+permissions:
+  actions: read
+  contents: read
 
 jobs:
-  release:
-    name: Create Release
+  prepare:
+    name: Validate Release Tag
     runs-on: ubuntu-latest
     if: |
-      github.event_name == 'workflow_dispatch' ||
-      (github.event.workflow_run.conclusion == 'success' &&
-       github.event.workflow_run.head_branch != 'master' &&
-       github.event.workflow_run.head_branch != 'development')
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push'
+    outputs:
+      valid: ${{ steps.check.outputs.valid }}
+      version: ${{ steps.check.outputs.version }}
     steps:
-      - name: Clone repository
-        uses: actions/checkout@v4
-
-      - name: Extract version from version.dart
-        id: get_version
+      - name: Check semantic version tag
+        id: check
+        shell: bash
+        env:
+          TAG: ${{ github.event.workflow_run.head_branch }}
         run: |
-          VERSION=$(grep 'const String appVersion' lib/configs/version.dart | sed -E 's/.*"([0-9]+\.[0-9]+\.[0-9]+)";/\1/')
-          echo "VERSION=$VERSION"
-          echo "version=$VERSION" >> $GITHUB_ENV
+          if [[ "$TAG" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "valid=true" >> "$GITHUB_OUTPUT"
+            echo "version=$TAG" >> "$GITHUB_OUTPUT"
+          else
+            echo "Not a release tag: $TAG"
+            echo "valid=false" >> "$GITHUB_OUTPUT"
+            echo "version=" >> "$GITHUB_OUTPUT"
+          fi
 
+  publish-release:
+    name: Publish GitHub Release
+    runs-on: ubuntu-latest
+    needs: [prepare]
+    if: needs.prepare.outputs.valid == 'true'
+    permissions:
+      actions: read
+      contents: write
+    steps:
       - name: Download Android APK Artifact
         uses: dawidd6/action-download-artifact@v6
         with:
           workflow: build.yml
           name: release-apk
-          path: ./artifacts
+          path: artifacts
           run_id: ${{ github.event.workflow_run.id }}
 
       - name: Download Android AppBundle Artifact
@@ -39,23 +58,7 @@ jobs:
         with:
           workflow: build.yml
           name: release-appbundle
-          path: ./artifacts
-          run_id: ${{ github.event.workflow_run.id }}
-
-      - name: Download Windows Build Artifact
-        uses: dawidd6/action-download-artifact@v6
-        with:
-          workflow: build.yml
-          name: release-windows
-          path: ./artifacts
-          run_id: ${{ github.event.workflow_run.id }}
-
-      - name: Download Linux Build Artifact
-        uses: dawidd6/action-download-artifact@v6
-        with:
-          workflow: build.yml
-          name: release-linux
-          path: ./artifacts
+          path: artifacts
           run_id: ${{ github.event.workflow_run.id }}
 
       - name: Download Linux AppImage Artifact
@@ -63,39 +66,143 @@ jobs:
         with:
           workflow: build.yml
           name: release-linux-appimage
-          path: ./artifacts
+          path: artifacts
+          run_id: ${{ github.event.workflow_run.id }}
+
+      - name: Download Linux Zip Artifact
+        uses: dawidd6/action-download-artifact@v6
+        with:
+          workflow: build.yml
+          name: release-linux
+          path: artifacts
           run_id: ${{ github.event.workflow_run.id }}
 
       - name: Rename artifacts
+        shell: bash
+        env:
+          VERSION: ${{ needs.prepare.outputs.version }}
         run: |
-          mv ./artifacts/app-release.apk ./artifacts/BonoDND-${{ env.version }}.apk
-          if [ -f ./artifacts/app-release.aab ]; then mv ./artifacts/app-release.aab ./artifacts/BonoDND-${{ env.version }}.aab; fi
-          mv ./artifacts/bonodnd-windows.zip ./artifacts/BonoDND-${{ env.version }}-windows.zip
-          mv ./artifacts/bonodnd-linux.zip ./artifacts/BonoDND-${{ env.version }}-linux.zip
-          mv ./artifacts/bonodnd-x86_64.AppImage ./artifacts/BonoDND-${{ env.version }}-x86_64.AppImage
+          mv artifacts/app-release.apk "artifacts/BonoDND-${VERSION}.apk"
+          mv artifacts/app-release.aab "artifacts/BonoDND-${VERSION}.aab"
+          mv artifacts/bonodnd-linux.zip "artifacts/BonoDND-${VERSION}-linux.zip"
+          mv artifacts/bonodnd-x86_64.AppImage "artifacts/BonoDND-${VERSION}-x86_64.AppImage"
 
-      - name: Push to Release Repo
-        uses: ncipollo/release-action@v1
-        with:
-          artifacts: |
-            ./artifacts/BonoDND-${{ env.version }}.apk
-              ./artifacts/BonoDND-${{ env.version }}.aab
-            ./artifacts/BonoDND-${{ env.version }}-windows.zip
-            ./artifacts/BonoDND-${{ env.version }}-linux.zip
-            ./artifacts/BonoDND-${{ env.version }}-x86_64.AppImage
-          token: ${{ secrets.RELEASE_PAT }}
-          owner: BonobosInc
-          repo: dnd
-          tag: ${{ env.version }}
+      - name: Publish GitHub Release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.prepare.outputs.version }}
+        run: |
+          set -euo pipefail
+          FILES=(
+            "artifacts/BonoDND-${VERSION}.apk"
+            "artifacts/BonoDND-${VERSION}.aab"
+            "artifacts/BonoDND-${VERSION}-x86_64.AppImage"
+            "artifacts/BonoDND-${VERSION}-linux.zip"
+          )
+          if gh release view "$VERSION" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$VERSION" "${FILES[@]}" --clobber --repo "$GITHUB_REPOSITORY"
+          else
+            gh release create "$VERSION" "${FILES[@]}" \
+              --repo "$GITHUB_REPOSITORY" \
+              --title "BonoDND ${VERSION}" \
+              --notes "Automated release for version ${VERSION}"
+          fi
 
-      - name: Push to SRC Repo
-        uses: ncipollo/release-action@v1
+  deploy-server:
+    name: Deploy Release Server
+    runs-on: ubuntu-latest
+    needs: [prepare]
+    if: needs.prepare.outputs.valid == 'true'
+    steps:
+      - name: Clone repository
+        uses: actions/checkout@v4
         with:
-          artifacts: |
-            ./artifacts/BonoDND-${{ env.version }}.apk
-              ./artifacts/BonoDND-${{ env.version }}.aab
-            ./artifacts/BonoDND-${{ env.version }}-windows.zip
-            ./artifacts/BonoDND-${{ env.version }}-linux.zip
-            ./artifacts/BonoDND-${{ env.version }}-x86_64.AppImage
-          token: ${{ secrets.GITHUB_TOKEN }}
-          tag: ${{ env.version }}
+          ref: ${{ github.event.workflow_run.head_sha }}
+
+      - name: Download Android APK Artifact
+        uses: dawidd6/action-download-artifact@v6
+        with:
+          workflow: build.yml
+          name: release-apk
+          path: artifacts
+          run_id: ${{ github.event.workflow_run.id }}
+
+      - name: Download Android AppBundle Artifact
+        uses: dawidd6/action-download-artifact@v6
+        with:
+          workflow: build.yml
+          name: release-appbundle
+          path: artifacts
+          run_id: ${{ github.event.workflow_run.id }}
+
+      - name: Download Linux AppImage Artifact
+        uses: dawidd6/action-download-artifact@v6
+        with:
+          workflow: build.yml
+          name: release-linux-appimage
+          path: artifacts
+          run_id: ${{ github.event.workflow_run.id }}
+
+      - name: Download Linux Zip Artifact
+        uses: dawidd6/action-download-artifact@v6
+        with:
+          workflow: build.yml
+          name: release-linux
+          path: artifacts
+          run_id: ${{ github.event.workflow_run.id }}
+
+      - name: Rename artifacts
+        shell: bash
+        env:
+          VERSION: ${{ needs.prepare.outputs.version }}
+        run: |
+          mv artifacts/app-release.apk "artifacts/BonoDND-${VERSION}.apk"
+          mv artifacts/app-release.aab "artifacts/BonoDND-${VERSION}.aab"
+          mv artifacts/bonodnd-linux.zip "artifacts/BonoDND-${VERSION}-linux.zip"
+          mv artifacts/bonodnd-x86_64.AppImage "artifacts/BonoDND-${VERSION}-x86_64.AppImage"
+
+      - name: Configure SSH
+        shell: bash
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          SERVER_HOST: ${{ secrets.SERVER_HOST }}
+        run: |
+          mkdir -p ~/.ssh
+          chmod 700 ~/.ssh
+          printf '%s\n' "$DEPLOY_SSH_KEY" | tr -d '\r' > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          touch ~/.ssh/known_hosts
+          ssh-keyscan -p 54444 "$SERVER_HOST" >> ~/.ssh/known_hosts 2>/dev/null
+
+      - name: Deploy release site and artifacts
+        shell: bash
+        env:
+          SERVER_HOST: ${{ secrets.SERVER_HOST }}
+          SERVER_USER: ${{ secrets.SERVER_USER }}
+          SERVER_PATH: ${{ secrets.SERVER_PATH }}
+          VERSION: ${{ needs.prepare.outputs.version }}
+        run: |
+          set -euo pipefail
+          SSH="ssh -i $HOME/.ssh/deploy_key -p 54444 -o IdentitiesOnly=yes"
+          SCP="scp -i $HOME/.ssh/deploy_key -P 54444 -o IdentitiesOnly=yes"
+          TARGET="${SERVER_USER}@${SERVER_HOST}"
+
+          mkdir -p data
+          $SCP "$TARGET:${SERVER_PATH}/data/releases.json" data/releases.json || echo '{"releases":[]}' > data/releases.json
+
+          APK_FILE="BonoDND-${VERSION}.apk"; [ -f "artifacts/$APK_FILE" ] || APK_FILE="None"
+          AAB_FILE="BonoDND-${VERSION}.aab"; [ -f "artifacts/$AAB_FILE" ] || AAB_FILE="None"
+          IMG_FILE="BonoDND-${VERSION}-x86_64.AppImage"; [ -f "artifacts/$IMG_FILE" ] || IMG_FILE="None"
+          ZIP_FILE="BonoDND-${VERSION}-linux.zip"; [ -f "artifacts/$ZIP_FILE" ] || ZIP_FILE="None"
+
+          python3 scripts/update_releases.py "$VERSION" "$APK_FILE" "$AAB_FILE" "$IMG_FILE" "$ZIP_FILE"
+
+          $SSH "$TARGET" "mkdir -p '${SERVER_PATH}/assets/js' '${SERVER_PATH}/data' '${SERVER_PATH}/${VERSION}'"
+          $SCP bonodnd-release/index.html "$TARGET:${SERVER_PATH}/"
+          $SCP bonodnd-release/assets/js/app.js "$TARGET:${SERVER_PATH}/assets/js/"
+          $SCP data/releases.json "$TARGET:${SERVER_PATH}/data/"
+          if [ "$APK_FILE" != "None" ]; then $SCP "artifacts/$APK_FILE" "$TARGET:${SERVER_PATH}/${VERSION}/"; fi
+          if [ "$AAB_FILE" != "None" ]; then $SCP "artifacts/$AAB_FILE" "$TARGET:${SERVER_PATH}/${VERSION}/"; fi
+          if [ "$IMG_FILE" != "None" ]; then $SCP "artifacts/$IMG_FILE" "$TARGET:${SERVER_PATH}/${VERSION}/"; fi
+          if [ "$ZIP_FILE" != "None" ]; then $SCP "artifacts/$ZIP_FILE" "$TARGET:${SERVER_PATH}/${VERSION}/"; fi

@@ -63,6 +63,11 @@ void main() {
     });
   });
 
+  test('GitHub update fallback points at the public BonoDND repository', () {
+    expect(repoOwner, 'BonobosInc');
+    expect(repoName, 'BonoDND');
+  });
+
   test('APK download requests identity encoding for Content-Length', () {
     final request = buildApkDownloadRequest(
       'https://dnd.bonodnd.de/4.3.0/BonoDND-4.3.0.apk',
