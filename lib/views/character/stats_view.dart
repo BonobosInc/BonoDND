@@ -431,12 +431,7 @@ class StatsPageState extends State<StatsPage> {
       builder: (triggerContext) => DndCard(
         padding: const EdgeInsets.all(12),
         accentColor: color,
-        onTap: () => _showEditDialog(
-          statName,
-          abilityScore,
-          field,
-          origin: DndDialogOrigin.fromContext(triggerContext),
-        ),
+        onTap: () => _showEditDialog(statName, abilityScore, field),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
@@ -527,15 +522,13 @@ class StatsPageState extends State<StatsPage> {
   Future<void> _showEditDialog(
     String statName,
     int currentScore,
-    String field, {
-    DndDialogOrigin? origin,
-  }) async {
+    String field,
+  ) async {
     final loc = AppLocalizations.of(context)!;
     int newScore = currentScore;
 
     await showDndDialog(
       context: context,
-      origin: origin,
       builder: (context) {
         final dp = DndPalette.of(context);
         return StatefulBuilder(
@@ -616,13 +609,11 @@ class StatsPageState extends State<StatsPage> {
   Future<void> _showSavingThrowDialog(
     String statName,
     int proficiency,
-    String field, {
-    DndDialogOrigin? origin,
-  }) async {
+    String field,
+  ) async {
     final loc = AppLocalizations.of(context)!;
     await showDndDialog(
       context: context,
-      origin: origin,
       builder: (context) {
         final dp = DndPalette.of(context);
         return StatefulBuilder(
@@ -697,12 +688,7 @@ class StatsPageState extends State<StatsPage> {
         label: '${loc.edit} $statName',
         child: Builder(
           builder: (rowContext) => InkWell(
-            onTap: () => _showSavingThrowDialog(
-              statName,
-              proficiency,
-              field,
-              origin: DndDialogOrigin.fromContext(rowContext),
-            ),
+            onTap: () => _showSavingThrowDialog(statName, proficiency, field),
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
               child: Row(
@@ -772,13 +758,11 @@ class StatsPageState extends State<StatsPage> {
     String skillName,
     int proficiency,
     int hasExpertise,
-    String field, {
-    DndDialogOrigin? origin,
-  }) async {
+    String field,
+  ) async {
     final loc = AppLocalizations.of(context)!;
     await showDndDialog(
       context: context,
-      origin: origin,
       builder: (context) {
         final dp = DndPalette.of(context);
         return StatefulBuilder(
@@ -957,7 +941,6 @@ class StatsPageState extends State<StatsPage> {
                     proficiency,
                     hasExpertise,
                     field,
-                    origin: DndDialogOrigin.fromContext(bonusContext),
                   ),
                   child: Container(
                     constraints: const BoxConstraints(minWidth: 50),
@@ -1188,7 +1171,6 @@ class StatsPageState extends State<StatsPage> {
                   final skill = skillData[index];
                   showDndDialog(
                     context: context,
-                    origin: DndDialogOrigin.fromContext(skillContext),
                     builder: (dialogContext) => DndDialog(
                       title: '${skill['name']} (${skill['attribute']})',
                       iconAsset: DndIcons.skillIcon(skill['define']),

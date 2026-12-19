@@ -176,15 +176,11 @@ class _CharacterNotesTabState extends State<CharacterNotesTab>
     }
   }
 
-  Future<void> _deleteNote(
-    CharacterNote note, {
-    DndDialogOrigin? origin,
-  }) async {
+  Future<void> _deleteNote(CharacterNote note) async {
     if (_readOnly || note.id == null) return;
     final loc = AppLocalizations.of(context)!;
     final confirmed = await showDndConfirmDialog(
       context,
-      origin: origin,
       title: loc.deleteNote,
       message: loc.deleteNoteConfirm,
       confirmLabel: loc.delete,
@@ -562,10 +558,7 @@ class _CharacterNotesTabState extends State<CharacterNotesTab>
                     if (value == 'pin') {
                       _togglePin(note);
                     } else if (value == 'delete') {
-                      _deleteNote(
-                        note,
-                        origin: DndDialogOrigin.fromContext(menuContext),
-                      );
+                      _deleteNote(note);
                     }
                   },
                   itemBuilder: (context) => [

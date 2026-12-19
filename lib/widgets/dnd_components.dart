@@ -1151,16 +1151,7 @@ class DndDialog extends StatelessWidget {
                   Flexible(
                     child: SingleChildScrollView(
                       padding: const EdgeInsets.fromLTRB(22, 4, 22, 20),
-                      child:
-                          DndDialogMotionScope.maybeOf(context)
-                                  ?.containerTransform ==
-                              true
-                          ? content
-                          : DndEntrance(
-                              duration: DndMotion.short,
-                              travel: 6,
-                              child: content,
-                            ),
+                      child: content,
                     ),
                   ),
                   if (actions.isNotEmpty) ...[
@@ -1194,12 +1185,10 @@ Future<bool> showDndConfirmDialog(
   required String cancelLabel,
   String? iconAsset,
   bool destructive = false,
-  DndDialogOrigin? origin,
 }) async {
   final p = DndPalette.of(context);
   final result = await showDndDialog<bool>(
     context: context,
-    origin: origin,
     builder: (dialogContext) {
       return DndDialog(
         title: title,

@@ -359,7 +359,6 @@ class MainStatsPageState extends State<MainStatsPage> {
     String field,
     dynamic currentValue, {
     bool isCount = false,
-    DndDialogOrigin? origin,
   }) async {
     final loc = AppLocalizations.of(context)!;
     final p = DndPalette.of(context);
@@ -371,7 +370,6 @@ class MainStatsPageState extends State<MainStatsPage> {
 
     await showDndDialog(
       context: context,
-      origin: origin,
       builder: (context) {
         return StatefulBuilder(
           builder: (context, setState) {
@@ -475,7 +473,7 @@ class MainStatsPageState extends State<MainStatsPage> {
     );
   }
 
-  void _showEditCreatureHPDialog(int index, {DndDialogOrigin? origin}) {
+  void _showEditCreatureHPDialog(int index) {
     final loc = AppLocalizations.of(context)!;
     TextEditingController hpController = TextEditingController(
       text: creatures[index].currentHP.toString(),
@@ -486,7 +484,6 @@ class MainStatsPageState extends State<MainStatsPage> {
 
     showDndDialog(
       context: context,
-      origin: origin,
       builder: (context) {
         return AlertDialog(
           title: Text("${loc.hpfor} ${creatures[index].name}"),
@@ -540,7 +537,7 @@ class MainStatsPageState extends State<MainStatsPage> {
     );
   }
 
-  Future<void> _showEditHpDialog({DndDialogOrigin? origin}) async {
+  Future<void> _showEditHpDialog() async {
     final loc = AppLocalizations.of(context)!;
     int newCurrentHP = currentHP;
     int newMaxHP = maxHP;
@@ -558,7 +555,6 @@ class MainStatsPageState extends State<MainStatsPage> {
 
     await showDndDialog(
       context: context,
-      origin: origin,
       builder: (context) {
         return AlertDialog(
           title: const Text("HP"),
@@ -766,7 +762,7 @@ class MainStatsPageState extends State<MainStatsPage> {
     );
   }
 
-  Future<void> _editTracker(Tracker tracker, {DndDialogOrigin? origin}) async {
+  Future<void> _editTracker(Tracker tracker) async {
     final loc = AppLocalizations.of(context)!;
     String editedTrackerName = tracker.tracker;
     int editedValue = tracker.value ?? 0;
@@ -777,7 +773,6 @@ class MainStatsPageState extends State<MainStatsPage> {
 
     await showDndDialog(
       context: context,
-      origin: origin,
       builder: (context) {
         return StatefulBuilder(
           builder: (context, setState) {
@@ -978,10 +973,7 @@ class MainStatsPageState extends State<MainStatsPage> {
     );
   }
 
-  Future<void> _showConditionPickerDialog({
-    Condition? existing,
-    DndDialogOrigin? origin,
-  }) async {
+  Future<void> _showConditionPickerDialog({Condition? existing}) async {
     final loc = AppLocalizations.of(context)!;
     final p = DndPalette.of(context);
     ConditionOption? selected = existing == null
@@ -990,7 +982,6 @@ class MainStatsPageState extends State<MainStatsPage> {
 
     await showDndDialog(
       context: context,
-      origin: origin,
       builder: (dialogContext) {
         return StatefulBuilder(
           builder: (context, setState) {
@@ -1058,8 +1049,8 @@ class MainStatsPageState extends State<MainStatsPage> {
     );
   }
 
-  Future<void> _editCondition(Condition condition, {DndDialogOrigin? origin}) =>
-      _showConditionPickerDialog(existing: condition, origin: origin);
+  Future<void> _editCondition(Condition condition) =>
+      _showConditionPickerDialog(existing: condition);
 
   Future<void> _removeCondition(int? conditionID) async {
     await widget.profileManager.removeCondition(conditionID!);
@@ -1361,9 +1352,7 @@ class MainStatsPageState extends State<MainStatsPage> {
                 ),
                 IconButton(
                   tooltip: loc.editHp,
-                  onPressed: () => _showEditHpDialog(
-                    origin: DndDialogOrigin.fromContext(sectionContext),
-                  ),
+                  onPressed: _showEditHpDialog,
                   style: IconButton.styleFrom(
                     minimumSize: const Size(44, 44),
                     foregroundColor: p.gold,
@@ -1388,9 +1377,7 @@ class MainStatsPageState extends State<MainStatsPage> {
                 Expanded(
                   child: GestureDetector(
                     behavior: HitTestBehavior.opaque,
-                    onTap: () => _showEditHpDialog(
-                      origin: DndDialogOrigin.fromContext(sectionContext),
-                    ),
+                    onTap: _showEditHpDialog,
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.end,
                       children: [
@@ -1444,9 +1431,7 @@ class MainStatsPageState extends State<MainStatsPage> {
             const SizedBox(height: 14),
             GestureDetector(
               behavior: HitTestBehavior.opaque,
-              onTap: () => _showEditHpDialog(
-                origin: DndDialogOrigin.fromContext(sectionContext),
-              ),
+              onTap: _showEditHpDialog,
               child: DndHpBar(
                 current: currentHP,
                 max: maxHP,
@@ -1560,12 +1545,7 @@ class MainStatsPageState extends State<MainStatsPage> {
                                   horizontal: 10,
                                   vertical: 8,
                                 ),
-                                onTap: () => _editCondition(
-                                  condition,
-                                  origin: DndDialogOrigin.fromContext(
-                                    conditionContext,
-                                  ),
-                                ),
+                                onTap: () => _editCondition(condition),
                                 onLongPress: () =>
                                     _showDeleteConfirmationDialogCondition(
                                       condition,
@@ -1641,12 +1621,7 @@ class MainStatsPageState extends State<MainStatsPage> {
                                         horizontal: 12,
                                         vertical: 10,
                                       ),
-                                      onTap: () => _editTracker(
-                                        tracker,
-                                        origin: DndDialogOrigin.fromContext(
-                                          trackerContext,
-                                        ),
-                                      ),
+                                      onTap: () => _editTracker(tracker),
                                       onLongPress: () =>
                                           _showDeleteConfirmationDialog(
                                             tracker,
@@ -1811,12 +1786,7 @@ class MainStatsPageState extends State<MainStatsPage> {
                             Builder(
                               builder: (creatureContext) => GestureDetector(
                                 behavior: HitTestBehavior.opaque,
-                                onTap: () => _showEditCreatureHPDialog(
-                                  i,
-                                  origin: DndDialogOrigin.fromContext(
-                                    creatureContext,
-                                  ),
-                                ),
+                                onTap: () => _showEditCreatureHPDialog(i),
                                 child: DndHpBar(
                                   current: creatures[i].currentHP,
                                   max: creatures[i].maxHP,
@@ -1886,7 +1856,6 @@ class MainStatsPageState extends State<MainStatsPage> {
                   statType,
                   displayValue,
                   isCount: isCount,
-                  origin: DndDialogOrigin.fromContext(triggerContext),
                 );
               }
             : null,

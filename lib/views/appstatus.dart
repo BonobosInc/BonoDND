@@ -83,7 +83,7 @@ class AppStatusDialog extends StatelessWidget {
   }
 }
 
-void showAppStatusDialog(BuildContext context, {DndDialogOrigin? origin}) {
+void showAppStatusDialog(BuildContext context) {
   final loc = AppLocalizations.of(context)!;
   String version = appVersion;
 
@@ -91,7 +91,6 @@ void showAppStatusDialog(BuildContext context, {DndDialogOrigin? origin}) {
 
   showDndDialog(
     context: context,
-    origin: origin,
     builder: (BuildContext context) {
       return AppStatusDialog(
         title: 'BonoDND',

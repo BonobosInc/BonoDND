@@ -173,11 +173,10 @@ class CharacterViewState extends State<CharacterView> {
     }
   }
 
-  void _showLevelDialog({DndDialogOrigin? origin}) {
+  void _showLevelDialog() {
     final loc = AppLocalizations.of(context)!;
     showDndDialog<int>(
       context: context,
-      origin: origin,
       builder: (BuildContext context) {
         int tempLevel = level;
 
@@ -264,11 +263,10 @@ class CharacterViewState extends State<CharacterView> {
     );
   }
 
-  void _showXPDialog({DndDialogOrigin? origin}) {
+  void _showXPDialog() {
     final loc = AppLocalizations.of(context)!;
     showDndDialog<int>(
       context: context,
-      origin: origin,
       builder: (BuildContext context) {
         int tempXP = xp;
         TextEditingController controller = TextEditingController(
@@ -344,12 +342,11 @@ class CharacterViewState extends State<CharacterView> {
     return trackers;
   }
 
-  Future<void> _longRest({DndDialogOrigin? origin}) async {
+  Future<void> _longRest() async {
     final loc = AppLocalizations.of(context)!;
     final shouldProceed = await _showConfirmationDialog(
       loc.longrest,
       loc.longrestconfirm,
-      origin: origin,
     );
 
     if (!shouldProceed) return;
@@ -401,12 +398,11 @@ class CharacterViewState extends State<CharacterView> {
     }
   }
 
-  Future<void> _shortRest({DndDialogOrigin? origin}) async {
+  Future<void> _shortRest() async {
     final loc = AppLocalizations.of(context)!;
     final shouldProceed = await _showConfirmationDialog(
       loc.shortrest,
       loc.shortrestconfirm,
-      origin: origin,
     );
 
     if (!shouldProceed) return;
@@ -427,15 +423,10 @@ class CharacterViewState extends State<CharacterView> {
     }
   }
 
-  Future<bool> _showConfirmationDialog(
-    String title,
-    String message, {
-    DndDialogOrigin? origin,
-  }) async {
+  Future<bool> _showConfirmationDialog(String title, String message) async {
     final loc = AppLocalizations.of(context)!;
     return await showDndDialog<bool>(
           context: context,
-          origin: origin,
           builder: (BuildContext context) {
             return AlertDialog(
               title: Text(title),
@@ -475,14 +466,10 @@ class CharacterViewState extends State<CharacterView> {
     );
   }
 
-  void _showProfileImageDialog(
-    BuildContext context, {
-    DndDialogOrigin? origin,
-  }) {
+  void _showProfileImageDialog(BuildContext context) {
     final loc = AppLocalizations.of(context)!;
     showDndDialog(
       context: context,
-      origin: origin,
       builder: (BuildContext context) {
         return Dialog(
           insetPadding: EdgeInsets.zero,
@@ -539,10 +526,7 @@ class CharacterViewState extends State<CharacterView> {
                     foregroundColor: Colors.white,
                   ),
                   onPressed: () {
-                    _showDeleteConfirmationDialog(
-                      context,
-                      origin: DndDialogOrigin.fromContext(deleteContext),
-                    );
+                    _showDeleteConfirmationDialog(context);
                   },
                   child: Text(loc.deleteimage),
                 ),
@@ -554,14 +538,10 @@ class CharacterViewState extends State<CharacterView> {
     );
   }
 
-  void _showDeleteConfirmationDialog(
-    BuildContext context, {
-    DndDialogOrigin? origin,
-  }) {
+  void _showDeleteConfirmationDialog(BuildContext context) {
     final loc = AppLocalizations.of(context)!;
     showDndDialog(
       context: context,
-      origin: origin,
       builder: (BuildContext context) {
         return AlertDialog(
           title: Text(loc.deleteimage),
@@ -893,7 +873,7 @@ class CharacterViewState extends State<CharacterView> {
     BuildContext context, {
     required String label,
     required String tooltip,
-    required ValueChanged<DndDialogOrigin> onTap,
+    required VoidCallback onTap,
     int? animatedValue,
     String Function(int value)? formatter,
     bool pulse = false,
@@ -916,7 +896,7 @@ class CharacterViewState extends State<CharacterView> {
         label: tooltip,
         child: Builder(
           builder: (triggerContext) => InkWell(
-            onTap: () => onTap(DndDialogOrigin.fromContext(triggerContext)),
+            onTap: onTap,
             borderRadius: BorderRadius.circular(4),
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 2),
@@ -947,21 +927,15 @@ class CharacterViewState extends State<CharacterView> {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Builder(
-          builder: (triggerContext) => IconButton(
-            tooltip: loc.longrest,
-            icon: DndIcon(DndIcons.camp, size: 22, color: p.gold),
-            onPressed: () =>
-                _longRest(origin: DndDialogOrigin.fromContext(triggerContext)),
-          ),
+        IconButton(
+          tooltip: loc.longrest,
+          icon: DndIcon(DndIcons.camp, size: 22, color: p.gold),
+          onPressed: _longRest,
         ),
-        Builder(
-          builder: (triggerContext) => IconButton(
-            tooltip: loc.shortrest,
-            icon: DndIcon(DndIcons.rest, size: 22, color: p.gold),
-            onPressed: () =>
-                _shortRest(origin: DndDialogOrigin.fromContext(triggerContext)),
-          ),
+        IconButton(
+          tooltip: loc.shortrest,
+          icon: DndIcon(DndIcons.rest, size: 22, color: p.gold),
+          onPressed: _shortRest,
         ),
       ],
     );
@@ -972,10 +946,7 @@ class CharacterViewState extends State<CharacterView> {
     const fallback = AssetImage('assets/images/default.png');
     return Builder(
       builder: (avatarContext) => GestureDetector(
-        onTap: () => _showProfileImageDialog(
-          context,
-          origin: DndDialogOrigin.fromContext(avatarContext),
-        ),
+        onTap: () => _showProfileImageDialog(context),
         child: Container(
           width: 40,
           height: 40,
@@ -1108,8 +1079,7 @@ class CharacterViewState extends State<CharacterView> {
                               context,
                               label: '${loc.level} $level',
                               tooltip: '${loc.edit} ${loc.level}',
-                              onTap: (origin) =>
-                                  _showLevelDialog(origin: origin),
+                              onTap: _showLevelDialog,
                               animatedValue: level,
                               formatter: (value) => '${loc.level} $value',
                               pulse: true,
@@ -1132,7 +1102,7 @@ class CharacterViewState extends State<CharacterView> {
                               context,
                               label: '${loc.xp} $xp',
                               tooltip: '${loc.edit} ${loc.xp}',
-                              onTap: (origin) => _showXPDialog(origin: origin),
+                              onTap: _showXPDialog,
                               animatedValue: xp,
                               formatter: (value) => '${loc.xp} $value',
                               pulse: true,

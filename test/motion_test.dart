@@ -3,6 +3,7 @@ import 'package:animations/animations.dart'
 import 'package:dnd/theme/dnd_motion.dart';
 import 'package:dnd/theme/dnd_theme.dart';
 import 'package:dnd/widgets/dnd_components.dart';
+import 'package:dnd/widgets/dnd_collection_components.dart';
 import 'package:dnd/widgets/dnd_expandable.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -430,59 +431,7 @@ void main() {
   });
 
   group('Dnd overlays', () {
-    testWidgets('dialog from trigger uses container transform surface', (
-      tester,
-    ) async {
-      final triggerKey = GlobalKey();
-      await tester.pumpWidget(
-        _app(
-          Scaffold(
-            body: Center(
-              child: Builder(
-                builder: (context) => ElevatedButton(
-                  key: triggerKey,
-                  onPressed: () {
-                    showDndDialog<void>(
-                      context: context,
-                      origin: DndDialogOrigin.fromKey(triggerKey),
-                      builder: (_) => const DndDialog(
-                        title: 'Dialog title',
-                        content: Text('Dialog body'),
-                      ),
-                    );
-                  },
-                  child: const Text('Open dialog'),
-                ),
-              ),
-            ),
-          ),
-        ),
-      );
-      await tester.pumpAndSettle();
-
-      await tester.tap(find.text('Open dialog'));
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 40));
-      expect(
-        find.byKey(const ValueKey('dnd-dialog-transform-surface')),
-        findsOneWidget,
-      );
-      await tester.pumpAndSettle();
-      expect(find.text('Dialog title'), findsOneWidget);
-      expect(find.text('Dialog body'), findsOneWidget);
-      expect(
-        find.byKey(const ValueKey('dnd-dialog-transform-surface')),
-        findsNothing,
-      );
-
-      Navigator.of(tester.element(find.text('Dialog body'))).pop();
-      await tester.pumpAndSettle();
-      expect(find.text('Dialog body'), findsNothing);
-    });
-
-    testWidgets('dialog without origin uses fade through motion', (
-      tester,
-    ) async {
+    testWidgets('dialog uses Material 3 Fade Through motion', (tester) async {
       await tester.pumpWidget(
         _app(
           Scaffold(
@@ -492,40 +441,47 @@ void main() {
                   showDndDialog<void>(
                     context: context,
                     builder: (_) => const DndDialog(
-                      title: 'Fallback dialog',
-                      content: Text('Fallback body'),
+                      title: 'Dialog title',
+                      content: Text('Dialog body'),
                     ),
                   );
                 },
-                child: const Text('Open fallback'),
+                child: const Text('Open dialog'),
               ),
             ),
           ),
         ),
       );
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Open fallback'));
+
+      await tester.tap(find.text('Open dialog'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 80));
-      expect(find.byType(FadeThroughTransition), findsWidgets);
+      expect(find.byType(FadeThroughTransition), findsOneWidget);
+      expect(find.byType(DndEntrance), findsNothing);
       await tester.pumpAndSettle();
-      expect(find.text('Fallback body'), findsOneWidget);
+      expect(find.text('Dialog title'), findsOneWidget);
+      expect(find.text('Dialog body'), findsOneWidget);
+
+      Navigator.of(tester.element(find.text('Dialog body'))).pop();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 80));
+      expect(find.byType(FadeThroughTransition), findsOneWidget);
+      await tester.pumpAndSettle();
+      expect(find.text('Dialog body'), findsNothing);
     });
 
     testWidgets('dialog transition is instant under reduced motion', (
       tester,
     ) async {
-      final triggerKey = GlobalKey();
       await tester.pumpWidget(
         _app(
           Scaffold(
             body: Builder(
               builder: (context) => ElevatedButton(
-                key: triggerKey,
                 onPressed: () {
                   showDndDialog<void>(
                     context: context,
-                    origin: DndDialogOrigin.fromKey(triggerKey),
                     builder: (_) => const AlertDialog(
                       title: Text('Reduced dialog'),
                       content: Text('Reduced body'),
@@ -545,6 +501,195 @@ void main() {
       await tester.pump();
       expect(find.text('Reduced body'), findsOneWidget);
       expect(find.byType(FadeThroughTransition), findsNothing);
+    });
+
+    testWidgets('showDndSheet opens a bottom sheet on compact widths', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(400, 800);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      String? result;
+      await tester.pumpWidget(
+        _app(
+          Scaffold(
+            body: Builder(
+              builder: (context) => ElevatedButton(
+                onPressed: () async {
+                  result = await showDndSheet<String>(
+                    context,
+                    builder: (sheetContext, isWide) => DndSheetFrame(
+                      isWide: isWide,
+                      title: 'Choose',
+                      body: TextButton(
+                        onPressed: () =>
+                            Navigator.of(sheetContext).pop('compact'),
+                        child: const Text('Pick'),
+                      ),
+                    ),
+                  );
+                },
+                child: const Text('Open sheet'),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Open sheet'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 80));
+      expect(find.byType(BottomSheet), findsOneWidget);
+      expect(find.byType(Dialog), findsNothing);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Pick'));
+      await tester.pumpAndSettle();
+      expect(result, 'compact');
+    });
+
+    testWidgets('showDndSheet opens a Fade Through dialog on wide widths', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(1000, 800);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      String? result;
+      await tester.pumpWidget(
+        _app(
+          Scaffold(
+            body: Builder(
+              builder: (context) => ElevatedButton(
+                onPressed: () async {
+                  result = await showDndSheet<String>(
+                    context,
+                    builder: (sheetContext, isWide) => DndSheetFrame(
+                      isWide: isWide,
+                      title: 'Choose',
+                      body: TextButton(
+                        onPressed: () => Navigator.of(sheetContext).pop('wide'),
+                        child: const Text('Pick'),
+                      ),
+                    ),
+                  );
+                },
+                child: const Text('Open sheet'),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Open sheet'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 80));
+      expect(find.byType(Dialog), findsOneWidget);
+      expect(find.byType(FadeThroughTransition), findsOneWidget);
+      expect(find.byType(BottomSheet), findsNothing);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Pick'));
+      await tester.pumpAndSettle();
+      expect(result, 'wide');
+    });
+
+    testWidgets('showDndAddOptionsSheet is responsive and returns choices', (
+      tester,
+    ) async {
+      var newCount = 0;
+      Widget buildApp() => _app(
+        Scaffold(
+          body: Builder(
+            builder: (context) => ElevatedButton(
+              onPressed: () {
+                showDndAddOptionsSheet(
+                  context,
+                  title: 'Add',
+                  newLabel: 'New',
+                  importLabel: 'Import',
+                  onNew: () => newCount++,
+                  onImport: () {},
+                );
+              },
+              child: const Text('Open options'),
+            ),
+          ),
+        ),
+      );
+
+      tester.view.devicePixelRatio = 1.0;
+      tester.view.physicalSize = const Size(400, 800);
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      await tester.pumpWidget(buildApp());
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Open options'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 80));
+      expect(find.byType(BottomSheet), findsOneWidget);
+      expect(find.byType(Dialog), findsNothing);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('New'));
+      await tester.pumpAndSettle();
+      expect(newCount, 1);
+
+      tester.view.physicalSize = const Size(1000, 800);
+      await tester.pumpWidget(buildApp());
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Open options'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 80));
+      expect(find.byType(Dialog), findsOneWidget);
+      expect(find.byType(FadeThroughTransition), findsOneWidget);
+      expect(find.byType(BottomSheet), findsNothing);
+      await tester.pumpAndSettle();
+      expect(find.byType(DndSheetFrame), findsOneWidget);
+      expect(find.text('New'), findsOneWidget);
+      expect(find.text('Import'), findsOneWidget);
+      expect(find.text('Cancel'), findsOneWidget);
+    });
+
+    testWidgets('compact showDndSheet lifts above keyboard insets', (
+      tester,
+    ) async {
+      tester.view.devicePixelRatio = 1.0;
+      tester.view.physicalSize = const Size(400, 800);
+      tester.view.viewInsets = const FakeViewPadding(bottom: 240);
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.view.resetViewInsets);
+      await tester.pumpWidget(
+        _app(
+          Scaffold(
+            body: Builder(
+              builder: (context) => ElevatedButton(
+                onPressed: () {
+                  showDndSheet<void>(
+                    context,
+                    builder: (sheetContext, isWide) => DndSheetFrame(
+                      isWide: isWide,
+                      title: 'Form',
+                      body: const Text('Fields'),
+                    ),
+                  );
+                },
+                child: const Text('Open form'),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Open form'));
+      await tester.pumpAndSettle();
+      expect(
+        find.byWidgetPredicate(
+          (widget) =>
+              widget is Padding &&
+              widget.padding == const EdgeInsets.only(bottom: 240),
+        ),
+        findsOneWidget,
+      );
     });
   });
 

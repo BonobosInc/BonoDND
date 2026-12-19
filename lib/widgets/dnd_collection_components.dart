@@ -722,71 +722,58 @@ class DndOverflowMenu<T> extends StatelessWidget {
   final String tooltip;
   final List<DndMenuItem<T>> items;
   final ValueChanged<T>? onSelected;
-  final void Function(T value, DndDialogOrigin origin)? onSelectedWithOrigin;
 
   const DndOverflowMenu({
     super.key,
     required this.tooltip,
     required this.items,
-    this.onSelected,
-    this.onSelectedWithOrigin,
-  }) : assert(onSelected != null || onSelectedWithOrigin != null);
+    required this.onSelected,
+  });
 
   @override
   Widget build(BuildContext context) {
     final p = DndPalette.of(context);
-    return Builder(
-      builder: (anchorContext) => PopupMenuButton<T>(
-        popUpAnimationStyle: DndMotion.menuAnimationStyle(context),
-        tooltip: tooltip,
-        padding: EdgeInsets.zero,
-        icon: Icon(Icons.more_vert_rounded, size: 21, color: p.textSecondary),
-        onSelected: (value) {
-          if (onSelectedWithOrigin != null) {
-            onSelectedWithOrigin!(
-              value,
-              DndDialogOrigin.fromContext(anchorContext),
-            );
-          } else {
-            onSelected!(value);
-          }
-        },
-        itemBuilder: (context) => [
-          for (final item in items)
-            PopupMenuItem<T>(
-              value: item.value,
-              child: Row(
-                children: [
-                  if (item.iconAsset != null)
-                    DndIcon(
-                      item.iconAsset!,
-                      size: 18,
-                      color: item.destructive ? p.error : p.gold,
-                    )
-                  else if (item.icon != null)
-                    Icon(
-                      item.icon,
-                      size: 18,
-                      color: item.destructive ? p.error : p.gold,
-                    ),
-                  const SizedBox(width: 10),
-                  Flexible(
-                    child: Text(
-                      item.label,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontFamily: 'Inter',
-                        fontSize: 13.5,
-                        fontWeight: FontWeight.w600,
-                        color: item.destructive ? p.error : p.textPrimary,
-                      ),
+    return PopupMenuButton<T>(
+      popUpAnimationStyle: DndMotion.menuAnimationStyle(context),
+      tooltip: tooltip,
+      padding: EdgeInsets.zero,
+      icon: Icon(Icons.more_vert_rounded, size: 21, color: p.textSecondary),
+      onSelected: onSelected,
+      itemBuilder: (context) => [
+        for (final item in items)
+          PopupMenuItem<T>(
+            value: item.value,
+            child: Row(
+              children: [
+                if (item.iconAsset != null)
+                  DndIcon(
+                    item.iconAsset!,
+                    size: 18,
+                    color: item.destructive ? p.error : p.gold,
+                  )
+                else if (item.icon != null)
+                  Icon(
+                    item.icon,
+                    size: 18,
+                    color: item.destructive ? p.error : p.gold,
+                  ),
+                const SizedBox(width: 10),
+                Flexible(
+                  child: Text(
+                    item.label,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontFamily: 'Inter',
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w600,
+                      color: item.destructive ? p.error : p.textPrimary,
                     ),
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
-        ],
-      ),
+          ),
+      ],
     );
   }
 }
@@ -961,11 +948,7 @@ class DndSheetFrame extends StatelessWidget {
               Flexible(
                 child: SingleChildScrollView(
                   padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
-                  child: DndEntrance(
-                    duration: DndMotion.short,
-                    travel: 6,
-                    child: body,
-                  ),
+                  child: body,
                 ),
               ),
               if (actions.isNotEmpty) ...[
@@ -1267,57 +1250,41 @@ Future<void> showDndAddOptionsSheet(
   required VoidCallback onImport,
   bool canImport = true,
 }) async {
-  final choice = await showModalBottomSheet<String>(
-    context: context,
-    sheetAnimationStyle: DndMotion.sheetAnimationStyle(context),
-    showDragHandle: true,
-    builder: (sheetContext) {
+  final cancelLabel = MaterialLocalizations.of(context).cancelButtonLabel;
+  final choice = await showDndSheet<String>(
+    context,
+    builder: (sheetContext, isWide) {
       final p = DndPalette.of(sheetContext);
-      return SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 0, 20, 14),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(
-                title,
-                style: TextStyle(
-                  fontFamily: 'Cinzel',
-                  fontSize: 18,
-                  fontWeight: FontWeight.w600,
-                  color: p.textPrimary,
-                ),
-              ),
-              const SizedBox(height: 12),
+      return DndSheetFrame(
+        isWide: isWide,
+        title: title,
+        body: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            DndActionTile(
+              title: newLabel,
+              iconAsset: DndIcons.inspiration,
+              accentColor: p.gold,
+              onTap: () => Navigator.of(sheetContext).pop('new'),
+            ),
+            if (canImport) ...[
+              const SizedBox(height: 10),
               DndActionTile(
-                title: newLabel,
-                iconAsset: DndIcons.inspiration,
-                accentColor: p.gold,
-                onTap: () => Navigator.of(sheetContext).pop('new'),
-              ),
-              if (canImport) ...[
-                const SizedBox(height: 10),
-                DndActionTile(
-                  title: importLabel,
-                  iconAsset: DndIcons.book,
-                  accentColor: p.accentTeal,
-                  onTap: () => Navigator.of(sheetContext).pop('wiki'),
-                ),
-              ],
-              const SizedBox(height: 8),
-              Align(
-                alignment: Alignment.centerRight,
-                child: TextButton(
-                  onPressed: () => Navigator.of(sheetContext).pop(),
-                  child: Text(
-                    MaterialLocalizations.of(context).cancelButtonLabel,
-                  ),
-                ),
+                title: importLabel,
+                iconAsset: DndIcons.book,
+                accentColor: p.accentTeal,
+                onTap: () => Navigator.of(sheetContext).pop('wiki'),
               ),
             ],
-          ),
+          ],
         ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(sheetContext).pop(),
+            child: Text(cancelLabel),
+          ),
+        ],
       );
     },
   );

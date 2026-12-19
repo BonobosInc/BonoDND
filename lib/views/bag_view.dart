@@ -197,14 +197,10 @@ class BagPageState extends State<BagPage> {
     }
   }
 
-  Future<void> _showDeleteConfirmationDialog(
-    Item item, {
-    DndDialogOrigin? origin,
-  }) async {
+  Future<void> _showDeleteConfirmationDialog(Item item) async {
     final loc = AppLocalizations.of(context)!;
     final confirmed = await showDndConfirmDialog(
       context,
-      origin: origin,
       title: loc.confirmdelete,
       message: loc.confirmItemDelete(item.name),
       confirmLabel: loc.delete,
@@ -740,12 +736,12 @@ class BagPageState extends State<BagPage> {
                   destructive: true,
                 ),
               ],
-              onSelectedWithOrigin: (action, origin) {
+              onSelected: (action) {
                 switch (action) {
                   case _ItemMenuAction.edit:
                     _openItemEditor(item: item);
                   case _ItemMenuAction.delete:
-                    _showDeleteConfirmationDialog(item, origin: origin);
+                    _showDeleteConfirmationDialog(item);
                 }
               },
             )
@@ -1119,14 +1115,13 @@ class _ItemEditorSheetState extends State<_ItemEditorSheet> {
     return category;
   }
 
-  void _handleAttunementChanged(bool? value, {DndDialogOrigin? origin}) {
+  void _handleAttunementChanged(bool? value) {
     final isNowChecked = value == true;
     if (!_attuned && isNowChecked && _attunementCount >= 3) {
       final loc = AppLocalizations.of(context)!;
       final p = DndPalette.of(context);
       showDndDialog(
         context: context,
-        origin: origin,
         builder: (dialogContext) => DndDialog(
           title: loc.attunementlimitReached,
           iconAsset: DndIcons.attunement,
@@ -1287,41 +1282,31 @@ class _ItemEditorSheetState extends State<_ItemEditorSheet> {
                   ],
                 ),
                 const SizedBox(height: 8),
-                Builder(
-                  builder: (attunementContext) => InkWell(
-                    borderRadius: BorderRadius.circular(DndRadius.sm),
-                    onTap: () => _handleAttunementChanged(
-                      !_attuned,
-                      origin: DndDialogOrigin.fromContext(attunementContext),
-                    ),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 4),
-                      child: Row(
-                        children: [
-                          Checkbox(
-                            key: const ValueKey('item-attunement-field'),
-                            value: _attuned,
-                            onChanged: (value) => _handleAttunementChanged(
-                              value,
-                              origin: DndDialogOrigin.fromContext(
-                                attunementContext,
-                              ),
+                InkWell(
+                  borderRadius: BorderRadius.circular(DndRadius.sm),
+                  onTap: () => _handleAttunementChanged(!_attuned),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 4),
+                    child: Row(
+                      children: [
+                        Checkbox(
+                          key: const ValueKey('item-attunement-field'),
+                          value: _attuned,
+                          onChanged: _handleAttunementChanged,
+                        ),
+                        const SizedBox(width: 4),
+                        Expanded(
+                          child: Text(
+                            loc.attunement,
+                            style: TextStyle(
+                              fontFamily: 'Inter',
+                              fontSize: 14,
+                              fontWeight: FontWeight.w500,
+                              color: p.textPrimary,
                             ),
                           ),
-                          const SizedBox(width: 4),
-                          Expanded(
-                            child: Text(
-                              loc.attunement,
-                              style: TextStyle(
-                                fontFamily: 'Inter',
-                                fontSize: 14,
-                                fontWeight: FontWeight.w500,
-                                color: p.textPrimary,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
+                        ),
+                      ],
                     ),
                   ),
                 ),

@@ -296,14 +296,10 @@ class SpellManagementPageState extends State<SpellManagementPage> {
     }
   }
 
-  Future<void> _showDeleteConfirmationDialog(
-    Spell spell, {
-    DndDialogOrigin? origin,
-  }) async {
+  Future<void> _showDeleteConfirmationDialog(Spell spell) async {
     final loc = AppLocalizations.of(context)!;
     final confirmed = await showDndConfirmDialog(
       context,
-      origin: origin,
       title: loc.confirmdelete,
       message: loc.confirmItemDelete(spell.name),
       confirmLabel: loc.delete,
@@ -1485,7 +1481,7 @@ class SpellManagementPageState extends State<SpellManagementPage> {
                   destructive: true,
                 ),
               ],
-              onSelectedWithOrigin: (action, origin) {
+              onSelected: (action) {
                 switch (action) {
                   case _SpellMenuAction.toggleStatus:
                     _setSpellStatus(
@@ -1495,7 +1491,7 @@ class SpellManagementPageState extends State<SpellManagementPage> {
                   case _SpellMenuAction.edit:
                     _openSpellEditor(spell: spell);
                   case _SpellMenuAction.delete:
-                    _showDeleteConfirmationDialog(spell, origin: origin);
+                    _showDeleteConfirmationDialog(spell);
                 }
               },
             )

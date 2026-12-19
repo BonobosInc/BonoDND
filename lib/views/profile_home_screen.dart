@@ -21,6 +21,7 @@ import 'package:dnd/l10n/app_localizations.dart';
 import 'package:dnd/theme/dnd_motion.dart';
 import 'package:dnd/theme/dnd_palette.dart';
 import 'package:dnd/widgets/dnd_components.dart';
+import 'package:dnd/widgets/dnd_collection_components.dart';
 import 'package:dnd/widgets/dnd_icon.dart';
 import 'package:dnd/widgets/dnd_feedback.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -151,14 +152,10 @@ class ProfileHomeScreenState extends State<ProfileHomeScreen> {
     showDndSnackBar(context, AppLocalizations.of(context)!.characterCreated);
   }
 
-  Future<void> _deleteProfile(
-    Character profile, {
-    DndDialogOrigin? origin,
-  }) async {
+  Future<void> _deleteProfile(Character profile) async {
     final loc = AppLocalizations.of(context)!;
     final confirmDelete = await showDndConfirmDialog(
       context,
-      origin: origin,
       title: loc.deletechar,
       message: loc.deletecharconfirm(profile.name),
       confirmLabel: loc.yes,
@@ -240,59 +237,59 @@ class ProfileHomeScreenState extends State<ProfileHomeScreen> {
     }
   }
 
-  Future<void> _addNewProfile({DndDialogOrigin? origin}) async {
+  Future<void> _addNewProfile() async {
     final isEmpty = await widget.wikiParser.isEmpty();
     if (kDebugMode) {
       print('Wiki isEmpty: $isEmpty');
     }
     if (isEmpty) {
-      await _showBlankCharacterDialog(origin: origin);
+      await _showBlankCharacterDialog();
       return;
     }
 
-    final String? creationChoice = await _askCreationMethod(origin: origin);
+    final String? creationChoice = await _askCreationMethod();
     if (kDebugMode) {
       print('Creation choice: $creationChoice');
     }
     if (creationChoice == 'creator') {
       await _navigateToCharacterCreator();
     } else if (creationChoice == 'blank') {
-      await _showBlankCharacterDialog(origin: origin);
+      await _showBlankCharacterDialog();
     }
   }
 
-  Future<String?> _askCreationMethod({DndDialogOrigin? origin}) async {
+  Future<String?> _askCreationMethod() async {
     final loc = AppLocalizations.of(context)!;
 
-    return showDndDialog<String>(
-      context: context,
-      origin: origin,
-      builder: (BuildContext dialogContext) {
-        return DndDialog(
+    return showDndSheet<String>(
+      context,
+      builder: (sheetContext, isWide) {
+        return DndSheetFrame(
+          isWide: isWide,
           title: loc.newchar,
           subtitle: loc.chooseCreationMethod,
           iconAsset: DndIcons.character,
-          content: Column(
+          body: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               DndActionTile(
                 title: loc.characterCreator,
                 subtitle: loc.creationCreatorHint,
                 iconAsset: DndIcons.spellbook,
-                onTap: () => Navigator.of(dialogContext).pop('creator'),
+                onTap: () => Navigator.of(sheetContext).pop('creator'),
               ),
               const SizedBox(height: 10),
               DndActionTile(
                 title: loc.blankCharacter,
                 subtitle: loc.creationBlankHint,
                 iconAsset: DndIcons.scroll,
-                onTap: () => Navigator.of(dialogContext).pop('blank'),
+                onTap: () => Navigator.of(sheetContext).pop('blank'),
               ),
             ],
           ),
           actions: [
             TextButton(
-              onPressed: () => Navigator.of(dialogContext).pop(),
+              onPressed: () => Navigator.of(sheetContext).pop(),
               child: Text(loc.abort),
             ),
           ],
@@ -321,14 +318,13 @@ class ProfileHomeScreenState extends State<ProfileHomeScreen> {
     }
   }
 
-  Future<void> _showBlankCharacterDialog({DndDialogOrigin? origin}) async {
+  Future<void> _showBlankCharacterDialog() async {
     final loc = AppLocalizations.of(context)!;
     String profileName = '';
 
-    await showDndDialog<void>(
-      context: context,
-      origin: origin,
-      builder: (BuildContext context) {
+    await showDndSheet<void>(
+      context,
+      builder: (sheetContext, isWide) {
         bool isCreatingProfile = false;
         String? nameError;
 
@@ -377,11 +373,12 @@ class ProfileHomeScreenState extends State<ProfileHomeScreen> {
               }
             }
 
-            return DndDialog(
+            return DndSheetFrame(
+              isWide: isWide,
               title: loc.newchar,
               subtitle: loc.creationBlankHint,
               iconAsset: DndIcons.scroll,
-              content: TextFormField(
+              body: TextFormField(
                 autofocus: true,
                 textInputAction: TextInputAction.done,
                 onChanged: (value) {
@@ -430,11 +427,10 @@ class ProfileHomeScreenState extends State<ProfileHomeScreen> {
     );
   }
 
-  Future<void> _clearDatabase({DndDialogOrigin? origin}) async {
+  Future<void> _clearDatabase() async {
     final loc = AppLocalizations.of(context)!;
     final confirmDelete = await showDndConfirmDialog(
       context,
-      origin: origin,
       title: loc.cleardatabase,
       message: loc.cleardatabaseconfirm,
       confirmLabel: loc.yes,
@@ -472,16 +468,12 @@ class ProfileHomeScreenState extends State<ProfileHomeScreen> {
     ScaffoldMessenger.of(context).showSnackBar(snackBar);
   }
 
-  Future<void> _renameProfile(
-    Character oldProfile, {
-    DndDialogOrigin? origin,
-  }) async {
+  Future<void> _renameProfile(Character oldProfile) async {
     final loc = AppLocalizations.of(context)!;
     String newName = '';
 
     await showDndDialog<void>(
       context: context,
-      origin: origin,
       builder: (BuildContext dialogContext) {
         String? nameError;
         bool isSaving = false;
@@ -621,15 +613,10 @@ class ProfileHomeScreenState extends State<ProfileHomeScreen> {
     }
   }
 
-  Future<void> showExportDialog(
-    BuildContext context,
-    Character profile, {
-    DndDialogOrigin? origin,
-  }) async {
+  Future<void> showExportDialog(BuildContext context, Character profile) async {
     final loc = AppLocalizations.of(context)!;
     await showDndDialog<void>(
       context: context,
-      origin: origin,
       barrierDismissible: true,
       builder: (BuildContext dialogContext) {
         bool isLoading = false;
@@ -844,14 +831,10 @@ class ProfileHomeScreenState extends State<ProfileHomeScreen> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: [
-        Builder(
-          builder: (buttonContext) => DndPrimaryButton(
-            label: loc.newchar,
-            iconAsset: DndIcons.character,
-            onPressed: () => _addNewProfile(
-              origin: DndDialogOrigin.fromContext(buttonContext),
-            ),
-          ),
+        DndPrimaryButton(
+          label: loc.newchar,
+          iconAsset: DndIcons.character,
+          onPressed: _addNewProfile,
         ),
         const SizedBox(height: 10),
         DndSecondaryButton(
@@ -1036,21 +1019,11 @@ class ProfileHomeScreenState extends State<ProfileHomeScreen> {
                 ),
                 onSelected: (value) async {
                   if (value == 'delete') {
-                    await _deleteProfile(
-                      profile,
-                      origin: DndDialogOrigin.fromContext(menuContext),
-                    );
+                    await _deleteProfile(profile);
                   } else if (value == 'dump') {
-                    await showExportDialog(
-                      context,
-                      profile,
-                      origin: DndDialogOrigin.fromContext(menuContext),
-                    );
+                    await showExportDialog(context, profile);
                   } else if (value == 'rename') {
-                    await _renameProfile(
-                      profile,
-                      origin: DndDialogOrigin.fromContext(menuContext),
-                    );
+                    await _renameProfile(profile);
                   }
                 },
                 itemBuilder: (BuildContext context) {
@@ -1123,9 +1096,7 @@ class ProfileHomeScreenState extends State<ProfileHomeScreen> {
               onSelected: (value) async {
                 switch (value) {
                   case 'clear':
-                    await _clearDatabase(
-                      origin: DndDialogOrigin.fromContext(menuContext),
-                    );
+                    await _clearDatabase();
                     break;
                   case 'import':
                     await _importProfileFromXmlFile();
@@ -1134,10 +1105,7 @@ class ProfileHomeScreenState extends State<ProfileHomeScreen> {
                     _openSettings();
                     break;
                   case 'info':
-                    showAppStatusDialog(
-                      context,
-                      origin: DndDialogOrigin.fromContext(menuContext),
-                    );
+                    showAppStatusDialog(context);
                     break;
                   case 'session':
                     await _openSession();
