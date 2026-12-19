@@ -9,6 +9,7 @@ import 'package:dnd/classes/wiki_classes.dart';
 import 'package:dnd/views/wiki/wiki_picker.dart';
 import 'package:dnd/configs/defines.dart';
 import 'package:dnd/l10n/app_localizations.dart';
+import 'package:dnd/theme/dnd_motion.dart';
 import 'package:dnd/theme/dnd_palette.dart';
 import 'package:dnd/widgets/dnd_collection_components.dart';
 import 'package:dnd/widgets/dnd_components.dart';
@@ -659,16 +660,22 @@ class BagPageState extends State<BagPage> {
             final cardWidth = wide
                 ? (constraints.maxWidth - spacing) / 2
                 : constraints.maxWidth;
-            return Wrap(
-              spacing: spacing,
-              runSpacing: spacing,
-              children: [
-                for (final item in visible)
-                  SizedBox(
-                    width: cardWidth,
-                    child: _buildItemCard(item, loc, p),
-                  ),
-              ],
+            return DndAnimatedListSize(
+              child: Wrap(
+                spacing: spacing,
+                runSpacing: spacing,
+                children: [
+                  for (final item in visible)
+                    DndEntrance(
+                      key: ValueKey('bag-item-${item.uuid ?? item.name}'),
+                      travel: 6,
+                      child: SizedBox(
+                        width: cardWidth,
+                        child: _buildItemCard(item, loc, p),
+                      ),
+                    ),
+                ],
+              ),
             );
           },
         ),
@@ -692,6 +699,9 @@ class BagPageState extends State<BagPage> {
         if ((item.amount ?? 1) > 1)
           DndBadge(
             label: 'x${item.amount}',
+            animatedValue: item.amount ?? 1,
+            animatedFormatter: (value) => 'x$value',
+            pulseValue: true,
             iconAsset: DndIcons.pack,
             color: p.accentTeal,
           ),

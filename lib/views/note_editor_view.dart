@@ -7,6 +7,7 @@ import 'package:dnd/classes/character_note.dart';
 import 'package:dnd/classes/note_document.dart';
 import 'package:dnd/classes/note_media_store.dart';
 import 'package:dnd/l10n/app_localizations.dart';
+import 'package:dnd/theme/dnd_motion.dart';
 import 'package:dnd/theme/dnd_palette.dart';
 import 'package:dnd/views/note_drawing_editor_view.dart';
 import 'package:dnd/widgets/dnd_components.dart';
@@ -888,12 +889,11 @@ class _NoteEditorPageState extends State<NoteEditorPage>
     if (!ok || !mounted) return;
     final noteId = _note?.id;
     if (noteId == null) return;
-    final result = await Navigator.of(context).push<NoteDrawingEditorResult?>(
-      MaterialPageRoute(
-        builder: (_) => NoteDrawingEditorPage(
-          profileManager: widget.profileManager,
-          noteId: noteId,
-        ),
+    final result = await DndNavigator.push<NoteDrawingEditorResult?>(
+      context,
+      (_) => NoteDrawingEditorPage(
+        profileManager: widget.profileManager,
+        noteId: noteId,
       ),
     );
     if (!mounted) return;
@@ -916,14 +916,13 @@ class _NoteEditorPageState extends State<NoteEditorPage>
     if (_readOnly) return;
     final noteId = _note?.id;
     if (noteId == null) return;
-    final result = await Navigator.of(context).push<NoteDrawingEditorResult?>(
-      MaterialPageRoute(
-        builder: (_) => NoteDrawingEditorPage(
-          profileManager: widget.profileManager,
-          noteId: noteId,
-          attachmentId: entry.attachmentId,
-          initialDocument: entry.attachment?.drawing,
-        ),
+    final result = await DndNavigator.push<NoteDrawingEditorResult?>(
+      context,
+      (_) => NoteDrawingEditorPage(
+        profileManager: widget.profileManager,
+        noteId: noteId,
+        attachmentId: entry.attachmentId,
+        initialDocument: entry.attachment?.drawing,
       ),
     );
     if (!mounted) return;
@@ -948,7 +947,10 @@ class _NoteEditorPageState extends State<NoteEditorPage>
       entry.attachment?.id != null &&
       entry.attachment?.localPath != null;
 
-  Future<void> _annotateImage(_BlockEntry entry) async {
+  Future<void> _annotateImage(
+    _BlockEntry entry, {
+    BuildContext? fromContext,
+  }) async {
     if (_readOnly) return;
     final noteId = _note?.id;
     final attachment = entry.attachment;
@@ -960,17 +962,16 @@ class _NoteEditorPageState extends State<NoteEditorPage>
         path == null) {
       return;
     }
-    final result = await Navigator.of(context).push<NoteDrawingEditorResult?>(
-      MaterialPageRoute(
-        builder: (_) => NoteDrawingEditorPage(
-          profileManager: widget.profileManager,
-          noteId: noteId,
-          attachmentId: attachmentId,
-          initialDocument: attachment.drawing,
-          annotationImagePath: path,
-          annotationImageWidth: attachment.width,
-          annotationImageHeight: attachment.height,
-        ),
+    final result = await DndNavigator.push<NoteDrawingEditorResult?>(
+      fromContext ?? context,
+      (_) => NoteDrawingEditorPage(
+        profileManager: widget.profileManager,
+        noteId: noteId,
+        attachmentId: attachmentId,
+        initialDocument: attachment.drawing,
+        annotationImagePath: path,
+        annotationImageWidth: attachment.width,
+        annotationImageHeight: attachment.height,
       ),
     );
     if (!mounted || result?.attachment == null) return;
@@ -1119,7 +1120,10 @@ class _NoteEditorPageState extends State<NoteEditorPage>
                               TextButton.icon(
                                 key: const ValueKey('note-viewer-annotate'),
                                 onPressed: () async {
-                                  await _annotateImage(entry);
+                                  await _annotateImage(
+                                    entry,
+                                    fromContext: dialogContext,
+                                  );
                                   if (context.mounted) {
                                     setDialogState(() {});
                                   }
@@ -1359,9 +1363,7 @@ class _NoteEditorPageState extends State<NoteEditorPage>
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const DndCircularProgressIndicator(
-                  size: DndSpinnerSize.medium,
-                ),
+                const DndCircularProgressIndicator(size: DndSpinnerSize.medium),
                 const SizedBox(height: 8),
                 Text(
                   loc.noteImageLoading,
@@ -1468,9 +1470,7 @@ class _NoteEditorPageState extends State<NoteEditorPage>
           ColoredBox(
             color: Colors.black.withValues(alpha: 0.35),
             child: const Center(
-              child: DndCircularProgressIndicator(
-                size: DndSpinnerSize.medium,
-              ),
+              child: DndCircularProgressIndicator(size: DndSpinnerSize.medium),
             ),
           ),
       ],

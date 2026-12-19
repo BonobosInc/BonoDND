@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:animations/animations.dart' show SharedAxisTransition;
 import 'package:material_ui/material_ui.dart';
 import 'package:material_3_expressive/material_3_expressive.dart'
     show M3ELoadingIndicator;
@@ -551,72 +552,56 @@ void main() {
       expect(light.splashFactory, NoSplash.splashFactory);
     });
 
-    testWidgets('page transitions fade cleanly without horizontal snapping', (
-      tester,
-    ) async {
-      final navigatorKey = GlobalKey<NavigatorState>();
-      await tester.pumpWidget(
-        MaterialApp(
-          navigatorKey: navigatorKey,
-          theme: DndTheme.dark(),
-          home: Builder(
-            builder: (context) => Scaffold(
-              body: Center(
-                child: ElevatedButton(
-                  onPressed: () {
-                    Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (_) => const Scaffold(
-                          body: Center(child: Text('Second page')),
+    testWidgets(
+      'page transitions use Material 3 shared axis horizontal motion',
+      (tester) async {
+        final navigatorKey = GlobalKey<NavigatorState>();
+        await tester.pumpWidget(
+          MaterialApp(
+            navigatorKey: navigatorKey,
+            theme: DndTheme.dark(),
+            home: Builder(
+              builder: (context) => Scaffold(
+                body: Center(
+                  child: ElevatedButton(
+                    onPressed: () {
+                      Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => const Scaffold(
+                            body: Center(child: Text('Second page')),
+                          ),
                         ),
-                      ),
-                    );
-                  },
-                  child: const Text('Open'),
+                      );
+                    },
+                    child: const Text('Open'),
+                  ),
                 ),
               ),
             ),
           ),
-        ),
-      );
-      await tester.pumpAndSettle();
+        );
+        await tester.pumpAndSettle();
 
-      await tester.tap(find.text('Open'));
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 80));
-      expect(find.byType(SlideTransition), findsNothing);
-      final enteringOpacity = tester
-          .widgetList<Opacity>(
-            find.ancestor(
-              of: find.text('Second page'),
-              matching: find.byType(Opacity),
-            ),
-          )
-          .map((widget) => widget.opacity)
-          .toList();
-      expect(enteringOpacity.any((value) => value > 0 && value < 1), isTrue);
-      await tester.pumpAndSettle();
-      expect(find.text('Second page'), findsOneWidget);
+        await tester.tap(find.text('Open'));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 80));
+        expect(find.byType(SharedAxisTransition), findsWidgets);
+        expect(find.byType(FadeTransition), findsWidgets);
+        expect(find.byType(SlideTransition), findsNothing);
+        await tester.pumpAndSettle();
+        expect(find.text('Second page'), findsOneWidget);
 
-      navigatorKey.currentState!.pop();
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 90));
-      expect(find.byType(SlideTransition), findsNothing);
-      final leavingOpacity = tester
-          .widgetList<Opacity>(
-            find.ancestor(
-              of: find.text('Second page'),
-              matching: find.byType(Opacity),
-            ),
-          )
-          .map((widget) => widget.opacity)
-          .toList();
-      expect(leavingOpacity.any((value) => value > 0 && value < 1), isTrue);
-      await tester.pumpAndSettle();
-      expect(find.text('Second page'), findsNothing);
-      expect(find.text('Open'), findsOneWidget);
-      expect(tester.takeException(), isNull);
-    });
+        navigatorKey.currentState!.pop();
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 90));
+        expect(find.byType(SharedAxisTransition), findsWidgets);
+        expect(find.byType(FadeTransition), findsWidgets);
+        await tester.pumpAndSettle();
+        expect(find.text('Second page'), findsNothing);
+        expect(find.text('Open'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      },
+    );
 
     testWidgets('primary button scales down while pressed and rests after', (
       tester,

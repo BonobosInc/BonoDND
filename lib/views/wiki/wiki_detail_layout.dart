@@ -9,6 +9,7 @@ import 'package:dnd/views/wiki/wiki_detail_shared.dart';
 import 'package:dnd/views/wiki/wiki_provenance_ui.dart';
 import 'package:dnd/views/wiki/wiki_shared.dart';
 import 'package:dnd/widgets/dnd_components.dart';
+import 'package:dnd/widgets/dnd_expandable.dart';
 import 'package:dnd/widgets/dnd_icon.dart';
 
 class WikiHeroBadge {
@@ -1510,54 +1511,50 @@ class _WikiRelatedSectionState extends State<WikiRelatedSection> {
         if (_classSpells.isNotEmpty)
           Padding(
             padding: const EdgeInsets.only(bottom: 22),
-            child: Theme(
-              data: Theme.of(context)
-                  .copyWith(dividerColor: Colors.transparent),
-              child: ExpansionTile(
-                tilePadding: const EdgeInsets.symmetric(horizontal: 4),
-                childrenPadding: const EdgeInsets.only(bottom: 6),
-                leading: Icon(
-                  Icons.auto_fix_high_rounded,
-                  size: 18,
-                  color: p.gold,
-                ),
-                title: Text(
-                  '${loc.wikiSpellsForClass} · $_classSpellName (${_classSpells.length})',
-                  style: TextStyle(
-                    fontFamily: 'Inter',
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                    color: p.textPrimary,
-                  ),
-                ),
-                children: [
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: Wrap(
-                      spacing: 6,
-                      runSpacing: 6,
-                      children: [
-                        for (final link in _classSpells)
-                          ActionChip(
-                            label: Text(link.label),
-                            onPressed: () => scope.onOpenEntry?.call(
-                              link.category,
-                              link.entry,
-                            ),
-                            backgroundColor: p.surfaceAlt,
-                            side: BorderSide(color: p.border),
-                            labelStyle: TextStyle(
-                              fontFamily: 'Inter',
-                              fontSize: 12,
-                              color: p.textSecondary,
-                            ),
-                            visualDensity: VisualDensity.compact,
-                          ),
-                      ],
-                    ),
-                  ),
-                ],
+            child: DndExpansionSection(
+              tilePadding: const EdgeInsets.symmetric(horizontal: 4),
+              childrenPadding: const EdgeInsets.only(bottom: 6),
+              leading: Icon(
+                Icons.auto_fix_high_rounded,
+                size: 18,
+                color: p.gold,
               ),
+              title: Text(
+                '${loc.wikiSpellsForClass} · $_classSpellName (${_classSpells.length})',
+                style: TextStyle(
+                  fontFamily: 'Inter',
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                  color: p.textPrimary,
+                ),
+              ),
+              children: [
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: [
+                      for (final link in _classSpells)
+                        ActionChip(
+                          label: Text(link.label),
+                          onPressed: () => scope.onOpenEntry?.call(
+                            link.category,
+                            link.entry,
+                          ),
+                          backgroundColor: p.surfaceAlt,
+                          side: BorderSide(color: p.border),
+                          labelStyle: TextStyle(
+                            fontFamily: 'Inter',
+                            fontSize: 12,
+                            color: p.textSecondary,
+                          ),
+                          visualDensity: VisualDensity.compact,
+                        ),
+                    ],
+                  ),
+                ),
+              ],
             ),
           ),
       ],

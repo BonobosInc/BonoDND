@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:dnd/classes/wiki_catalog.dart';
 import 'package:dnd/classes/wiki_classes.dart';
 import 'package:dnd/l10n/app_localizations.dart';
+import 'package:dnd/theme/dnd_motion.dart';
 import 'package:dnd/theme/dnd_palette.dart';
 import 'package:dnd/views/wiki/wiki_provenance_ui.dart';
 import 'package:dnd/widgets/dnd_components.dart';
@@ -474,6 +475,9 @@ class WikiEntryRow extends StatelessWidget {
   final VoidCallback onTap;
   final VoidCallback? onToggleFavorite;
   final ValueChanged<bool>? onSelectionChanged;
+  final WidgetBuilder? openBuilder;
+  final Future<bool> Function()? onBeforeOpen;
+  final ValueChanged<dynamic>? onClosed;
 
   const WikiEntryRow({
     super.key,
@@ -488,6 +492,9 @@ class WikiEntryRow extends StatelessWidget {
     required this.onTap,
     this.onToggleFavorite,
     this.onSelectionChanged,
+    this.openBuilder,
+    this.onBeforeOpen,
+    this.onClosed,
   });
 
   Widget _buildSubtitle(AppLocalizations loc, DndPalette p, String sub) {
@@ -541,8 +548,8 @@ class WikiEntryRow extends StatelessWidget {
     final accent = category.accent(p);
     final title = wikiEntryName(entry);
     final sub = subtitle ?? wikiEntrySubtitle(entry, loc);
-    return DndCard(
-      onTap: onTap,
+    final card = DndCard(
+      onTap: openBuilder == null ? onTap : null,
       elevated: false,
       radius: DndRadius.md,
       accentColor: selected ? accent : null,
@@ -606,10 +613,13 @@ class WikiEntryRow extends StatelessWidget {
             IconButton(
               tooltip: isFavorite ? loc.removeFavorite : loc.addFavorite,
               visualDensity: VisualDensity.compact,
-              icon: Icon(
-                isFavorite ? Icons.star_rounded : Icons.star_border_rounded,
-                size: 21,
-                color: isFavorite ? p.gold : p.textMuted,
+              icon: DndAnimatedIconSwap(
+                icon: Icon(
+                  isFavorite ? Icons.star_rounded : Icons.star_border_rounded,
+                  key: ValueKey(isFavorite),
+                  size: 21,
+                  color: isFavorite ? p.gold : p.textMuted,
+                ),
               ),
               onPressed: onToggleFavorite,
             )
@@ -617,6 +627,14 @@ class WikiEntryRow extends StatelessWidget {
             Icon(Icons.chevron_right_rounded, color: p.textMuted, size: 22),
         ],
       ),
+    );
+    if (openBuilder == null) return card;
+    return DndOpenContainer<dynamic>(
+      radius: DndRadius.md,
+      openBuilder: openBuilder!,
+      onBeforeOpen: onBeforeOpen,
+      onClosed: onClosed,
+      closedChild: card,
     );
   }
 }

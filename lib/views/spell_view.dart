@@ -14,6 +14,7 @@ import 'package:dnd/classes/wiki_classes.dart';
 import 'package:dnd/views/dice/dice_entry.dart';
 import 'package:dnd/views/wiki/wiki_picker.dart';
 import 'package:dnd/l10n/app_localizations.dart';
+import 'package:dnd/theme/dnd_motion.dart';
 import 'package:dnd/theme/dnd_palette.dart';
 import 'package:dnd/widgets/dnd_collection_components.dart';
 import 'package:dnd/widgets/dnd_components.dart';
@@ -747,13 +748,22 @@ class SpellManagementPageState extends State<SpellManagementPage> {
         const spacing = 10.0;
         final cardWidth =
             (constraints.maxWidth - spacing * (columns - 1)) / columns;
-        return Wrap(
-          spacing: spacing,
-          runSpacing: spacing,
-          children: [
-            for (final level in activeLevels)
-              SizedBox(width: cardWidth, child: _buildSlotCard(level, loc, p)),
-          ],
+        return DndAnimatedListSize(
+          child: Wrap(
+            spacing: spacing,
+            runSpacing: spacing,
+            children: [
+              for (final level in activeLevels)
+                DndEntrance(
+                  key: ValueKey('spell-slot-$level'),
+                  travel: 6,
+                  child: SizedBox(
+                    width: cardWidth,
+                    child: _buildSlotCard(level, loc, p),
+                  ),
+                ),
+            ],
+          ),
         );
       },
     );
@@ -763,6 +773,7 @@ class SpellManagementPageState extends State<SpellManagementPage> {
     final (total, current) = _spellSlotValues(level);
     final accent = _accentForLevel(level, p);
     return DndCard(
+      key: ValueKey('spell-slot-card-$level'),
       padding: const EdgeInsets.fromLTRB(12, 10, 8, 10),
       accentColor: accent,
       child: Row(
@@ -789,8 +800,12 @@ class SpellManagementPageState extends State<SpellManagementPage> {
                       ),
                     ),
                     const SizedBox(height: 2),
-                    Text(
-                      '${loc.slotsUsed} $current/$total',
+                    DndAnimatedNumber(
+                      value: current,
+                      formatter: (value) => '${loc.slotsUsed} $value/$total',
+                      pulse: true,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         fontFamily: 'Inter',
                         fontSize: 11.5,
@@ -838,8 +853,9 @@ class SpellManagementPageState extends State<SpellManagementPage> {
               onPressed: () => _editSpellSlots(level),
             )
           else
-            Text(
-              '$current/$total',
+            DndAnimatedNumber(
+              value: current,
+              formatter: (value) => '$value/$total',
               style: TextStyle(
                 fontFamily: 'Cinzel',
                 fontSize: 15,
@@ -1323,8 +1339,9 @@ class SpellManagementPageState extends State<SpellManagementPage> {
                           ),
                         ),
                       ),
-                      Text(
-                        '${levelSpells.length}',
+                      DndAnimatedNumber(
+                        value: levelSpells.length,
+                        pulse: true,
                         style: TextStyle(
                           fontFamily: 'Inter',
                           fontSize: 12,
@@ -1335,8 +1352,11 @@ class SpellManagementPageState extends State<SpellManagementPage> {
                       const SizedBox(width: 4),
                       AnimatedRotation(
                         turns: expanded ? 0.25 : 0,
-                        duration: const Duration(milliseconds: 180),
-                        curve: Curves.easeOutCubic,
+                        duration: DndMotion.durationFor(
+                          context,
+                          DndMotion.expansion,
+                        ),
+                        curve: DndMotion.standardCurve,
                         child: Icon(
                           Icons.chevron_right_rounded,
                           size: 22,
@@ -1352,8 +1372,8 @@ class SpellManagementPageState extends State<SpellManagementPage> {
         ),
         ClipRect(
           child: AnimatedSize(
-            duration: const Duration(milliseconds: 180),
-            curve: Curves.easeOutCubic,
+            duration: DndMotion.durationFor(context, DndMotion.expansion),
+            curve: DndMotion.standardCurve,
             alignment: Alignment.topCenter,
             child: expanded
                 ? Padding(
@@ -1365,16 +1385,29 @@ class SpellManagementPageState extends State<SpellManagementPage> {
                         final cardWidth = wide
                             ? (constraints.maxWidth - spacing) / 2
                             : constraints.maxWidth;
-                        return Wrap(
-                          spacing: spacing,
-                          runSpacing: spacing,
-                          children: [
-                            for (final spell in levelSpells)
-                              SizedBox(
-                                width: cardWidth,
-                                child: _buildSpellCard(spell, accent, loc, p),
-                              ),
-                          ],
+                        return DndAnimatedListSize(
+                          child: Wrap(
+                            spacing: spacing,
+                            runSpacing: spacing,
+                            children: [
+                              for (final spell in levelSpells)
+                                DndEntrance(
+                                  key: ValueKey(
+                                    'spell-card-${spell.uuid ?? spell.name}',
+                                  ),
+                                  travel: 6,
+                                  child: SizedBox(
+                                    width: cardWidth,
+                                    child: _buildSpellCard(
+                                      spell,
+                                      accent,
+                                      loc,
+                                      p,
+                                    ),
+                                  ),
+                                ),
+                            ],
+                          ),
                         );
                       },
                     ),

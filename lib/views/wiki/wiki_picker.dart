@@ -5,6 +5,7 @@ import 'package:dnd/classes/wiki_parser.dart';
 import 'package:dnd/classes/wiki_picker.dart';
 import 'package:dnd/classes/wiki_user_state.dart';
 import 'package:dnd/l10n/app_localizations.dart';
+import 'package:dnd/theme/dnd_motion.dart';
 import 'package:dnd/theme/dnd_palette.dart';
 import 'package:dnd/views/wiki/wiki_category_view.dart';
 import 'package:dnd/views/wiki/wiki_navigation.dart';
@@ -38,19 +39,18 @@ Future<List<T>?> pushWikiMultiPicker<T>({
     initialSelection: initialSelection,
   );
   try {
-    final result = await Navigator.of(context).push<List<dynamic>>(
-      MaterialPageRoute(
-        builder: (_) => WikiCategoryPage(
-          category: category,
-          catalog: catalog,
-          userState: userState,
-          callbacks: WikiEntryCallbacks(catalog: catalog, picker: session),
-          pickerTitle: title,
-          pickerIconAsset: iconAsset,
-          pickerBanner: banner,
-          pickerConfirmLabel: confirmLabel,
-          weaponPicker: weaponPicker,
-        ),
+    final result = await DndNavigator.push<List<dynamic>>(
+      context,
+      (_) => WikiCategoryPage(
+        category: category,
+        catalog: catalog,
+        userState: userState,
+        callbacks: WikiEntryCallbacks(catalog: catalog, picker: session),
+        pickerTitle: title,
+        pickerIconAsset: iconAsset,
+        pickerBanner: banner,
+        pickerConfirmLabel: confirmLabel,
+        weaponPicker: weaponPicker,
       ),
     );
     if (result == null) return null;
@@ -82,17 +82,16 @@ Future<T?> pushWikiSinglePicker<T>({
     entryFilter: entryFilter,
   );
   try {
-    final result = await Navigator.of(context).push<dynamic>(
-      MaterialPageRoute(
-        builder: (_) => WikiCategoryPage(
-          category: category,
-          catalog: catalog,
-          userState: userState,
-          callbacks: WikiEntryCallbacks(catalog: catalog, picker: session),
-          pickerTitle: title,
-          pickerIconAsset: iconAsset,
-          pickerBanner: banner,
-        ),
+    final result = await DndNavigator.push<dynamic>(
+      context,
+      (_) => WikiCategoryPage(
+        category: category,
+        catalog: catalog,
+        userState: userState,
+        callbacks: WikiEntryCallbacks(catalog: catalog, picker: session),
+        pickerTitle: title,
+        pickerIconAsset: iconAsset,
+        pickerBanner: banner,
       ),
     );
     return result is T ? result : null;

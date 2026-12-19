@@ -5,6 +5,7 @@ import 'package:dnd/classes/wiki_catalog.dart';
 import 'package:dnd/classes/wiki_entry_grouping.dart';
 import 'package:dnd/classes/wiki_user_state.dart';
 import 'package:dnd/l10n/app_localizations.dart';
+import 'package:dnd/theme/dnd_motion.dart';
 import 'package:dnd/theme/dnd_palette.dart';
 import 'package:dnd/views/wiki/wiki_navigation.dart';
 import 'package:dnd/views/wiki/wiki_provenance_ui.dart';
@@ -394,14 +395,21 @@ class _WikiSearchPageState extends State<WikiSearchPage> {
     return items;
   }
 
-  Future<void> _openHit(WikiSearchHit hit) async {
-    final result = await openWikiEntry(
-      context,
+  Future<bool> _prepareHit(WikiSearchHit hit) async {
+    await widget.userState.recordRecent(hit.category, hit.entry);
+    return mounted;
+  }
+
+  Widget _buildHitPage(WikiSearchHit hit) {
+    return buildWikiDetailPage(
+      hit.entry,
       category: hit.category,
-      entry: hit.entry,
       callbacks: widget.callbacks,
       userState: widget.userState,
     );
+  }
+
+  void _handleHitClosed(dynamic result) {
     if (!mounted) return;
     if (result != null) {
       Navigator.of(context).pop(result);
@@ -488,109 +496,133 @@ class _WikiSearchPageState extends State<WikiSearchPage> {
                   ),
                 ),
                 Expanded(
-                  child: trimmedQuery.isEmpty
-                      ? SingleChildScrollView(
-                          child: DndEmptyState(
-                            iconAsset: DndIcons.search,
-                            title: loc.searchCompendium,
-                            message: loc.startTypingSearch,
-                          ),
-                        )
-                      : _loading
-                      ? const DndLoadingState()
-                      : _error
-                      ? DndErrorState(
-                          message: loc.operationFailed,
-                          onRetry: _runSearch,
-                        )
-                      : items.isEmpty
-                      ? SingleChildScrollView(
-                          child: DndEmptyState(
-                            iconAsset: DndIcons.search,
-                            title: loc.noresultfound,
-                            message: loc.noSearchResultsHint,
-                            actionLabel: loc.clearSearch,
-                            onAction: () {
-                              _searchController.clear();
-                            },
-                          ),
-                        )
-                      : ListView.builder(
-                          padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
-                          itemCount: items.length,
-                          itemBuilder: (context, index) {
-                            final item = items[index];
-                            if (item.kind == _SearchItemKind.header) {
-                              return Padding(
-                                padding: EdgeInsets.only(
-                                  top: index == 0 ? 6 : 16,
-                                  bottom: 8,
-                                ),
-                                child: Row(
-                                  children: [
-                                    Expanded(
-                                      child: Text(
-                                        item.title ?? '',
-                                        style: TextStyle(
-                                          fontFamily: 'Cinzel',
-                                          fontSize: 16,
-                                          fontWeight: FontWeight.w600,
-                                          color: p.textPrimary,
+                  child: DndStateSwitcher(
+                    child: trimmedQuery.isEmpty
+                        ? SingleChildScrollView(
+                            key: const ValueKey('wiki-search-start'),
+                            child: DndEmptyState(
+                              iconAsset: DndIcons.search,
+                              title: loc.searchCompendium,
+                              message: loc.startTypingSearch,
+                            ),
+                          )
+                        : _loading
+                        ? const DndLoadingState(
+                            key: ValueKey('wiki-search-loading'),
+                          )
+                        : _error
+                        ? DndErrorState(
+                            key: const ValueKey('wiki-search-error'),
+                            message: loc.operationFailed,
+                            onRetry: _runSearch,
+                          )
+                        : items.isEmpty
+                        ? SingleChildScrollView(
+                            key: const ValueKey('wiki-search-empty'),
+                            child: DndEmptyState(
+                              iconAsset: DndIcons.search,
+                              title: loc.noresultfound,
+                              message: loc.noSearchResultsHint,
+                              actionLabel: loc.clearSearch,
+                              onAction: () {
+                                _searchController.clear();
+                              },
+                            ),
+                          )
+                        : ListView.builder(
+                            key: const ValueKey('wiki-search-list'),
+                            padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
+                            itemCount: items.length,
+                            itemBuilder: (context, index) {
+                              final item = items[index];
+                              if (item.kind == _SearchItemKind.header) {
+                                return Padding(
+                                  padding: EdgeInsets.only(
+                                    top: index == 0 ? 6 : 16,
+                                    bottom: 8,
+                                  ),
+                                  child: Row(
+                                    children: [
+                                      Expanded(
+                                        child: Text(
+                                          item.title ?? '',
+                                          style: TextStyle(
+                                            fontFamily: 'Cinzel',
+                                            fontSize: 16,
+                                            fontWeight: FontWeight.w600,
+                                            color: p.textPrimary,
+                                          ),
                                         ),
                                       ),
-                                    ),
-                                    Text(
-                                      '${item.count ?? 0}',
-                                      style: TextStyle(
-                                        fontFamily: 'Inter',
-                                        fontSize: 12,
-                                        color: p.textMuted,
+                                      Text(
+                                        '${item.count ?? 0}',
+                                        style: TextStyle(
+                                          fontFamily: 'Inter',
+                                          fontSize: 12,
+                                          color: p.textMuted,
+                                        ),
                                       ),
-                                    ),
-                                  ],
-                                ),
-                              );
-                            }
-                            final hit = item.hit!;
-                            final groupEntries = item.groupEntries.isEmpty
-                                ? [hit.entry]
-                                : item.groupEntries;
-                            final useGrouping = widget.callbacks.picker == null;
-                            return Padding(
-                              padding: const EdgeInsets.only(bottom: 8),
-                              child: WikiEntryRow(
-                                category: hit.category,
-                                entry: hit.entry,
-                                subtitle: hit.titleMatch
-                                    ? wikiEntrySubtitle(hit.entry, loc)
-                                    : _descriptionSnippet(hit, trimmedQuery),
-                                highlight: hit.titleMatch ? null : trimmedQuery,
-                                versionCount: groupEntries.length,
-                                isFavorite: useGrouping
-                                    ? widget.userState.isFavoriteGroup(
-                                        hit.category,
-                                        groupEntries,
-                                      )
-                                    : widget.userState.isFavorite(
-                                        hit.category,
-                                        hit.entry,
-                                      ),
-                                onToggleFavorite: useGrouping
-                                    ? () =>
-                                          widget.userState.toggleFavoriteGroup(
+                                    ],
+                                  ),
+                                );
+                              }
+                              final hit = item.hit!;
+                              final groupEntries = item.groupEntries.isEmpty
+                                  ? [hit.entry]
+                                  : item.groupEntries;
+                              final useGrouping =
+                                  widget.callbacks.picker == null;
+                              final hitKey =
+                                  '${hit.category.name}-${wikiEntryName(hit.entry)}';
+                              return DndEntrance(
+                                key: ValueKey('wiki-search-row-$hitKey'),
+                                travel: 6,
+                                child: Padding(
+                                  padding: const EdgeInsets.only(bottom: 8),
+                                  child: WikiEntryRow(
+                                    key: ValueKey('wiki-search-entry-$hitKey'),
+                                    category: hit.category,
+                                    entry: hit.entry,
+                                    subtitle: hit.titleMatch
+                                        ? wikiEntrySubtitle(hit.entry, loc)
+                                        : _descriptionSnippet(
+                                            hit,
+                                            trimmedQuery,
+                                          ),
+                                    highlight: hit.titleMatch
+                                        ? null
+                                        : trimmedQuery,
+                                    versionCount: groupEntries.length,
+                                    isFavorite: useGrouping
+                                        ? widget.userState.isFavoriteGroup(
                                             hit.category,
                                             groupEntries,
-                                            representative: hit.entry,
                                           )
-                                    : () => widget.userState.toggleFavorite(
-                                        hit.category,
-                                        hit.entry,
-                                      ),
-                                onTap: () => _openHit(hit),
-                              ),
-                            );
-                          },
-                        ),
+                                        : widget.userState.isFavorite(
+                                            hit.category,
+                                            hit.entry,
+                                          ),
+                                    onToggleFavorite: useGrouping
+                                        ? () => widget.userState
+                                              .toggleFavoriteGroup(
+                                                hit.category,
+                                                groupEntries,
+                                                representative: hit.entry,
+                                              )
+                                        : () => widget.userState.toggleFavorite(
+                                            hit.category,
+                                            hit.entry,
+                                          ),
+                                    onTap: () {},
+                                    openBuilder: (_) => _buildHitPage(hit),
+                                    onBeforeOpen: () => _prepareHit(hit),
+                                    onClosed: _handleHitClosed,
+                                  ),
+                                ),
+                              );
+                            },
+                          ),
+                  ),
                 ),
               ],
             ),

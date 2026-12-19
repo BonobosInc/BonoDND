@@ -28,6 +28,7 @@ import 'package:dnd/views/dice/dice_entry.dart';
 
 import 'package:path_provider/path_provider.dart';
 import 'package:dnd/l10n/app_localizations.dart';
+import 'package:dnd/theme/dnd_motion.dart';
 import 'package:dnd/theme/dnd_palette.dart';
 import 'package:dnd/widgets/dnd_components.dart';
 import 'package:dnd/widgets/dnd_icon.dart';
@@ -628,40 +629,39 @@ class CharacterViewState extends State<CharacterView> {
   }
 
   void _openSessionImmersive() {
-    final navigator = Navigator.of(context, rootNavigator: true);
     if (_sessionManager.isHosting) {
-      navigator.push(
-        MaterialPageRoute(
-          builder: (_) => HostPage(
-            server: _sessionManager.server!,
-            sessionName: _sessionManager.server!.name,
-            wikiParser: widget.wikiParser,
-            profileManager: widget.profileManager,
-          ),
+      DndNavigator.push(
+        context,
+        (_) => HostPage(
+          server: _sessionManager.server!,
+          sessionName: _sessionManager.server!.name,
+          wikiParser: widget.wikiParser,
+          profileManager: widget.profileManager,
         ),
+        useRootNavigator: true,
       );
     } else if (_sessionManager.isConnected) {
-      navigator.push(
-        MaterialPageRoute(
-          builder: (_) => ClientPage(
-            client: _sessionManager.client!,
-            playerName: _sessionManager.client!.playerName ?? 'Unknown Player',
-            isFromLobby: false,
-            profileManager: widget.profileManager,
-          ),
+      DndNavigator.push(
+        context,
+        (_) => ClientPage(
+          client: _sessionManager.client!,
+          playerName: _sessionManager.client!.playerName ?? 'Unknown Player',
+          isFromLobby: false,
+          profileManager: widget.profileManager,
         ),
+        useRootNavigator: true,
       );
     } else {
-      navigator.push(
-        MaterialPageRoute(
-          builder: (_) => LobbyPage(
-            server: _sessionManager.getOrCreateServer(),
-            client: _sessionManager.getOrCreateClient(),
-            profiles: widget.profileManager.profiles,
-            profileManager: widget.profileManager,
-            wikiParser: widget.wikiParser,
-          ),
+      DndNavigator.push(
+        context,
+        (_) => LobbyPage(
+          server: _sessionManager.getOrCreateServer(),
+          client: _sessionManager.getOrCreateClient(),
+          profiles: widget.profileManager.profiles,
+          profileManager: widget.profileManager,
+          wikiParser: widget.wikiParser,
         ),
+        useRootNavigator: true,
       );
     }
   }
@@ -872,8 +872,21 @@ class CharacterViewState extends State<CharacterView> {
     required String label,
     required String tooltip,
     required VoidCallback onTap,
+    int? animatedValue,
+    String Function(int value)? formatter,
+    bool pulse = false,
+    Color? pulseGlowColor,
   }) {
     final p = DndPalette.of(context);
+    final style = TextStyle(
+      fontFamily: 'Inter',
+      fontSize: 11.5,
+      height: 1.3,
+      color: p.textSecondary,
+      decoration: TextDecoration.underline,
+      decorationStyle: TextDecorationStyle.dotted,
+      decorationColor: p.textMuted,
+    );
     return Tooltip(
       message: tooltip,
       child: Semantics(
@@ -884,20 +897,22 @@ class CharacterViewState extends State<CharacterView> {
           borderRadius: BorderRadius.circular(4),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 2),
-            child: Text(
-              label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontFamily: 'Inter',
-                fontSize: 11.5,
-                height: 1.3,
-                color: p.textSecondary,
-                decoration: TextDecoration.underline,
-                decorationStyle: TextDecorationStyle.dotted,
-                decorationColor: p.textMuted,
-              ),
-            ),
+            child: animatedValue == null
+                ? Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: style,
+                  )
+                : DndAnimatedNumber(
+                    value: animatedValue,
+                    formatter: formatter,
+                    pulse: pulse,
+                    pulseGlowColor: pulseGlowColor,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: style,
+                  ),
           ),
         ),
       ),
@@ -1056,6 +1071,10 @@ class CharacterViewState extends State<CharacterView> {
                               label: '${loc.level} $level',
                               tooltip: '${loc.edit} ${loc.level}',
                               onTap: _showLevelDialog,
+                              animatedValue: level,
+                              formatter: (value) => '${loc.level} $value',
+                              pulse: true,
+                              pulseGlowColor: p.gold,
                             ),
                             Padding(
                               padding: const EdgeInsets.symmetric(
@@ -1075,6 +1094,9 @@ class CharacterViewState extends State<CharacterView> {
                               label: '${loc.xp} $xp',
                               tooltip: '${loc.edit} ${loc.xp}',
                               onTap: _showXPDialog,
+                              animatedValue: xp,
+                              formatter: (value) => '${loc.xp} $value',
+                              pulse: true,
                             ),
                           ],
                         ),
@@ -1251,12 +1273,11 @@ class _CharacterMorePage extends StatelessWidget {
                   iconAsset: DndIcons.character,
                   accentColor: p.gold,
                   onTap: () {
-                    Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (_) => CharacterProfilePage(
-                          profileManager: profileManager,
-                          wikiParser: wikiParser,
-                        ),
+                    DndNavigator.push(
+                      context,
+                      (_) => CharacterProfilePage(
+                        profileManager: profileManager,
+                        wikiParser: wikiParser,
                       ),
                     );
                   },
@@ -1268,11 +1289,9 @@ class _CharacterMorePage extends StatelessWidget {
                   iconAsset: DndIcons.note,
                   accentColor: p.accentYellow,
                   onTap: () {
-                    Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (_) =>
-                            CharacterNotesPage(profileManager: profileManager),
-                      ),
+                    DndNavigator.push(
+                      context,
+                      (_) => CharacterNotesPage(profileManager: profileManager),
                     );
                   },
                 ),
@@ -1296,10 +1315,9 @@ class _CharacterMorePage extends StatelessWidget {
                   iconAsset: DndIcons.book,
                   accentColor: p.accentTeal,
                   onTap: () {
-                    Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (_) => WikiPage(wikiParser: wikiParser),
-                      ),
+                    DndNavigator.push(
+                      context,
+                      (_) => WikiPage(wikiParser: wikiParser),
                     );
                   },
                 ),
@@ -1318,9 +1336,7 @@ class _CharacterMorePage extends StatelessWidget {
                   iconAsset: DndIcons.settings,
                   accentColor: p.accentCyan,
                   onTap: () {
-                    Navigator.of(context).push(
-                      MaterialPageRoute(builder: (_) => const SettingsPage()),
-                    );
+                    DndNavigator.push(context, (_) => const SettingsPage());
                   },
                 ),
               ],
@@ -1347,8 +1363,6 @@ class _AnimatedTabSwitcher extends StatefulWidget {
 
 class _AnimatedTabSwitcherState extends State<_AnimatedTabSwitcher>
     with SingleTickerProviderStateMixin {
-  static const Duration _duration = Duration(milliseconds: 220);
-
   late final AnimationController _controller;
   int? _previousIndex;
   int _direction = 1;
@@ -1358,7 +1372,7 @@ class _AnimatedTabSwitcherState extends State<_AnimatedTabSwitcher>
     super.initState();
     _controller = AnimationController(
       vsync: this,
-      duration: _duration,
+      duration: DndMotion.standard,
       value: 1,
     );
   }
@@ -1372,8 +1386,7 @@ class _AnimatedTabSwitcherState extends State<_AnimatedTabSwitcher>
     final newIndex = widget.selectedIndex;
     _direction = newIndex > oldIndex ? 1 : -1;
 
-    final reduceMotion =
-        MediaQuery.maybeOf(context)?.disableAnimations ?? false;
+    final reduceMotion = DndMotion.reduceMotion(context);
     if (reduceMotion) {
       _previousIndex = null;
       _controller.value = 1;
@@ -1381,6 +1394,7 @@ class _AnimatedTabSwitcherState extends State<_AnimatedTabSwitcher>
     }
 
     _previousIndex = oldIndex;
+    _controller.duration = DndMotion.durationFor(context, DndMotion.standard);
     _controller.forward(from: 0).then((_) {
       if (!mounted) return;
       if (_previousIndex == oldIndex) {
@@ -1399,8 +1413,7 @@ class _AnimatedTabSwitcherState extends State<_AnimatedTabSwitcher>
   Widget build(BuildContext context) {
     final active = widget.selectedIndex;
     final previous = _previousIndex;
-    final reduceMotion =
-        MediaQuery.maybeOf(context)?.disableAnimations ?? false;
+    final reduceMotion = DndMotion.reduceMotion(context);
 
     final layers = <_TabLayer>[];
     for (var i = 0; i < widget.children.length; i++) {
@@ -1459,11 +1472,30 @@ class _AnimatedTabSwitcherState extends State<_AnimatedTabSwitcher>
           ),
         ),
         builder: (context, child) {
-          final progress = Curves.easeOutCubic.transform(_controller.value);
-          final offset = layer.isActive
-              ? Offset(_direction * 0.06 * (1 - progress), 0)
-              : Offset(-_direction * 0.03 * progress, 0);
-          return FractionalTranslation(translation: offset, child: child);
+          if (DndMotion.reduceMotion(context)) return child!;
+          final raw = _controller.value;
+          if (layer.isActive) {
+            final fade = Interval(
+              0.28,
+              1.0,
+              curve: DndMotion.standardCurve,
+            ).transform(raw);
+            final slide = DndMotion.emphasizedCurve.transform(raw);
+            final offset = Offset(_direction * 0.08 * (1 - slide), 0);
+            return FractionalTranslation(
+              translation: offset,
+              child: Opacity(opacity: fade.clamp(0.0, 1.0), child: child),
+            );
+          }
+          final fade =
+              1 -
+              Interval(0.0, 0.3, curve: DndMotion.accelerate).transform(raw);
+          final slide = DndMotion.standardCurve.transform(raw);
+          final offset = Offset(-_direction * 0.06 * slide, 0);
+          return FractionalTranslation(
+            translation: offset,
+            child: Opacity(opacity: fade.clamp(0.0, 1.0), child: child),
+          );
         },
       ),
     );

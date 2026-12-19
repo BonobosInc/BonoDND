@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:dnd/classes/creator/creator_mechanics.dart';
 import 'package:dnd/theme/dnd_palette.dart';
 import 'package:dnd/widgets/dnd_components.dart';
+import 'package:dnd/widgets/dnd_expandable.dart';
 import 'package:dnd/widgets/dnd_icon.dart';
 import 'package:dnd/classes/wiki_catalog.dart';
 import 'package:dnd/classes/wiki_classes.dart';
@@ -106,12 +107,15 @@ class ClassDetailPageState extends State<ClassDetailPage> {
     final mechanics = CreatorMechanics.forClass(cls);
     final equipment = formatWikiEquipmentGroups(mechanics.equipmentGroups);
     final hasSlots = _hasNonZeroSlots();
-    final sortedLevels = featuresByLevel.keys
-        .map((level) => int.tryParse(level.trim()))
-        .whereType<int>()
-        .where((level) => (featuresByLevel['$level'] ?? const []).isNotEmpty)
-        .toList()
-      ..sort();
+    final sortedLevels =
+        featuresByLevel.keys
+            .map((level) => int.tryParse(level.trim()))
+            .whereType<int>()
+            .where(
+              (level) => (featuresByLevel['$level'] ?? const []).isNotEmpty,
+            )
+            .toList()
+          ..sort();
     final hitDie = cls.hd.trim().isEmpty
         ? (mechanics.hitDie == null ? '' : 'd${mechanics.hitDie}')
         : (cls.hd.trim().toLowerCase().startsWith('d')
@@ -216,8 +220,7 @@ class ClassDetailPageState extends State<ClassDetailPage> {
                               width: 5,
                               height: 5,
                               decoration: BoxDecoration(
-                                color: DndPalette.of(context)
-                                    .gold
+                                color: DndPalette.of(context).gold
                                     .withValues(alpha: 0.85),
                                 shape: BoxShape.circle,
                               ),
@@ -269,81 +272,81 @@ class ClassDetailPageState extends State<ClassDetailPage> {
     final p = DndPalette.of(context);
     final levelString = level.toString();
     final features = featuresByLevel[levelString] ?? const <FeatureData>[];
-    final previewParts = features.take(3).map((feature) => feature.name).toList();
+    final previewParts = features
+        .take(3)
+        .map((feature) => feature.name)
+        .toList();
     final preview = features.length > previewParts.length
         ? '${previewParts.join(' · ')} · +${features.length - previewParts.length} more'
         : previewParts.join(' · ');
-    return Theme(
-      data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
-      child: ExpansionTile(
-        tilePadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 1),
-        childrenPadding: const EdgeInsets.only(bottom: 4),
-        leading: DndIconBadge(
-          asset: DndIcons.star,
-          size: 32,
-          iconSize: 16,
-          color: p.accentYellow,
+    return DndExpansionSection(
+      tilePadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 1),
+      childrenPadding: const EdgeInsets.only(bottom: 4),
+      leading: DndIconBadge(
+        asset: DndIcons.star,
+        size: 32,
+        iconSize: 16,
+        color: p.accentYellow,
+      ),
+      title: Text(
+        '${loc.level} $levelString',
+        style: TextStyle(
+          fontFamily: 'Cinzel',
+          fontSize: 15.5,
+          fontWeight: FontWeight.w600,
+          color: p.textPrimary,
         ),
-        title: Text(
-          '${loc.level} $levelString',
-          style: TextStyle(
-            fontFamily: 'Cinzel',
-            fontSize: 15.5,
-            fontWeight: FontWeight.w600,
-            color: p.textPrimary,
-          ),
-        ),
-        subtitle: preview.isEmpty
-            ? null
-            : Text(
-                preview,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontFamily: 'Inter',
-                  fontSize: 12,
-                  height: 1.3,
-                  color: p.textSecondary,
-                ),
-              ),
-        children: [
-          for (final feature in features)
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 1),
-              child: WikiListRow(
-                title: feature.name,
-                leading: widget.importFeat
-                    ? Checkbox(
-                        value: selectedFeatures.contains(feature),
-                        onChanged: (isSelected) {
-                          onFeatureSelected(feature, isSelected ?? false);
-                        },
-                      )
-                    : Icon(
-                        Icons.auto_awesome_rounded,
-                        size: 16,
-                        color: p.gold.withValues(alpha: 0.85),
-                      ),
-                onTap: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) => wrapWithWikiDetailScope(
-                        this.context,
-                        FeatureDetailPage(
-                          featureData: feature,
-                          importFeat: widget.importFeat,
-                          contextLabel:
-                              '${loc.level} $levelString · ${loc.classKey} · ${loc.feature}',
-                        ),
-                      ),
-                    ),
-                  );
-                },
+      ),
+      subtitle: preview.isEmpty
+          ? null
+          : Text(
+              preview,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontFamily: 'Inter',
+                fontSize: 12,
+                height: 1.3,
+                color: p.textSecondary,
               ),
             ),
-        ],
-      ),
+      children: [
+        for (final feature in features)
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 1),
+            child: WikiListRow(
+              title: feature.name,
+              leading: widget.importFeat
+                  ? Checkbox(
+                      value: selectedFeatures.contains(feature),
+                      onChanged: (isSelected) {
+                        onFeatureSelected(feature, isSelected ?? false);
+                      },
+                    )
+                  : Icon(
+                      Icons.auto_awesome_rounded,
+                      size: 16,
+                      color: p.gold.withValues(alpha: 0.85),
+                    ),
+              onTap: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => wrapWithWikiDetailScope(
+                      this.context,
+                      FeatureDetailPage(
+                        featureData: feature,
+                        importFeat: widget.importFeat,
+                        contextLabel:
+                            '${loc.level} $levelString · ${loc.classKey} · ${loc.feature}',
+                      ),
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+      ],
     );
   }
 
@@ -467,7 +470,8 @@ class FeatureDetailPage extends StatelessWidget {
     final loc = AppLocalizations.of(context)!;
     final scope = WikiDetailScope.maybeOf(context);
     final parentName = scope == null ? '' : wikiEntryName(scope.entry);
-    final parentContext = contextLabel ??
+    final parentContext =
+        contextLabel ??
         (parentName.trim().isEmpty
             ? null
             : '$parentName · ${loc.classKey} · ${loc.feature}');

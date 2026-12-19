@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:dnd/l10n/app_localizations.dart';
+import 'package:dnd/theme/dnd_motion.dart';
 import 'package:dnd/theme/dnd_palette.dart';
 import 'package:dnd/widgets/dnd_components.dart';
 import 'package:dnd/widgets/dnd_icon.dart';
@@ -88,30 +89,38 @@ class DndAutoSaveIndicator extends StatelessWidget {
             return const SizedBox.shrink();
         }
 
+        final reduceMotion = DndMotion.reduceMotion(context);
+        final row = Row(
+          key: ValueKey(state),
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            leading,
+            const SizedBox(width: 5),
+            Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontFamily: 'Inter',
+                fontSize: 11.5,
+                fontWeight: FontWeight.w500,
+                color: color,
+              ),
+            ),
+          ],
+        );
         return Tooltip(
           message: state == DndSaveState.error ? loc.operationFailed : label,
-          child: AnimatedSwitcher(
-            duration: const Duration(milliseconds: 160),
-            child: Row(
-              key: ValueKey(state),
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                leading,
-                const SizedBox(width: 5),
-                Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontFamily: 'Inter',
-                    fontSize: 11.5,
-                    fontWeight: FontWeight.w500,
-                    color: color,
-                  ),
+          child: reduceMotion
+              ? row
+              : AnimatedSwitcher(
+                  duration: DndMotion.short,
+                  switchInCurve: DndMotion.standardCurve,
+                  switchOutCurve: DndMotion.emphasizedCurve,
+                  transitionBuilder: (child, animation) =>
+                      FadeTransition(opacity: animation, child: child),
+                  child: row,
                 ),
-              ],
-            ),
-          ),
         );
       },
     );

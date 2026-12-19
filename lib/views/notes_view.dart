@@ -5,8 +5,10 @@ import 'package:material_ui/material_ui.dart';
 import 'package:dnd/classes/character_data_source.dart';
 import 'package:dnd/configs/defines.dart';
 import 'package:dnd/l10n/app_localizations.dart';
+import 'package:dnd/theme/dnd_motion.dart';
 import 'package:dnd/theme/dnd_palette.dart';
 import 'package:dnd/widgets/dnd_components.dart';
+import 'package:dnd/widgets/dnd_expandable.dart';
 import 'package:dnd/widgets/dnd_icon.dart';
 import 'package:dnd/widgets/dnd_feedback.dart';
 
@@ -80,7 +82,7 @@ class NotesPageState extends State<NotesPage> {
     'Mittelgroß',
     'Groß',
     'Riesig',
-    'Gigantisch'
+    'Gigantisch',
   ];
 
   final ScrollController _scrollController = ScrollController();
@@ -97,29 +99,31 @@ class NotesPageState extends State<NotesPage> {
 
   Future<void> _fetchFeats() async {
     featsData = await widget.wikiParser.feats;
-    List<Map<String, dynamic>> fetchedFeats =
-        await widget.profileManager.getFeats();
+    List<Map<String, dynamic>> fetchedFeats = await widget.profileManager
+        .getFeats();
 
     setState(() {
       feats.clear();
       for (var feat in fetchedFeats) {
-        feats.add(Feat(
-          name: feat['featname'],
-          description: feat['description'] ?? '',
-          uuid: feat['ID'],
-          type: feat['type'],
-        ));
+        feats.add(
+          Feat(
+            name: feat['featname'],
+            description: feat['description'] ?? '',
+            uuid: feat['ID'],
+            type: feat['type'],
+          ),
+        );
       }
       feats.sort((a, b) => a.uuid.toString().compareTo(b.uuid.toString()));
     });
   }
 
   Future<void> _loadCharacterData() async {
-    List<Map<String, dynamic>> result =
-        await widget.profileManager.getProfileInfo();
+    List<Map<String, dynamic>> result = await widget.profileManager
+        .getProfileInfo();
 
-    List<Map<String, dynamic>> profs =
-        await widget.profileManager.getProficiencies();
+    List<Map<String, dynamic>> profs = await widget.profileManager
+        .getProficiencies();
 
     if (result.isNotEmpty) {
       Map<String, dynamic> characterData = result.first;
@@ -176,8 +180,8 @@ class NotesPageState extends State<NotesPage> {
   void _onFieldChangedProfs(String field, String value) {
     if (!_canEditExtras) return;
     _saveController.save(
-      () => widget.profileManager.updateProficiencies(
-          field: field, value: value),
+      () =>
+          widget.profileManager.updateProficiencies(field: field, value: value),
     );
   }
 
@@ -236,7 +240,11 @@ class NotesPageState extends State<NotesPage> {
                     value: 'addFeat',
                     child: Row(
                       children: [
-                        DndIcon(DndIcons.star, size: 17, color: p.textSecondary),
+                        DndIcon(
+                          DndIcons.star,
+                          size: 17,
+                          color: p.textSecondary,
+                        ),
                         const SizedBox(width: 10),
                         Text(loc.newFeat),
                       ],
@@ -249,7 +257,11 @@ class NotesPageState extends State<NotesPage> {
                       value: 'navigateToWiki',
                       child: Row(
                         children: [
-                          DndIcon(DndIcons.book, size: 17, color: p.textSecondary),
+                          DndIcon(
+                            DndIcons.book,
+                            size: 17,
+                            color: p.textSecondary,
+                          ),
                           const SizedBox(width: 10),
                           Text(loc.importfeatfromwiki),
                         ],
@@ -275,38 +287,35 @@ class NotesPageState extends State<NotesPage> {
                   DndCard(
                     padding: EdgeInsets.zero,
                     accentColor: p.gold,
-                    child: Theme(
-                      data: Theme.of(context)
-                          .copyWith(dividerColor: Colors.transparent),
-                      child: ExpansionTile(
-                        initiallyExpanded: true,
-                        tilePadding: const EdgeInsets.symmetric(
-                            horizontal: 14, vertical: 2),
-                        leading: DndIconBadge(
-                          asset: DndIcons.person,
-                          size: 36,
-                          iconSize: 19,
-                          color: p.accentCyan,
-                        ),
-                        title: Row(
-                          children: [
-                            Expanded(
-                              child: Text(
-                                loc.notes,
-                                style: const TextStyle(
-                                  fontFamily: 'Cinzel',
-                                  fontSize: 18,
-                                  fontWeight: FontWeight.w600,
-                                ),
+                    child: DndExpansionSection(
+                      initiallyExpanded: true,
+                      tilePadding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 2,
+                      ),
+                      leading: DndIconBadge(
+                        asset: DndIcons.person,
+                        size: 36,
+                        iconSize: 19,
+                        color: p.accentCyan,
+                      ),
+                      title: Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              loc.notes,
+                              style: const TextStyle(
+                                fontFamily: 'Cinzel',
+                                fontSize: 18,
+                                fontWeight: FontWeight.w600,
                               ),
                             ),
-                            DndAutoSaveIndicator(controller: _saveController),
-                          ],
-                        ),
-                        childrenPadding:
-                            const EdgeInsets.fromLTRB(16, 4, 16, 18),
-                        children: _buildNotesFields(),
+                          ),
+                          DndAutoSaveIndicator(controller: _saveController),
+                        ],
                       ),
+                      childrenPadding: const EdgeInsets.fromLTRB(16, 4, 16, 18),
+                      children: _buildNotesFields(),
                     ),
                   ),
                   const SizedBox(height: 20),
@@ -321,12 +330,9 @@ class NotesPageState extends State<NotesPage> {
   }
 
   void _navigateToWiki() async {
-    final result = await Navigator.push(
+    final result = await DndNavigator.push<dynamic>(
       context,
-      MaterialPageRoute(
-        builder: (context) =>
-            WikiPage(wikiParser: widget.wikiParser, importFeat: true),
-      ),
+      (context) => WikiPage(wikiParser: widget.wikiParser, importFeat: true),
     );
 
     if (result != null) {
@@ -357,13 +363,7 @@ class NotesPageState extends State<NotesPage> {
 
   void _showAddFeatDialog() {
     var newFeat = true;
-    _showFeatDialog(
-        Feat(
-          name: '',
-          description: '',
-          type: 'Sonstige',
-        ),
-        newFeat);
+    _showFeatDialog(Feat(name: '', description: '', type: 'Sonstige'), newFeat);
   }
 
   void _showFeatDetails(Feat feat) {
@@ -373,10 +373,12 @@ class NotesPageState extends State<NotesPage> {
 
   void _showFeatDialog(Feat feat, bool newFeat) {
     final loc = AppLocalizations.of(context)!;
-    final TextEditingController nameController =
-        TextEditingController(text: feat.name);
-    final TextEditingController descriptionController =
-        TextEditingController(text: feat.description);
+    final TextEditingController nameController = TextEditingController(
+      text: feat.name,
+    );
+    final TextEditingController descriptionController = TextEditingController(
+      text: feat.description,
+    );
     String? selectedType = feat.type;
 
     showDialog(
@@ -452,13 +454,22 @@ class NotesPageState extends State<NotesPage> {
                     value: selectedType,
                     items: [
                       DropdownMenuItem(
-                          value: 'Klasse', child: Text(loc.classKey)),
+                        value: 'Klasse',
+                        child: Text(loc.classKey),
+                      ),
                       DropdownMenuItem(value: 'Rasse', child: Text(loc.race)),
                       DropdownMenuItem(
-                          value: 'Hintergrund', child: Text(loc.background)),
+                        value: 'Hintergrund',
+                        child: Text(loc.background),
+                      ),
                       DropdownMenuItem(
-                          value: 'F\u00e4higkeiten', child: Text(loc.abilities)),
-                      DropdownMenuItem(value: 'Sonstige', child: Text(loc.other)),
+                        value: 'F\u00e4higkeiten',
+                        child: Text(loc.abilities),
+                      ),
+                      DropdownMenuItem(
+                        value: 'Sonstige',
+                        child: Text(loc.other),
+                      ),
                     ],
                     decoration: InputDecoration(labelText: loc.type),
                     onChanged: (value) {
@@ -469,8 +480,9 @@ class NotesPageState extends State<NotesPage> {
               ),
               actions: [
                 TextButton(
-                  onPressed:
-                      isSaving ? null : () => Navigator.of(context).pop(),
+                  onPressed: isSaving
+                      ? null
+                      : () => Navigator.of(context).pop(),
                   child: Text(loc.abort),
                 ),
                 FilledButton(
@@ -492,8 +504,9 @@ class NotesPageState extends State<NotesPage> {
 
   Future<void> _updateFeat(Feat feat, String description) async {
     final loc = AppLocalizations.of(context)!;
-    final finalDescription =
-        description.isEmpty ? loc.nodescription : description;
+    final finalDescription = description.isEmpty
+        ? loc.nodescription
+        : description;
 
     await widget.profileManager.updateFeat(
       featName: feat.name,
@@ -506,8 +519,9 @@ class NotesPageState extends State<NotesPage> {
 
   Future<void> _addFeat(Feat feat, String description) async {
     final loc = AppLocalizations.of(context)!;
-    final finalDescription =
-        description.isEmpty ? loc.nodescription : description;
+    final finalDescription = description.isEmpty
+        ? loc.nodescription
+        : description;
 
     await widget.profileManager.addFeat(
       featName: feat.name,
@@ -549,81 +563,152 @@ class NotesPageState extends State<NotesPage> {
 
     return <Widget>[
       ...row2(
-          Defines.infoRace,
-          _buildTextField(loc.folk, raceController, Defines.infoRace),
-          Defines.infoOrigin,
-          _buildTextField(loc.origin, originController, Defines.infoOrigin)),
+        Defines.infoRace,
+        _buildTextField(loc.folk, raceController, Defines.infoRace),
+        Defines.infoOrigin,
+        _buildTextField(loc.origin, originController, Defines.infoOrigin),
+      ),
       ...row2(
-          Defines.infoClass,
-          _buildTextField(loc.classKey, classController, Defines.infoClass),
+        Defines.infoClass,
+        _buildTextField(loc.classKey, classController, Defines.infoClass),
+        Defines.infoBackground,
+        _buildTextField(
+          loc.background,
+          backgroundController,
           Defines.infoBackground,
-          _buildTextField(
-              loc.background, backgroundController, Defines.infoBackground)),
+        ),
+      ),
       ...row2(
-          Defines.infoAge,
-          _buildTextField(loc.age, ageController, Defines.infoAge),
-          Defines.infoSex,
-          _buildTextField(loc.sex, sexController, Defines.infoSex)),
+        Defines.infoAge,
+        _buildTextField(loc.age, ageController, Defines.infoAge),
+        Defines.infoSex,
+        _buildTextField(loc.sex, sexController, Defines.infoSex),
+      ),
       ...row2(
-          Defines.infoHeight,
-          _buildTextField(loc.height, heightController, Defines.infoHeight),
-          Defines.infoWeight,
-          _buildTextField(loc.weight, weightController, Defines.infoWeight)),
+        Defines.infoHeight,
+        _buildTextField(loc.height, heightController, Defines.infoHeight),
+        Defines.infoWeight,
+        _buildTextField(loc.weight, weightController, Defines.infoWeight),
+      ),
       ...row2(
+        Defines.infoEyeColour,
+        _buildTextField(
+          loc.eyecolor,
+          eyeColourController,
           Defines.infoEyeColour,
-          _buildTextField(
-              loc.eyecolor, eyeColourController, Defines.infoEyeColour),
+        ),
+        Defines.infoHairColour,
+        _buildTextField(
+          loc.haircolor,
+          hairColourController,
           Defines.infoHairColour,
-          _buildTextField(
-              loc.haircolor, hairColourController, Defines.infoHairColour)),
+        ),
+      ),
       ...row2(
+        Defines.infoSkinColour,
+        _buildTextField(
+          loc.skincolor,
+          skinColourController,
           Defines.infoSkinColour,
-          _buildTextField(
-              loc.skincolor, skinColourController, Defines.infoSkinColour),
-          Defines.infoGod,
-          _buildTextField(loc.faith, godController, Defines.infoGod)),
+        ),
+        Defines.infoGod,
+        _buildTextField(loc.faith, godController, Defines.infoGod),
+      ),
       ...row2(
-          Defines.infoSize,
-          _buildTextField(loc.sizecat, sizeController, Defines.infoSize),
+        Defines.infoSize,
+        _buildTextField(loc.sizecat, sizeController, Defines.infoSize),
+        Defines.infoAlignment,
+        _buildTextField(
+          loc.alignment,
+          alignmentController,
           Defines.infoAlignment,
-          _buildTextField(
-              loc.alignment, alignmentController, Defines.infoAlignment)),
+        ),
+      ),
       ...big(
+        Defines.infoAppearance,
+        _buildLargeTextField(
+          loc.look,
+          appearanceController,
           Defines.infoAppearance,
-          _buildLargeTextField(
-              loc.look, appearanceController, Defines.infoAppearance, 3)),
+          3,
+        ),
+      ),
       ...big(
+        Defines.infoPersonalityTraits,
+        _buildLargeTextField(
+          loc.personalitytraits,
+          personalityTraitsController,
           Defines.infoPersonalityTraits,
-          _buildLargeTextField(loc.personalitytraits,
-              personalityTraitsController, Defines.infoPersonalityTraits, 3)),
+          3,
+        ),
+      ),
       ...big(
+        Defines.infoIdeals,
+        _buildLargeTextField(
+          loc.ideals,
+          idealsController,
           Defines.infoIdeals,
-          _buildLargeTextField(
-              loc.ideals, idealsController, Defines.infoIdeals, 3)),
+          3,
+        ),
+      ),
       ...big(
-          Defines.infoBonds,
-          _buildLargeTextField(
-              loc.bonds, bondsController, Defines.infoBonds, 3)),
+        Defines.infoBonds,
+        _buildLargeTextField(loc.bonds, bondsController, Defines.infoBonds, 3),
+      ),
       ...big(
-          Defines.infoFlaws,
-          _buildLargeTextField(
-              loc.flaws, flawsController, Defines.infoFlaws, 3)),
+        Defines.infoFlaws,
+        _buildLargeTextField(loc.flaws, flawsController, Defines.infoFlaws, 3),
+      ),
       ...big(
+        Defines.infoBackstory,
+        _buildLargeTextField(
+          loc.backstory,
+          backStoryController,
           Defines.infoBackstory,
-          _buildLargeTextField(
-              loc.backstory, backStoryController, Defines.infoBackstory, 15)),
+          15,
+        ),
+      ),
       ...big(
+        Defines.infoNotes,
+        _buildLargeTextField(
+          loc.otherNotes,
+          otherNotesController,
           Defines.infoNotes,
-          _buildLargeTextField(
-              loc.otherNotes, otherNotesController, Defines.infoNotes, 15)),
-      ...always(_buildLargeTextFieldProfs(
-          loc.armors, armorProfController, Defines.profArmor, 3)),
-      ...always(_buildLargeTextFieldProfs(
-          loc.weapons, weaponProfController, Defines.profWeaponList, 3)),
-      ...always(_buildLargeTextFieldProfs(
-          loc.tools, toolsProfController, Defines.profTools, 3)),
-      ...always(_buildLargeTextFieldProfs(
-          loc.languages, languageProfController, Defines.profLanguages, 3)),
+          15,
+        ),
+      ),
+      ...always(
+        _buildLargeTextFieldProfs(
+          loc.armors,
+          armorProfController,
+          Defines.profArmor,
+          3,
+        ),
+      ),
+      ...always(
+        _buildLargeTextFieldProfs(
+          loc.weapons,
+          weaponProfController,
+          Defines.profWeaponList,
+          3,
+        ),
+      ),
+      ...always(
+        _buildLargeTextFieldProfs(
+          loc.tools,
+          toolsProfController,
+          Defines.profTools,
+          3,
+        ),
+      ),
+      ...always(
+        _buildLargeTextFieldProfs(
+          loc.languages,
+          languageProfController,
+          Defines.profLanguages,
+          3,
+        ),
+      ),
     ];
   }
 
@@ -632,10 +717,12 @@ class NotesPageState extends State<NotesPage> {
     final p = DndPalette.of(context);
     feats.sort((a, b) => a.uuid.toString().compareTo(b.uuid.toString()));
 
-    String className =
-        classController.text.isEmpty ? loc.classKey : classController.text;
-    String raceName =
-        raceController.text.isEmpty ? loc.folk : raceController.text;
+    String className = classController.text.isEmpty
+        ? loc.classKey
+        : classController.text;
+    String raceName = raceController.text.isEmpty
+        ? loc.folk
+        : raceController.text;
     String backgroundName = backgroundController.text.isEmpty
         ? loc.background
         : backgroundController.text;
@@ -645,7 +732,7 @@ class NotesPageState extends State<NotesPage> {
       raceName: [],
       backgroundName: [],
       loc.abilities: [],
-      loc.other: []
+      loc.other: [],
     };
 
     for (var feat in feats) {
@@ -674,98 +761,93 @@ class NotesPageState extends State<NotesPage> {
     return DndCard(
       padding: EdgeInsets.zero,
       accentColor: p.accentYellow,
-      child: Theme(
-        data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
-        child: ExpansionTile(
-          initiallyExpanded: true,
-          tilePadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
-          leading: DndIconBadge(
-            asset: DndIcons.star,
-            size: 36,
-            iconSize: 19,
-            color: p.accentYellow,
+      child: DndExpansionSection(
+        initiallyExpanded: true,
+        tilePadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
+        leading: DndIconBadge(
+          asset: DndIcons.star,
+          size: 36,
+          iconSize: 19,
+          color: p.accentYellow,
+        ),
+        title: Text(
+          loc.feats,
+          style: const TextStyle(
+            fontFamily: 'Cinzel',
+            fontSize: 18,
+            fontWeight: FontWeight.w600,
           ),
-          title: Text(
-            loc.feats,
-            style: const TextStyle(
-              fontFamily: 'Cinzel',
-              fontSize: 18,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-          childrenPadding: const EdgeInsets.only(bottom: 8),
-          children: [
-            if (feats.isEmpty)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
-                child: Align(
-                  alignment: Alignment.centerLeft,
-                  child: Text(
-                    '—',
-                    style: TextStyle(
-                      fontFamily: 'Inter',
-                      fontSize: 14,
-                      color: p.textMuted,
-                    ),
+        ),
+        childrenPadding: const EdgeInsets.only(bottom: 8),
+        children: [
+          if (feats.isEmpty)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  '—',
+                  style: TextStyle(
+                    fontFamily: 'Inter',
+                    fontSize: 14,
+                    color: p.textMuted,
                   ),
                 ),
-              )
-            else
-              for (final entry in groupedFeats.entries)
-                if (entry.value.isNotEmpty) ...[
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 2),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            entry.key.toUpperCase(),
-                            style: TextStyle(
-                              fontFamily: 'Inter',
-                              fontSize: 11,
-                              fontWeight: FontWeight.w600,
-                              letterSpacing: 0.6,
-                              color: p.textSecondary,
-                            ),
+              ),
+            )
+          else
+            for (final entry in groupedFeats.entries)
+              if (entry.value.isNotEmpty) ...[
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 2),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          entry.key.toUpperCase(),
+                          style: TextStyle(
+                            fontFamily: 'Inter',
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                            letterSpacing: 0.6,
+                            color: p.textSecondary,
                           ),
                         ),
-                        DndBadge(
-                          label: '${entry.value.length}',
-                          color: p.accentYellow,
-                        ),
-                      ],
-                    ),
+                      ),
+                      DndBadge(
+                        label: '${entry.value.length}',
+                        color: p.accentYellow,
+                      ),
+                    ],
                   ),
-                  for (final feat in entry.value)
-                    ListTile(
-                      contentPadding:
-                          const EdgeInsets.symmetric(horizontal: 16),
-                      leading: DndIcon(
-                        DndIcons.star,
-                        size: 18,
-                        color: p.gold,
-                      ),
-                      title: Text(
-                        feat.name,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      trailing: _canEditExtras
-                          ? IconButton(
-                              icon: Icon(Icons.close_rounded,
-                                  color: p.textSecondary, size: 19),
-                              tooltip: loc.delete,
-                              onPressed: () =>
-                                  _showDeleteConfirmationDialog(feat),
-                            )
-                          : null,
-                      onTap: () => _canEditExtras
-                          ? _showFeatDetails(feat)
-                          : _showFeatDetailsReadOnly(feat),
+                ),
+                for (final feat in entry.value)
+                  ListTile(
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+                    leading: DndIcon(DndIcons.star, size: 18, color: p.gold),
+                    title: Text(
+                      feat.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                     ),
-                ],
-          ],
-        ),
+                    trailing: _canEditExtras
+                        ? IconButton(
+                            icon: Icon(
+                              Icons.close_rounded,
+                              color: p.textSecondary,
+                              size: 19,
+                            ),
+                            tooltip: loc.delete,
+                            onPressed: () =>
+                                _showDeleteConfirmationDialog(feat),
+                          )
+                        : null,
+                    onTap: () => _canEditExtras
+                        ? _showFeatDetails(feat)
+                        : _showFeatDetailsReadOnly(feat),
+                  ),
+              ],
+        ],
       ),
     );
   }
@@ -815,7 +897,10 @@ class NotesPageState extends State<NotesPage> {
   }
 
   Widget _buildTextField(
-      String label, TextEditingController controller, String field) {
+    String label,
+    TextEditingController controller,
+    String field,
+  ) {
     return TextField(
       controller: controller,
       decoration: InputDecoration(
@@ -826,8 +911,12 @@ class NotesPageState extends State<NotesPage> {
     );
   }
 
-  Widget _buildLargeTextField(String label, TextEditingController controller,
-      String field, int maxLines) {
+  Widget _buildLargeTextField(
+    String label,
+    TextEditingController controller,
+    String field,
+    int maxLines,
+  ) {
     return TextField(
       controller: controller,
       decoration: InputDecoration(
@@ -839,8 +928,12 @@ class NotesPageState extends State<NotesPage> {
     );
   }
 
-  Widget _buildLargeTextFieldProfs(String label,
-      TextEditingController controller, String field, int maxLines) {
+  Widget _buildLargeTextFieldProfs(
+    String label,
+    TextEditingController controller,
+    String field,
+    int maxLines,
+  ) {
     return TextField(
       controller: controller,
       enabled: _canEditExtras,

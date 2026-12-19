@@ -3,6 +3,7 @@ import 'package:dnd/classes/wiki_catalog.dart';
 import 'package:dnd/classes/wiki_classes.dart';
 import 'package:dnd/classes/wiki_picker.dart';
 import 'package:dnd/classes/wiki_user_state.dart';
+import 'package:dnd/theme/dnd_motion.dart';
 import 'package:dnd/views/wiki/background_view.dart';
 import 'package:dnd/views/wiki/classes_view.dart';
 import 'package:dnd/views/wiki/creatures_view.dart';
@@ -221,14 +222,13 @@ Future<dynamic> openWikiEntry(
 }) async {
   await userState?.recordRecent(category, entry);
   if (!context.mounted) return null;
-  return Navigator.of(context).push(
-    MaterialPageRoute(
-      builder: (_) => buildWikiDetailPage(
-        entry,
-        callbacks: callbacks,
-        category: category,
-        userState: userState,
-      ),
+  return DndNavigator.push<dynamic>(
+    context,
+    (_) => buildWikiDetailPage(
+      entry,
+      callbacks: callbacks,
+      category: category,
+      userState: userState,
     ),
   );
 }

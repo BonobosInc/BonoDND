@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:dnd/classes/character_data_source.dart';
 import 'package:dnd/classes/character_note.dart';
 import 'package:dnd/l10n/app_localizations.dart';
+import 'package:dnd/theme/dnd_motion.dart';
 import 'package:dnd/theme/dnd_palette.dart';
 import 'package:dnd/views/note_editor_view.dart';
 import 'package:dnd/widgets/dnd_components.dart';
@@ -136,17 +137,23 @@ class _CharacterNotesTabState extends State<CharacterNotesTab>
     });
   }
 
-  Future<void> _openEditor([CharacterNote? note]) async {
-    final result = await Navigator.of(context, rootNavigator: true).push<bool>(
-      MaterialPageRoute(
-        builder: (_) =>
-            NoteEditorPage(profileManager: widget.profileManager, note: note),
-      ),
-    );
+  Future<void> _handleEditorResult(
+    bool? result, {
+    required bool existing,
+  }) async {
     if (!mounted) return;
-    if (result == true || note != null) {
+    if (result == true || existing) {
       await _loadNotes();
     }
+  }
+
+  Future<void> _openEditor([CharacterNote? note]) async {
+    final result = await DndNavigator.push<bool>(
+      context,
+      (_) => NoteEditorPage(profileManager: widget.profileManager, note: note),
+      useRootNavigator: true,
+    );
+    await _handleEditorResult(result, existing: note != null);
   }
 
   Future<void> _togglePin(CharacterNote note) async {
@@ -210,7 +217,7 @@ class _CharacterNotesTabState extends State<CharacterNotesTab>
               child: const Icon(Icons.add_rounded),
             )
           : null,
-      body: _buildBody(context, loc, p, wide),
+      body: DndStateSwitcher(child: _buildBody(context, loc, p, wide)),
     );
   }
 
@@ -221,10 +228,14 @@ class _CharacterNotesTabState extends State<CharacterNotesTab>
     bool wide,
   ) {
     if (_loading && _notes.isEmpty) {
-      return const Center(child: DndLoadingState());
+      return const Center(
+        key: ValueKey('notes-loading'),
+        child: DndLoadingState(),
+      );
     }
     if (_error != null && _notes.isEmpty) {
       return Center(
+        key: const ValueKey('notes-load-error'),
         child: DndEmptyState(
           iconAsset: DndIcons.hazard,
           title: loc.notesLoadError,
@@ -244,6 +255,7 @@ class _CharacterNotesTabState extends State<CharacterNotesTab>
     ];
 
     return LayoutBuilder(
+      key: const ValueKey('notes-content'),
       builder: (context, constraints) {
         final contentWidth = constraints.maxWidth > 960
             ? 960.0
@@ -380,50 +392,69 @@ class _CharacterNotesTabState extends State<CharacterNotesTab>
                     ],
                   ),
                   const SizedBox(height: 14),
-                  if (_notes.isEmpty)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 32),
-                      child: DndEmptyState(
-                        iconAsset: DndIcons.note,
-                        title: loc.notes,
-                        message: loc.noNotesYet,
-                        actionLabel: _readOnly ? null : loc.newNote,
-                        onAction: _readOnly ? null : () => _openEditor(),
-                      ),
-                    )
-                  else if (filtered.isEmpty)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 32),
-                      child: DndEmptyState(
-                        iconAsset: DndIcons.search,
-                        title: loc.noNotesFound,
-                        message: loc.noSearchResultsHint,
-                        actionLabel: hasFilters ? loc.clearFilters : null,
-                        onAction: hasFilters ? _clearFilters : null,
-                      ),
-                    )
-                  else
-                    LayoutBuilder(
-                      builder: (context, listConstraints) {
-                        const spacing = 12.0;
-                        final cardWidth = columns == 1
-                            ? listConstraints.maxWidth
-                            : (listConstraints.maxWidth -
-                                      spacing * (columns - 1)) /
-                                  columns;
-                        return Wrap(
-                          spacing: spacing,
-                          runSpacing: spacing,
-                          children: [
-                            for (final note in filtered)
-                              SizedBox(
-                                width: cardWidth,
-                                child: _buildNoteCard(context, loc, p, note),
-                              ),
-                          ],
-                        );
-                      },
-                    ),
+                  DndStateSwitcher(
+                    child: _notes.isEmpty
+                        ? Padding(
+                            key: const ValueKey('notes-empty'),
+                            padding: const EdgeInsets.only(top: 32),
+                            child: DndEmptyState(
+                              iconAsset: DndIcons.note,
+                              title: loc.notes,
+                              message: loc.noNotesYet,
+                              actionLabel: _readOnly ? null : loc.newNote,
+                              onAction: _readOnly ? null : () => _openEditor(),
+                            ),
+                          )
+                        : filtered.isEmpty
+                        ? Padding(
+                            key: const ValueKey('notes-no-results'),
+                            padding: const EdgeInsets.only(top: 32),
+                            child: DndEmptyState(
+                              iconAsset: DndIcons.search,
+                              title: loc.noNotesFound,
+                              message: loc.noSearchResultsHint,
+                              actionLabel: hasFilters ? loc.clearFilters : null,
+                              onAction: hasFilters ? _clearFilters : null,
+                            ),
+                          )
+                        : KeyedSubtree(
+                            key: const ValueKey('notes-list'),
+                            child: LayoutBuilder(
+                              builder: (context, listConstraints) {
+                                const spacing = 12.0;
+                                final cardWidth = columns == 1
+                                    ? listConstraints.maxWidth
+                                    : (listConstraints.maxWidth -
+                                              spacing * (columns - 1)) /
+                                          columns;
+                                return DndAnimatedListSize(
+                                  child: Wrap(
+                                    spacing: spacing,
+                                    runSpacing: spacing,
+                                    children: [
+                                      for (final note in filtered)
+                                        DndEntrance(
+                                          key: ValueKey(
+                                            'note-item-${note.id ?? note.createdAt.millisecondsSinceEpoch}',
+                                          ),
+                                          travel: 6,
+                                          child: SizedBox(
+                                            width: cardWidth,
+                                            child: _buildNoteCard(
+                                              context,
+                                              loc,
+                                              p,
+                                              note,
+                                            ),
+                                          ),
+                                        ),
+                                    ],
+                                  ),
+                                );
+                              },
+                            ),
+                          ),
+                  ),
                 ],
               ),
             ),
@@ -479,8 +510,10 @@ class _CharacterNotesTabState extends State<CharacterNotesTab>
         ? p.textSecondary
         : _categoryColor(p, category);
 
-    return DndCard(
-      onTap: () => _openEditor(note),
+    final card = DndCard(
+      key: ValueKey(
+        'note-card-${note.id ?? note.createdAt.millisecondsSinceEpoch}',
+      ),
       accentColor: note.pinned ? p.gold : null,
       padding: const EdgeInsets.fromLTRB(14, 12, 6, 12),
       child: Column(
@@ -675,6 +708,14 @@ class _CharacterNotesTabState extends State<CharacterNotesTab>
           ),
         ],
       ),
+    );
+    return DndOpenContainer<bool>(
+      radius: DndRadius.lg,
+      useRootNavigator: true,
+      openBuilder: (_) =>
+          NoteEditorPage(profileManager: widget.profileManager, note: note),
+      onClosed: (result) => _handleEditorResult(result, existing: true),
+      closedChild: card,
     );
   }
 }

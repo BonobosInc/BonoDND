@@ -4,6 +4,7 @@ import 'package:dnd/configs/version.dart';
 import 'package:dnd/l10n/app_localizations.dart';
 import 'package:dnd/theme/dnd_palette.dart';
 import 'package:dnd/widgets/dnd_components.dart';
+import 'package:dnd/widgets/dnd_expandable.dart';
 import 'package:dnd/widgets/dnd_icon.dart';
 
 class _WhatsNewSectionSpec {
@@ -294,73 +295,67 @@ class WhatsNewHistoryPage extends StatelessWidget {
                         return DndCard(
                           padding: EdgeInsets.zero,
                           accentColor: isCurrent ? p.gold : null,
-                          child: Theme(
-                            data: Theme.of(context)
-                                .copyWith(dividerColor: Colors.transparent),
-                            child: ExpansionTile(
-                              key: ValueKey(
-                                'whats-new-history-${release.version}',
-                              ),
-                              initiallyExpanded: isCurrent,
-                              maintainState: true,
-                              tilePadding: const EdgeInsets.symmetric(
-                                horizontal: 16,
-                                vertical: 4,
-                              ),
-                              childrenPadding: EdgeInsets.zero,
-                              shape: const Border(),
-                              collapsedShape: const Border(),
-                              iconColor: p.gold,
-                              collapsedIconColor: p.textSecondary,
-                              title: Wrap(
-                                spacing: 6,
-                                runSpacing: 4,
-                                crossAxisAlignment: WrapCrossAlignment.center,
-                                children: [
-                                  DndBadge(
-                                    label: 'v${release.version}',
-                                    iconAsset: DndIcons.star,
-                                    color: isCurrent ? p.gold : p.textSecondary,
-                                  ),
-                                  if (isCurrent)
-                                    DndBadge(
-                                      label: loc.whatsNewCurrentVersion,
-                                      iconAsset: DndIcons.inspiration,
-                                      color: p.accentTeal,
-                                    ),
-                                ],
-                              ),
-                              subtitle: Padding(
-                                padding: const EdgeInsets.only(top: 4),
-                                child: Text(
-                                  loc.whatsNewChangesCount(
-                                    '${release.entries.length}',
-                                  ),
-                                  style: TextStyle(
-                                    fontFamily: 'Inter',
-                                    fontSize: 12,
-                                    color: p.textSecondary,
-                                  ),
-                                ),
-                              ),
+                          child: DndExpansionSection(
+                            headerKey: ValueKey(
+                              'whats-new-history-${release.version}',
+                            ),
+                            initiallyExpanded: isCurrent,
+                            maintainState: true,
+                            tilePadding: const EdgeInsets.symmetric(
+                              horizontal: 16,
+                              vertical: 4,
+                            ),
+                            childrenPadding: EdgeInsets.zero,
+                            iconColor: p.gold,
+                            collapsedIconColor: p.textSecondary,
+                            title: Wrap(
+                              spacing: 6,
+                              runSpacing: 4,
+                              crossAxisAlignment: WrapCrossAlignment.center,
                               children: [
-                                Divider(height: 1, color: p.divider),
-                                Padding(
-                                  padding: const EdgeInsets.fromLTRB(
-                                    12,
-                                    12,
-                                    12,
-                                    14,
-                                  ),
-                                  child: _buildReleaseSections(
-                                    release,
-                                    loc,
-                                    p,
-                                    languageCode,
-                                  ),
+                                DndBadge(
+                                  label: 'v${release.version}',
+                                  iconAsset: DndIcons.star,
+                                  color: isCurrent ? p.gold : p.textSecondary,
                                 ),
+                                if (isCurrent)
+                                  DndBadge(
+                                    label: loc.whatsNewCurrentVersion,
+                                    iconAsset: DndIcons.inspiration,
+                                    color: p.accentTeal,
+                                  ),
                               ],
                             ),
+                            subtitle: Padding(
+                              padding: const EdgeInsets.only(top: 4),
+                              child: Text(
+                                loc.whatsNewChangesCount(
+                                  '${release.entries.length}',
+                                ),
+                                style: TextStyle(
+                                  fontFamily: 'Inter',
+                                  fontSize: 12,
+                                  color: p.textSecondary,
+                                ),
+                              ),
+                            ),
+                            children: [
+                              Divider(height: 1, color: p.divider),
+                              Padding(
+                                padding: const EdgeInsets.fromLTRB(
+                                  12,
+                                  12,
+                                  12,
+                                  14,
+                                ),
+                                child: _buildReleaseSections(
+                                  release,
+                                  loc,
+                                  p,
+                                  languageCode,
+                                ),
+                              ),
+                            ],
                           ),
                         );
                       },

@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:dnd/classes/weapon_property_codes.dart';
+import 'package:dnd/theme/dnd_motion.dart';
 import 'package:dnd/theme/dnd_palette.dart';
 import 'package:dnd/widgets/dnd_components.dart';
 import 'package:dnd/widgets/dnd_icon.dart';
@@ -273,16 +274,19 @@ class DndCollectionHeader extends StatelessWidget {
         DndIcon(summaryIconAsset, size: 17, color: p.gold),
         const SizedBox(width: 8),
         Flexible(
-          child: Text(
-            summary,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              fontFamily: 'Inter',
-              fontSize: 13.5,
-              fontWeight: FontWeight.w600,
-              height: 1.3,
-              color: p.textSecondary,
+          child: DndFadeSwitcher(
+            child: Text(
+              summary,
+              key: ValueKey(summary),
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontFamily: 'Inter',
+                fontSize: 13.5,
+                fontWeight: FontWeight.w600,
+                height: 1.3,
+                color: p.textSecondary,
+              ),
             ),
           ),
         ),
@@ -448,40 +452,49 @@ class _DndFilterPill<T> extends StatelessWidget {
     final p = DndPalette.of(context);
     final tint = p.isDark ? p.goldBright : p.gold;
     final radius = BorderRadius.circular(DndRadius.pill);
+    final reduceMotion = DndMotion.reduceMotion(context);
+    final style = TextStyle(
+      fontFamily: 'Inter',
+      fontSize: 12.5,
+      fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+      height: 1.2,
+      color: selected ? tint : p.textSecondary,
+    );
     return Semantics(
       button: true,
       selected: selected,
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          borderRadius: radius,
-          onTap: () => onSelected(option.value),
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 140),
-            curve: Curves.easeOutCubic,
-            constraints: const BoxConstraints(minHeight: 36),
-            padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 8),
-            decoration: BoxDecoration(
-              color: selected
-                  ? tint.withValues(alpha: p.isDark ? 0.20 : 0.14)
-                  : Color.alphaBlend(
-                      p.card.withValues(alpha: p.isDark ? 0.35 : 0.5),
-                      p.surfaceAlt,
+      child: DndPressable(
+        pressedScale: 0.96,
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            borderRadius: radius,
+            onTap: () => onSelected(option.value),
+            child: AnimatedContainer(
+              duration: DndMotion.durationFor(context, DndMotion.short),
+              curve: DndMotion.standardCurve,
+              constraints: const BoxConstraints(minHeight: 36),
+              padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 8),
+              decoration: BoxDecoration(
+                color: selected
+                    ? tint.withValues(alpha: p.isDark ? 0.20 : 0.14)
+                    : Color.alphaBlend(
+                        p.card.withValues(alpha: p.isDark ? 0.35 : 0.5),
+                        p.surfaceAlt,
+                      ),
+                borderRadius: radius,
+                border: Border.all(
+                  color: selected ? tint.withValues(alpha: 0.7) : p.border,
+                ),
+              ),
+              child: reduceMotion
+                  ? Text(option.label, style: style)
+                  : AnimatedDefaultTextStyle(
+                      duration: DndMotion.short,
+                      curve: DndMotion.standardCurve,
+                      style: style,
+                      child: Text(option.label),
                     ),
-              borderRadius: radius,
-              border: Border.all(
-                color: selected ? tint.withValues(alpha: 0.7) : p.border,
-              ),
-            ),
-            child: Text(
-              option.label,
-              style: TextStyle(
-                fontFamily: 'Inter',
-                fontSize: 12.5,
-                fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                height: 1.2,
-                color: selected ? tint : p.textSecondary,
-              ),
             ),
           ),
         ),
@@ -931,7 +944,11 @@ class DndSheetFrame extends StatelessWidget {
               Flexible(
                 child: SingleChildScrollView(
                   padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
-                  child: body,
+                  child: DndEntrance(
+                    duration: DndMotion.short,
+                    travel: 6,
+                    child: body,
+                  ),
                 ),
               ),
               if (actions.isNotEmpty) ...[

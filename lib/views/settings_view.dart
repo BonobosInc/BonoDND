@@ -5,8 +5,9 @@ import 'package:dnd/configs/changelog.dart';
 import 'package:dnd/configs/version.dart';
 import 'package:dnd/configs/auto_updater.dart';
 import 'package:dnd/views/appstatus.dart';
-import 'package:dnd/views/whats_new_page.dart';
+import 'package:dnd/theme/dnd_motion.dart';
 import 'package:dnd/theme/dnd_palette.dart';
+import 'package:dnd/views/whats_new_page.dart';
 import 'package:dnd/widgets/dnd_components.dart';
 import 'package:dnd/widgets/dnd_icon.dart';
 
@@ -248,11 +249,9 @@ class SettingsPage extends StatelessWidget {
                       iconAsset: DndIcons.star,
                       accentColor: p.gold,
                       onTap: () {
-                        Navigator.push(
+                        DndNavigator.push(
                           context,
-                          MaterialPageRoute<void>(
-                            builder: (_) => const WhatsNewHistoryPage(),
-                          ),
+                          (_) => const WhatsNewHistoryPage(),
                         );
                       },
                     ),

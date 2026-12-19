@@ -7,11 +7,13 @@ import 'package:dnd/classes/wiki_classes.dart';
 import 'package:dnd/classes/wiki_parser.dart';
 import 'package:dnd/configs/defines.dart';
 import 'package:dnd/l10n/app_localizations.dart';
+import 'package:dnd/theme/dnd_motion.dart';
 import 'package:dnd/theme/dnd_palette.dart';
 import 'package:dnd/views/wiki/wiki_provenance_ui.dart';
 import 'package:dnd/views/wiki_view.dart';
 import 'package:dnd/widgets/dnd_autocomplete_field.dart';
 import 'package:dnd/widgets/dnd_components.dart';
+import 'package:dnd/widgets/dnd_expandable.dart';
 import 'package:dnd/widgets/dnd_feedback.dart';
 import 'package:dnd/widgets/dnd_icon.dart';
 
@@ -756,12 +758,9 @@ class CharacterProfilePageState extends State<CharacterProfilePage> {
   }
 
   Future<void> _navigateToWiki() async {
-    final result = await Navigator.push(
+    final result = await DndNavigator.push<dynamic>(
       context,
-      MaterialPageRoute(
-        builder: (context) =>
-            WikiPage(wikiParser: widget.wikiParser, importFeat: true),
-      ),
+      (context) => WikiPage(wikiParser: widget.wikiParser, importFeat: true),
     );
     if (result == null || !mounted) return;
     if (result is List<FeatureData>) {
@@ -1001,146 +1000,136 @@ class CharacterProfilePageState extends State<CharacterProfilePage> {
     return DndCard(
       padding: EdgeInsets.zero,
       accentColor: p.accentYellow,
-      child: Theme(
-        data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
-        child: ExpansionTile(
-          initiallyExpanded: false,
-          tilePadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
-          leading: DndIconBadge(
-            asset: DndIcons.star,
-            size: 36,
-            iconSize: 19,
-            color: p.accentYellow,
+      child: DndExpansionSection(
+        initiallyExpanded: false,
+        tilePadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
+        leading: DndIconBadge(
+          asset: DndIcons.star,
+          size: 36,
+          iconSize: 19,
+          color: p.accentYellow,
+        ),
+        title: Text(
+          loc.feats,
+          style: const TextStyle(
+            fontFamily: 'Cinzel',
+            fontSize: 18,
+            fontWeight: FontWeight.w600,
           ),
-          title: Text(
-            loc.feats,
-            style: const TextStyle(
-              fontFamily: 'Cinzel',
-              fontSize: 18,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-          trailing: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (_canEditExtras)
-                PopupMenuButton<String>(
-                  tooltip: loc.moreActions,
-                  icon: Icon(Icons.add_rounded, color: p.gold),
-                  onSelected: (value) {
-                    if (value == 'add') {
-                      _showAddFeatDialog();
-                    } else if (value == 'wiki') {
-                      _navigateToWiki();
-                    }
-                  },
-                  itemBuilder: (context) => [
+        ),
+        trailing: _canEditExtras
+            ? PopupMenuButton<String>(
+                tooltip: loc.moreActions,
+                icon: Icon(Icons.add_rounded, color: p.gold),
+                onSelected: (value) {
+                  if (value == 'add') {
+                    _showAddFeatDialog();
+                  } else if (value == 'wiki') {
+                    _navigateToWiki();
+                  }
+                },
+                itemBuilder: (context) => [
+                  PopupMenuItem(
+                    value: 'add',
+                    child: Row(
+                      children: [
+                        DndIcon(
+                          DndIcons.star,
+                          size: 17,
+                          color: p.textSecondary,
+                        ),
+                        const SizedBox(width: 10),
+                        Text(loc.newFeat),
+                      ],
+                    ),
+                  ),
+                  if (featsData.isNotEmpty)
                     PopupMenuItem(
-                      value: 'add',
+                      value: 'wiki',
                       child: Row(
                         children: [
                           DndIcon(
-                            DndIcons.star,
+                            DndIcons.book,
                             size: 17,
                             color: p.textSecondary,
                           ),
                           const SizedBox(width: 10),
-                          Text(loc.newFeat),
+                          Text(loc.importfeatfromwiki),
                         ],
                       ),
                     ),
-                    if (featsData.isNotEmpty)
-                      PopupMenuItem(
-                        value: 'wiki',
-                        child: Row(
-                          children: [
-                            DndIcon(
-                              DndIcons.book,
-                              size: 17,
-                              color: p.textSecondary,
-                            ),
-                            const SizedBox(width: 10),
-                            Text(loc.importfeatfromwiki),
-                          ],
-                        ),
-                      ),
-                  ],
-                ),
-              const Icon(Icons.expand_more_rounded),
-            ],
-          ),
-          childrenPadding: const EdgeInsets.only(bottom: 8),
-          children: [
-            if (feats.isEmpty)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
-                child: Align(
-                  alignment: Alignment.centerLeft,
-                  child: Text(
-                    loc.noFeatsYet,
-                    style: TextStyle(
-                      fontFamily: 'Inter',
-                      fontSize: 14,
-                      color: p.textMuted,
-                    ),
+                ],
+              )
+            : null,
+        childrenPadding: const EdgeInsets.only(bottom: 8),
+        children: [
+          if (feats.isEmpty)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  loc.noFeatsYet,
+                  style: TextStyle(
+                    fontFamily: 'Inter',
+                    fontSize: 14,
+                    color: p.textMuted,
                   ),
                 ),
-              )
-            else
-              for (final entry in groupedFeats.entries)
-                if (entry.value.isNotEmpty) ...[
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 2),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            entry.key.toUpperCase(),
-                            style: TextStyle(
-                              fontFamily: 'Inter',
-                              fontSize: 11,
-                              fontWeight: FontWeight.w600,
-                              letterSpacing: 0.6,
-                              color: p.textSecondary,
-                            ),
+              ),
+            )
+          else
+            for (final entry in groupedFeats.entries)
+              if (entry.value.isNotEmpty) ...[
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 2),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          entry.key.toUpperCase(),
+                          style: TextStyle(
+                            fontFamily: 'Inter',
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                            letterSpacing: 0.6,
+                            color: p.textSecondary,
                           ),
                         ),
-                        DndBadge(
-                          label: '${entry.value.length}',
-                          color: p.accentYellow,
-                        ),
-                      ],
-                    ),
+                      ),
+                      DndBadge(
+                        label: '${entry.value.length}',
+                        color: p.accentYellow,
+                      ),
+                    ],
                   ),
-                  for (final feat in entry.value)
-                    ListTile(
-                      contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 16,
-                      ),
-                      leading: DndIcon(DndIcons.star, size: 18, color: p.gold),
-                      title: Text(
-                        feat.name,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      trailing: _canEditExtras
-                          ? IconButton(
-                              icon: Icon(
-                                Icons.close_rounded,
-                                color: p.textSecondary,
-                                size: 19,
-                              ),
-                              tooltip: loc.delete,
-                              onPressed: () => _showDeleteFeatDialog(feat),
-                            )
-                          : null,
-                      onTap: _canEditExtras
-                          ? () => _showFeatDetails(feat)
-                          : () => _showFeatDetailsReadOnly(feat),
+                ),
+                for (final feat in entry.value)
+                  ListTile(
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+                    leading: DndIcon(DndIcons.star, size: 18, color: p.gold),
+                    title: Text(
+                      feat.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                     ),
-                ],
-          ],
-        ),
+                    trailing: _canEditExtras
+                        ? IconButton(
+                            icon: Icon(
+                              Icons.close_rounded,
+                              color: p.textSecondary,
+                              size: 19,
+                            ),
+                            tooltip: loc.delete,
+                            onPressed: () => _showDeleteFeatDialog(feat),
+                          )
+                        : null,
+                    onTap: _canEditExtras
+                        ? () => _showFeatDetails(feat)
+                        : () => _showFeatDetailsReadOnly(feat),
+                  ),
+              ],
+        ],
       ),
     );
   }

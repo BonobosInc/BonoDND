@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:material_3_expressive/material_3_expressive.dart'
     show M3ELoadingIndicator;
+import 'package:dnd/theme/dnd_motion.dart';
 import 'package:dnd/theme/dnd_palette.dart';
 import 'package:dnd/widgets/dnd_icon.dart';
 
@@ -194,8 +195,8 @@ class DndPressable extends StatefulWidget {
     super.key,
     required this.child,
     this.enabled = true,
-    this.pressedScale = 0.98,
-    this.duration = const Duration(milliseconds: 110),
+    this.pressedScale = 0.985,
+    this.duration = DndMotion.micro,
   });
 
   @override
@@ -212,15 +213,20 @@ class _DndPressableState extends State<DndPressable> {
 
   @override
   Widget build(BuildContext context) {
+    final reduce = DndMotion.reduceMotion(context);
     return Listener(
       behavior: HitTestBehavior.translucent,
-      onPointerDown: widget.enabled ? (_) => _setPressed(true) : null,
+      onPointerDown: widget.enabled && !reduce
+          ? (_) => _setPressed(true)
+          : null,
       onPointerUp: (_) => _setPressed(false),
       onPointerCancel: (_) => _setPressed(false),
       child: AnimatedScale(
-        scale: widget.enabled && _pressed ? widget.pressedScale : 1.0,
-        duration: widget.duration,
-        curve: Curves.easeOutCubic,
+        scale: widget.enabled && _pressed && !reduce
+            ? widget.pressedScale
+            : 1.0,
+        duration: DndMotion.durationFor(context, widget.duration),
+        curve: DndMotion.standardCurve,
         child: widget.child,
       ),
     );
@@ -471,18 +477,79 @@ class DndIconBadge extends StatelessWidget {
   }
 }
 
+/// Crossfades and subtly rotates an icon whose key/state changed.
+class DndAnimatedIconSwap extends StatelessWidget {
+  final Widget icon;
+  final Duration duration;
+
+  const DndAnimatedIconSwap({
+    super.key,
+    required this.icon,
+    this.duration = DndMotion.short,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final reduced = DndMotion.reduceMotion(context);
+    if (reduced) return icon;
+    return AnimatedSwitcher(
+      duration: DndMotion.durationFor(context, duration),
+      switchInCurve: DndMotion.standardCurve,
+      switchOutCurve: DndMotion.emphasizedCurve,
+      transitionBuilder: (child, animation) {
+        final curved = CurvedAnimation(
+          parent: animation,
+          curve: DndMotion.standardCurve,
+        );
+        return FadeTransition(
+          opacity: curved,
+          child: ScaleTransition(
+            scale: Tween<double>(begin: 0.82, end: 1).animate(curved),
+            child: RotationTransition(
+              turns: Tween<double>(begin: -0.08, end: 0).animate(curved),
+              child: child,
+            ),
+          ),
+        );
+      },
+      child: icon,
+    );
+  }
+}
+
 /// Compact pill label, e.g. level, school or status.
 class DndBadge extends StatelessWidget {
   final String label;
   final Color? color;
   final String? iconAsset;
+  final int? animatedValue;
+  final String Function(int value)? animatedFormatter;
+  final bool pulseValue;
 
-  const DndBadge({super.key, required this.label, this.color, this.iconAsset});
+  const DndBadge({
+    super.key,
+    required this.label,
+    this.color,
+    this.iconAsset,
+    this.animatedValue,
+    this.animatedFormatter,
+    this.pulseValue = false,
+  });
 
   @override
   Widget build(BuildContext context) {
     final p = DndPalette.of(context);
     final tint = color ?? p.gold;
+    final style = TextStyle(
+      fontFamily: 'Inter',
+      fontSize: 11.5,
+      fontWeight: FontWeight.w600,
+      color: p.isDark
+          ? tint
+          : Color.alphaBlend(tint.withValues(alpha: 0.85), p.textPrimary),
+      letterSpacing: 0.2,
+      height: 1.2,
+    );
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
       decoration: BoxDecoration(
@@ -497,22 +564,16 @@ class DndBadge extends StatelessWidget {
             DndIcon(iconAsset!, size: 13, color: tint),
             const SizedBox(width: 5),
           ],
-          Text(
-            label,
-            style: TextStyle(
-              fontFamily: 'Inter',
-              fontSize: 11.5,
-              fontWeight: FontWeight.w600,
-              color: p.isDark
-                  ? tint
-                  : Color.alphaBlend(
-                      tint.withValues(alpha: 0.85),
-                      p.textPrimary,
-                    ),
-              letterSpacing: 0.2,
-              height: 1.2,
-            ),
-          ),
+          if (animatedValue != null)
+            DndAnimatedNumber(
+              value: animatedValue!,
+              formatter: animatedFormatter ?? (value) => '$value',
+              pulse: pulseValue,
+              maxLines: 1,
+              style: style,
+            )
+          else
+            Text(label, style: style),
         ],
       ),
     );
@@ -1086,7 +1147,11 @@ class DndDialog extends StatelessWidget {
                   Flexible(
                     child: SingleChildScrollView(
                       padding: const EdgeInsets.fromLTRB(22, 4, 22, 20),
-                      child: content,
+                      child: DndEntrance(
+                        duration: DndMotion.short,
+                        travel: 6,
+                        child: content,
+                      ),
                     ),
                   ),
                   if (actions.isNotEmpty) ...[

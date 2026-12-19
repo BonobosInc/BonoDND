@@ -9,6 +9,7 @@ import 'package:dnd/classes/wiki_parser.dart';
 import 'package:dnd/classes/wiki_provenance.dart';
 import 'package:dnd/classes/wiki_user_state.dart';
 import 'package:dnd/l10n/app_localizations.dart';
+import 'package:dnd/theme/dnd_motion.dart';
 import 'package:dnd/theme/dnd_palette.dart';
 import 'package:dnd/views/wiki/wiki_category_view.dart';
 import 'package:dnd/views/wiki/wiki_navigation.dart';
@@ -22,6 +23,7 @@ import 'package:dnd/views/wiki/wiki_editor/item_editor_view.dart';
 import 'package:dnd/views/wiki/wiki_editor/race_editor_view.dart';
 import 'package:dnd/views/wiki/wiki_editor/spell_editor_view.dart';
 import 'package:dnd/widgets/dnd_components.dart';
+import 'package:dnd/widgets/dnd_expandable.dart';
 import 'package:dnd/widgets/dnd_feedback.dart';
 import 'package:dnd/widgets/dnd_icon.dart';
 import 'package:file_picker/file_picker.dart';
@@ -247,14 +249,13 @@ class WikiPageState extends State<WikiPage> {
   }
 
   Future<void> _openCategory(WikiCategory category) async {
-    final result = await Navigator.of(context).push<dynamic>(
-      MaterialPageRoute(
-        builder: (_) => WikiCategoryPage(
-          category: category,
-          catalog: _catalog,
-          userState: _userState,
-          callbacks: _entryCallbacks,
-        ),
+    final result = await DndNavigator.push<dynamic>(
+      context,
+      (_) => WikiCategoryPage(
+        category: category,
+        catalog: _catalog,
+        userState: _userState,
+        callbacks: _entryCallbacks,
       ),
     );
     if (!mounted) return;
@@ -266,13 +267,12 @@ class WikiPageState extends State<WikiPage> {
   }
 
   Future<void> _openSearch() async {
-    final result = await Navigator.of(context).push<dynamic>(
-      MaterialPageRoute(
-        builder: (_) => WikiSearchPage(
-          catalog: _catalog,
-          userState: _userState,
-          callbacks: _entryCallbacks,
-        ),
+    final result = await DndNavigator.push<dynamic>(
+      context,
+      (_) => WikiSearchPage(
+        catalog: _catalog,
+        userState: _userState,
+        callbacks: _entryCallbacks,
       ),
     );
     if (!mounted) return;
@@ -1039,130 +1039,109 @@ class WikiPageState extends State<WikiPage> {
                     ],
                     if (plan.additionalSources.isNotEmpty) ...[
                       const SizedBox(height: 8),
-                      Theme(
-                        data: Theme.of(context)
-                            .copyWith(dividerColor: Colors.transparent),
-                        child: ExpansionTile(
-                          tilePadding: EdgeInsets.zero,
-                          title: Text(
-                            '${loc.wikiImportAdditionalSources} (${plan.additionalSources.length})',
-                            style: TextStyle(
-                              fontFamily: 'Cinzel',
-                              fontSize: 15,
-                              fontWeight: FontWeight.w600,
-                              color: p.textPrimary,
+                      DndExpansionSection(
+                        tilePadding: EdgeInsets.zero,
+                        childrenPadding: EdgeInsets.zero,
+                        title: Text(
+                          '${loc.wikiImportAdditionalSources} (${plan.additionalSources.length})',
+                          style: TextStyle(
+                            fontFamily: 'Cinzel',
+                            fontSize: 15,
+                            fontWeight: FontWeight.w600,
+                            color: p.textPrimary,
+                          ),
+                        ),
+                        children: [
+                          Align(
+                            alignment: Alignment.centerLeft,
+                            child: Wrap(
+                              spacing: 6,
+                              runSpacing: 6,
+                              children: [
+                                for (final source in plan.additionalSources)
+                                  sourceChip(source),
+                              ],
                             ),
                           ),
-                          children: [
-                            Align(
-                              alignment: Alignment.centerLeft,
-                              child: Wrap(
-                                spacing: 6,
-                                runSpacing: 6,
-                                children: [
-                                  for (final source in plan.additionalSources)
-                                    sourceChip(source),
-                                ],
-                              ),
-                            ),
-                            const SizedBox(height: 8),
-                          ],
-                        ),
+                          const SizedBox(height: 8),
+                        ],
                       ),
                     ],
                     if (plan.conflicts.isNotEmpty && !replaceAll) ...[
                       const SizedBox(height: 8),
-                      Theme(
-                        data: Theme.of(context)
-                            .copyWith(dividerColor: Colors.transparent),
-                        child: ExpansionTile(
-                          tilePadding: EdgeInsets.zero,
-                          title: Text(
-                            '${loc.wikiImportProtected} (${plan.conflicts.length})',
-                            style: TextStyle(
-                              fontFamily: 'Cinzel',
-                              fontSize: 15,
-                              fontWeight: FontWeight.w600,
-                              color: p.textPrimary,
-                            ),
+                      DndExpansionSection(
+                        tilePadding: EdgeInsets.zero,
+                        childrenPadding: EdgeInsets.zero,
+                        title: Text(
+                          '${loc.wikiImportProtected} (${plan.conflicts.length})',
+                          style: TextStyle(
+                            fontFamily: 'Cinzel',
+                            fontSize: 15,
+                            fontWeight: FontWeight.w600,
+                            color: p.textPrimary,
                           ),
-                          children: [
-                            for (final conflict in plan.conflicts.take(100))
-                              Padding(
-                                padding: const EdgeInsets.only(bottom: 6),
-                                child: Row(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Icon(
-                                      Icons.shield_outlined,
-                                      size: 16,
-                                      color: p.error,
-                                    ),
-                                    const SizedBox(width: 8),
-                                    Expanded(
-                                      child: Text(
-                                        '${conflict.name} · ${conflict.category}'
-                                        '${conflict.incomingLabel.isEmpty ? '' : ' (${conflict.incomingLabel})'}',
-                                        style: TextStyle(
-                                          fontFamily: 'Inter',
-                                          fontSize: 12,
-                                          color: p.textSecondary,
-                                        ),
+                        ),
+                        children: [
+                          for (final conflict in plan.conflicts.take(100))
+                            Padding(
+                              padding: const EdgeInsets.only(bottom: 6),
+                              child: Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Icon(
+                                    Icons.shield_outlined,
+                                    size: 16,
+                                    color: p.error,
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: Text(
+                                      '${conflict.name} · ${conflict.category}'
+                                      '${conflict.incomingLabel.isEmpty ? '' : ' (${conflict.incomingLabel})'}',
+                                      style: TextStyle(
+                                        fontFamily: 'Inter',
+                                        fontSize: 12,
+                                        color: p.textSecondary,
                                       ),
                                     ),
-                                  ],
-                                ),
+                                  ),
+                                ],
                               ),
-                            if (plan.conflicts.length > 100)
-                              Text(
-                                '… +${plan.conflicts.length - 100}',
-                                style: TextStyle(
-                                  fontFamily: 'Inter',
-                                  fontSize: 12,
-                                  color: p.textMuted,
-                                ),
+                            ),
+                          if (plan.conflicts.length > 100)
+                            Text(
+                              '… +${plan.conflicts.length - 100}',
+                              style: TextStyle(
+                                fontFamily: 'Inter',
+                                fontSize: 12,
+                                color: p.textMuted,
                               ),
-                          ],
-                        ),
+                            ),
+                        ],
                       ),
                     ],
                     if (plan.warnings.isNotEmpty) ...[
                       const SizedBox(height: 6),
-                      Theme(
-                        data: Theme.of(context)
-                            .copyWith(dividerColor: Colors.transparent),
-                        child: ExpansionTile(
-                          tilePadding: EdgeInsets.zero,
-                          title: Text(
-                            '${loc.wikiImportWarnings} (${plan.warnings.length})',
-                            style: TextStyle(
-                              fontFamily: 'Cinzel',
-                              fontSize: 15,
-                              fontWeight: FontWeight.w600,
-                              color: p.textPrimary,
-                            ),
+                      DndExpansionSection(
+                        tilePadding: EdgeInsets.zero,
+                        childrenPadding: EdgeInsets.zero,
+                        title: Text(
+                          '${loc.wikiImportWarnings} (${plan.warnings.length})',
+                          style: TextStyle(
+                            fontFamily: 'Cinzel',
+                            fontSize: 15,
+                            fontWeight: FontWeight.w600,
+                            color: p.textPrimary,
                           ),
-                          children: [
-                            for (final warning in plan.warnings.take(100))
-                              Align(
-                                alignment: Alignment.centerLeft,
-                                child: Padding(
-                                  padding: const EdgeInsets.only(bottom: 4),
-                                  child: Text(
-                                    warning,
-                                    style: TextStyle(
-                                      fontFamily: 'Inter',
-                                      fontSize: 12,
-                                      color: p.textMuted,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            if (plan.warnings.length > 100)
-                              Align(
-                                alignment: Alignment.centerLeft,
+                        ),
+                        children: [
+                          for (final warning in plan.warnings.take(100))
+                            Align(
+                              alignment: Alignment.centerLeft,
+                              child: Padding(
+                                padding: const EdgeInsets.only(bottom: 4),
                                 child: Text(
-                                  '… +${plan.warnings.length - 100}',
+                                  warning,
                                   style: TextStyle(
                                     fontFamily: 'Inter',
                                     fontSize: 12,
@@ -1170,8 +1149,20 @@ class WikiPageState extends State<WikiPage> {
                                   ),
                                 ),
                               ),
-                          ],
-                        ),
+                            ),
+                          if (plan.warnings.length > 100)
+                            Align(
+                              alignment: Alignment.centerLeft,
+                              child: Text(
+                                '… +${plan.warnings.length - 100}',
+                                style: TextStyle(
+                                  fontFamily: 'Inter',
+                                  fontSize: 12,
+                                  color: p.textMuted,
+                                ),
+                              ),
+                            ),
+                        ],
                       ),
                     ],
                   ],

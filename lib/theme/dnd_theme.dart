@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:dnd/theme/dnd_motion.dart';
 import 'package:dnd/theme/dnd_palette.dart';
 
 /// Builds the central [ThemeData] for both dark and light mode from
@@ -16,15 +17,14 @@ class DndTheme {
     Color? color,
     double? height,
     double? letterSpacing,
-  }) =>
-      TextStyle(
-        fontFamily: 'Inter',
-        fontSize: size,
-        fontWeight: weight,
-        color: color,
-        height: height,
-        letterSpacing: letterSpacing,
-      );
+  }) => TextStyle(
+    fontFamily: 'Inter',
+    fontSize: size,
+    fontWeight: weight,
+    color: color,
+    height: height,
+    letterSpacing: letterSpacing,
+  );
 
   static TextStyle _cinzel(
     double size, {
@@ -32,38 +32,107 @@ class DndTheme {
     Color? color,
     double? height,
     double letterSpacing = 0.3,
-  }) =>
-      TextStyle(
-        fontFamily: 'Cinzel',
-        fontSize: size,
-        fontWeight: weight,
-        color: color,
-        height: height,
-        letterSpacing: letterSpacing,
-      );
+  }) => TextStyle(
+    fontFamily: 'Cinzel',
+    fontSize: size,
+    fontWeight: weight,
+    color: color,
+    height: height,
+    letterSpacing: letterSpacing,
+  );
 
   static TextTheme _textTheme(DndPalette p) {
     return TextTheme(
-      displayLarge: _cinzel(34, weight: FontWeight.w700, color: p.textPrimary, height: 1.15, letterSpacing: 0.6),
-      displayMedium: _cinzel(30, weight: FontWeight.w700, color: p.textPrimary, height: 1.18, letterSpacing: 0.5),
-      displaySmall: _cinzel(26, weight: FontWeight.w600, color: p.textPrimary, height: 1.2, letterSpacing: 0.4),
-      headlineLarge: _cinzel(24, weight: FontWeight.w600, color: p.textPrimary, height: 1.22, letterSpacing: 0.35),
-      headlineMedium: _cinzel(22, weight: FontWeight.w600, color: p.textPrimary, height: 1.25, letterSpacing: 0.3),
-      headlineSmall: _cinzel(19, weight: FontWeight.w600, color: p.textPrimary, height: 1.3, letterSpacing: 0.3),
-      titleLarge: _cinzel(18, weight: FontWeight.w600, color: p.textPrimary, height: 1.3, letterSpacing: 0.3),
-      titleMedium: _inter(16, weight: FontWeight.w600, color: p.textPrimary, height: 1.35, letterSpacing: 0.1),
-      titleSmall: _inter(14, weight: FontWeight.w600, color: p.textPrimary, height: 1.35, letterSpacing: 0.1),
+      displayLarge: _cinzel(
+        34,
+        weight: FontWeight.w700,
+        color: p.textPrimary,
+        height: 1.15,
+        letterSpacing: 0.6,
+      ),
+      displayMedium: _cinzel(
+        30,
+        weight: FontWeight.w700,
+        color: p.textPrimary,
+        height: 1.18,
+        letterSpacing: 0.5,
+      ),
+      displaySmall: _cinzel(
+        26,
+        weight: FontWeight.w600,
+        color: p.textPrimary,
+        height: 1.2,
+        letterSpacing: 0.4,
+      ),
+      headlineLarge: _cinzel(
+        24,
+        weight: FontWeight.w600,
+        color: p.textPrimary,
+        height: 1.22,
+        letterSpacing: 0.35,
+      ),
+      headlineMedium: _cinzel(
+        22,
+        weight: FontWeight.w600,
+        color: p.textPrimary,
+        height: 1.25,
+        letterSpacing: 0.3,
+      ),
+      headlineSmall: _cinzel(
+        19,
+        weight: FontWeight.w600,
+        color: p.textPrimary,
+        height: 1.3,
+        letterSpacing: 0.3,
+      ),
+      titleLarge: _cinzel(
+        18,
+        weight: FontWeight.w600,
+        color: p.textPrimary,
+        height: 1.3,
+        letterSpacing: 0.3,
+      ),
+      titleMedium: _inter(
+        16,
+        weight: FontWeight.w600,
+        color: p.textPrimary,
+        height: 1.35,
+        letterSpacing: 0.1,
+      ),
+      titleSmall: _inter(
+        14,
+        weight: FontWeight.w600,
+        color: p.textPrimary,
+        height: 1.35,
+        letterSpacing: 0.1,
+      ),
       bodyLarge: _inter(16, color: p.textPrimary, height: 1.5),
       bodyMedium: _inter(14, color: p.textPrimary, height: 1.5),
       bodySmall: _inter(12.5, color: p.textSecondary, height: 1.45),
-      labelLarge: _inter(14, weight: FontWeight.w600, color: p.textPrimary, letterSpacing: 0.2),
-      labelMedium: _inter(12.5, weight: FontWeight.w500, color: p.textSecondary, letterSpacing: 0.2),
-      labelSmall: _inter(11, weight: FontWeight.w500, color: p.textMuted, letterSpacing: 0.3),
+      labelLarge: _inter(
+        14,
+        weight: FontWeight.w600,
+        color: p.textPrimary,
+        letterSpacing: 0.2,
+      ),
+      labelMedium: _inter(
+        12.5,
+        weight: FontWeight.w500,
+        color: p.textSecondary,
+        letterSpacing: 0.2,
+      ),
+      labelSmall: _inter(
+        11,
+        weight: FontWeight.w500,
+        color: p.textMuted,
+        letterSpacing: 0.3,
+      ),
     );
   }
 
   static InputDecorationTheme _inputTheme(DndPalette p) {
-    OutlineInputBorder outline(Color color, [double width = 1]) => OutlineInputBorder(
+    OutlineInputBorder outline(Color color, [double width = 1]) =>
+        OutlineInputBorder(
           borderRadius: BorderRadius.circular(DndRadius.md),
           borderSide: BorderSide(color: color, width: width),
         );
@@ -109,8 +178,12 @@ class DndTheme {
         if (states.contains(WidgetState.disabled)) {
           return disabledBackground ?? background.withValues(alpha: 0.3);
         }
-        if (states.contains(WidgetState.hovered) || states.contains(WidgetState.pressed)) {
-          return Color.alphaBlend(p.goldBright.withValues(alpha: 0.14), background);
+        if (states.contains(WidgetState.hovered) ||
+            states.contains(WidgetState.pressed)) {
+          return Color.alphaBlend(
+            p.goldBright.withValues(alpha: 0.14),
+            background,
+          );
         }
         return background;
       }),
@@ -136,7 +209,9 @@ class DndTheme {
       shadowColor: const WidgetStatePropertyAll(Colors.transparent),
       surfaceTintColor: const WidgetStatePropertyAll(Colors.transparent),
       minimumSize: const WidgetStatePropertyAll(Size(0, 46)),
-      padding: const WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 20, vertical: 12)),
+      padding: const WidgetStatePropertyAll(
+        EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+      ),
       shape: WidgetStatePropertyAll(
         RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(radius),
@@ -157,30 +232,31 @@ class DndTheme {
 
   static ThemeData _build(DndPalette p) {
     final brightness = p.isDark ? Brightness.dark : Brightness.light;
-    final colorScheme = ColorScheme.fromSeed(
-      seedColor: p.gold,
-      brightness: brightness,
-    ).copyWith(
-      primary: p.gold,
-      onPrimary: p.onGold,
-      secondary: p.bronze,
-      onSecondary: p.onGold,
-      tertiary: p.goldBright,
-      onTertiary: p.onGold,
-      surface: p.background,
-      onSurface: p.textPrimary,
-      error: p.error,
-      onError: p.isDark ? const Color(0xFF1B1112) : Colors.white,
-      outline: p.border,
-      outlineVariant: p.divider,
-      surfaceContainerLowest: p.backgroundDeep,
-      surfaceContainerLow: p.surface,
-      surfaceContainer: p.card,
-      surfaceContainerHigh: p.card,
-      surfaceContainerHighest: p.cardElevated,
-      inverseSurface: p.textPrimary,
-      onInverseSurface: p.background,
-    );
+    final colorScheme =
+        ColorScheme.fromSeed(
+          seedColor: p.gold,
+          brightness: brightness,
+        ).copyWith(
+          primary: p.gold,
+          onPrimary: p.onGold,
+          secondary: p.bronze,
+          onSecondary: p.onGold,
+          tertiary: p.goldBright,
+          onTertiary: p.onGold,
+          surface: p.background,
+          onSurface: p.textPrimary,
+          error: p.error,
+          onError: p.isDark ? const Color(0xFF1B1112) : Colors.white,
+          outline: p.border,
+          outlineVariant: p.divider,
+          surfaceContainerLowest: p.backgroundDeep,
+          surfaceContainerLow: p.surface,
+          surfaceContainer: p.card,
+          surfaceContainerHigh: p.card,
+          surfaceContainerHighest: p.cardElevated,
+          inverseSurface: p.textPrimary,
+          onInverseSurface: p.background,
+        );
 
     final cardRadius = BorderRadius.circular(DndRadius.lg);
 
@@ -220,7 +296,12 @@ class DndTheme {
         centerTitle: false,
         toolbarHeight: 60,
         titleSpacing: 16,
-        titleTextStyle: _cinzel(20, weight: FontWeight.w600, color: p.textPrimary, letterSpacing: 0.35),
+        titleTextStyle: _cinzel(
+          20,
+          weight: FontWeight.w600,
+          color: p.textPrimary,
+          letterSpacing: 0.35,
+        ),
         iconTheme: IconThemeData(color: p.gold, size: 24),
         actionsIconTheme: IconThemeData(color: p.gold, size: 24),
         shape: Border(
@@ -248,7 +329,12 @@ class DndTheme {
           borderRadius: BorderRadius.circular(DndRadius.xl),
           side: BorderSide(color: p.gold.withValues(alpha: 0.28)),
         ),
-        titleTextStyle: _cinzel(20, weight: FontWeight.w600, color: p.textPrimary, letterSpacing: 0.3),
+        titleTextStyle: _cinzel(
+          20,
+          weight: FontWeight.w600,
+          color: p.textPrimary,
+          letterSpacing: 0.3,
+        ),
         contentTextStyle: _inter(14, color: p.textSecondary, height: 1.45),
         insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
         barrierColor: p.overlay,
@@ -271,9 +357,17 @@ class DndTheme {
             return p.gold.withValues(alpha: 0.10);
           }),
           minimumSize: const WidgetStatePropertyAll(Size(0, 40)),
-          padding: const WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 14, vertical: 10)),
-          shape: WidgetStatePropertyAll(RoundedRectangleBorder(borderRadius: BorderRadius.circular(DndRadius.sm))),
-          textStyle: WidgetStatePropertyAll(_inter(14, weight: FontWeight.w600, letterSpacing: 0.2)),
+          padding: const WidgetStatePropertyAll(
+            EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+          ),
+          shape: WidgetStatePropertyAll(
+            RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(DndRadius.sm),
+            ),
+          ),
+          textStyle: WidgetStatePropertyAll(
+            _inter(14, weight: FontWeight.w600, letterSpacing: 0.2),
+          ),
         ),
       ),
       filledButtonTheme: FilledButtonThemeData(
@@ -300,8 +394,15 @@ class DndTheme {
         focusElevation: 3,
         hoverElevation: 4,
         highlightElevation: 2,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(DndRadius.lg)),
-        extendedTextStyle: _inter(14, weight: FontWeight.w600, color: p.onGold, letterSpacing: 0.2),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(DndRadius.lg),
+        ),
+        extendedTextStyle: _inter(
+          14,
+          weight: FontWeight.w600,
+          color: p.onGold,
+          letterSpacing: 0.2,
+        ),
       ),
       iconButtonTheme: IconButtonThemeData(
         style: ButtonStyle(
@@ -320,7 +421,11 @@ class DndTheme {
             }
             return p.gold.withValues(alpha: 0.12);
           }),
-          shape: WidgetStatePropertyAll(RoundedRectangleBorder(borderRadius: BorderRadius.circular(DndRadius.sm))),
+          shape: WidgetStatePropertyAll(
+            RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(DndRadius.sm),
+            ),
+          ),
         ),
       ),
       inputDecorationTheme: _inputTheme(p),
@@ -338,7 +443,9 @@ class DndTheme {
               side: BorderSide(color: p.border),
             ),
           ),
-          padding: const WidgetStatePropertyAll(EdgeInsets.symmetric(vertical: 6)),
+          padding: const WidgetStatePropertyAll(
+            EdgeInsets.symmetric(vertical: 6),
+          ),
         ),
       ),
       popupMenuTheme: PopupMenuThemeData(
@@ -358,7 +465,9 @@ class DndTheme {
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         shape: RoundedRectangleBorder(
-          borderRadius: const BorderRadius.horizontal(right: Radius.circular(DndRadius.xxl)),
+          borderRadius: const BorderRadius.horizontal(
+            right: Radius.circular(DndRadius.xxl),
+          ),
           side: BorderSide(color: p.border.withValues(alpha: 0.7)),
         ),
       ),
@@ -372,20 +481,31 @@ class DndTheme {
         dragHandleColor: p.borderStrong,
         clipBehavior: Clip.antiAlias,
         shape: RoundedRectangleBorder(
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(DndRadius.xxl)),
+          borderRadius: const BorderRadius.vertical(
+            top: Radius.circular(DndRadius.xxl),
+          ),
           side: BorderSide(color: p.border.withValues(alpha: 0.7)),
         ),
       ),
       listTileTheme: ListTileThemeData(
         textColor: p.textPrimary,
         iconColor: p.textSecondary,
-        titleTextStyle: _inter(14.5, weight: FontWeight.w500, color: p.textPrimary),
+        titleTextStyle: _inter(
+          14.5,
+          weight: FontWeight.w500,
+          color: p.textPrimary,
+        ),
         subtitleTextStyle: _inter(12.5, color: p.textSecondary, height: 1.35),
         leadingAndTrailingTextStyle: _inter(12.5, color: p.textSecondary),
         minLeadingWidth: 32,
         horizontalTitleGap: 12,
-        contentPadding: const EdgeInsets.symmetric(horizontal: DndSpacing.lg, vertical: 2),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(DndRadius.md)),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: DndSpacing.lg,
+          vertical: 2,
+        ),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(DndRadius.md),
+        ),
       ),
       dividerTheme: DividerThemeData(color: p.divider, thickness: 1, space: 1),
       tabBarTheme: TabBarThemeData(
@@ -467,12 +587,16 @@ class DndTheme {
           return states.contains(WidgetState.selected) ? p.gold : p.surfaceAlt;
         }),
         trackOutlineColor: WidgetStateProperty.resolveWith((states) {
-          return states.contains(WidgetState.selected) ? p.gold : p.borderStrong;
+          return states.contains(WidgetState.selected)
+              ? p.gold
+              : p.borderStrong;
         }),
       ),
       checkboxTheme: CheckboxThemeData(
         fillColor: WidgetStateProperty.resolveWith((states) {
-          return states.contains(WidgetState.selected) ? p.gold : Colors.transparent;
+          return states.contains(WidgetState.selected)
+              ? p.gold
+              : Colors.transparent;
         }),
         checkColor: WidgetStatePropertyAll(p.onGold),
         side: BorderSide(color: p.borderStrong, width: 1.5),
@@ -489,9 +613,15 @@ class DndTheme {
         selectedColor: p.gold.withValues(alpha: 0.18),
         side: BorderSide(color: p.border),
         labelStyle: _inter(12.5, weight: FontWeight.w500, color: p.textPrimary),
-        secondaryLabelStyle: _inter(12.5, weight: FontWeight.w600, color: p.gold),
+        secondaryLabelStyle: _inter(
+          12.5,
+          weight: FontWeight.w600,
+          color: p.gold,
+        ),
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(DndRadius.pill)),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(DndRadius.pill),
+        ),
         iconTheme: IconThemeData(color: p.gold, size: 18),
         checkmarkColor: p.gold,
       ),
@@ -528,72 +658,28 @@ class DndTheme {
       segmentedButtonTheme: SegmentedButtonThemeData(
         style: ButtonStyle(
           foregroundColor: WidgetStateProperty.resolveWith((states) {
-            return states.contains(WidgetState.selected) ? p.onGold : p.textSecondary;
+            return states.contains(WidgetState.selected)
+                ? p.onGold
+                : p.textSecondary;
           }),
           backgroundColor: WidgetStateProperty.resolveWith((states) {
-            return states.contains(WidgetState.selected) ? p.gold : Colors.transparent;
+            return states.contains(WidgetState.selected)
+                ? p.gold
+                : Colors.transparent;
           }),
           side: WidgetStatePropertyAll(BorderSide(color: p.border)),
         ),
       ),
       pageTransitionsTheme: const PageTransitionsTheme(
         builders: {
-          TargetPlatform.android: _DndPageTransitionsBuilder(),
-          TargetPlatform.iOS: _DndPageTransitionsBuilder(),
-          TargetPlatform.macOS: _DndPageTransitionsBuilder(),
-          TargetPlatform.windows: _DndPageTransitionsBuilder(),
-          TargetPlatform.linux: _DndPageTransitionsBuilder(),
-          TargetPlatform.fuchsia: _DndPageTransitionsBuilder(),
+          TargetPlatform.android: DndSharedAxisPageTransitionsBuilder(),
+          TargetPlatform.iOS: DndSharedAxisPageTransitionsBuilder(),
+          TargetPlatform.macOS: DndSharedAxisPageTransitionsBuilder(),
+          TargetPlatform.windows: DndSharedAxisPageTransitionsBuilder(),
+          TargetPlatform.linux: DndSharedAxisPageTransitionsBuilder(),
+          TargetPlatform.fuchsia: DndSharedAxisPageTransitionsBuilder(),
         },
       ),
-    );
-  }
-}
-
-class _DndPageTransitionsBuilder extends PageTransitionsBuilder {
-  const _DndPageTransitionsBuilder();
-
-  @override
-  Duration get transitionDuration => const Duration(milliseconds: 220);
-
-  @override
-  Duration get reverseTransitionDuration => const Duration(milliseconds: 190);
-
-  // Stagger outgoing fade-out before incoming fade-in so the two opaque
-  // pages never double-expose, while avoiding a full-screen horizontal slide.
-  static const Interval _incomingInterval = Interval(
-    0.30,
-    1.0,
-    curve: Curves.easeOutCubic,
-  );
-  static const Interval _coveredInterval = Interval(
-    0.0,
-    0.30,
-    curve: Curves.easeInCubic,
-  );
-
-  @override
-  Widget buildTransitions<T>(
-    PageRoute<T> route,
-    BuildContext context,
-    Animation<double> animation,
-    Animation<double> secondaryAnimation,
-    Widget child,
-  ) {
-    return AnimatedBuilder(
-      animation: Listenable.merge([animation, secondaryAnimation]),
-      child: child,
-      builder: (context, child) {
-        final enter = _incomingInterval.transform(animation.value);
-        final covered = _coveredInterval.transform(secondaryAnimation.value);
-        final opacity = (enter * (1.0 - covered)).clamp(0.0, 1.0);
-        if (opacity >= 0.999) return child!;
-        final scale = 0.992 + 0.008 * enter;
-        return Opacity(
-          opacity: opacity,
-          child: Transform.scale(scale: scale, child: child),
-        );
-      },
     );
   }
 }

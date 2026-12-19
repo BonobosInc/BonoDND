@@ -18,6 +18,7 @@ import 'package:dnd/classes/profile_manager.dart';
 import 'character_view.dart';
 
 import 'package:dnd/l10n/app_localizations.dart';
+import 'package:dnd/theme/dnd_motion.dart';
 import 'package:dnd/theme/dnd_palette.dart';
 import 'package:dnd/widgets/dnd_components.dart';
 import 'package:dnd/widgets/dnd_icon.dart';
@@ -113,7 +114,7 @@ class ProfileHomeScreenState extends State<ProfileHomeScreen> {
     });
   }
 
-  Future<void> _openCharacter(Character profile) async {
+  Future<bool> _prepareCharacter(Character profile) async {
     if (_lastCreatedProfileId != null) {
       setState(() => _lastCreatedProfileId = null);
     }
@@ -126,22 +127,10 @@ class ProfileHomeScreenState extends State<ProfileHomeScreen> {
           AppLocalizations.of(context)!.operationFailed,
         );
       }
-      return;
+      return false;
     }
     await _rememberLastPlayed(profile);
-    if (!mounted) return;
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (context) => CharacterView(
-          profileManager: profileManager,
-          wikiParser: widget.wikiParser,
-          profile: profile,
-          server: _sessionManager.server,
-          client: _sessionManager.client,
-        ),
-      ),
-    );
+    return mounted;
   }
 
   void _showSavedFeedback(String name) {
@@ -186,33 +175,26 @@ class ProfileHomeScreenState extends State<ProfileHomeScreen> {
   }
 
   void _openSettings() {
-    Navigator.push(
-      context,
-      MaterialPageRoute(builder: (context) => const SettingsPage()),
-    );
+    DndNavigator.push(context, (context) => const SettingsPage());
   }
 
   void _openWiki() {
-    Navigator.push(
+    DndNavigator.push(
       context,
-      MaterialPageRoute(
-        builder: (context) => WikiPage(wikiParser: widget.wikiParser),
-      ),
+      (context) => WikiPage(wikiParser: widget.wikiParser),
     );
   }
 
   Future<void> _openSession() async {
     if (_sessionManager.isHosting) {
       if (mounted) {
-        Navigator.push(
+        DndNavigator.push(
           context,
-          MaterialPageRoute(
-            builder: (context) => HostPage(
-              server: _sessionManager.server!,
-              sessionName: _sessionManager.server!.name,
-              wikiParser: widget.wikiParser,
-              profileManager: profileManager,
-            ),
+          (context) => HostPage(
+            server: _sessionManager.server!,
+            sessionName: _sessionManager.server!.name,
+            wikiParser: widget.wikiParser,
+            profileManager: profileManager,
           ),
         );
       }
@@ -229,31 +211,26 @@ class ProfileHomeScreenState extends State<ProfileHomeScreen> {
         await profileManager.selectProfile(matchingProfile);
         if (!mounted) return;
 
-        Navigator.push(
+        DndNavigator.push(
           context,
-          MaterialPageRoute(
-            builder: (context) => ClientPage(
-              client: _sessionManager.client!,
-              playerName:
-                  _sessionManager.client!.playerName ?? 'Unknown Player',
-              isFromLobby: false,
-              profileManager: profileManager,
-            ),
+          (context) => ClientPage(
+            client: _sessionManager.client!,
+            playerName: _sessionManager.client!.playerName ?? 'Unknown Player',
+            isFromLobby: false,
+            profileManager: profileManager,
           ),
         );
       }
       return;
     } else {
-      Navigator.push(
+      DndNavigator.push(
         context,
-        MaterialPageRoute(
-          builder: (context) => LobbyPage(
-            server: _sessionManager.getOrCreateServer(),
-            client: _sessionManager.getOrCreateClient(),
-            profiles: profileManager.profiles,
-            profileManager: profileManager,
-            wikiParser: widget.wikiParser,
-          ),
+        (context) => LobbyPage(
+          server: _sessionManager.getOrCreateServer(),
+          client: _sessionManager.getOrCreateClient(),
+          profiles: profileManager.profiles,
+          profileManager: profileManager,
+          wikiParser: widget.wikiParser,
         ),
       );
     }
@@ -321,13 +298,11 @@ class ProfileHomeScreenState extends State<ProfileHomeScreen> {
 
   Future<void> _navigateToCharacterCreator() async {
     setState(() => _lastCreatedProfileId = null);
-    final createdId = await Navigator.push<int>(
+    final createdId = await DndNavigator.push<int>(
       context,
-      MaterialPageRoute<int>(
-        builder: (context) => CharacterCreatorPage(
-          wikiParser: widget.wikiParser,
-          profileManager: profileManager,
-        ),
+      (context) => CharacterCreatorPage(
+        wikiParser: widget.wikiParser,
+        profileManager: profileManager,
       ),
     );
 
@@ -957,102 +932,112 @@ class ProfileHomeScreenState extends State<ProfileHomeScreen> {
   ) {
     final isLastPlayed = profile.id == _lastPlayedId;
     final isNewlyCreated = profile.id == _lastCreatedProfileId;
-    return DndCard(
-      key: ValueKey('profile-card-${profile.id}'),
-      padding: const EdgeInsets.fromLTRB(14, 12, 6, 12),
-      accentColor: isNewlyCreated
-          ? p.accentTeal
-          : (isLastPlayed ? p.gold : null),
-      onTap: () => _openCharacter(profile),
-      child: Row(
-        children: [
-          DndIconBadge(asset: DndIcons.character, size: 50, iconSize: 27),
-          const SizedBox(width: 13),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisAlignment: MainAxisAlignment.center,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  profile.name,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context).textTheme.titleLarge
-                      ?.copyWith(fontSize: 17.5, color: p.textPrimary),
-                ),
-                const SizedBox(height: 3),
-                Row(
-                  children: [
-                    DndIcon(
-                      isNewlyCreated
-                          ? DndIcons.star
-                          : (isLastPlayed ? DndIcons.star : DndIcons.person),
-                      size: 12,
-                      color: isNewlyCreated
-                          ? p.accentTeal
-                          : (isLastPlayed ? p.gold : p.textMuted),
-                    ),
-                    const SizedBox(width: 5),
-                    Flexible(
-                      child: Text(
+    return DndOpenContainer<void>(
+      radius: DndRadius.lg,
+      onBeforeOpen: () => _prepareCharacter(profile),
+      openBuilder: (context) => CharacterView(
+        profileManager: profileManager,
+        wikiParser: widget.wikiParser,
+        profile: profile,
+        server: _sessionManager.server,
+        client: _sessionManager.client,
+      ),
+      closedChild: DndCard(
+        key: ValueKey('profile-card-${profile.id}'),
+        padding: const EdgeInsets.fromLTRB(14, 12, 6, 12),
+        accentColor: isNewlyCreated
+            ? p.accentTeal
+            : (isLastPlayed ? p.gold : null),
+        child: Row(
+          children: [
+            DndIconBadge(asset: DndIcons.character, size: 50, iconSize: 27),
+            const SizedBox(width: 13),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.center,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    profile.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.titleLarge
+                        ?.copyWith(fontSize: 17.5, color: p.textPrimary),
+                  ),
+                  const SizedBox(height: 3),
+                  Row(
+                    children: [
+                      DndIcon(
                         isNewlyCreated
-                            ? loc.characterCreated
-                            : (isLastPlayed
-                                  ? loc.lastPlayed
-                                  : loc.openCharacter),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontFamily: 'Inter',
-                          fontSize: 12,
-                          fontWeight: (isNewlyCreated || isLastPlayed)
-                              ? FontWeight.w600
-                              : FontWeight.w400,
-                          color: isNewlyCreated
-                              ? p.accentTeal
-                              : (isLastPlayed ? p.gold : p.textSecondary),
+                            ? DndIcons.star
+                            : (isLastPlayed ? DndIcons.star : DndIcons.person),
+                        size: 12,
+                        color: isNewlyCreated
+                            ? p.accentTeal
+                            : (isLastPlayed ? p.gold : p.textMuted),
+                      ),
+                      const SizedBox(width: 5),
+                      Flexible(
+                        child: Text(
+                          isNewlyCreated
+                              ? loc.characterCreated
+                              : (isLastPlayed
+                                    ? loc.lastPlayed
+                                    : loc.openCharacter),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontFamily: 'Inter',
+                            fontSize: 12,
+                            fontWeight: (isNewlyCreated || isLastPlayed)
+                                ? FontWeight.w600
+                                : FontWeight.w400,
+                            color: isNewlyCreated
+                                ? p.accentTeal
+                                : (isLastPlayed ? p.gold : p.textSecondary),
+                          ),
                         ),
                       ),
-                    ),
-                  ],
-                ),
-              ],
+                    ],
+                  ),
+                ],
+              ),
             ),
-          ),
-          PopupMenuButton<String>(
-            tooltip: loc.moreActions,
-            padding: EdgeInsets.zero,
-            icon: Icon(
-              Icons.more_vert_rounded,
-              color: p.textSecondary,
-              size: 20,
+            PopupMenuButton<String>(
+              tooltip: loc.moreActions,
+              padding: EdgeInsets.zero,
+              icon: Icon(
+                Icons.more_vert_rounded,
+                color: p.textSecondary,
+                size: 20,
+              ),
+              onSelected: (value) async {
+                if (value == 'delete') {
+                  await _deleteProfile(profile);
+                } else if (value == 'dump') {
+                  await showExportDialog(context, profile);
+                } else if (value == 'rename') {
+                  await _renameProfile(profile);
+                }
+              },
+              itemBuilder: (BuildContext context) {
+                return [
+                  _menuItem(context, loc.rename, DndIcons.build, 'rename'),
+                  _menuItem(context, loc.export, DndIcons.trade, 'dump'),
+                  const PopupMenuDivider(),
+                  _menuItem(
+                    context,
+                    loc.deletechar,
+                    DndIcons.close,
+                    'delete',
+                    color: p.error,
+                  ),
+                ];
+              },
             ),
-            onSelected: (value) async {
-              if (value == 'delete') {
-                await _deleteProfile(profile);
-              } else if (value == 'dump') {
-                await showExportDialog(context, profile);
-              } else if (value == 'rename') {
-                await _renameProfile(profile);
-              }
-            },
-            itemBuilder: (BuildContext context) {
-              return [
-                _menuItem(context, loc.rename, DndIcons.build, 'rename'),
-                _menuItem(context, loc.export, DndIcons.trade, 'dump'),
-                const PopupMenuDivider(),
-                _menuItem(
-                  context,
-                  loc.deletechar,
-                  DndIcons.close,
-                  'delete',
-                  color: p.error,
-                ),
-              ];
-            },
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -1139,163 +1124,174 @@ class ProfileHomeScreenState extends State<ProfileHomeScreen> {
         ],
       ),
       body: DndBackdrop(
-        child: _isImporting || _isInitializing
-            ? const DndLoadingState()
-            : LayoutBuilder(
-                builder: (context, constraints) {
-                  final width = constraints.maxWidth;
-                  final isCompact = width < DndBreakpoints.compact;
-                  final isWide = width >= 900;
-                  final horizontalPadding = isCompact
-                      ? 16.0
-                      : (width < 1200 ? 24.0 : 32.0);
+        child: DndStateSwitcher(
+          child: _isImporting || _isInitializing
+              ? const DndLoadingState(key: ValueKey('home-loading'))
+              : KeyedSubtree(
+                  key: const ValueKey('home-content'),
+                  child: LayoutBuilder(
+                    builder: (context, constraints) {
+                      final width = constraints.maxWidth;
+                      final isCompact = width < DndBreakpoints.compact;
+                      final isWide = width >= 900;
+                      final horizontalPadding = isCompact
+                          ? 16.0
+                          : (width < 1200 ? 24.0 : 32.0);
 
-                  return SingleChildScrollView(
-                    padding: EdgeInsets.fromLTRB(
-                      horizontalPadding,
-                      isCompact ? 16 : 24,
-                      horizontalPadding,
-                      36,
-                    ),
-                    child: Center(
-                      child: ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 1160),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            _buildHero(context, loc, p, isWide),
-                            const SizedBox(height: 26),
-                            Row(
+                      return SingleChildScrollView(
+                        padding: EdgeInsets.fromLTRB(
+                          horizontalPadding,
+                          isCompact ? 16 : 24,
+                          horizontalPadding,
+                          36,
+                        ),
+                        child: Center(
+                          child: ConstrainedBox(
+                            constraints: const BoxConstraints(maxWidth: 1160),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Expanded(
-                                  child: DndSectionHeader(
-                                    title: loc.characters,
-                                    iconAsset: DndIcons.party,
-                                  ),
+                                _buildHero(context, loc, p, isWide),
+                                const SizedBox(height: 26),
+                                Row(
+                                  children: [
+                                    Expanded(
+                                      child: DndSectionHeader(
+                                        title: loc.characters,
+                                        iconAsset: DndIcons.party,
+                                      ),
+                                    ),
+                                    if (profiles.isNotEmpty)
+                                      DndBadge(
+                                        label: '${profiles.length}',
+                                        iconAsset: DndIcons.person,
+                                      ),
+                                  ],
                                 ),
-                                if (profiles.isNotEmpty)
-                                  DndBadge(
-                                    label: '${profiles.length}',
-                                    iconAsset: DndIcons.person,
-                                  ),
-                              ],
-                            ),
-                            const SizedBox(height: 14),
-                            if (profiles.isEmpty)
-                              Padding(
-                                padding: EdgeInsets.symmetric(
-                                  vertical: isCompact ? 10 : 30,
-                                ),
-                                child: DndEmptyState(
-                                  iconAsset: DndIcons.adventureBook,
-                                  title: loc.nocharfound,
-                                  message: loc.noCharactersMessage,
-                                  actionLabel: loc.createnewchar,
-                                  onAction: _addNewProfile,
-                                  secondaryActionLabel: loc.importchar,
-                                  onSecondaryAction: _importProfileFromXmlFile,
-                                ),
-                              )
-                            else ...[
-                              if (profiles.length > 3) ...[
-                                ConstrainedBox(
-                                  constraints: const BoxConstraints(
-                                    maxWidth: 380,
-                                  ),
-                                  child: TextField(
-                                    controller: _searchController,
-                                    onChanged: (value) =>
-                                        setState(() => _searchQuery = value),
-                                    decoration: InputDecoration(
-                                      hintText: loc.searchCharacters,
-                                      prefixIcon: Padding(
-                                        padding: const EdgeInsets.all(13),
-                                        child: DndIcon(
-                                          DndIcons.search,
-                                          size: 19,
-                                          color: p.textMuted,
+                                const SizedBox(height: 14),
+                                if (profiles.isEmpty)
+                                  Padding(
+                                    padding: EdgeInsets.symmetric(
+                                      vertical: isCompact ? 10 : 30,
+                                    ),
+                                    child: DndEmptyState(
+                                      iconAsset: DndIcons.adventureBook,
+                                      title: loc.nocharfound,
+                                      message: loc.noCharactersMessage,
+                                      actionLabel: loc.createnewchar,
+                                      onAction: _addNewProfile,
+                                      secondaryActionLabel: loc.importchar,
+                                      onSecondaryAction:
+                                          _importProfileFromXmlFile,
+                                    ),
+                                  )
+                                else ...[
+                                  if (profiles.length > 3) ...[
+                                    ConstrainedBox(
+                                      constraints: const BoxConstraints(
+                                        maxWidth: 380,
+                                      ),
+                                      child: TextField(
+                                        controller: _searchController,
+                                        onChanged: (value) => setState(
+                                          () => _searchQuery = value,
+                                        ),
+                                        decoration: InputDecoration(
+                                          hintText: loc.searchCharacters,
+                                          prefixIcon: Padding(
+                                            padding: const EdgeInsets.all(13),
+                                            child: DndIcon(
+                                              DndIcons.search,
+                                              size: 19,
+                                              color: p.textMuted,
+                                            ),
+                                          ),
+                                          suffixIcon: _searchQuery.isEmpty
+                                              ? null
+                                              : IconButton(
+                                                  tooltip: loc.abort,
+                                                  icon: Icon(
+                                                    Icons.close_rounded,
+                                                    size: 18,
+                                                  ),
+                                                  onPressed: () {
+                                                    _searchController.clear();
+                                                    setState(
+                                                      () => _searchQuery = '',
+                                                    );
+                                                  },
+                                                ),
                                         ),
                                       ),
-                                      suffixIcon: _searchQuery.isEmpty
-                                          ? null
-                                          : IconButton(
-                                              tooltip: loc.abort,
-                                              icon: Icon(
-                                                Icons.close_rounded,
-                                                size: 18,
-                                              ),
-                                              onPressed: () {
-                                                _searchController.clear();
-                                                setState(
-                                                  () => _searchQuery = '',
-                                                );
-                                              },
-                                            ),
                                     ),
-                                  ),
-                                ),
-                                const SizedBox(height: 16),
-                              ],
-                              if (visibleProfiles.isEmpty)
-                                DndCard(
-                                  padding: const EdgeInsets.all(DndSpacing.xxl),
-                                  child: Center(
-                                    child: Text(
-                                      loc.nocharfound,
-                                      style: TextStyle(
-                                        fontFamily: 'Inter',
-                                        fontSize: 13.5,
-                                        color: p.textSecondary,
+                                    const SizedBox(height: 16),
+                                  ],
+                                  if (visibleProfiles.isEmpty)
+                                    DndCard(
+                                      padding: const EdgeInsets.all(
+                                        DndSpacing.xxl,
                                       ),
+                                      child: Center(
+                                        child: Text(
+                                          loc.nocharfound,
+                                          style: TextStyle(
+                                            fontFamily: 'Inter',
+                                            fontSize: 13.5,
+                                            color: p.textSecondary,
+                                          ),
+                                        ),
+                                      ),
+                                    )
+                                  else
+                                    LayoutBuilder(
+                                      builder: (context, gridConstraints) {
+                                        final gridWidth =
+                                            gridConstraints.maxWidth;
+                                        final columns = gridWidth >= 980
+                                            ? 3
+                                            : (gridWidth >= 620 ? 2 : 1);
+                                        const spacing = 14.0;
+                                        final cardWidth =
+                                            (gridWidth -
+                                                spacing * (columns - 1)) /
+                                            columns;
+                                        return Wrap(
+                                          spacing: spacing,
+                                          runSpacing: spacing,
+                                          children: visibleProfiles
+                                              .map(
+                                                (profile) => SizedBox(
+                                                  width: cardWidth,
+                                                  child: _buildProfileCard(
+                                                    context,
+                                                    loc,
+                                                    p,
+                                                    profile,
+                                                  ),
+                                                ),
+                                              )
+                                              .toList(),
+                                        );
+                                      },
                                     ),
-                                  ),
-                                )
-                              else
-                                LayoutBuilder(
-                                  builder: (context, gridConstraints) {
-                                    final gridWidth = gridConstraints.maxWidth;
-                                    final columns = gridWidth >= 980
-                                        ? 3
-                                        : (gridWidth >= 620 ? 2 : 1);
-                                    const spacing = 14.0;
-                                    final cardWidth =
-                                        (gridWidth - spacing * (columns - 1)) /
-                                        columns;
-                                    return Wrap(
-                                      spacing: spacing,
-                                      runSpacing: spacing,
-                                      children: visibleProfiles
-                                          .map(
-                                            (profile) => SizedBox(
-                                              width: cardWidth,
-                                              child: _buildProfileCard(
-                                                context,
-                                                loc,
-                                                p,
-                                                profile,
-                                              ),
-                                            ),
-                                          )
-                                          .toList(),
-                                    );
-                                  },
+                                ],
+                                const SizedBox(height: 30),
+                                DndSectionHeader(
+                                  title: loc.quickActions,
+                                  iconAsset: DndIcons.explore,
                                 ),
-                            ],
-                            const SizedBox(height: 30),
-                            DndSectionHeader(
-                              title: loc.quickActions,
-                              iconAsset: DndIcons.explore,
+                                const SizedBox(height: 12),
+                                _buildQuickActions(context, loc, isWide),
+                                const SizedBox(height: 30),
+                              ],
                             ),
-                            const SizedBox(height: 12),
-                            _buildQuickActions(context, loc, isWide),
-                            const SizedBox(height: 30),
-                          ],
+                          ),
                         ),
-                      ),
-                    ),
-                  );
-                },
-              ),
+                      );
+                    },
+                  ),
+                ),
+        ),
       ),
     );
   }

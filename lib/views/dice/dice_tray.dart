@@ -2,9 +2,11 @@ import 'dart:math' as math;
 
 import 'package:dnd/classes/dice/dice_models.dart';
 import 'package:dnd/l10n/app_localizations.dart';
+import 'package:dnd/theme/dnd_motion.dart';
 import 'package:dnd/theme/dnd_palette.dart';
 import 'package:dnd/views/dice/dice_tray_controller.dart';
 import 'package:dnd/widgets/dnd_components.dart';
+import 'package:dnd/widgets/dnd_expandable.dart';
 import 'package:dnd/widgets/dnd_feedback.dart';
 import 'package:dnd/widgets/dnd_icon.dart';
 import 'package:material_ui/material_ui.dart';
@@ -21,7 +23,7 @@ Future<void> showDiceTray(
       barrierDismissible: true,
       barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
       barrierColor: DndPalette.of(context).overlay,
-      transitionDuration: const Duration(milliseconds: 200),
+      transitionDuration: DndMotion.medium,
       pageBuilder: (dialogContext, _, _) {
         return Align(
           alignment: Alignment.centerRight,
@@ -36,16 +38,17 @@ Future<void> showDiceTray(
         );
       },
       transitionBuilder: (context, animation, _, child) {
+        if (DndMotion.reduceMotion(context)) return child;
         final curved = CurvedAnimation(
           parent: animation,
-          curve: Curves.easeOutCubic,
-          reverseCurve: Curves.easeInCubic,
+          curve: DndMotion.emphasizedCurve,
+          reverseCurve: DndMotion.emphasizedAccelerate,
         );
         return FadeTransition(
           opacity: curved,
           child: SlideTransition(
             position: Tween<Offset>(
-              begin: const Offset(-0.04, 0),
+              begin: const Offset(0.04, 0),
               end: Offset.zero,
             ).animate(curved),
             child: child,
@@ -633,11 +636,9 @@ class _TemporaryAdjustments extends StatelessWidget {
         borderRadius: BorderRadius.circular(DndRadius.md),
         border: Border.all(color: p.border),
       ),
-      child: ExpansionTile(
+      child: DndExpansionSection(
         tilePadding: const EdgeInsets.symmetric(horizontal: 12),
         childrenPadding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
-        shape: const Border(),
-        collapsedShape: const Border(),
         maintainState: true,
         title: Row(
           children: [
@@ -910,11 +911,9 @@ class _ConfiguredSetupPanel extends StatelessWidget {
         borderRadius: BorderRadius.circular(DndRadius.md),
         border: Border.all(color: p.border),
       ),
-      child: ExpansionTile(
+      child: DndExpansionSection(
         tilePadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 0),
         childrenPadding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
-        shape: const Border(),
-        collapsedShape: const Border(),
         initiallyExpanded: !(manualSaved || automatic),
         title: Text(
           loc.rollSetupTitle,
@@ -1819,15 +1818,12 @@ class _ResultHeroState extends State<_ResultHero>
   @override
   void initState() {
     super.initState();
-    _settle =
-        AnimationController(
-          vsync: this,
-          duration: const Duration(milliseconds: 360),
-        )..addListener(() {
-          if (!_revealed && _settle.value >= 0.44) {
-            setState(() => _revealed = true);
-          }
-        });
+    _settle = AnimationController(vsync: this, duration: DndMotion.diceSettle)
+      ..addListener(() {
+        if (!_revealed && _settle.value >= 0.44) {
+          setState(() => _revealed = true);
+        }
+      });
   }
 
   @override
@@ -1835,9 +1831,7 @@ class _ResultHeroState extends State<_ResultHero>
     super.didChangeDependencies();
     if (_initialized) return;
     _initialized = true;
-    final reduceMotion =
-        MediaQuery.maybeOf(context)?.disableAnimations ?? false;
-    if (reduceMotion) {
+    if (DndMotion.reduceMotion(context)) {
       _settle.value = 1;
       _revealed = true;
     } else {
@@ -1874,30 +1868,33 @@ class _ResultHeroState extends State<_ResultHero>
           );
         }
         final local = _settle.value <= 0.44
-            ? 1.0
-            : Curves.easeOutCubic.transform(
+            ? 0.0
+            : DndMotion.emphasizedCurve.transform(
                 ((_settle.value - 0.44) / 0.56).clamp(0.0, 1.0),
               );
-        return Transform.scale(
-          scale: 0.975 + 0.025 * local,
-          child: Container(
-            decoration: BoxDecoration(
-              gradient: p.surfaceGradient,
-              borderRadius: BorderRadius.circular(DndRadius.lg),
-              border: Border.all(color: p.gold.withValues(alpha: 0.35)),
-              boxShadow: [
-                BoxShadow(
-                  color: p.gold.withValues(alpha: p.isDark ? 0.08 : 0.06),
-                  blurRadius: 20,
-                  offset: const Offset(0, 8),
-                ),
-              ],
-            ),
-            padding: const EdgeInsets.all(14),
-            child: _ResultBody(
-              result: widget.result,
-              onRepeat: widget.onRepeat,
-              onCritical: widget.onCritical,
+        return Opacity(
+          opacity: local.clamp(0.0, 1.0),
+          child: Transform.scale(
+            scale: 0.975 + 0.025 * local,
+            child: Container(
+              decoration: BoxDecoration(
+                gradient: p.surfaceGradient,
+                borderRadius: BorderRadius.circular(DndRadius.lg),
+                border: Border.all(color: p.gold.withValues(alpha: 0.35)),
+                boxShadow: [
+                  BoxShadow(
+                    color: p.gold.withValues(alpha: p.isDark ? 0.08 : 0.06),
+                    blurRadius: 20,
+                    offset: const Offset(0, 8),
+                  ),
+                ],
+              ),
+              padding: const EdgeInsets.all(14),
+              child: _ResultBody(
+                result: widget.result,
+                onRepeat: widget.onRepeat,
+                onCritical: widget.onCritical,
+              ),
             ),
           ),
         );
@@ -1914,15 +1911,16 @@ class _SettlingDice extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final reduceMotion =
-        MediaQuery.maybeOf(context)?.disableAnimations ?? false;
+    final reduceMotion = DndMotion.reduceMotion(context);
     final types = <DiceType>[];
     for (final group in result.rolledGroups) {
       for (var i = 0; i < group.dice.length && types.length < 10; i++) {
         types.add(group.type);
       }
     }
-    final t = progress / 0.44;
+    final t = DndMotion.emphasizedCurve.transform(
+      (progress / 0.44).clamp(0.0, 1.0),
+    );
     return Wrap(
       spacing: 8,
       runSpacing: 8,

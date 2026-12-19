@@ -11,6 +11,7 @@ import 'package:dnd/classes/wiki_classes.dart';
 import 'package:dnd/classes/wiki_parser.dart';
 import 'package:dnd/classes/wiki_provenance.dart';
 import 'package:dnd/l10n/app_localizations.dart';
+import 'package:dnd/theme/dnd_motion.dart';
 import 'package:dnd/theme/dnd_palette.dart';
 import 'package:dnd/views/wiki/wiki_picker.dart';
 import 'package:dnd/widgets/dnd_components.dart';
@@ -42,6 +43,8 @@ class _CharacterCreatorPageState extends State<CharacterCreatorPage> {
   final TextEditingController _nameController = TextEditingController();
   final Map<String, TextEditingController> _customScoreControllers = {};
   CreatorStepId? _lastStep;
+  int? _lastStepIndex;
+  bool _stepForward = true;
 
   @override
   void initState() {
@@ -97,8 +100,16 @@ class _CharacterCreatorPageState extends State<CharacterCreatorPage> {
 
   void _onDraftChanged() {
     if (!mounted) return;
-    if (_lastStep != _draft?.currentStep) {
-      _lastStep = _draft?.currentStep;
+    final nextStep = _draft?.currentStep;
+    if (_lastStep != nextStep) {
+      final nextIndex = _draft?.currentStepIndex;
+      if (_lastStepIndex != null && nextIndex != null) {
+        _stepForward = nextIndex >= _lastStepIndex!;
+      } else {
+        _stepForward = true;
+      }
+      _lastStep = nextStep;
+      _lastStepIndex = nextIndex;
       _stepAttempted = false;
       _identityAttempted = false;
       WidgetsBinding.instance.addPostFrameCallback((_) => _scrollToTop());
@@ -110,8 +121,8 @@ class _CharacterCreatorPageState extends State<CharacterCreatorPage> {
     if (_scrollController.hasClients) {
       _scrollController.animateTo(
         0,
-        duration: const Duration(milliseconds: 180),
-        curve: Curves.easeOut,
+        duration: DndMotion.durationFor(context, DndMotion.short),
+        curve: DndMotion.standardCurve,
       );
     }
   }
@@ -473,25 +484,34 @@ class _CharacterCreatorPageState extends State<CharacterCreatorPage> {
           ),
         ),
         body: DndBackdrop(
-          child: _loading
-              ? const DndLoadingState()
-              : _loadError != null
-              ? Center(
-                  child: Padding(
-                    padding: const EdgeInsets.all(24),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(loc.operationFailed),
-                        const SizedBox(height: 12),
-                        FilledButton(onPressed: _load, child: Text(loc.retry)),
-                      ],
+          child: DndStateSwitcher(
+            child: _loading
+                ? const DndLoadingState(key: ValueKey('creator-loading'))
+                : _loadError != null
+                ? Center(
+                    key: const ValueKey('creator-load-error'),
+                    child: Padding(
+                      padding: const EdgeInsets.all(24),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(loc.operationFailed),
+                          const SizedBox(height: 12),
+                          FilledButton(
+                            onPressed: _load,
+                            child: Text(loc.retry),
+                          ),
+                        ],
+                      ),
                     ),
+                  )
+                : draft == null
+                ? const SizedBox.shrink()
+                : KeyedSubtree(
+                    key: const ValueKey('creator-content'),
+                    child: _buildScrollBody(context, loc, draft),
                   ),
-                )
-              : draft == null
-              ? const SizedBox.shrink()
-              : _buildScrollBody(context, loc, draft),
+          ),
         ),
         bottomNavigationBar: _loading || _loadError != null || draft == null
             ? null
@@ -518,7 +538,13 @@ class _CharacterCreatorPageState extends State<CharacterCreatorPage> {
             children: [
               _buildProgressHeader(context, loc, draft, p),
               const SizedBox(height: 16),
-              _buildStepContent(context, loc, draft, p, step),
+              DndSharedAxisSwitcher(
+                reverse: !_stepForward,
+                child: KeyedSubtree(
+                  key: ValueKey('creator-step-${step.name}'),
+                  child: _buildStepContent(context, loc, draft, p, step),
+                ),
+              ),
             ],
           ),
         ),
@@ -3104,31 +3130,95 @@ class _InfoBanner extends StatelessWidget {
   }
 }
 
-class _InlineError extends StatelessWidget {
+class _InlineError extends StatefulWidget {
   final String text;
 
   const _InlineError({required this.text});
 
   @override
+  State<_InlineError> createState() => _InlineErrorState();
+}
+
+class _InlineErrorState extends State<_InlineError>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+  bool _started = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: DndMotion.short,
+      value: 0,
+    );
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_started) return;
+    _started = true;
+    if (DndMotion.reduceMotion(context)) {
+      _controller.value = 1;
+    } else {
+      _controller.forward();
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final p = DndPalette.of(context);
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Icon(Icons.error_outline_rounded, size: 17, color: p.error),
-        const SizedBox(width: 7),
-        Expanded(
-          child: Text(
-            text,
-            style: TextStyle(
-              fontFamily: 'Inter',
-              fontSize: 12.5,
-              height: 1.35,
-              color: p.error,
+    final curved = CurvedAnimation(
+      parent: _controller,
+      curve: DndMotion.standardCurve,
+    );
+    final content = Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      decoration: BoxDecoration(
+        color: p.error.withValues(alpha: p.isDark ? 0.12 : 0.08),
+        borderRadius: BorderRadius.circular(DndRadius.sm),
+        border: Border.all(color: p.error.withValues(alpha: 0.32)),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(Icons.error_outline_rounded, size: 17, color: p.error),
+          const SizedBox(width: 7),
+          Expanded(
+            child: Text(
+              widget.text,
+              style: TextStyle(
+                fontFamily: 'Inter',
+                fontSize: 12.5,
+                height: 1.35,
+                color: p.error,
+              ),
             ),
           ),
+        ],
+      ),
+    );
+    if (DndMotion.reduceMotion(context)) return content;
+    return SizeTransition(
+      sizeFactor: curved,
+      alignment: Alignment.topCenter,
+      child: FadeTransition(
+        opacity: curved,
+        child: SlideTransition(
+          position: Tween<Offset>(
+            begin: const Offset(0, -0.12),
+            end: Offset.zero,
+          ).animate(curved),
+          child: content,
         ),
-      ],
+      ),
     );
   }
 }

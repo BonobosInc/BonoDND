@@ -8,6 +8,7 @@ import 'package:dnd/configs/defines.dart';
 import 'package:dnd/views/dice/dice_entry.dart';
 import 'package:dnd/widgets/dnd_feedback.dart';
 import 'package:dnd/l10n/app_localizations.dart';
+import 'package:dnd/theme/dnd_motion.dart';
 import 'package:dnd/theme/dnd_palette.dart';
 import 'package:dnd/widgets/dnd_components.dart';
 import 'package:dnd/widgets/dnd_icon.dart';
@@ -425,9 +426,6 @@ class StatsPageState extends State<StatsPage> {
   ) {
     final p = DndPalette.of(context);
     int abilityModifier = ((abilityScore - 10) / 2).floor();
-    String modifierText = abilityModifier >= 0
-        ? '+$abilityModifier'
-        : '$abilityModifier';
 
     final card = DndCard(
       padding: const EdgeInsets.all(12),
@@ -474,8 +472,9 @@ class StatsPageState extends State<StatsPage> {
           Row(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
-              Text(
-                '$abilityScore',
+              DndAnimatedNumber(
+                value: abilityScore,
+                pulse: true,
                 style: TextStyle(
                   fontFamily: 'Cinzel',
                   fontSize: 26,
@@ -487,8 +486,10 @@ class StatsPageState extends State<StatsPage> {
               const SizedBox(width: 8),
               Padding(
                 padding: const EdgeInsets.only(bottom: 2),
-                child: Text(
-                  modifierText,
+                child: DndAnimatedNumber(
+                  value: abilityModifier,
+                  formatter: (value) => value >= 0 ? '+$value' : '$value',
+                  pulse: true,
                   style: TextStyle(
                     fontFamily: 'Inter',
                     fontSize: 12.5,
@@ -671,9 +672,6 @@ class StatsPageState extends State<StatsPage> {
             ? abilityModifier + proficiencyBonus
             : abilityModifier);
 
-    String bonusText = savingThrowBonus >= 0
-        ? "+$savingThrowBonus"
-        : "$savingThrowBonus";
     final isProficient = proficiency == 1;
 
     final loc = AppLocalizations.of(context)!;
@@ -718,8 +716,10 @@ class StatsPageState extends State<StatsPage> {
                       ),
                     ),
                   ),
-                Text(
-                  bonusText,
+                DndAnimatedNumber(
+                  value: savingThrowBonus,
+                  formatter: (value) => value >= 0 ? '+$value' : '$value',
+                  pulse: true,
                   style: TextStyle(
                     fontFamily: 'Cinzel',
                     fontSize: 17,
@@ -878,7 +878,6 @@ class StatsPageState extends State<StatsPage> {
       }
     }
 
-    String bonusText = skillBonus >= 0 ? "+$skillBonus" : "$skillBonus";
     final isProficient = proficiency == 1;
     final isExpertise = hasExpertise == 1;
 
@@ -949,8 +948,10 @@ class StatsPageState extends State<StatsPage> {
                           : p.border,
                     ),
                   ),
-                  child: Text(
-                    bonusText,
+                  child: DndAnimatedNumber(
+                    value: skillBonus,
+                    formatter: (value) => value >= 0 ? '+$value' : '$value',
+                    pulse: true,
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       fontFamily: 'Inter',

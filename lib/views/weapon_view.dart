@@ -13,6 +13,7 @@ import 'package:dnd/classes/wiki_classes.dart';
 import 'package:dnd/classes/wiki_parser.dart';
 import 'package:dnd/classes/wiki_weapon.dart';
 import 'package:dnd/l10n/app_localizations.dart';
+import 'package:dnd/theme/dnd_motion.dart';
 import 'package:dnd/theme/dnd_palette.dart';
 import 'package:dnd/views/wiki/wiki_picker.dart';
 import 'package:dnd/widgets/dnd_collection_components.dart';
@@ -497,16 +498,24 @@ class WeaponPageState extends State<WeaponPage> {
                               final cardWidth = wide
                                   ? (constraints.maxWidth - spacing) / 2
                                   : constraints.maxWidth;
-                              return Wrap(
-                                spacing: spacing,
-                                runSpacing: spacing,
-                                children: [
-                                  for (final weapon in filtered)
-                                    SizedBox(
-                                      width: cardWidth,
-                                      child: _buildWeaponCard(weapon),
-                                    ),
-                                ],
+                              return DndAnimatedListSize(
+                                child: Wrap(
+                                  spacing: spacing,
+                                  runSpacing: spacing,
+                                  children: [
+                                    for (final weapon in filtered)
+                                      DndEntrance(
+                                        key: ValueKey(
+                                          'weapon-card-${weapon.uuid ?? weapon.name}',
+                                        ),
+                                        travel: 6,
+                                        child: SizedBox(
+                                          width: cardWidth,
+                                          child: _buildWeaponCard(weapon),
+                                        ),
+                                      ),
+                                  ],
+                                ),
                               );
                             },
                           ),

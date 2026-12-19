@@ -8,6 +8,7 @@ import 'package:dnd/classes/wiki_picker.dart';
 import 'package:dnd/classes/wiki_user_state.dart';
 import 'package:dnd/classes/wiki_weapon.dart';
 import 'package:dnd/l10n/app_localizations.dart';
+import 'package:dnd/theme/dnd_motion.dart';
 import 'package:dnd/theme/dnd_palette.dart';
 import 'package:dnd/views/wiki/wiki_navigation.dart';
 import 'package:dnd/views/wiki/wiki_provenance_ui.dart';
@@ -792,16 +793,28 @@ class _WikiCategoryPageState extends State<WikiCategoryPage> {
     return chips;
   }
 
-  Future<void> _openEntry(dynamic entry) async {
+  Future<bool> _prepareEntry(dynamic entry) async {
     final picker = _picker;
-    final result = await openWikiEntry(
-      context,
+    await (picker == null ? widget.userState : null)?.recordRecent(
+      widget.category,
+      entry,
+    );
+    return mounted;
+  }
+
+  Widget _buildEntryPage(dynamic entry) {
+    final picker = _picker;
+    return buildWikiDetailPage(
+      entry,
       category: widget.category,
-      entry: entry,
       callbacks: widget.callbacks,
       userState: picker == null ? widget.userState : null,
     );
+  }
+
+  void _handleEntryClosed(dynamic result) {
     if (!mounted) return;
+    final picker = _picker;
     if (picker != null) {
       if (picker.mode == WikiPickerMode.single &&
           result != null &&
@@ -1059,80 +1072,100 @@ class _WikiCategoryPageState extends State<WikiCategoryPage> {
                     ),
                   ),
                 Expanded(
-                  child: _loading
-                      ? const DndLoadingState()
-                      : _error
-                      ? DndErrorState(
-                          message: loc.operationFailed,
-                          onRetry: _loadEntries,
-                        )
-                      : displayEntries.isEmpty
-                      ? SingleChildScrollView(
-                          child: DndEmptyState(
-                            iconAsset: DndIcons.search,
-                            title: loc.noresultfound,
-                            message: loc.noSearchResultsHint,
-                            actionLabel: _hasActiveFilters || _query.isNotEmpty
-                                ? loc.clearFilters
-                                : null,
-                            onAction: _hasActiveFilters || _query.isNotEmpty
-                                ? () {
-                                    _searchController.clear();
-                                    setState(() => _query = '');
-                                    _clearFilters();
-                                  }
-                                : null,
+                  child: DndStateSwitcher(
+                    child: _loading
+                        ? const DndLoadingState(
+                            key: ValueKey('wiki-category-loading'),
+                          )
+                        : _error
+                        ? DndErrorState(
+                            key: const ValueKey('wiki-category-error'),
+                            message: loc.operationFailed,
+                            onRetry: _loadEntries,
+                          )
+                        : displayEntries.isEmpty
+                        ? SingleChildScrollView(
+                            key: const ValueKey('wiki-category-empty'),
+                            child: DndEmptyState(
+                              iconAsset: DndIcons.search,
+                              title: loc.noresultfound,
+                              message: loc.noSearchResultsHint,
+                              actionLabel:
+                                  _hasActiveFilters || _query.isNotEmpty
+                                  ? loc.clearFilters
+                                  : null,
+                              onAction: _hasActiveFilters || _query.isNotEmpty
+                                  ? () {
+                                      _searchController.clear();
+                                      setState(() => _query = '');
+                                      _clearFilters();
+                                    }
+                                  : null,
+                            ),
+                          )
+                        : ListView.separated(
+                            key: const ValueKey('wiki-category-list'),
+                            padding: const EdgeInsets.fromLTRB(16, 4, 16, 28),
+                            itemCount: displayEntries.length,
+                            separatorBuilder: (_, _) =>
+                                const SizedBox(height: 8),
+                            itemBuilder: (context, index) {
+                              final entry = displayEntries[index];
+                              final group = groups[index];
+                              final groupEntries = group.entries;
+                              final selected =
+                                  isMultiPicker &&
+                                  picker != null &&
+                                  picker.isSelected(entry);
+                              return DndEntrance(
+                                key: ValueKey(
+                                  'wiki-row-${wikiPickerEntryKey(entry)}',
+                                ),
+                                travel: 6,
+                                child: WikiEntryRow(
+                                  key: ValueKey(
+                                    'wiki-entry-${wikiPickerEntryKey(entry)}',
+                                  ),
+                                  category: widget.category,
+                                  entry: entry,
+                                  subtitle: _pickerRowSubtitle(entry, loc),
+                                  iconAsset:
+                                      widget.weaponPicker && entry is ItemData
+                                      ? DndIcons.weaponIcon(entry.name)
+                                      : null,
+                                  isFavorite: _isPicker
+                                      ? widget.userState.isFavorite(
+                                          widget.category,
+                                          entry,
+                                        )
+                                      : widget.userState.isFavoriteGroup(
+                                          widget.category,
+                                          groupEntries,
+                                        ),
+                                  versionCount: group.versionCount,
+                                  onToggleFavorite: picker != null
+                                      ? null
+                                      : () => widget.userState
+                                            .toggleFavoriteGroup(
+                                              widget.category,
+                                              groupEntries,
+                                              representative: entry,
+                                            ),
+                                  selected: selected,
+                                  onSelectionChanged:
+                                      isMultiPicker && picker != null
+                                      ? (value) =>
+                                            picker.setSelected(entry, value)
+                                      : null,
+                                  onTap: () {},
+                                  openBuilder: (_) => _buildEntryPage(entry),
+                                  onBeforeOpen: () => _prepareEntry(entry),
+                                  onClosed: _handleEntryClosed,
+                                ),
+                              );
+                            },
                           ),
-                        )
-                      : ListView.separated(
-                          padding: const EdgeInsets.fromLTRB(16, 4, 16, 28),
-                          itemCount: displayEntries.length,
-                          separatorBuilder: (_, _) => const SizedBox(height: 8),
-                          itemBuilder: (context, index) {
-                            final entry = displayEntries[index];
-                            final group = groups[index];
-                            final groupEntries = group.entries;
-                            final selected =
-                                isMultiPicker &&
-                                picker != null &&
-                                picker.isSelected(entry);
-                            return WikiEntryRow(
-                              key: ValueKey(
-                                'wiki-entry-${wikiPickerEntryKey(entry)}',
-                              ),
-                              category: widget.category,
-                              entry: entry,
-                              subtitle: _pickerRowSubtitle(entry, loc),
-                              iconAsset:
-                                  widget.weaponPicker && entry is ItemData
-                                  ? DndIcons.weaponIcon(entry.name)
-                                  : null,
-                              isFavorite: _isPicker
-                                  ? widget.userState.isFavorite(
-                                      widget.category,
-                                      entry,
-                                    )
-                                  : widget.userState.isFavoriteGroup(
-                                      widget.category,
-                                      groupEntries,
-                                    ),
-                              versionCount: group.versionCount,
-                              onToggleFavorite: picker != null
-                                  ? null
-                                  : () => widget.userState.toggleFavoriteGroup(
-                                      widget.category,
-                                      groupEntries,
-                                      representative: entry,
-                                    ),
-                              selected: selected,
-                              onSelectionChanged:
-                                  isMultiPicker && picker != null
-                                  ? (value) => picker.setSelected(entry, value)
-                                  : null,
-                              onTap: () => _openEntry(entry),
-                            );
-                          },
-                        ),
+                  ),
                 ),
                 if (isMultiPicker && picker != null)
                   _buildPickerBottomBar(loc, p),
