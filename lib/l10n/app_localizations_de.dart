@@ -1004,6 +1004,16 @@ class AppLocalizationsDe extends AppLocalizations {
       'Bitte warten, die neue Version wird heruntergeladen.';
 
   @override
+  String downloadProgress(String received, String total, String percent) {
+    return '$received / $total ($percent%)';
+  }
+
+  @override
+  String downloadProgressUnknown(String received) {
+    return '$received heruntergeladen';
+  }
+
+  @override
   String get installPermissionTitle => 'Installation nicht erlaubt';
 
   @override

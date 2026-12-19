@@ -2045,6 +2045,18 @@ abstract class AppLocalizations {
   /// **'Bitte warten, die neue Version wird heruntergeladen.'**
   String get downloadingContent;
 
+  /// Download progress with received and total size
+  ///
+  /// In de, this message translates to:
+  /// **'{received} / {total} ({percent}%)'**
+  String downloadProgress(String received, String total, String percent);
+
+  /// Downloaded amount when total size is unknown
+  ///
+  /// In de, this message translates to:
+  /// **'{received} heruntergeladen'**
+  String downloadProgressUnknown(String received);
+
   /// No description provided for @installPermissionTitle.
   ///
   /// In de, this message translates to:

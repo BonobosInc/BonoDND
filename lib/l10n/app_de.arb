@@ -362,6 +362,30 @@
     "update": "Aktualisieren",
     "downloadingTitle": "Herunterladen...",
     "downloadingContent": "Bitte warten, die neue Version wird heruntergeladen.",
+    "downloadProgress": "{received} / {total} ({percent}%)",
+    "@downloadProgress": {
+        "description": "Download progress with received and total size",
+        "placeholders": {
+            "received": {
+                "type": "String"
+            },
+            "total": {
+                "type": "String"
+            },
+            "percent": {
+                "type": "String"
+            }
+        }
+    },
+    "downloadProgressUnknown": "{received} heruntergeladen",
+    "@downloadProgressUnknown": {
+        "description": "Downloaded amount when total size is unknown",
+        "placeholders": {
+            "received": {
+                "type": "String"
+            }
+        }
+    },
     "installPermissionTitle": "Installation nicht erlaubt",
     "installPermissionContent": "Bitte erlaube dieser App die Installation von unbekannten Quellen in den Systemeinstellungen.",
     "openSettings": "Einstellungen öffnen",
