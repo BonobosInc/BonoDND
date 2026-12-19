@@ -34,6 +34,26 @@ class ChangelogRelease {
 /// [ChangelogRelease] entry here with short DE/EN items per category.
 const List<ChangelogRelease> changelogReleases = [
   ChangelogRelease(
+    version: '4.12.2',
+    entries: [
+      ChangelogEntry(
+        category: ChangelogCategory.features,
+        de: 'Automatische Tests und Prüfsummen für alle Release-Pakete sind jetzt Teil der Veröffentlichung; Android-, AppImage- und Linux-Pakete werden weiterhin automatisch erstellt.',
+        en: 'Automated tests and SHA-256 checksums for every release package are now part of publishing, while Android, AppImage and Linux packages continue to be built automatically.',
+      ),
+      ChangelogEntry(
+        category: ChangelogCategory.improvements,
+        de: 'Build- und Release-Abläufe laufen jetzt in einem einzigen GitHub-Actions-Workflow mit gepinnten Werkzeugen, fester Runner-Umgebung und Caching; dadurch werden Veröffentlichungen schneller und reproduzierbarer.',
+        en: 'Build and release now run in a single GitHub Actions workflow with pinned tools, a fixed runner image and caching, making releases faster and more reproducible.',
+      ),
+      ChangelogEntry(
+        category: ChangelogCategory.fixes,
+        de: 'Behoben: Android-Pakete erhalten jetzt mit jeder Version einen steigenden numerischen Versionscode, sodass Updates zuverlässig installiert werden können.',
+        en: 'Fixed Android packages now receive an increasing numeric version code with each release so updates install reliably.',
+      ),
+    ],
+  ),
+  ChangelogRelease(
     version: '4.12.1',
     entries: [
       ChangelogEntry(

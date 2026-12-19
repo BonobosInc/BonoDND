@@ -160,13 +160,14 @@ See [docs/FUTURE_IMPROVEMENTS.md](docs/FUTURE_IMPROVEMENTS.md) for planned and p
 
 ## License
 
-BonoDND is licensed under the Apache License 2.0. See [LICENSE](LICENSE) and
-[NOTICE](NOTICE) for details. Third-party assets and fonts keep their own
-licenses (for example `assets/icons/LICENSE` and `assets/fonts/OFL-*.txt`).
+BonoDND is licensed under the Apache License 2.0, starting with version 4.0.0.
+See [LICENSE](LICENSE), [NOTICE](NOTICE) and [LICENSING.md](LICENSING.md) for
+details on the license history and third-party assets (for example
+`assets/icons/LICENSE` and `assets/fonts/OFL-*.txt`).
 
 ## Version
 
-Current version: 4.12.1
+Current version: 4.12.2
 
 ## Acknowledgments
 

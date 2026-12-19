@@ -66,7 +66,7 @@ void main() {
     test('contains grouped entries for the current release', () {
       final release = changelogForVersion(appVersion);
       expect(release, isNotNull);
-      expect(release!.version, '4.12.1');
+      expect(release!.version, '4.12.2');
       expect(release.entries, isNotEmpty);
       expect(release.entriesFor(ChangelogCategory.features), isNotEmpty);
       expect(release.entriesFor(ChangelogCategory.improvements), isNotEmpty);
@@ -94,6 +94,7 @@ void main() {
       expect(
         versions,
         containsAll([
+          '4.12.2',
           '4.12.1',
           '4.12.0',
           '4.11.0',
@@ -414,16 +415,16 @@ void main() {
 
         expect(find.text('Version History'), findsOneWidget);
         expect(find.text('Current'), findsOneWidget);
-        expect(find.text('v4.12.1'), findsOneWidget);
+        expect(find.text('v4.12.2'), findsOneWidget);
         expect(
           find.text(
-            'App builds and releases are now published through GitHub while the release dashboard and automatic update checks remain available as before.',
+            'Automated tests and SHA-256 checksums for every release package are now part of publishing, while Android, AppImage and Linux packages continue to be built automatically.',
           ),
           findsOneWidget,
         );
         expect(
           find.text(
-            'Weapons and spells now prepare their quick rolls automatically from entry data: weapons support one- and two-handed modes, spells use cast level plus attack and save values, and each setup stays editable with a reset to automatic.',
+            'App builds and releases are now published through GitHub while the release dashboard and automatic update checks remain available as before.',
           ),
           findsNothing,
         );
