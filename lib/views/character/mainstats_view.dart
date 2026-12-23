@@ -19,6 +19,7 @@ import 'package:dnd/l10n/app_localizations.dart';
 import 'package:dnd/classes/session_manager.dart';
 import 'package:dnd/theme/dnd_motion.dart';
 import 'package:dnd/theme/dnd_palette.dart';
+import 'package:dnd/views/character/tracker_widgets.dart';
 import 'package:dnd/widgets/dnd_components.dart';
 import 'package:dnd/widgets/dnd_hp_bar.dart';
 import 'package:dnd/widgets/dnd_icon.dart';
@@ -622,278 +623,61 @@ class MainStatsPageState extends State<MainStatsPage> {
   }
 
   Future<void> _addNewTracker() async {
-    final loc = AppLocalizations.of(context)!;
-    String newTrackerName = '';
-    int newTrackerValue = 0;
-    int newTrackerMaxValue = 0;
-    String newTrackerType = 'never';
+    final result = await showTrackerEditorDialog(context);
+    if (result == null || result.deleted) return;
 
-    await showDndDialog(
-      context: context,
-      builder: (context) {
-        return StatefulBuilder(
-          builder: (context, setState) {
-            return AlertDialog(
-              title: Text(loc.addtracker),
-              content: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  _buildTextField(
-                    label: loc.tracker,
-                    controller: TextEditingController(text: newTrackerName),
-                    onChanged: (value) {
-                      newTrackerName = value;
-                    },
-                  ),
-                  const SizedBox(height: 16),
-                  DndDropdownButtonFormField<String>(
-                    initialValue: newTrackerType,
-                    items: [
-                      DropdownMenuItem(value: 'never', child: Text(loc.never)),
-                      DropdownMenuItem(
-                        value: 'long',
-                        child: Text(loc.longrest),
-                      ),
-                      DropdownMenuItem(
-                        value: 'short',
-                        child: Text(loc.shortrest),
-                      ),
-                    ],
-                    decoration: InputDecoration(
-                      labelText: loc.reset,
-                      border: const OutlineInputBorder(),
-                    ),
-                    onChanged: (value) {
-                      setState(() {
-                        newTrackerType = value!;
-                      });
-                    },
-                  ),
-                  const SizedBox(height: 16),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text('${loc.currentvalue}:'),
-                      Row(
-                        children: [
-                          IconButton(
-                            icon: const Icon(Icons.remove),
-                            onPressed: () {
-                              setState(() {
-                                if (newTrackerValue > 0) {
-                                  newTrackerValue--;
-                                }
-                              });
-                            },
-                          ),
-                          Text('$newTrackerValue'),
-                          IconButton(
-                            icon: const Icon(Icons.add),
-                            onPressed: () {
-                              setState(() {
-                                newTrackerValue++;
-                              });
-                            },
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text('${loc.maximumvalue}:'),
-                      Row(
-                        children: [
-                          IconButton(
-                            icon: const Icon(Icons.remove),
-                            onPressed: () {
-                              setState(() {
-                                if (newTrackerMaxValue > 0) {
-                                  newTrackerMaxValue--;
-                                }
-                              });
-                            },
-                          ),
-                          Text('$newTrackerMaxValue'),
-                          IconButton(
-                            icon: const Icon(Icons.add),
-                            onPressed: () {
-                              setState(() {
-                                newTrackerMaxValue++;
-                              });
-                            },
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-              actions: [
-                TextButton(
-                  onPressed: () => Navigator.of(context).pop(),
-                  child: Text(loc.abort),
-                ),
-                TextButton(
-                  onPressed: () async {
-                    if (newTrackerName.isNotEmpty) {
-                      await widget.profileManager.addTracker(
-                        tracker: newTrackerName,
-                        value: newTrackerValue,
-                        max: newTrackerMaxValue,
-                        type: newTrackerType,
-                      );
-                      _loadTrackers();
-                      if (context.mounted) Navigator.of(context).pop();
-                    } else {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(content: Text(loc.entertrackername)),
-                      );
-                    }
-                  },
-                  child: Text(loc.save),
-                ),
-              ],
-            );
-          },
-        );
-      },
+    await widget.profileManager.addTracker(
+      tracker: result.name,
+      value: result.value,
+      max: result.max,
+      type: result.type,
     );
+    await _loadTrackers();
   }
 
   Future<void> _editTracker(Tracker tracker) async {
-    final loc = AppLocalizations.of(context)!;
-    String editedTrackerName = tracker.tracker;
-    int editedValue = tracker.value ?? 0;
-    int editedMaxValue = tracker.max ?? 0;
-    String editedTrackerType = ['never', 'long', 'short'].contains(tracker.type)
-        ? tracker.type!
-        : 'never';
+    final result = await showTrackerEditorDialog(
+      context,
+      initialName: tracker.tracker,
+      initialValue: tracker.value ?? 0,
+      initialMax: tracker.max ?? 0,
+      initialType: ['never', 'long', 'short'].contains(tracker.type)
+          ? tracker.type!
+          : 'never',
+      isEditing: true,
+    );
+    if (result == null) return;
 
-    await showDndDialog(
-      context: context,
-      builder: (context) {
-        return StatefulBuilder(
-          builder: (context, setState) {
-            return AlertDialog(
-              title: Text(tracker.tracker),
-              content: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  _buildTextField(
-                    label: loc.trackername,
-                    controller: TextEditingController(text: editedTrackerName),
-                    onChanged: (value) {
-                      editedTrackerName = value;
-                    },
-                  ),
-                  const SizedBox(height: 16),
-                  DndDropdownButtonFormField<String>(
-                    initialValue: editedTrackerType,
-                    items: [
-                      DropdownMenuItem(value: 'never', child: Text(loc.never)),
-                      DropdownMenuItem(
-                        value: 'long',
-                        child: Text(loc.longrest),
-                      ),
-                      DropdownMenuItem(
-                        value: 'short',
-                        child: Text(loc.shortrest),
-                      ),
-                    ],
-                    decoration: InputDecoration(
-                      labelText: loc.reset,
-                      border: const OutlineInputBorder(),
-                    ),
-                    onChanged: (value) {
-                      setState(() {
-                        editedTrackerType = value!;
-                      });
-                    },
-                  ),
-                  const SizedBox(height: 16),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text('${loc.currentvalue}:'),
-                      Row(
-                        children: [
-                          IconButton(
-                            icon: const Icon(Icons.remove),
-                            onPressed: () {
-                              setState(() {
-                                if (editedValue > 0) editedValue--;
-                              });
-                            },
-                          ),
-                          Text('$editedValue'),
-                          IconButton(
-                            icon: const Icon(Icons.add),
-                            onPressed: () {
-                              setState(() {
-                                editedValue++;
-                              });
-                            },
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text('${loc.maximumvalue}:'),
-                      Row(
-                        children: [
-                          IconButton(
-                            icon: const Icon(Icons.remove),
-                            onPressed: () {
-                              setState(() {
-                                if (editedMaxValue > 0) editedMaxValue--;
-                              });
-                            },
-                          ),
-                          Text('$editedMaxValue'),
-                          IconButton(
-                            icon: const Icon(Icons.add),
-                            onPressed: () {
-                              setState(() {
-                                editedMaxValue++;
-                              });
-                            },
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-              actions: [
-                TextButton(
-                  onPressed: () => Navigator.of(context).pop(),
-                  child: Text(loc.abort),
-                ),
-                TextButton(
-                  onPressed: () async {
-                    await widget.profileManager.updateTracker(
-                      uuid: tracker.uuid,
-                      tracker: editedTrackerName,
-                      value: editedValue,
-                      max: editedMaxValue,
-                      type: editedTrackerType,
-                    );
-                    _loadTrackers();
+    if (result.deleted) {
+      await _removeTracker(tracker.uuid);
+      return;
+    }
 
-                    if (context.mounted) Navigator.of(context).pop();
-                  },
-                  child: Text(loc.save),
-                ),
-              ],
-            );
-          },
-        );
-      },
+    await widget.profileManager.updateTracker(
+      uuid: tracker.uuid,
+      tracker: result.name,
+      value: result.value,
+      max: result.max,
+      type: result.type,
+    );
+    await _loadTrackers();
+  }
+
+  Future<void> _stepTracker(Tracker tracker, int delta) async {
+    final current = tracker.value ?? 0;
+    final max = tracker.max ?? 0;
+    var next = current + delta;
+    if (next < 0) next = 0;
+    if (delta > 0 && max > 0 && next > max) next = max;
+    if (next == current) return;
+
+    setState(() => tracker.value = next);
+    await widget.profileManager.updateTracker(
+      uuid: tracker.uuid,
+      tracker: tracker.tracker,
+      value: next,
+      max: tracker.max,
+      type: tracker.type,
     );
   }
 
@@ -1594,9 +1378,13 @@ class MainStatsPageState extends State<MainStatsPage> {
                 else
                   LayoutBuilder(
                     builder: (context, trackerConstraints) {
-                      final columns = trackerConstraints.maxWidth >= 640
+                      final columns = trackerConstraints.maxWidth >= 650
                           ? 4
-                          : (trackerConstraints.maxWidth >= 420 ? 3 : 2);
+                          : trackerConstraints.maxWidth >= 500
+                          ? 3
+                          : trackerConstraints.maxWidth >= 320
+                          ? 2
+                          : 1;
                       const spacing = 10.0;
                       final tileWidth =
                           (trackerConstraints.maxWidth -
@@ -1615,48 +1403,17 @@ class MainStatsPageState extends State<MainStatsPage> {
                                 travel: 6,
                                 child: SizedBox(
                                   width: tileWidth,
-                                  child: Builder(
-                                    builder: (trackerContext) => DndCard(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 12,
-                                        vertical: 10,
-                                      ),
-                                      onTap: () => _editTracker(tracker),
-                                      onLongPress: () =>
-                                          _showDeleteConfirmationDialog(
-                                            tracker,
-                                          ),
-                                      child: Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        mainAxisSize: MainAxisSize.min,
-                                        children: [
-                                          Text(
-                                            tracker.tracker,
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
-                                            style: TextStyle(
-                                              fontFamily: 'Inter',
-                                              fontSize: 11.5,
-                                              fontWeight: FontWeight.w500,
-                                              color: p.textSecondary,
-                                            ),
-                                          ),
-                                          const SizedBox(height: 4),
-                                          DndAnimatedNumber(
-                                            value: tracker.value ?? 0,
-                                            pulse: true,
-                                            style: TextStyle(
-                                              fontFamily: 'Cinzel',
-                                              fontSize: 22,
-                                              fontWeight: FontWeight.w700,
-                                              height: 1.1,
-                                              color: p.textPrimary,
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
+                                  child: TrackerCard(
+                                    name: tracker.tracker,
+                                    value: tracker.value ?? 0,
+                                    max: tracker.max,
+                                    type: tracker.type,
+                                    onEdit: () => _editTracker(tracker),
+                                    onDelete: () =>
+                                        _showDeleteConfirmationDialog(tracker),
+                                    onIncrement: () => _stepTracker(tracker, 1),
+                                    onDecrement: () =>
+                                        _stepTracker(tracker, -1),
                                   ),
                                 ),
                               ),

@@ -1,22 +1,75 @@
 import 'dart:math' as math;
 
 import 'package:dnd/theme/dnd_motion.dart';
+import 'package:dnd/theme/dnd_palette.dart';
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 const double _kMenuItemHeight = kMinInteractiveDimension;
 const double _kDenseButtonHeight = 24.0;
+const double _kMenuVerticalPadding = 8.0;
+const double _kMenuGap = 4.0;
 const EdgeInsets _kUnalignedButtonPadding = EdgeInsets.zero;
-const EdgeInsetsGeometry _kUnalignedMenuMargin = EdgeInsetsDirectional.only(
-  start: 16.0,
-  end: 24.0,
-);
+
+/// Provides the rectangle, in global coordinates, that anchored dropdown menus
+/// must stay inside. Dialogs can wrap their content in [DndDropdownBounds] so
+/// menus open over the dialog instead of escaping into the surrounding page.
+class DndDropdownBoundsScope extends InheritedWidget {
+  final Rect? Function() boundsProvider;
+
+  const DndDropdownBoundsScope({
+    super.key,
+    required this.boundsProvider,
+    required super.child,
+  });
+
+  static Rect? maybeBoundsOf(BuildContext context) {
+    final scope = context
+        .getInheritedWidgetOfExactType<DndDropdownBoundsScope>();
+    return scope?.boundsProvider();
+  }
+
+  @override
+  bool updateShouldNotify(DndDropdownBoundsScope oldWidget) => false;
+}
+
+/// Measures its child and exposes that area to [DndDropdownButton] menus.
+class DndDropdownBounds extends StatefulWidget {
+  final Widget child;
+
+  const DndDropdownBounds({super.key, required this.child});
+
+  @override
+  State<DndDropdownBounds> createState() => _DndDropdownBoundsState();
+}
+
+class _DndDropdownBoundsState extends State<DndDropdownBounds> {
+  final GlobalKey _boundsKey = GlobalKey();
+
+  Rect? _readBounds() {
+    final renderObject = _boundsKey.currentContext?.findRenderObject();
+    if (renderObject is! RenderBox || !renderObject.hasSize) return null;
+    return renderObject.localToGlobal(Offset.zero) & renderObject.size;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return DndDropdownBoundsScope(
+      boundsProvider: _readBounds,
+      child: SizedBox(key: _boundsKey, child: widget.child),
+    );
+  }
+}
 
 /// Material dropdown trigger with an anchored scale+fade menu panel.
 ///
 /// Mirrors the `DropdownButton` API and visuals while applying the app's
-/// Material 3 anchored menu motion and reduced-motion behavior.
+/// Material 3 anchored menu motion and reduced-motion behavior. The menu is
+/// rendered through an [OverlayPortal] instead of a navigator route, so it
+/// stays attached to its trigger and does not open a separate overlay layer.
 class DndDropdownButton<T> extends StatefulWidget {
   final List<DropdownMenuItem<T>>? items;
+  final DropdownButtonBuilder? selectedItemBuilder;
   final T? value;
   final Widget? hint;
   final Widget? disabledHint;
@@ -136,20 +189,22 @@ class DndDropdownButton<T> extends StatefulWidget {
        underline = null,
        menuWidth = null;
 
-  final DropdownButtonBuilder? selectedItemBuilder;
-
   @override
   State<DndDropdownButton<T>> createState() => _DndDropdownButtonState<T>();
 }
 
-class _DndDropdownButtonState<T> extends State<DndDropdownButton<T>> {
+class _DndDropdownButtonState<T> extends State<DndDropdownButton<T>>
+    with SingleTickerProviderStateMixin {
+  final OverlayPortalController _portalController = OverlayPortalController();
+  final GlobalKey _anchorKey = GlobalKey();
+
   int? _selectedIndex;
-  _DndDropdownRoute<T>? _dropdownRoute;
   Orientation? _lastOrientation;
   FocusNode? _internalNode;
   bool _isHovering = false;
   bool _hasPrimaryFocus = false;
   bool _isMenuExpanded = false;
+  late final AnimationController _menuAnimation;
 
   FocusNode get focusNode => widget.focusNode ?? _internalNode!;
 
@@ -161,14 +216,32 @@ class _DndDropdownButtonState<T> extends State<DndDropdownButton<T>> {
       _internalNode = FocusNode(debugLabel: '${widget.runtimeType}');
     }
     focusNode.addListener(_handleFocusChanged);
+    _menuAnimation = AnimationController(
+      vsync: this,
+      duration: DndMotion.medium,
+      reverseDuration: DndMotion.short,
+      value: 0,
+    )..addStatusListener(_handleMenuAnimationStatus);
   }
 
   @override
   void dispose() {
-    _removeDropdownRoute();
+    _menuAnimation.removeStatusListener(_handleMenuAnimationStatus);
+    _menuAnimation.dispose();
     focusNode.removeListener(_handleFocusChanged);
     _internalNode?.dispose();
     super.dispose();
+  }
+
+  void _handleMenuAnimationStatus(AnimationStatus status) {
+    if (status == AnimationStatus.dismissed &&
+        _portalController.isShowing &&
+        mounted) {
+      setState(() {
+        _isMenuExpanded = false;
+        _portalController.hide();
+      });
+    }
   }
 
   @override
@@ -187,6 +260,9 @@ class _DndDropdownButtonState<T> extends State<DndDropdownButton<T>> {
       focusNode.addListener(_handleFocusChanged);
     }
     _updateSelectedIndex();
+    if (!_enabled && _isMenuExpanded) {
+      _closeMenu(immediate: true, restoreFocus: false);
+    }
   }
 
   void _handleFocusChanged() {
@@ -223,12 +299,6 @@ class _DndDropdownButtonState<T> extends State<DndDropdownButton<T>> {
   TextStyle? get _textStyle =>
       widget.style ?? Theme.of(context).textTheme.titleMedium;
 
-  void _removeDropdownRoute() {
-    _dropdownRoute?._dismiss();
-    _dropdownRoute = null;
-    _lastOrientation = null;
-  }
-
   Orientation _orientation(BuildContext context) {
     final result = MediaQuery.maybeOrientationOf(context);
     if (result != null) return result;
@@ -240,55 +310,53 @@ class _DndDropdownButtonState<T> extends State<DndDropdownButton<T>> {
 
   void _handleTap() {
     if (!_enabled) return;
-    final navigator = Navigator.of(context);
-    final overlay = navigator.overlay;
-    final overlayBox =
-        (overlay?.context.findRenderObject() ??
-                navigator.context.findRenderObject())
-            as RenderBox?;
-    final buttonBox = context.findRenderObject() as RenderBox?;
-    if (overlayBox == null || buttonBox == null) return;
-    final buttonRect =
-        buttonBox.localToGlobal(Offset.zero, ancestor: overlayBox) &
-        buttonBox.size;
-    final textDirection = Directionality.maybeOf(context) ?? TextDirection.ltr;
-    final margin = ButtonTheme.of(context).alignedDropdown
-        ? EdgeInsets.zero
-        : _kUnalignedMenuMargin.resolve(textDirection);
-    final items = widget.items!;
+    if (_isMenuExpanded) {
+      _closeMenu();
+      return;
+    }
     final reduceMotion = DndMotion.reduceMotion(context);
-    final route = _DndDropdownRoute<T>(
-      items: items,
-      buttonRect: margin.inflateRect(buttonRect),
-      selectedIndex: _selectedIndex,
-      itemHeight: widget.itemHeight,
-      menuMaxHeight: widget.menuMaxHeight,
-      menuWidth: widget.menuWidth,
-      dropdownColor: widget.dropdownColor,
-      elevation: widget.elevation,
-      borderRadius: widget.borderRadius,
-      barrierDismissible: widget.barrierDismissible,
-      textStyle: _textStyle ?? const TextStyle(),
-      enableFeedback: widget.enableFeedback ?? true,
-      mouseCursor: widget.mouseCursor,
-      dropdownMenuItemMouseCursor: widget.dropdownMenuItemMouseCursor,
-      alignment: widget.alignment,
-      padding: widget.padding,
-      reduceMotion: reduceMotion,
-      barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
-    );
-    _dropdownRoute = route;
+    _menuAnimation.duration = reduceMotion ? Duration.zero : DndMotion.medium;
+    _menuAnimation.reverseDuration = reduceMotion
+        ? Duration.zero
+        : DndMotion.short;
     focusNode.requestFocus();
-    setState(() => _isMenuExpanded = true);
     widget.onTap?.call();
-    navigator.push<_DndDropdownResult<T>>(route).then((result) {
-      _removeDropdownRoute();
-      if (!mounted) return;
-      setState(() => _isMenuExpanded = false);
-      if (result != null) {
-        widget.onChanged?.call(result.result);
-      }
+    setState(() {
+      _isMenuExpanded = true;
+      _portalController.show();
     });
+    if (reduceMotion) {
+      _menuAnimation.value = 1;
+    } else {
+      _menuAnimation.forward(from: 0);
+    }
+  }
+
+  void _closeMenu({bool immediate = false, bool restoreFocus = true}) {
+    if (!_isMenuExpanded && !_portalController.isShowing) return;
+    final reduceMotion = DndMotion.reduceMotion(context);
+    if (mounted) {
+      setState(() => _isMenuExpanded = false);
+    }
+    if (restoreFocus) focusNode.requestFocus();
+    if (immediate || reduceMotion) {
+      _menuAnimation.stop();
+      _menuAnimation.value = 0;
+      if (_portalController.isShowing) {
+        if (mounted) {
+          setState(_portalController.hide);
+        } else {
+          _portalController.hide();
+        }
+      }
+      return;
+    }
+    _menuAnimation.reverse();
+  }
+
+  void _handleSelected(T? value) {
+    _closeMenu();
+    widget.onChanged?.call(value);
   }
 
   double _denseButtonHeight(BuildContext context) {
@@ -314,14 +382,92 @@ class _DndDropdownButtonState<T> extends State<DndDropdownButton<T>> {
             : Colors.white10);
   }
 
+  Widget _buildOverlay(BuildContext overlayContext) {
+    final overlayBox =
+        Overlay.of(context).context.findRenderObject() as RenderBox?;
+    final anchorBox =
+        _anchorKey.currentContext?.findRenderObject() as RenderBox?;
+    if (overlayBox == null || anchorBox == null || !anchorBox.hasSize) {
+      return const SizedBox.shrink();
+    }
+
+    final anchorGlobal = anchorBox.localToGlobal(Offset.zero) & anchorBox.size;
+    final anchor =
+        overlayBox.globalToLocal(anchorGlobal.topLeft) & anchorBox.size;
+    final viewport = Offset.zero & overlayBox.size;
+
+    var bounds = viewport;
+    final scopeBounds = DndDropdownBoundsScope.maybeBoundsOf(context);
+    if (scopeBounds != null) {
+      final localBounds =
+          overlayBox.globalToLocal(scopeBounds.topLeft) & scopeBounds.size;
+      final intersected = localBounds.intersect(viewport);
+      if (!intersected.isEmpty) bounds = intersected;
+    }
+
+    final rowHeight = widget.itemHeight ?? _kMenuItemHeight;
+    final items = widget.items ?? const [];
+    final textDirection = Directionality.of(context);
+    final reduceMotion = DndMotion.reduceMotion(context);
+    final menu = _DndDropdownMenu<T>(
+      items: items,
+      key: const ValueKey('dnd-dropdown-menu-widget'),
+      selectedIndex: _selectedIndex,
+      itemHeight: rowHeight,
+      textStyle: _textStyle ?? const TextStyle(),
+      alignment: widget.alignment,
+      padding: widget.padding,
+      enableFeedback: widget.enableFeedback ?? true,
+      mouseCursor: widget.dropdownMenuItemMouseCursor,
+      dropdownColor: widget.dropdownColor,
+      elevation: widget.elevation,
+      borderRadius: widget.borderRadius,
+      menuMaxHeight: widget.menuMaxHeight,
+      reduceMotion: reduceMotion,
+      animation: _menuAnimation,
+      onSelected: _handleSelected,
+      onDismiss: _closeMenu,
+    );
+
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        ModalBarrier(
+          dismissible: widget.barrierDismissible,
+          onDismiss: widget.barrierDismissible ? _closeMenu : null,
+          color: Colors.transparent,
+          semanticsLabel: MaterialLocalizations.of(context)
+              .modalBarrierDismissLabel,
+          barrierSemanticsDismissible: widget.barrierDismissible,
+        ),
+        CustomSingleChildLayout(
+          delegate: _DndDropdownLayout(
+            anchor: anchor,
+            bounds: bounds,
+            textDirection: textDirection,
+            menuWidth: widget.menuWidth,
+            menuMaxHeight: widget.menuMaxHeight,
+            rowHeight: rowHeight,
+            itemCount: items.length,
+          ),
+          child: menu,
+        ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final newOrientation = _orientation(context);
     _lastOrientation ??= newOrientation;
     if (_lastOrientation != newOrientation) {
-      _removeDropdownRoute();
       _lastOrientation = newOrientation;
+      if (_isMenuExpanded) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) _closeMenu(immediate: true, restoreFocus: false);
+        });
+      }
     }
 
     final List<Widget> items;
@@ -518,7 +664,17 @@ class _DndDropdownButtonState<T> extends State<DndDropdownButton<T>> {
     return Semantics(
       button: !childHasButtonSemantic,
       expanded: _isMenuExpanded,
-      child: result,
+      child: PopScope(
+        canPop: !_isMenuExpanded,
+        onPopInvokedWithResult: (didPop, _) {
+          if (!didPop && _isMenuExpanded) _closeMenu();
+        },
+        child: OverlayPortal(
+          controller: _portalController,
+          overlayChildBuilder: _buildOverlay,
+          child: SizedBox(key: _anchorKey, child: result),
+        ),
+      ),
     );
   }
 }
@@ -680,195 +836,222 @@ class _DndDropdownButtonFormFieldState<T> extends FormFieldState<T> {
   }
 }
 
-class _DndDropdownResult<T> {
-  final T? result;
-
-  const _DndDropdownResult(this.result);
-}
-
-class _DndDropdownRoute<T> extends PopupRoute<_DndDropdownResult<T>> {
+class _DndDropdownMenu<T> extends StatefulWidget {
   final List<DropdownMenuItem<T>> items;
-  final Rect buttonRect;
   final int? selectedIndex;
-  final double? itemHeight;
-  final double? menuMaxHeight;
-  final double? menuWidth;
+  final double itemHeight;
+  final TextStyle textStyle;
+  final AlignmentGeometry alignment;
+  final EdgeInsetsGeometry? padding;
+  final bool enableFeedback;
+  final MouseCursor? mouseCursor;
   final Color? dropdownColor;
   final int elevation;
   final BorderRadius? borderRadius;
-  @override
-  final bool barrierDismissible;
-  @override
-  final String? barrierLabel;
-  final TextStyle textStyle;
-  final bool enableFeedback;
-  final MouseCursor? mouseCursor;
-  final MouseCursor? dropdownMenuItemMouseCursor;
-  final AlignmentGeometry alignment;
-  final EdgeInsetsGeometry? padding;
+  final double? menuMaxHeight;
   final bool reduceMotion;
+  final Animation<double> animation;
+  final ValueChanged<T?> onSelected;
+  final VoidCallback onDismiss;
 
-  _DndDropdownRoute({
+  const _DndDropdownMenu({
+    super.key,
     required this.items,
-    required this.buttonRect,
     required this.selectedIndex,
     required this.itemHeight,
-    required this.menuMaxHeight,
-    required this.menuWidth,
+    required this.textStyle,
+    required this.alignment,
+    required this.padding,
+    required this.enableFeedback,
+    required this.mouseCursor,
     required this.dropdownColor,
     required this.elevation,
     required this.borderRadius,
-    required this.barrierDismissible,
-    required this.textStyle,
-    required this.enableFeedback,
-    required this.mouseCursor,
-    required this.dropdownMenuItemMouseCursor,
-    required this.alignment,
-    required this.padding,
+    required this.menuMaxHeight,
     required this.reduceMotion,
-    required this.barrierLabel,
+    required this.animation,
+    required this.onSelected,
+    required this.onDismiss,
   });
 
   @override
-  Color? get barrierColor => null;
-
-  @override
-  Duration get transitionDuration =>
-      reduceMotion ? Duration.zero : DndMotion.medium;
-
-  @override
-  Duration get reverseTransitionDuration =>
-      reduceMotion ? Duration.zero : DndMotion.short;
-
-  void _dismiss() {
-    if (isActive) navigator?.removeRoute(this);
-  }
-
-  @override
-  Widget buildPage(
-    BuildContext context,
-    Animation<double> animation,
-    Animation<double> secondaryAnimation,
-  ) {
-    return _DndDropdownPage<T>(route: this);
-  }
+  State<_DndDropdownMenu<T>> createState() => _DndDropdownMenuState<T>();
 }
 
-class _DndDropdownPage<T> extends StatefulWidget {
-  final _DndDropdownRoute<T> route;
-
-  const _DndDropdownPage({required this.route});
-
-  @override
-  State<_DndDropdownPage<T>> createState() => _DndDropdownPageState<T>();
-}
-
-class _DndDropdownPageState<T> extends State<_DndDropdownPage<T>> {
-  final GlobalKey _selectedKey = GlobalKey();
+class _DndDropdownMenuState<T> extends State<_DndDropdownMenu<T>> {
+  final FocusNode _focusNode = FocusNode(debugLabel: 'DndDropdownMenu');
   final ScrollController _scrollController = ScrollController();
+  late List<GlobalKey> _itemKeys;
+  int? _highlightedIndex;
 
   @override
   void initState() {
     super.initState();
+    _itemKeys = List.generate(widget.items.length, (_) => GlobalKey());
+    _highlightedIndex =
+        widget.selectedIndex ??
+        widget.items.indexed
+            .where((entry) => entry.$2.enabled)
+            .map((entry) => entry.$1)
+            .firstOrNull;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      final selectedContext = _selectedKey.currentContext;
-      if (selectedContext != null) {
-        Scrollable.ensureVisible(
-          selectedContext,
-          alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
-        );
-      }
+      if (!mounted) return;
+      _focusNode.requestFocus();
+      _ensureHighlightedVisible(animate: false);
     });
   }
 
   @override
   void dispose() {
+    _focusNode.dispose();
     _scrollController.dispose();
     super.dispose();
   }
 
+  void _ensureHighlightedVisible({bool animate = true}) {
+    final index = _highlightedIndex;
+    if (index == null || index >= _itemKeys.length) return;
+    final context = _itemKeys[index].currentContext;
+    if (context == null) return;
+    Scrollable.ensureVisible(
+      context,
+      alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
+      duration: animate ? DndMotion.short : Duration.zero,
+    );
+  }
+
+  void _moveHighlight(int delta) {
+    if (widget.items.isEmpty) return;
+    var index = _highlightedIndex ?? 0;
+    for (var step = 0; step < widget.items.length; step++) {
+      index = (index + delta + widget.items.length) % widget.items.length;
+      if (widget.items[index].enabled) {
+        setState(() => _highlightedIndex = index);
+        _ensureHighlightedVisible();
+        return;
+      }
+    }
+  }
+
+  void _selectHighlighted() {
+    final index = _highlightedIndex;
+    if (index == null || index >= widget.items.length) return;
+    final item = widget.items[index];
+    if (!item.enabled) return;
+    item.onTap?.call();
+    widget.onSelected(item.value);
+  }
+
+  KeyEventResult _handleKeyEvent(FocusNode node, KeyEvent event) {
+    if (event is! KeyDownEvent) return KeyEventResult.ignored;
+    if (event.logicalKey == LogicalKeyboardKey.arrowDown) {
+      _moveHighlight(1);
+      return KeyEventResult.handled;
+    }
+    if (event.logicalKey == LogicalKeyboardKey.arrowUp) {
+      _moveHighlight(-1);
+      return KeyEventResult.handled;
+    }
+    if (event.logicalKey == LogicalKeyboardKey.enter ||
+        event.logicalKey == LogicalKeyboardKey.numpadEnter ||
+        event.logicalKey == LogicalKeyboardKey.space) {
+      _selectHighlighted();
+      return KeyEventResult.handled;
+    }
+    if (event.logicalKey == LogicalKeyboardKey.escape) {
+      widget.onDismiss();
+      return KeyEventResult.handled;
+    }
+    return KeyEventResult.ignored;
+  }
+
   @override
   Widget build(BuildContext context) {
-    final route = widget.route;
-    final theme = Theme.of(context);
-    final rowHeight = route.itemHeight ?? _kMenuItemHeight;
-    final padding = route.padding?.resolve(Directionality.of(context));
+    final p = DndPalette.of(context);
     final textDirection = Directionality.of(context);
-    final menuPadding = route.menuWidth == null
-        ? _kUnalignedMenuMargin.resolve(textDirection)
-        : EdgeInsets.zero;
-    final children = <Widget>[
-      for (var i = 0; i < route.items.length; i++)
-        _DndDropdownItem<T>(
-          key: i == route.selectedIndex ? _selectedKey : null,
-          item: route.items[i],
-          selected: i == route.selectedIndex,
-          autofocus: i == route.selectedIndex && route.items[i].enabled,
-          itemHeight: rowHeight,
-          textStyle: route.textStyle,
-          alignment: route.alignment,
-          padding: padding,
-          enableFeedback: route.enableFeedback,
-          mouseCursor: route.dropdownMenuItemMouseCursor,
-          onSelected: () {
-            route.items[i].onTap?.call();
-            Navigator.of(context).pop(_DndDropdownResult(route.items[i].value));
-          },
-        ),
-    ];
+    final resolvedPadding = widget.padding?.resolve(textDirection);
     final menu = Material(
-      color: route.dropdownColor ?? theme.canvasColor,
-      elevation: route.elevation.toDouble(),
-      borderRadius: route.borderRadius ?? BorderRadius.circular(2),
+      key: const ValueKey('dnd-dropdown-menu'),
+      color: widget.dropdownColor ?? p.cardElevated,
+      elevation: widget.elevation.toDouble(),
+      shape: RoundedRectangleBorder(
+        borderRadius:
+            widget.borderRadius ?? BorderRadius.circular(DndRadius.md),
+        side: BorderSide(
+          color: p.gold.withValues(alpha: p.isDark ? 0.28 : 0.35),
+        ),
+      ),
       clipBehavior: Clip.antiAlias,
       surfaceTintColor: Colors.transparent,
       child: ConstrainedBox(
         constraints: BoxConstraints(
-          maxHeight: route.menuMaxHeight ?? double.infinity,
+          maxHeight: widget.menuMaxHeight ?? double.infinity,
         ),
         child: ListView(
           controller: _scrollController,
           shrinkWrap: true,
-          padding: const EdgeInsets.symmetric(vertical: 8),
-          children: children,
+          padding: const EdgeInsets.symmetric(vertical: _kMenuVerticalPadding),
+          children: [
+            for (var i = 0; i < widget.items.length; i++)
+              KeyedSubtree(
+                key: _itemKeys[i],
+                child: _DndDropdownItem<T>(
+                  item: widget.items[i],
+                  selected: i == widget.selectedIndex,
+                  highlighted: i == _highlightedIndex,
+                  itemHeight: widget.itemHeight,
+                  textStyle: widget.textStyle,
+                  alignment: widget.alignment,
+                  padding: resolvedPadding,
+                  enableFeedback: widget.enableFeedback,
+                  mouseCursor: widget.mouseCursor,
+                  onHighlighted: () {
+                    if (_highlightedIndex != i && widget.items[i].enabled) {
+                      setState(() => _highlightedIndex = i);
+                    }
+                  },
+                  onSelected: () {
+                    final item = widget.items[i];
+                    item.onTap?.call();
+                    widget.onSelected(item.value);
+                  },
+                ),
+              ),
+          ],
         ),
       ),
     );
-    final animatedMenu = AnimatedBuilder(
-      animation: widget.route.animation!,
-      child: menu,
-      builder: (context, child) {
-        if (route.reduceMotion) return child!;
-        final animation = widget.route.animation!;
-        final curve = animation.status == AnimationStatus.reverse
-            ? DndMotion.emphasizedAccelerate
-            : DndMotion.emphasizedCurve;
-        final t = curve.transform(animation.value.clamp(0.0, 1.0));
-        return Opacity(
-          opacity: t.clamp(0.0, 1.0),
-          child: Transform.scale(
-            scale: 0.94 + 0.06 * t,
-            alignment: AlignmentDirectional.topStart,
-            child: child,
-          ),
-        );
-      },
-    );
-    return MediaQuery.removePadding(
-      context: context,
-      removeTop: true,
-      removeBottom: true,
-      removeLeft: true,
-      removeRight: true,
-      child: CustomSingleChildLayout(
-        delegate: _DndDropdownLayout<T>(
-          route: route,
-          buttonRect: route.buttonRect,
-          textDirection: textDirection,
-          menuWidth: route.menuWidth,
-          rowHeight: rowHeight,
-          horizontalInset: menuPadding.horizontal,
-        ),
+
+    final animatedMenu = widget.reduceMotion
+        ? menu
+        : AnimatedBuilder(
+            animation: widget.animation,
+            child: menu,
+            builder: (context, child) {
+              final curve = widget.animation.status == AnimationStatus.reverse
+                  ? DndMotion.emphasizedAccelerate
+                  : DndMotion.emphasizedCurve;
+              final t = curve.transform(widget.animation.value.clamp(0.0, 1.0));
+              return Opacity(
+                opacity: t.clamp(0.0, 1.0),
+                child: Transform.scale(
+                  scale: 0.96 + 0.04 * t,
+                  alignment: AlignmentDirectional.topCenter,
+                  child: child,
+                ),
+              );
+            },
+          );
+
+    return Focus(
+      focusNode: _focusNode,
+      onKeyEvent: _handleKeyEvent,
+      child: MediaQuery.removePadding(
+        context: context,
+        removeTop: true,
+        removeBottom: true,
+        removeLeft: true,
+        removeRight: true,
         child: animatedMenu,
       ),
     );
@@ -878,126 +1061,146 @@ class _DndDropdownPageState<T> extends State<_DndDropdownPage<T>> {
 class _DndDropdownItem<T> extends StatelessWidget {
   final DropdownMenuItem<T> item;
   final bool selected;
-  final bool autofocus;
+  final bool highlighted;
   final double itemHeight;
   final TextStyle textStyle;
   final AlignmentGeometry alignment;
   final EdgeInsets? padding;
   final bool enableFeedback;
   final MouseCursor? mouseCursor;
+  final VoidCallback onHighlighted;
   final VoidCallback onSelected;
 
   const _DndDropdownItem({
-    super.key,
     required this.item,
     required this.selected,
-    required this.autofocus,
+    required this.highlighted,
     required this.itemHeight,
     required this.textStyle,
     required this.alignment,
     required this.padding,
     required this.enableFeedback,
     required this.mouseCursor,
+    required this.onHighlighted,
     required this.onSelected,
   });
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    Widget child = item.child;
-    if (padding != null) child = Padding(padding: padding!, child: child);
+    final p = DndPalette.of(context);
+    final enabled = item.enabled;
+    final effectivePadding =
+        padding ?? const EdgeInsets.symmetric(horizontal: 14);
+    Widget child = Padding(padding: effectivePadding, child: item.child);
     child = SizedBox(
       height: itemHeight,
       child: Align(alignment: alignment, child: child),
     );
-    final enabled = item.enabled;
     if (enabled) {
       child = InkWell(
-        autofocus: autofocus,
         enableFeedback: enableFeedback,
         mouseCursor: mouseCursor ?? WidgetStateMouseCursor.adaptiveClickable,
         onTap: onSelected,
-        child: selected
-            ? Ink(color: theme.focusColor.withValues(alpha: 0.12), child: child)
+        onHover: (hovering) {
+          if (hovering) onHighlighted();
+        },
+        child: highlighted
+            ? Ink(color: p.gold.withValues(alpha: 0.12), child: child)
             : child,
       );
+    } else {
+      child = Opacity(opacity: 0.45, child: IgnorePointer(child: child));
     }
     return Semantics(
       button: true,
       enabled: enabled,
       selected: selected,
       child: DefaultTextStyle(
-        style: textStyle,
-        child: FadeTransition(
-          opacity: const AlwaysStoppedAnimation<double>(1),
-          child: child,
-        ),
+        style: selected
+            ? textStyle.copyWith(color: p.gold, fontWeight: FontWeight.w600)
+            : textStyle,
+        child: child,
       ),
     );
   }
 }
 
-class _DndDropdownLayout<T> extends SingleChildLayoutDelegate {
-  final _DndDropdownRoute<T> route;
-  final Rect buttonRect;
+class _DndDropdownLayout extends SingleChildLayoutDelegate {
+  final Rect anchor;
+  final Rect bounds;
   final TextDirection textDirection;
   final double? menuWidth;
+  final double? menuMaxHeight;
   final double rowHeight;
-  final double horizontalInset;
+  final int itemCount;
 
-  _DndDropdownLayout({
-    required this.route,
-    required this.buttonRect,
+  const _DndDropdownLayout({
+    required this.anchor,
+    required this.bounds,
     required this.textDirection,
     required this.menuWidth,
+    required this.menuMaxHeight,
     required this.rowHeight,
-    required this.horizontalInset,
+    required this.itemCount,
   });
+
+  double get _naturalHeight {
+    final estimate = itemCount * rowHeight + _kMenuVerticalPadding * 2;
+    return menuMaxHeight == null
+        ? estimate
+        : math.min(estimate, menuMaxHeight!);
+  }
+
+  bool get _opensAbove {
+    final below = math.max(0.0, bounds.bottom - anchor.bottom - _kMenuGap);
+    final above = math.max(0.0, anchor.top - bounds.top - _kMenuGap);
+    return _naturalHeight > below && above > below;
+  }
 
   @override
   BoxConstraints getConstraintsForChild(BoxConstraints constraints) {
-    var maxHeight = math.max(0.0, constraints.maxHeight - 2 * _kMenuItemHeight);
-    if (route.menuMaxHeight != null && route.menuMaxHeight! <= maxHeight) {
-      maxHeight = route.menuMaxHeight!;
-    }
-    final width = math.min(
-      constraints.maxWidth,
-      math.max(0.0, (menuWidth ?? buttonRect.width) - horizontalInset),
-    );
+    final availableWidth = math.max(0.0, bounds.width);
+    final desiredWidth = menuWidth ?? anchor.width;
+    final width = math.min(availableWidth, math.max(0.0, desiredWidth));
+    final sideSpace = _opensAbove
+        ? math.max(0.0, anchor.top - bounds.top - _kMenuGap)
+        : math.max(0.0, bounds.bottom - anchor.bottom - _kMenuGap);
+    var maxHeight = sideSpace;
+    if (menuMaxHeight != null) maxHeight = math.min(maxHeight, menuMaxHeight!);
+    maxHeight = math.min(maxHeight, constraints.maxHeight);
     return BoxConstraints(
       minWidth: width,
       maxWidth: width,
-      maxHeight: maxHeight,
+      minHeight: 0,
+      maxHeight: math.max(0.0, maxHeight),
     );
   }
 
   @override
   Offset getPositionForChild(Size size, Size childSize) {
-    final selectedIndex = route.selectedIndex ?? 0;
-    final paddingTop = 8.0;
-    final selectedCenter =
-        paddingTop + selectedIndex * rowHeight + rowHeight / 2;
-    final preferredTop = buttonRect.center.dy - selectedCenter;
-    final maxTop = math.max(0.0, size.height - childSize.height);
-    final top = preferredTop.clamp(0.0, maxTop).toDouble();
+    final maxLeft = math.max(bounds.left, bounds.right - childSize.width);
     final left = switch (textDirection) {
-      TextDirection.rtl => (buttonRect.right - childSize.width).clamp(
-        0.0,
-        math.max(0.0, size.width - childSize.width),
+      TextDirection.rtl => (anchor.right - childSize.width).clamp(
+        bounds.left,
+        maxLeft,
       ),
-      TextDirection.ltr => buttonRect.left.clamp(
-        0.0,
-        math.max(0.0, size.width - childSize.width),
-      ),
+      TextDirection.ltr => anchor.left.clamp(bounds.left, maxLeft),
     };
-    return Offset(left.toDouble(), top);
+    final preferredTop = _opensAbove
+        ? anchor.top - _kMenuGap - childSize.height
+        : anchor.bottom + _kMenuGap;
+    final maxTop = math.max(bounds.top, bounds.bottom - childSize.height);
+    final top = preferredTop.clamp(bounds.top, maxTop);
+    return Offset(left.toDouble(), top.toDouble());
   }
 
   @override
-  bool shouldRelayout(_DndDropdownLayout<T> oldDelegate) =>
-      buttonRect != oldDelegate.buttonRect ||
+  bool shouldRelayout(_DndDropdownLayout oldDelegate) =>
+      anchor != oldDelegate.anchor ||
+      bounds != oldDelegate.bounds ||
       textDirection != oldDelegate.textDirection ||
       menuWidth != oldDelegate.menuWidth ||
+      menuMaxHeight != oldDelegate.menuMaxHeight ||
       rowHeight != oldDelegate.rowHeight ||
-      horizontalInset != oldDelegate.horizontalInset;
+      itemCount != oldDelegate.itemCount;
 }

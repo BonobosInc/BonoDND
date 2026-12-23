@@ -66,7 +66,7 @@ void main() {
     test('contains grouped entries for the current release', () {
       final release = changelogForVersion(appVersion);
       expect(release, isNotNull);
-      expect(release!.version, '4.12.3');
+      expect(release!.version, '4.13.0');
       expect(release.entries, isNotEmpty);
       expect(release.entriesFor(ChangelogCategory.features), isNotEmpty);
       expect(release.entriesFor(ChangelogCategory.improvements), isNotEmpty);
@@ -94,6 +94,7 @@ void main() {
       expect(
         versions,
         containsAll([
+          '4.13.0',
           '4.12.3',
           '4.12.2',
           '4.12.1',
@@ -416,12 +417,18 @@ void main() {
 
         expect(find.text('Version History'), findsOneWidget);
         expect(find.text('Current'), findsOneWidget);
-        expect(find.text('v4.12.3'), findsOneWidget);
+        expect(find.text('v4.13.0'), findsOneWidget);
+        expect(
+          find.text(
+            'Trackers now have inline plus/minus controls on each card, show current and maximum values with a small rest-cadence icon, and clamp increases at the maximum.',
+          ),
+          findsOneWidget,
+        );
         expect(
           find.text(
             'Android builds now come as separate Play Store and sideload flavors: the Play bundle has in-app update checks disabled, while the APK keeps automatic updates enabled.',
           ),
-          findsOneWidget,
+          findsNothing,
         );
         expect(
           find.text(

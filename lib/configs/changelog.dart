@@ -34,6 +34,31 @@ class ChangelogRelease {
 /// [ChangelogRelease] entry here with short DE/EN items per category.
 const List<ChangelogRelease> changelogReleases = [
   ChangelogRelease(
+    version: '4.13.0',
+    entries: [
+      ChangelogEntry(
+        category: ChangelogCategory.features,
+        de: 'Tracker bieten jetzt direkte Plus/Minus-Schaltflächen auf jeder Karte, zeigen aktuellen und maximalen Wert sowie ein kleines Rast-Symbol und erhöhen Werte bis zum Maximum.',
+        en: 'Trackers now have inline plus/minus controls on each card, show current and maximum values with a small rest-cadence icon, and clamp increases at the maximum.',
+      ),
+      ChangelogEntry(
+        category: ChangelogCategory.improvements,
+        de: 'Der Dialog zum Erstellen und Bearbeiten von Trackern hat ein klareres Layout, Inline-Validierung, einheitliche Plus/Minus-Schaltflächen und eine Löschschaltfläche im Kopfbereich.',
+        en: 'The create and edit tracker dialog has a clearer layout, inline validation, consistent plus/minus controls and a delete action in the header.',
+      ),
+      ChangelogEntry(
+        category: ChangelogCategory.improvements,
+        de: 'Wenn Update-Prüfungen über CHECK_UPDATES deaktiviert sind, wird der Updates-Bereich in den Einstellungen jetzt ausgeblendet.',
+        en: 'When update checks are disabled via CHECK_UPDATES, the Updates section is now hidden in Settings.',
+      ),
+      ChangelogEntry(
+        category: ChangelogCategory.fixes,
+        de: 'Behoben: Dropdown-Menüs in Dialogen bleiben jetzt verankert im Dialog, statt als separates Overlay zu erscheinen, und ihre Einträge haben korrektes Padding.',
+        en: 'Fixed dropdown menus in dialogs rendering as a separate overlay instead of staying anchored inside the dialog, and gave their options proper padding.',
+      ),
+    ],
+  ),
+  ChangelogRelease(
     version: '4.12.3',
     entries: [
       ChangelogEntry(

@@ -197,7 +197,7 @@ void main() {
       // All six standard values are in use; choosing 13 for CHA must swap CON.
       await tester.tap(find.byKey(const ValueKey('ability-standard-CHA-8')));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('13').last);
+      await tester.tap(find.text('13').hitTestable().last);
       await tester.pumpAndSettle();
 
       expect(

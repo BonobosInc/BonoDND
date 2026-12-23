@@ -12,7 +12,9 @@ import 'package:dnd/widgets/dnd_components.dart';
 import 'package:dnd/widgets/dnd_icon.dart';
 
 class SettingsPage extends StatelessWidget {
-  const SettingsPage({super.key});
+  final bool showUpdateChecks;
+
+  const SettingsPage({super.key, this.showUpdateChecks = updateChecksEnabled});
 
   Widget _attributionRow(
     BuildContext context, {
@@ -210,33 +212,35 @@ class SettingsPage extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 26),
-                  DndSectionHeader(
-                    title: localizations.updates,
-                    subtitle: localizations.updatesSubtitle,
-                    iconAsset: DndIcons.time,
-                  ),
-                  const SizedBox(height: 12),
-                  DndActionTile(
-                    title: localizations.checkForUpdate,
-                    subtitle: localizations.updatesSubtitle,
-                    iconAsset: DndIcons.time,
-                    accentColor: p.accentOrange,
-                    trailing: Icon(
-                      Icons.refresh_rounded,
-                      color: p.textSecondary,
-                      size: 22,
+                  if (showUpdateChecks) ...[
+                    DndSectionHeader(
+                      title: localizations.updates,
+                      subtitle: localizations.updatesSubtitle,
+                      iconAsset: DndIcons.time,
                     ),
-                    onTap: () async {
-                      final scaffoldMessenger = ScaffoldMessenger.of(context);
-                      scaffoldMessenger.showSnackBar(
-                        SnackBar(
-                          content: Text(localizations.checkingForUpdates),
-                        ),
-                      );
-                      await checkForUpdate(context, forceCheck: true);
-                    },
-                  ),
-                  const SizedBox(height: 26),
+                    const SizedBox(height: 12),
+                    DndActionTile(
+                      title: localizations.checkForUpdate,
+                      subtitle: localizations.updatesSubtitle,
+                      iconAsset: DndIcons.time,
+                      accentColor: p.accentOrange,
+                      trailing: Icon(
+                        Icons.refresh_rounded,
+                        color: p.textSecondary,
+                        size: 22,
+                      ),
+                      onTap: () async {
+                        final scaffoldMessenger = ScaffoldMessenger.of(context);
+                        scaffoldMessenger.showSnackBar(
+                          SnackBar(
+                            content: Text(localizations.checkingForUpdates),
+                          ),
+                        );
+                        await checkForUpdate(context, forceCheck: true);
+                      },
+                    ),
+                    const SizedBox(height: 26),
+                  ],
                   DndSectionHeader(
                     title: localizations.aboutSection,
                     iconAsset: DndIcons.inspiration,

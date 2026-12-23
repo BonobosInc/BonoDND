@@ -1781,6 +1781,42 @@ abstract class AppLocalizations {
   /// **'Trackername'**
   String get trackername;
 
+  /// No description provided for @increaseTrackerValue.
+  ///
+  /// In de, this message translates to:
+  /// **'Wert erhöhen'**
+  String get increaseTrackerValue;
+
+  /// No description provided for @decreaseTrackerValue.
+  ///
+  /// In de, this message translates to:
+  /// **'Wert verringern'**
+  String get decreaseTrackerValue;
+
+  /// No description provided for @trackerValueAtMaximum.
+  ///
+  /// In de, this message translates to:
+  /// **'Maximum erreicht'**
+  String get trackerValueAtMaximum;
+
+  /// No description provided for @trackerValueExceedsMaximum.
+  ///
+  /// In de, this message translates to:
+  /// **'Aktueller Wert übersteigt das Maximum'**
+  String get trackerValueExceedsMaximum;
+
+  /// No description provided for @resetsOnLongRest.
+  ///
+  /// In de, this message translates to:
+  /// **'Wird bei einer langen Rast zurückgesetzt'**
+  String get resetsOnLongRest;
+
+  /// No description provided for @resetsOnShortRest.
+  ///
+  /// In de, this message translates to:
+  /// **'Wird bei einer kurzen Rast zurückgesetzt'**
+  String get resetsOnShortRest;
+
   /// No description provided for @addcondition.
   ///
   /// In de, this message translates to:

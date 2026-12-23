@@ -864,6 +864,24 @@ class AppLocalizationsEn extends AppLocalizations {
   String get trackername => 'Tracker Name';
 
   @override
+  String get increaseTrackerValue => 'Increase value';
+
+  @override
+  String get decreaseTrackerValue => 'Decrease value';
+
+  @override
+  String get trackerValueAtMaximum => 'Maximum reached';
+
+  @override
+  String get trackerValueExceedsMaximum => 'Current value exceeds maximum';
+
+  @override
+  String get resetsOnLongRest => 'Resets on a long rest';
+
+  @override
+  String get resetsOnShortRest => 'Resets on a short rest';
+
+  @override
   String get addcondition => 'Add Condition';
 
   @override

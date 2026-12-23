@@ -70,4 +70,34 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
     expect(count, afterRelease);
   });
+
+  testWidgets('DndStepButton disabled state ignores taps and long presses', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: ThemeData(brightness: Brightness.dark),
+        home: Scaffold(
+          body: DndStepButton(
+            icon: Icons.add_rounded,
+            color: DndPalette.dark.success,
+            semanticLabel: 'Increase value',
+            onStep: null,
+          ),
+        ),
+      ),
+    );
+
+    expect(find.bySemanticsLabel('Increase value'), findsOneWidget);
+    final button = find.byType(IconButton);
+    expect(tester.widget<IconButton>(button).onPressed, isNull);
+
+    await tester.tap(button);
+    final gesture = await tester.startGesture(tester.getCenter(button));
+    await tester.pump(kLongPressTimeout + const Duration(milliseconds: 250));
+    await gesture.up();
+    await tester.pump();
+    semantics.dispose();
+  });
 }
