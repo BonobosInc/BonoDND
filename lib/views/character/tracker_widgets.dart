@@ -367,26 +367,17 @@ class _TrackerEditorDialogState extends State<_TrackerEditorDialog> {
 
     return DndUnsavedGuard(
       isDirty: () => _isDirty,
-      child: AlertDialog(
-        titlePadding: const EdgeInsets.fromLTRB(24, 18, 20, 0),
-        contentPadding: const EdgeInsets.fromLTRB(24, 16, 24, 8),
-        actionsPadding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
-        title: Row(
-          children: [
-            Expanded(
-              child: Text(widget.isEditing ? loc.edittracker : loc.addtracker),
-            ),
-            if (widget.isEditing)
-              IconButton(
+      child: DndDialog(
+        title: widget.isEditing ? loc.edittracker : loc.addtracker,
+        iconAsset: DndIcons.time,
+        titleAction: widget.isEditing
+            ? IconButton(
                 key: const ValueKey('tracker-delete-button'),
                 onPressed: _confirmDelete,
                 tooltip: loc.deletetracker,
                 style: IconButton.styleFrom(
                   foregroundColor: p.error,
                   backgroundColor: p.error.withValues(alpha: 0.08),
-                  hoverColor: p.error.withValues(alpha: 0.12),
-                  highlightColor: p.error.withValues(alpha: 0.18),
-                  focusColor: p.error.withValues(alpha: 0.12),
                   side: BorderSide(color: p.error.withValues(alpha: 0.28)),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(DndRadius.sm),
@@ -398,9 +389,8 @@ class _TrackerEditorDialogState extends State<_TrackerEditorDialog> {
                   size: 20,
                   color: p.error,
                 ),
-              ),
-          ],
-        ),
+              )
+            : null,
         content: SizedBox(
           width: 340,
           child: DndDropdownBounds(

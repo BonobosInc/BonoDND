@@ -645,8 +645,8 @@ class CreateCreaturePageState extends State<CreateCreaturePage> {
     await showDndDialog<void>(
       context: context,
       builder: (BuildContext context) {
-        return AlertDialog(
-          title: Text(loc.editFeat),
+        return DndDialog(
+          title: loc.editFeat,
           content: SingleChildScrollView(
             child: Column(
               children: [
@@ -700,8 +700,8 @@ class CreateCreaturePageState extends State<CreateCreaturePage> {
     await showDndDialog<void>(
       context: context,
       builder: (BuildContext context) {
-        return AlertDialog(
-          title: Text(loc.editattack),
+        return DndDialog(
+          title: loc.editattack,
           content: SingleChildScrollView(
             child: Column(
               children: [
@@ -763,8 +763,8 @@ class CreateCreaturePageState extends State<CreateCreaturePage> {
     await showDndDialog<void>(
       context: context,
       builder: (BuildContext context) {
-        return AlertDialog(
-          title: Text(loc.editlegendaryaction),
+        return DndDialog(
+          title: loc.editlegendaryaction,
           content: SingleChildScrollView(
             child: Column(
               children: [
@@ -821,8 +821,8 @@ class CreateCreaturePageState extends State<CreateCreaturePage> {
     showDndDialog(
       context: context,
       builder: (BuildContext context) {
-        return AlertDialog(
-          title: Text('${loc.delete} $type'),
+        return DndDialog(
+          title: '${loc.delete} $type',
           content: Text(loc.confirmItemDelete(itemName)),
           actions: <Widget>[
             TextButton(
@@ -893,8 +893,8 @@ class CreateCreaturePageState extends State<CreateCreaturePage> {
     await showDndDialog<void>(
       context: context,
       builder: (BuildContext context) {
-        return AlertDialog(
-          title: Text(dialogTitle),
+        return DndDialog(
+          title: dialogTitle,
           content: SingleChildScrollView(
             child: Column(
               children: [
@@ -1410,8 +1410,8 @@ class CreatureDetailPage extends StatelessWidget {
     return showDndDialog<Creature?>(
       context: context,
       builder: (context) {
-        return AlertDialog(
-          title: Text(loc.addcompanion),
+        return DndDialog(
+          title: loc.addcompanion,
           content: Text(loc.addcompanionConfirmation(creature.name)),
           actions: [
             TextButton(

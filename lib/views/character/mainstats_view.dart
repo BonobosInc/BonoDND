@@ -393,8 +393,9 @@ class MainStatsPageState extends State<MainStatsPage> {
               });
             }
 
-            return AlertDialog(
-              title: Text(statName),
+            return DndDialog(
+              title: statName,
+              iconAsset: DndIcons.d20,
               content: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
@@ -496,8 +497,9 @@ class MainStatsPageState extends State<MainStatsPage> {
       builder: (context) {
         return StatefulBuilder(
           builder: (context, setDialogState) {
-            return AlertDialog(
-              title: Text("${loc.hpfor} ${creatures[index].name}"),
+            return DndDialog(
+              title: "${loc.hpfor} ${creatures[index].name}",
+              iconAsset: DndIcons.monster,
               content: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
@@ -588,8 +590,9 @@ class MainStatsPageState extends State<MainStatsPage> {
       builder: (context) {
         return StatefulBuilder(
           builder: (context, setDialogState) {
-            return AlertDialog(
-              title: const Text("HP"),
+            return DndDialog(
+              title: loc.hp,
+              iconAsset: DndIcons.hpFull,
               content: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
@@ -1003,8 +1006,9 @@ class MainStatsPageState extends State<MainStatsPage> {
       builder: (context) {
         return StatefulBuilder(
           builder: (context, setState) {
-            return AlertDialog(
-              title: Text(loc.hitdice),
+            return DndDialog(
+              title: loc.hitdice,
+              iconAsset: DndIcons.d8,
               content: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [

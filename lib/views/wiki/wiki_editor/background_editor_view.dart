@@ -365,8 +365,8 @@ class _TraitEditDialogState extends State<TraitEditDialog> {
   @override
   Widget build(BuildContext context) {
     final loc = AppLocalizations.of(context)!;
-    return AlertDialog(
-      title: Text(widget.trait == null ? loc.addTrait : loc.editTrait),
+    return DndDialog(
+      title: widget.trait == null ? loc.addTrait : loc.editTrait,
       content: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,

@@ -162,7 +162,8 @@ class AddFeatPageState extends State<AddFeatPage> {
                       TextField(
                         controller: _prerequisiteController,
                         decoration: InputDecoration(
-                          labelText: '${loc.requirement} (${loc.creatorOptional})',
+                          labelText:
+                              '${loc.requirement} (${loc.creatorOptional})',
                           border: const OutlineInputBorder(),
                           filled: true,
                           fillColor: AppColors.primaryColor,

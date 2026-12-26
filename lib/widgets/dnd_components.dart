@@ -1069,6 +1069,7 @@ class DndDialog extends StatelessWidget {
   final Widget content;
   final List<Widget> actions;
   final double maxWidth;
+  final Widget? titleAction;
 
   const DndDialog({
     super.key,
@@ -1077,6 +1078,7 @@ class DndDialog extends StatelessWidget {
     this.iconAsset,
     required this.content,
     this.actions = const [],
+    this.titleAction,
   }) : maxWidth = 480;
 
   @override
@@ -1142,6 +1144,10 @@ class DndDialog extends StatelessWidget {
                             ],
                           ),
                         ),
+                        if (titleAction != null) ...[
+                          titleAction!,
+                          const SizedBox(width: 4),
+                        ],
                         IconButton(
                           onPressed: () => Navigator.of(context).maybePop(),
                           icon: DndIcon(

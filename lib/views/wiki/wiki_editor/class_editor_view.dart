@@ -651,8 +651,8 @@ class _FeatureEditDialogState extends State<FeatureEditDialog> {
   @override
   Widget build(BuildContext context) {
     final loc = AppLocalizations.of(context)!;
-    return AlertDialog(
-      title: Text(widget.feature == null ? loc.addFeature : loc.editFeature),
+    return DndDialog(
+      title: widget.feature == null ? loc.addFeature : loc.editFeature,
       content: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -723,8 +723,8 @@ class _ClassProficiencySelectorState extends State<ClassProficiencySelector> {
   Widget build(BuildContext context) {
     final loc = AppLocalizations.of(context)!;
 
-    return AlertDialog(
-      title: Text(AppLocalizations.of(context)!.selectSavingThrowsAndSkills),
+    return DndDialog(
+      title: AppLocalizations.of(context)!.selectSavingThrowsAndSkills,
       content: SizedBox(
         width: double.maxFinite,
         height: 500,

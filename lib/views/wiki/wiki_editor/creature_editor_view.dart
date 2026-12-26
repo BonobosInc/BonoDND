@@ -720,8 +720,8 @@ class _TraitDialogState extends State<TraitDialog> {
   @override
   Widget build(BuildContext context) {
     final loc = AppLocalizations.of(context)!;
-    return AlertDialog(
-      title: Text(loc.addTrait),
+    return DndDialog(
+      title: loc.addTrait,
       content: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -796,8 +796,8 @@ class _ActionDialogState extends State<ActionDialog> {
   @override
   Widget build(BuildContext context) {
     final loc = AppLocalizations.of(context)!;
-    return AlertDialog(
-      title: Text(loc.addaction),
+    return DndDialog(
+      title: loc.addaction,
       content: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -881,8 +881,8 @@ class _LegendaryDialogState extends State<LegendaryDialog> {
   @override
   Widget build(BuildContext context) {
     final loc = AppLocalizations.of(context)!;
-    return AlertDialog(
-      title: Text(loc.addlegendaryaction),
+    return DndDialog(
+      title: loc.addlegendaryaction,
       content: Column(
         mainAxisSize: MainAxisSize.min,
         children: [

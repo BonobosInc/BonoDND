@@ -160,8 +160,8 @@ class _CharacterCreatorPageState extends State<CharacterCreatorPage> {
     final loc = AppLocalizations.of(context)!;
     final result = await showDndDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: Text(loc.exitCharacterCreator),
+      builder: (context) => DndDialog(
+        title: loc.exitCharacterCreator,
         content: Text(loc.exitConfirmationMessage),
         actions: [
           TextButton(
@@ -199,9 +199,9 @@ class _CharacterCreatorPageState extends State<CharacterCreatorPage> {
     final labels = affected.map((s) => '• ${_stepTitle(loc, s)}').join('\n');
     final confirmed = await showDndDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (context) => DndDialog(
         key: const ValueKey('creator-invalidation-dialog'),
-        title: Text(loc.creatorInvalidationTitle),
+        title: loc.creatorInvalidationTitle,
         content: Text(loc.creatorInvalidationMessage(labels)),
         actions: [
           TextButton(
@@ -253,9 +253,9 @@ class _CharacterCreatorPageState extends State<CharacterCreatorPage> {
             .join('\n');
         final confirmed = await showDndDialog<bool>(
           context: context,
-          builder: (context) => AlertDialog(
+          builder: (context) => DndDialog(
             key: const ValueKey('creator-invalidation-dialog'),
-            title: Text(loc.creatorInvalidationTitle),
+            title: loc.creatorInvalidationTitle,
             content: Text(loc.creatorInvalidationMessage(labels)),
             actions: [
               TextButton(
@@ -3646,9 +3646,9 @@ class _OptionSelectionDialogState extends State<_OptionSelectionDialog> {
     final filtered = widget.options.where((o) {
       return widget.labelFor(o).toLowerCase().contains(_query.toLowerCase());
     }).toList();
-    return AlertDialog(
+    return DndDialog(
       key: const ValueKey('creator-option-dialog'),
-      title: Text('${widget.title} (${_selected.length}/${widget.maxCount})'),
+      title: '${widget.title} (${_selected.length}/${widget.maxCount})',
       content: SizedBox(
         width: 460,
         height: 420,

@@ -525,8 +525,8 @@ class FeatureDetailPage extends StatelessWidget {
       context: context,
       builder: (context) {
         final loc = AppLocalizations.of(context)!;
-        return AlertDialog(
-          title: Text(loc.addFeature),
+        return DndDialog(
+          title: loc.addFeature,
           content: Text(loc.featureAdded(featureData.name)),
           actions: [
             TextButton(

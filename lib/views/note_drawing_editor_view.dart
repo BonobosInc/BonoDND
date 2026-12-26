@@ -823,8 +823,8 @@ class _NoteDrawingEditorPageState extends State<NoteDrawingEditorPage>
       builder: (dialogContext) {
         return StatefulBuilder(
           builder: (context, setDialogState) {
-            return AlertDialog(
-              title: Text(loc.noteDrawingCustomColor),
+            return DndDialog(
+              title: loc.noteDrawingCustomColor,
               content: SizedBox(
                 width: 320,
                 child: Column(

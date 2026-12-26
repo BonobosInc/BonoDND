@@ -269,8 +269,8 @@ class TraitDetailPage extends StatelessWidget {
     return showDndDialog<FeatureData?>(
       context: context,
       builder: (context) {
-        return AlertDialog(
-          title: Text('${loc.addtraits}:'),
+        return DndDialog(
+          title: '${loc.addtraits}:',
           content: Text(loc.addTraitDialog(traitData.name)),
           actions: [
             TextButton(

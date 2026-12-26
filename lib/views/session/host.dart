@@ -1,6 +1,5 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:dnd/configs/colours.dart';
 import 'package:dnd/classes/server.dart';
 import 'package:dnd/classes/session_manager.dart';
 import 'package:dnd/classes/wiki_catalog.dart';
@@ -70,8 +69,8 @@ class _HostPageState extends State<HostPage> {
     return showDndDialog<bool>(
       context: context,
       builder: (context) {
-        return AlertDialog(
-          title: Text(loc.confirmStopHosting),
+        return DndDialog(
+          title: loc.confirmStopHosting,
           content: Text(loc.stopHostingWarning),
           actions: [
             TextButton(
@@ -111,8 +110,8 @@ class _HostPageState extends State<HostPage> {
             Navigator.of(dialogContext).pop(parsed);
           }
 
-          return AlertDialog(
-            title: Text(loc.setInitiativeFor(displayName)),
+          return DndDialog(
+            title: loc.setInitiativeFor(displayName),
             content: TextField(
               controller: controller,
               keyboardType: const TextInputType.numberWithOptions(signed: true),
@@ -582,20 +581,9 @@ class _HostPageState extends State<HostPage> {
     showDndDialog(
       context: context,
       builder: (context) {
-        return AlertDialog(
-          backgroundColor: AppColors.cardColor,
-          title: Row(
-            children: [
-              Icon(Icons.dangerous, color: AppColors.warningColor),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  monster['name'] ?? loc.unknown,
-                  style: TextStyle(color: AppColors.textColorLight),
-                ),
-              ),
-            ],
-          ),
+        return DndDialog(
+          title: monster['name']?.toString() ?? loc.unknown,
+          iconAsset: DndIcons.monster,
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -678,8 +666,8 @@ class _HostPageState extends State<HostPage> {
             Navigator.of(dialogContext).pop();
           }
 
-          return AlertDialog(
-            title: Text(loc.editNameFor(monster['name'])),
+          return DndDialog(
+            title: loc.editNameFor(monster['name']),
             content: TextField(
               controller: nameController,
               autofocus: true,
@@ -740,8 +728,8 @@ class _HostPageState extends State<HostPage> {
             Navigator.of(dialogContext).pop();
           }
 
-          return AlertDialog(
-            title: Text(loc.editHpFor(monster['name'])),
+          return DndDialog(
+            title: loc.editHpFor(monster['name']),
             content: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -815,8 +803,8 @@ class _HostPageState extends State<HostPage> {
             Navigator.of(dialogContext).pop();
           }
 
-          return AlertDialog(
-            title: Text(loc.editAcFor(monster['name'])),
+          return DndDialog(
+            title: loc.editAcFor(monster['name']),
             content: TextField(
               controller: acController,
               keyboardType: TextInputType.number,

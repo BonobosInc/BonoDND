@@ -485,8 +485,8 @@ class _ProficiencySelectorState extends State<ProficiencySelector> {
   Widget build(BuildContext context) {
     final loc = AppLocalizations.of(context)!;
 
-    return AlertDialog(
-      title: Text(AppLocalizations.of(context)!.selectAbilities),
+    return DndDialog(
+      title: AppLocalizations.of(context)!.selectAbilities,
       content: SizedBox(
         width: double.maxFinite,
         child: ListView.builder(
@@ -568,8 +568,8 @@ class _TraitEditDialogState extends State<TraitEditDialog> {
   @override
   Widget build(BuildContext context) {
     final loc = AppLocalizations.of(context)!;
-    return AlertDialog(
-      title: Text(widget.trait == null ? loc.addTrait : loc.editTrait),
+    return DndDialog(
+      title: widget.trait == null ? loc.addTrait : loc.editTrait,
       content: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -640,8 +640,8 @@ class _AbilityModifierSelectorState extends State<AbilityModifierSelector> {
   Widget build(BuildContext context) {
     final loc = AppLocalizations.of(context)!;
 
-    return AlertDialog(
-      title: Text(AppLocalizations.of(context)!.selectAbilityIncreases),
+    return DndDialog(
+      title: AppLocalizations.of(context)!.selectAbilityIncreases,
       content: SizedBox(
         width: double.maxFinite,
         child: ListView.builder(

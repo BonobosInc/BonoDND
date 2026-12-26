@@ -14,8 +14,10 @@ enum DndSaveState { idle, saving, saved, error }
 class DndSaveController extends ChangeNotifier {
   DndSaveState _state = DndSaveState.idle;
   int _pending = 0;
+  Future<void> Function()? _lastFailedWrite;
 
   DndSaveState get state => _state;
+  bool get canRetry => _state == DndSaveState.error && _lastFailedWrite != null;
 
   Future<void> save(Future<void> Function() write) async {
     _pending++;
@@ -23,6 +25,7 @@ class DndSaveController extends ChangeNotifier {
     notifyListeners();
     try {
       await write();
+      _lastFailedWrite = null;
       _pending--;
       if (_pending <= 0) {
         _pending = 0;
@@ -30,14 +33,22 @@ class DndSaveController extends ChangeNotifier {
         notifyListeners();
       }
     } catch (_) {
+      _lastFailedWrite = write;
       _pending = 0;
       _state = DndSaveState.error;
       notifyListeners();
     }
   }
 
+  Future<void> retry() async {
+    final write = _lastFailedWrite;
+    if (write == null) return;
+    await save(write);
+  }
+
   void reset() {
     _pending = 0;
+    _lastFailedWrite = null;
     _state = DndSaveState.idle;
     notifyListeners();
   }
@@ -109,17 +120,32 @@ class DndAutoSaveIndicator extends StatelessWidget {
             ),
           ],
         );
+        final content = state == DndSaveState.error && controller.canRetry
+            ? InkWell(
+                borderRadius: BorderRadius.circular(DndRadius.sm),
+                onTap: controller.retry,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 2,
+                    vertical: 2,
+                  ),
+                  child: row,
+                ),
+              )
+            : row;
         return Tooltip(
-          message: state == DndSaveState.error ? loc.operationFailed : label,
+          message: state == DndSaveState.error
+              ? '${loc.saveFailed} · ${loc.retry}'
+              : label,
           child: reduceMotion
-              ? row
+              ? content
               : AnimatedSwitcher(
                   duration: DndMotion.short,
                   switchInCurve: DndMotion.standardCurve,
                   switchOutCurve: DndMotion.emphasizedCurve,
                   transitionBuilder: (child, animation) =>
                       FadeTransition(opacity: animation, child: child),
-                  child: row,
+                  child: content,
                 ),
         );
       },

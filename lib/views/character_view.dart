@@ -182,8 +182,9 @@ class CharacterViewState extends State<CharacterView> {
 
         return StatefulBuilder(
           builder: (BuildContext context, setStateDialog) {
-            return AlertDialog(
-              title: Text(loc.level),
+            return DndDialog(
+              title: loc.level,
+              iconAsset: DndIcons.character,
               content: SizedBox(
                 width: 150,
                 child: Row(
@@ -273,8 +274,9 @@ class CharacterViewState extends State<CharacterView> {
           text: tempXP.toString(),
         );
 
-        return AlertDialog(
-          title: Text(loc.xp),
+        return DndDialog(
+          title: loc.xp,
+          iconAsset: DndIcons.star,
           content: _buildTextField(
             label: loc.enterxpamount,
             controller: controller,
@@ -425,30 +427,15 @@ class CharacterViewState extends State<CharacterView> {
 
   Future<bool> _showConfirmationDialog(String title, String message) async {
     final loc = AppLocalizations.of(context)!;
-    return await showDndDialog<bool>(
-          context: context,
-          builder: (BuildContext context) {
-            return AlertDialog(
-              title: Text(title),
-              content: Text(message),
-              actions: <Widget>[
-                TextButton(
-                  child: Text(loc.no),
-                  onPressed: () {
-                    Navigator.of(context).pop(false);
-                  },
-                ),
-                TextButton(
-                  child: Text(loc.yes),
-                  onPressed: () {
-                    Navigator.of(context).pop(true);
-                  },
-                ),
-              ],
-            );
-          },
-        ) ??
-        false;
+    return showDndConfirmDialog(
+      context,
+      title: title,
+      message: message,
+      confirmLabel: loc.yes,
+      cancelLabel: loc.no,
+      iconAsset: DndIcons.camp,
+      destructive: false,
+    );
   }
 
   Widget _buildTextField({
@@ -543,8 +530,9 @@ class CharacterViewState extends State<CharacterView> {
     showDndDialog(
       context: context,
       builder: (BuildContext context) {
-        return AlertDialog(
-          title: Text(loc.deleteimage),
+        return DndDialog(
+          title: loc.deleteimage,
+          iconAsset: DndIcons.close,
           content: Text(loc.deleteimageconfirm),
           actions: [
             TextButton(
