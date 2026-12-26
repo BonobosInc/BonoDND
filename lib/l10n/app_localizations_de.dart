@@ -71,10 +71,10 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get noteLoadFailedMessage =>
-      'Deine Notiz wurde nicht ver?ndert. Versuche es erneut oder ?ffne sie schreibgesch?tzt, ohne zu speichern.';
+      'Deine Notiz wurde nicht verändert. Versuche es erneut oder öffne sie schreibgeschützt, ohne zu speichern.';
 
   @override
-  String get noteLoadReadOnly => 'Schreibgesch?tzt fortsetzen';
+  String get noteLoadReadOnly => 'Schreibgeschützt fortsetzen';
 
   @override
   String get discardChangesTitle => '?nderungen verwerfen?';
@@ -422,6 +422,11 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get cleardatabaseconfirm =>
       'Bist du sicher, dass du die Datenbank leeren möchtest? Alle Charaktere und Einstellungen gehen verloren.';
+
+  @override
+  String clearDatabaseConfirmCount(Object count) {
+    return 'Alle $count Charakter(e) inklusive Notizen, Medien, Gegenstände und Zauber löschen? Dies kann nicht rückgängig gemacht werden. Das Kompendium bleibt erhalten.';
+  }
 
   @override
   String get exportgood => 'Export erfolgreich';
@@ -2469,6 +2474,30 @@ class AppLocalizationsDe extends AppLocalizations {
   String get noteRemoveBlock => 'Entfernen';
 
   @override
+  String get hpMaxInvalid =>
+      'Gib eine maximale Trefferpunktzahl von 0 oder mehr ein.';
+
+  @override
+  String get hpValueInvalid =>
+      'Gib einen Wert zwischen 0 und der maximalen Trefferpunktzahl ein.';
+
+  @override
+  String get noteCanvasClearConfirm =>
+      'Die gesamte Zeichenfläche leeren? Dies kann nicht rückgängig gemacht werden.';
+
+  @override
+  String get noteRemoveBlockTitle => 'Diesen Block entfernen?';
+
+  @override
+  String get noteRemoveBlockConfirm =>
+      'Dieser Block wird dauerhaft aus der Notiz entfernt. Dies kann nicht rückgängig gemacht werden.';
+
+  @override
+  String deleteNoteMediaConfirm(String title, Object images, Object drawings) {
+    return '\"$title\" mit $images Bild(ern) und $drawings Zeichnung(en) löschen? Dies kann nicht rückgängig gemacht werden.';
+  }
+
+  @override
   String get noteImageSize => 'Bildgr??e';
 
   @override
@@ -3395,6 +3424,14 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get rollSaveFailed =>
       'Der Wurf konnte nicht gespeichert werden. Bitte versuche es erneut.';
+
+  @override
+  String get rollFailed =>
+      'Der Wurf konnte nicht ausgeführt werden. Prüfe den Würfelausdruck und versuche es erneut.';
+
+  @override
+  String get rollSetupSaveFailed =>
+      'Die Wurf-Konfiguration konnte nicht gespeichert werden. Bitte versuche es erneut.';
 
   @override
   String get rollOpenTray => 'Würfel & Wurfhistorie';

@@ -13,6 +13,11 @@ enum DiceTrayFilter { all, character, session }
 
 enum DiceTrayAction { primary, secondary }
 
+/// Setup persistence failed before dice could be rolled.
+class DiceSetupSaveException implements Exception {
+  const DiceSetupSaveException();
+}
+
 WeaponRollSetup defaultWeaponRollSetup(Map<String, dynamic> weaponRow) {
   final rawAttribute = (weaponRow['attribute'] ?? '').toString().trim();
   final ability = rawAttribute.toUpperCase();
@@ -131,10 +136,12 @@ class DiceTrayController extends ChangeNotifier {
   DiceTrayFilter _filter = DiceTrayFilter.all;
   List<DiceRollResult> _history = [];
   DiceRollResult? _stageResult;
+  DiceRollResult? _unsavedResult;
   String? _expandedHistoryId;
   String? _loadError;
 
   bool get isRolling => _isRolling;
+  bool get hasUnsavedResult => _unsavedResult != null;
   bool get historyLoading => _historyLoading;
   bool get setupSaved => _setupSaved;
   bool get setupDirty => _setupDirty;
@@ -577,12 +584,48 @@ class DiceTrayController extends ChangeNotifier {
     _notify();
   }
 
+  Future<void> _publishResult(DiceRollResult result) async {
+    _stageResult = result;
+    _expandedHistoryId = null;
+    if (!_history.any((row) => row.id == result.id)) {
+      _history = [result, ..._history];
+    }
+    // Show the result immediately; history persistence happens afterwards.
+    _isRolling = false;
+    _notify();
+    try {
+      await storage.saveRollResult(result);
+      if (_unsavedResult?.id == result.id) _unsavedResult = null;
+    } catch (_) {
+      _unsavedResult = result;
+    }
+    _notify();
+  }
+
+  Future<bool> retrySaveUnsavedResult() async {
+    final result = _unsavedResult;
+    if (result == null) return true;
+    try {
+      await storage.saveRollResult(result);
+      _unsavedResult = null;
+      _notify();
+      return true;
+    } catch (_) {
+      _notify();
+      return false;
+    }
+  }
+
   Future<DiceRollResult> rollCurrent() async {
     if (_isRolling) return _stageResult!;
     _isRolling = true;
     _notify();
     try {
-      await saveSetupIfNeeded();
+      try {
+        await saveSetupIfNeeded();
+      } catch (_) {
+        throw const DiceSetupSaveException();
+      }
       final expression = currentExpression;
       final mode = effectiveMode;
       final meta = _metaForCurrentAction();
@@ -598,10 +641,7 @@ class DiceTrayController extends ChangeNotifier {
         sourceKind: meta.sourceKind,
         sourceId: meta.sourceId,
       );
-      await storage.saveRollResult(result);
-      _history = [result, ..._history];
-      _stageResult = result;
-      _expandedHistoryId = null;
+      await _publishResult(result);
       return result;
     } finally {
       _isRolling = false;
@@ -682,10 +722,7 @@ class DiceTrayController extends ChangeNotifier {
         sourceId: launch.sourceId,
         isCritical: true,
       );
-      await storage.saveRollResult(result);
-      _history = [result, ..._history];
-      _stageResult = result;
-      _expandedHistoryId = null;
+      await _publishResult(result);
       return result;
     } finally {
       _isRolling = false;
@@ -712,10 +749,7 @@ class DiceTrayController extends ChangeNotifier {
         sourceId: previous.sourceId,
         isCritical: previous.isCritical,
       );
-      await storage.saveRollResult(result);
-      _history = [result, ..._history];
-      _stageResult = result;
-      _expandedHistoryId = null;
+      await _publishResult(result);
       return result;
     } finally {
       _isRolling = false;

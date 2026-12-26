@@ -7,7 +7,6 @@ import 'package:dnd/theme/dnd_palette.dart';
 import 'package:dnd/views/dice/dice_tray_controller.dart';
 import 'package:dnd/widgets/dnd_components.dart';
 import 'package:dnd/widgets/dnd_expandable.dart';
-import 'package:dnd/widgets/dnd_feedback.dart';
 import 'package:dnd/widgets/dnd_icon.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -84,6 +83,7 @@ class DiceTrayPanel extends StatefulWidget {
 
 class _DiceTrayPanelState extends State<DiceTrayPanel> {
   late final DiceTrayController _controller;
+  String? _errorMessage;
 
   @override
   void initState() {
@@ -98,31 +98,47 @@ class _DiceTrayPanelState extends State<DiceTrayPanel> {
     super.dispose();
   }
 
+  void _setError(String? message) {
+    if (!mounted) return;
+    setState(() => _errorMessage = message);
+  }
+
   Future<void> _roll() async {
     final loc = AppLocalizations.of(context)!;
+    _setError(null);
     try {
       await _controller.rollCurrent();
+    } on DiceSetupSaveException {
+      _setError(loc.rollSetupSaveFailed);
     } catch (_) {
-      if (mounted) showDndErrorSnackBar(context, loc.rollSaveFailed);
+      _setError(loc.rollFailed);
     }
   }
 
   Future<void> _repeat(DiceRollResult result) async {
     final loc = AppLocalizations.of(context)!;
+    _setError(null);
     try {
       await _controller.repeatRoll(result);
     } catch (_) {
-      if (mounted) showDndErrorSnackBar(context, loc.rollSaveFailed);
+      _setError(loc.rollFailed);
     }
   }
 
   Future<void> _rollCritical() async {
     final loc = AppLocalizations.of(context)!;
+    _setError(null);
     try {
       await _controller.rollCriticalDamage();
     } catch (_) {
-      if (mounted) showDndErrorSnackBar(context, loc.rollSaveFailed);
+      _setError(loc.rollFailed);
     }
+  }
+
+  Future<void> _retrySave() async {
+    final loc = AppLocalizations.of(context)!;
+    final ok = await _controller.retrySaveUnsavedResult();
+    if (!ok) _setError(loc.rollSaveFailed);
   }
 
   Future<void> _clearHistory() async {
@@ -142,7 +158,7 @@ class _DiceTrayPanelState extends State<DiceTrayPanel> {
     try {
       await _controller.clearActiveHistory();
     } catch (_) {
-      if (mounted) showDndErrorSnackBar(context, loc.operationFailed);
+      _setError(loc.operationFailed);
     }
   }
 
@@ -256,6 +272,19 @@ class _DiceTrayPanelState extends State<DiceTrayPanel> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
+                    if (_errorMessage != null ||
+                        _controller.hasUnsavedResult) ...[
+                      _buildInlineError(
+                        context,
+                        loc,
+                        p,
+                        _controller.hasUnsavedResult
+                            ? loc.rollSaveFailed
+                            : _errorMessage!,
+                        showRetry: _controller.hasUnsavedResult,
+                      ),
+                      const SizedBox(height: 12),
+                    ],
                     config,
                     const SizedBox(height: 16),
                     stage,
@@ -287,6 +316,52 @@ class _DiceTrayPanelState extends State<DiceTrayPanel> {
           ),
         );
       },
+    );
+  }
+
+  Widget _buildInlineError(
+    BuildContext context,
+    AppLocalizations loc,
+    DndPalette p,
+    String message, {
+    required bool showRetry,
+  }) {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(12, 10, 8, 10),
+      decoration: BoxDecoration(
+        color: Color.alphaBlend(
+          p.error.withValues(alpha: p.isDark ? 0.16 : 0.10),
+          p.card,
+        ),
+        borderRadius: BorderRadius.circular(DndRadius.md),
+        border: Border.all(color: p.error.withValues(alpha: 0.45)),
+      ),
+      child: Row(
+        children: [
+          DndIcon(DndIcons.hazard, size: 18, color: p.error),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              message,
+              style: TextStyle(
+                fontFamily: 'Inter',
+                fontSize: 12.5,
+                height: 1.35,
+                color: p.textPrimary,
+              ),
+            ),
+          ),
+          if (showRetry)
+            TextButton(onPressed: _retrySave, child: Text(loc.retry))
+          else
+            IconButton(
+              tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
+              visualDensity: VisualDensity.compact,
+              onPressed: () => _setError(null),
+              icon: Icon(Icons.close_rounded, size: 18, color: p.textSecondary),
+            ),
+        ],
+      ),
     );
   }
 }

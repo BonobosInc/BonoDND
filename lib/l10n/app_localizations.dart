@@ -218,13 +218,13 @@ abstract class AppLocalizations {
   /// No description provided for @noteLoadFailedMessage.
   ///
   /// In de, this message translates to:
-  /// **'Deine Notiz wurde nicht ver?ndert. Versuche es erneut oder ?ffne sie schreibgesch?tzt, ohne zu speichern.'**
+  /// **'Deine Notiz wurde nicht verändert. Versuche es erneut oder öffne sie schreibgeschützt, ohne zu speichern.'**
   String get noteLoadFailedMessage;
 
   /// No description provided for @noteLoadReadOnly.
   ///
   /// In de, this message translates to:
-  /// **'Schreibgesch?tzt fortsetzen'**
+  /// **'Schreibgeschützt fortsetzen'**
   String get noteLoadReadOnly;
 
   /// No description provided for @discardChangesTitle.
@@ -898,6 +898,12 @@ abstract class AppLocalizations {
   /// In de, this message translates to:
   /// **'Bist du sicher, dass du die Datenbank leeren möchtest? Alle Charaktere und Einstellungen gehen verloren.'**
   String get cleardatabaseconfirm;
+
+  /// No description provided for @clearDatabaseConfirmCount.
+  ///
+  /// In de, this message translates to:
+  /// **'Alle {count} Charakter(e) inklusive Notizen, Medien, Gegenstände und Zauber löschen? Dies kann nicht rückgängig gemacht werden. Das Kompendium bleibt erhalten.'**
+  String clearDatabaseConfirmCount(Object count);
 
   /// No description provided for @exportgood.
   ///
@@ -4745,6 +4751,42 @@ abstract class AppLocalizations {
   /// **'Entfernen'**
   String get noteRemoveBlock;
 
+  /// No description provided for @hpMaxInvalid.
+  ///
+  /// In de, this message translates to:
+  /// **'Gib eine maximale Trefferpunktzahl von 0 oder mehr ein.'**
+  String get hpMaxInvalid;
+
+  /// No description provided for @hpValueInvalid.
+  ///
+  /// In de, this message translates to:
+  /// **'Gib einen Wert zwischen 0 und der maximalen Trefferpunktzahl ein.'**
+  String get hpValueInvalid;
+
+  /// No description provided for @noteCanvasClearConfirm.
+  ///
+  /// In de, this message translates to:
+  /// **'Die gesamte Zeichenfläche leeren? Dies kann nicht rückgängig gemacht werden.'**
+  String get noteCanvasClearConfirm;
+
+  /// No description provided for @noteRemoveBlockTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Diesen Block entfernen?'**
+  String get noteRemoveBlockTitle;
+
+  /// No description provided for @noteRemoveBlockConfirm.
+  ///
+  /// In de, this message translates to:
+  /// **'Dieser Block wird dauerhaft aus der Notiz entfernt. Dies kann nicht rückgängig gemacht werden.'**
+  String get noteRemoveBlockConfirm;
+
+  /// No description provided for @deleteNoteMediaConfirm.
+  ///
+  /// In de, this message translates to:
+  /// **'\"{title}\" mit {images} Bild(ern) und {drawings} Zeichnung(en) löschen? Dies kann nicht rückgängig gemacht werden.'**
+  String deleteNoteMediaConfirm(String title, Object images, Object drawings);
+
   /// No description provided for @noteImageSize.
   ///
   /// In de, this message translates to:
@@ -6388,6 +6430,18 @@ abstract class AppLocalizations {
   /// In de, this message translates to:
   /// **'Der Wurf konnte nicht gespeichert werden. Bitte versuche es erneut.'**
   String get rollSaveFailed;
+
+  /// No description provided for @rollFailed.
+  ///
+  /// In de, this message translates to:
+  /// **'Der Wurf konnte nicht ausgeführt werden. Prüfe den Würfelausdruck und versuche es erneut.'**
+  String get rollFailed;
+
+  /// No description provided for @rollSetupSaveFailed.
+  ///
+  /// In de, this message translates to:
+  /// **'Die Wurf-Konfiguration konnte nicht gespeichert werden. Bitte versuche es erneut.'**
+  String get rollSetupSaveFailed;
 
   /// No description provided for @rollOpenTray.
   ///

@@ -179,10 +179,18 @@ class _CharacterNotesTabState extends State<CharacterNotesTab>
   Future<void> _deleteNote(CharacterNote note) async {
     if (_readOnly || note.id == null) return;
     final loc = AppLocalizations.of(context)!;
+    final rawTitle = note.title.trim();
+    final title = rawTitle.isEmpty ? loc.untitledNote : rawTitle;
     final confirmed = await showDndConfirmDialog(
       context,
       title: loc.deleteNote,
-      message: loc.deleteNoteConfirm,
+      message: note.imageCount == 0 && note.drawingCount == 0
+          ? loc.deleteNoteConfirm
+          : loc.deleteNoteMediaConfirm(
+              title,
+              note.imageCount,
+              note.drawingCount,
+            ),
       confirmLabel: loc.delete,
       cancelLabel: loc.abort,
       destructive: true,

@@ -420,6 +420,11 @@ class AppLocalizationsEn extends AppLocalizations {
       'Are you sure you want to clear the database? This action cannot be undone.';
 
   @override
+  String clearDatabaseConfirmCount(Object count) {
+    return 'Delete all $count character(s), including their notes, media, items and spells? This cannot be undone. The Compendium is not affected.';
+  }
+
+  @override
   String get exportgood => 'Export successful';
 
   @override
@@ -2448,6 +2453,28 @@ class AppLocalizationsEn extends AppLocalizations {
   String get noteRemoveBlock => 'Remove';
 
   @override
+  String get hpMaxInvalid => 'Enter a maximum HP of 0 or greater.';
+
+  @override
+  String get hpValueInvalid => 'Enter a value between 0 and maximum HP.';
+
+  @override
+  String get noteCanvasClearConfirm =>
+      'Clear the whole canvas? This cannot be undone.';
+
+  @override
+  String get noteRemoveBlockTitle => 'Remove this block?';
+
+  @override
+  String get noteRemoveBlockConfirm =>
+      'This block will be permanently removed from the note. This cannot be undone.';
+
+  @override
+  String deleteNoteMediaConfirm(String title, Object images, Object drawings) {
+    return 'Delete \"$title\" with $images image(s) and $drawings drawing(s)? This cannot be undone.';
+  }
+
+  @override
   String get noteImageSize => 'Image size';
 
   @override
@@ -3368,6 +3395,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get rollSaveFailed => 'The roll could not be saved. Please try again.';
+
+  @override
+  String get rollFailed =>
+      'The roll could not be completed. Check the dice expression and try again.';
+
+  @override
+  String get rollSetupSaveFailed =>
+      'The roll setup could not be saved. Please try again.';
 
   @override
   String get rollOpenTray => 'Dice & Roll History';

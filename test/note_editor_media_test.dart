@@ -415,6 +415,9 @@ void main() {
 
       await tester.tap(find.text('Remove'));
       await tester.pumpAndSettle();
+      expect(find.text('Remove this block?'), findsOneWidget);
+      await tester.tap(find.text('Remove').last);
+      await tester.pumpAndSettle();
       expect(manager.notesMap, isEmpty);
       expect(manager.deletedNotes, isNotEmpty);
       expect(tester.takeException(), isNull);
@@ -581,6 +584,12 @@ void main() {
       expect(manager.attachments.values.single.drawing!.strokes, hasLength(1));
 
       await tester.tap(find.byTooltip('Clear canvas'));
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Clear the whole canvas? This cannot be undone.'),
+        findsOneWidget,
+      );
+      await tester.tap(find.text('Clear canvas').last);
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 600));
       await tester.pumpAndSettle();
@@ -1180,6 +1189,12 @@ void main() {
       expect(manager.attachments[attachment.id]!.hasAnnotation, isTrue);
 
       await tester.tap(find.byTooltip('Clear annotations'));
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Clear the whole canvas? This cannot be undone.'),
+        findsOneWidget,
+      );
+      await tester.tap(find.text('Clear canvas').last);
       await tester.pump(const Duration(milliseconds: 600));
       await tester.pumpAndSettle();
       expect(manager.attachments[attachment.id]!.hasAnnotation, isFalse);
@@ -1312,5 +1327,66 @@ void main() {
     expect(manager.saveNoteDocumentCalls, savesBefore);
     expect(manager.documents[1]!.blocks, hasLength(originalBlocks));
     expect(manager.documents[1]!.blocks.single.kind, NoteBlockKind.image);
+  });
+
+  testWidgets('removing an unsaved text block asks for confirmation', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(420, 900);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    final tempDir = Directory.systemTemp.createTempSync('dnd_note_confirm');
+    addTearDown(() {
+      try {
+        tempDir.deleteSync(recursive: true);
+      } catch (_) {}
+    });
+    final manager = _FakeNoteManager(p.join(tempDir.path, 'media'));
+    await tester.pumpWidget(_app(NoteEditorPage(profileManager: manager)));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const ValueKey('note-content-field')),
+      'Keep me',
+    );
+    await tester.pump();
+    await tester.tap(find.byTooltip('More actions').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Remove'));
+    await tester.pumpAndSettle();
+    expect(find.text('Remove this block?'), findsOneWidget);
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(find.text('Keep me'), findsOneWidget);
+  });
+
+  testWidgets('deleting a note states how much media is removed', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(420, 900);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    final tempDir = Directory.systemTemp.createTempSync(
+      'dnd_note_media_confirm',
+    );
+    addTearDown(() {
+      try {
+        tempDir.deleteSync(recursive: true);
+      } catch (_) {}
+    });
+    final manager = _FakeNoteManager(p.join(tempDir.path, 'media'));
+    Directory(manager.mediaRoot).createSync(recursive: true);
+    final seeded = await _seedImageNote(manager, imageBytes: _pngBytes());
+    await tester.pumpWidget(
+      _app(NoteEditorPage(profileManager: manager, note: seeded.note)),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Delete Note'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text(
+        'Delete "Map Note" with 1 image(s) and 0 drawing(s)? This cannot be undone.',
+      ),
+      findsOneWidget,
+    );
   });
 }

@@ -784,13 +784,29 @@ class _NoteDrawingEditorPageState extends State<NoteDrawingEditorPage>
     _markDirtyAndScheduleSave();
   }
 
-  void _clearCanvas() {
+  Future<void> _clearCanvas() async {
     final doc = _document;
-    if (doc == null || doc.strokes.isEmpty) return;
+    if (doc == null) return;
+    final hasStrokes = doc.strokes.isNotEmpty;
+    if (!hasStrokes && _activeStroke == null) return;
+    if (hasStrokes) {
+      final loc = AppLocalizations.of(context)!;
+      final confirmed = await showDndConfirmDialog(
+        context,
+        title: _isAnnotation ? loc.noteClearAnnotations : loc.noteDrawingClear,
+        message: loc.noteCanvasClearConfirm,
+        confirmLabel: loc.noteDrawingClear,
+        cancelLabel: loc.abort,
+        destructive: true,
+      );
+      if (confirmed != true || !mounted) return;
+    }
     setState(() {
-      _undoStack.add(List<NoteStroke>.of(doc.strokes));
-      if (_undoStack.length > 60) _undoStack.removeAt(0);
-      _redoStack.clear();
+      if (hasStrokes) {
+        _undoStack.add(List<NoteStroke>.of(doc.strokes));
+        if (_undoStack.length > 60) _undoStack.removeAt(0);
+        _redoStack.clear();
+      }
       _document = doc.copyWith(strokes: const []);
       _activeStroke = null;
       _activePointer = null;
@@ -1246,7 +1262,9 @@ class _NoteDrawingEditorPageState extends State<NoteDrawingEditorPage>
               onPressed:
                   (doc == null || doc.strokes.isEmpty) && _activeStroke == null
                   ? null
-                  : _clearCanvas,
+                  : () {
+                      _clearCanvas();
+                    },
               icon: Icon(
                 Icons.delete_sweep_rounded,
                 color:

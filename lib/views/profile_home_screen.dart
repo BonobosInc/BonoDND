@@ -429,12 +429,13 @@ class ProfileHomeScreenState extends State<ProfileHomeScreen> {
 
   Future<void> _clearDatabase() async {
     final loc = AppLocalizations.of(context)!;
+    final count = profileManager.profiles.length;
     final confirmDelete = await showDndConfirmDialog(
       context,
       title: loc.cleardatabase,
-      message: loc.cleardatabaseconfirm,
-      confirmLabel: loc.yes,
-      cancelLabel: loc.no,
+      message: loc.clearDatabaseConfirmCount(count),
+      confirmLabel: loc.delete,
+      cancelLabel: loc.abort,
       iconAsset: DndIcons.hazard,
       destructive: true,
     );

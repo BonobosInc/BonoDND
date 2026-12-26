@@ -1738,6 +1738,7 @@ class ProfileManager implements CharacterDataSource, RollStorage {
       if (kDebugMode) {
         print('Error deleting database: $e');
       }
+      rethrow;
     }
   }
 

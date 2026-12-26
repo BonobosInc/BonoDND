@@ -35,6 +35,16 @@ class _SequenceRandom implements math.Random {
   double nextDouble() => nextInt(1000) / 1000;
 }
 
+class _FailingRollStorage extends InMemoryRollStorage {
+  bool failSaves = true;
+
+  @override
+  Future<void> saveRollResult(DiceRollResult result) async {
+    if (failSaves) throw StateError('simulated save failure');
+    return super.saveRollResult(result);
+  }
+}
+
 CharacterRollSnapshot _snapshot() {
   return CharacterRollSnapshot(
     stats: const {
@@ -339,6 +349,34 @@ void main() {
       expect(rows.single.characterId, 7);
       expect(rows.single.expression.modifier, 3);
       expect(tester.takeException(), isNull);
+    },
+  );
+
+  test(
+    'failed history save keeps the result and retry does not reroll',
+    () async {
+      final storage = _FailingRollStorage();
+      final controller = DiceTrayController(
+        DiceTrayLaunch(
+          kind: DiceTrayKind.manual,
+          storage: storage,
+          engine: DiceRollEngine(random: _SequenceRandom([3])),
+        ),
+      );
+      addTearDown(controller.dispose);
+      controller.setManualDie(DiceType.d6, 1);
+
+      final result = await controller.rollCurrent();
+      expect(controller.stageResult?.id, result.id);
+      expect(controller.hasUnsavedResult, isTrue);
+      expect(controller.activeHistoryCount, 1);
+      expect(await storage.loadRollResults(), isEmpty);
+
+      storage.failSaves = false;
+      expect(await controller.retrySaveUnsavedResult(), isTrue);
+      expect(controller.hasUnsavedResult, isFalse);
+      expect((await storage.loadRollResults()).single.id, result.id);
+      expect(controller.stageResult?.id, result.id);
     },
   );
 }

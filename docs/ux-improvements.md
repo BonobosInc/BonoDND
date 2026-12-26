@@ -125,7 +125,7 @@ BonoDND has a strong visual and functional foundation: cohesive fantasy design l
   - Recommendation: Shared dirty-form guard with discard confirmation.
   - Benefit: Long-form work is safe.
 
-- [ ] **H-8 · Character sheet — HP inputs can crash / silently fallback**
+- [x] **H-8 · Character sheet — HP inputs can crash / silently fallback**
   - Where: `lib/views/character/mainstats_view.dart:541-623,477-539`
   - Problem: Invalid/empty silently falls back; negative Max HP reaches `clamp(0, negative)` and throws.
   - Recommendation: Numeric formatters, inline validation, non-negative bounds, safe clamp.
@@ -167,13 +167,13 @@ BonoDND has a strong visual and functional foundation: cohesive fantasy design l
   - Recommendation: Explicit load-error state/Retry/read-only mode; never save over failed document.
   - Benefit: Media survives transient errors.
 
-- [ ] **H-15 · Notes/drawings — Immediate irreversible destruction**
+- [x] **H-15 · Notes/drawings — Immediate irreversible destruction**
   - Where: `note_editor_view.dart:703-704,1015-1056,1323-1343,1548-1645`; `note_drawing_editor_view.dart:170-176,251-289,787-800,1242-1258`; `character_notes_view.dart:179-202`
   - Problem: Text blocks, unannotated images, every drawing and canvas clear are immediate; note delete confirmation omits media loss and has no undo.
   - Recommendation: Confirmations for non-empty text/images/drawings/clear; explicit note-delete media counts and irreversibility (general undo deferred).
   - Benefit: Fewer catastrophic accidental losses.
 
-- [ ] **H-16 · Dice tray — Roll lost on save failure; errors hidden**
+- [x] **H-16 · Dice tray — Roll lost on save failure; errors hidden**
   - Where: `dice_tray_controller.dart:580-610,656-724`; `dice_tray.dart:14-147,268-288`; `app_en.arb:1415`
   - Problem: Result exposed only after history save; failures discard result and mislabel all errors; snackbars target underlying Scaffold under modal tray.
   - Recommendation: Show result immediately; “Not saved — Retry” without re-roll; distinct setup/validation errors; inline banner in tray.
@@ -217,7 +217,7 @@ BonoDND has a strong visual and functional foundation: cohesive fantasy design l
 
 ### Adjacent Medium items included in Wave 1
 
-- [ ] **M-2 · Clear Database reports success on failure; ambiguous scope** — `profile_home_screen.dart:430-460`; `profile_manager.dart:1724-1742`; DE/EN ARB. Propagate errors; exact count/scope; clarify Compendium untouched.
+- [x] **M-2 · Clear Database reports success on failure; ambiguous scope** — `profile_home_screen.dart:430-460`; `profile_manager.dart:1724-1742`; DE/EN ARB. Propagate errors; exact count/scope; clarify Compendium untouched.
 - [ ] **M-13 · Compendium filters hidden horizontally & lack selected semantics** — `wiki_shared.dart:282-362`; `wiki_category_view.dart:502-560,704-793`; `wiki_search_view.dart:459-497`. Add selected/toggle semantics, ≥44px targets, overflow cue/“Filters” sheet.
 - [x] **M-18 · Compendium deletion silent failure; Delete Wiki lacks backup** — `wiki_view.dart:218-249,302-326`; detail delete handlers. Await delete with feedback; automatic backup before Delete Wiki + confirmation text.
 - [ ] **M-19 · Wiki import/export misleading file/cancel behavior** — `wiki_view.dart:698-736,780-787,1205-1216`; `wiki_parser.dart:186-193`. Show filename/size/count; cancel no-op; align formats; friendly localized errors.
@@ -347,7 +347,7 @@ Fixed German strings, creator error styling, attunement draft state, dirty-form 
 
 - [x] **1.1 Compendium integrity** — CR-1, H-9, H-10, H-11, M-18
 - [x] **1.2 Editor / autosave safety** — H-6, H-7, H-13, H-14
-- [ ] **1.3 Character / dice / destruction guards** — H-8, H-15, H-16, M-2
+- [x] **1.3 Character / dice / destruction guards** — H-8, H-15, H-16, M-2
 - [ ] **1.4 Session connection & host lifecycle** — CR-2, CR-3, H-17
 - [ ] **1.5 Session combat identity, turns & exit** — H-18, H-19, H-20
 - [ ] **1.6 Creator reliability** — H-2, H-3, H-4, H-5
@@ -379,6 +379,7 @@ Fixed German strings, creator error styling, attunement draft state, dirty-form 
 |---|---|---|---|---|
 | 1.1 Compendium integrity | `flutter analyze` clean; `flutter test` 341 passed; new editor-preservation, XML-roundtrip, class-version, edit-flow and delete-flow tests | Pixel_9_Pro emulator (Android 17/API 37): imported `wiki.xml`; class edit cancel returned to unchanged detail; class save updated detail in place with modified badge; entry delete returned to list with ?Gel?scht? snackbar | No styling/layout changes; screenshots `temp/ux-verification/1.1-compendium-integrity/home.png` and `after_class_delete.png` | code + tests committed as 1.1 group |
 | 1.2 Editor / autosave safety | `flutter analyze` clean; `flutter test` 345 passed; new tests for draft attunement cancel/clean close, wiki unsaved discard, concurrent note saves, load-failure media protection | Pixel_9_Pro: spell editor edit ? back shows discard confirmation; Keep editing stays, Discard returns to unchanged detail; item editor toggle attunement ? Close shows discard, Discard returns to Equipment without saving; clean wiki edit returns without prompt | Confirm dialog screenshot `temp/ux-verification/1.2-editor-autosave/after_discard.png` (no unintended UI changes) | code + tests committed as 1.2 group |
+| 1.3 Character / dice / destruction guards | `flutter analyze` clean; `flutter test` 349 passed; new tests for HP validation/no-crash, failed dice save + retry without reroll, text-block/note-media/drawing-clear confirmations | Pixel_9_Pro emulator (Android 17/API 37): HP dialog accepted empty max HP only after showing inline German validation error; no exception; Cancel returned to character sheet. Dice/note confirmations verified by widget tests. | No styling/layout changes; validation state checked on emulator; screenshot `temp/ux-verification/1.3-character-guards/after_hp_cancel.png` | code + tests committed as 1.3 group |
 
 ---
 

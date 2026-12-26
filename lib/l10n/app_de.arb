@@ -21,8 +21,8 @@
     "abort": "Abbrechen",
 
     "noteLoadFailedTitle": "Notiz konnte nicht geladen werden",
-    "noteLoadFailedMessage": "Deine Notiz wurde nicht ver?ndert. Versuche es erneut oder ?ffne sie schreibgesch?tzt, ohne zu speichern.",
-    "noteLoadReadOnly": "Schreibgesch?tzt fortsetzen",
+    "noteLoadFailedMessage": "Deine Notiz wurde nicht verändert. Versuche es erneut oder öffne sie schreibgeschützt, ohne zu speichern.",
+    "noteLoadReadOnly": "Schreibgeschützt fortsetzen",
     "discardChangesTitle": "?nderungen verwerfen?",
     "discardChangesMessage": "Deine nicht gespeicherten ?nderungen gehen verloren.",
     "discard": "Verwerfen",
@@ -152,6 +152,12 @@
     "languages": "Sprachen",
     "cleardatabase": "Datenbank leeren",
     "cleardatabaseconfirm": "Bist du sicher, dass du die Datenbank leeren möchtest? Alle Charaktere und Einstellungen gehen verloren.",
+    "clearDatabaseConfirmCount": "Alle {count} Charakter(e) inklusive Notizen, Medien, Gegenstände und Zauber löschen? Dies kann nicht rückgängig gemacht werden. Das Kompendium bleibt erhalten.",
+    "@clearDatabaseConfirmCount": {
+        "placeholders": {
+            "count": {}
+        }
+    },
     "exportgood": "Export erfolgreich",
     "exportbad": "Export fehlgeschlagen",
     "nosavelocation": "Keine Speicherorte ausgewählt",
@@ -965,7 +971,20 @@
     "noteRemoveAnnotatedImageTitle": "Annotiertes Bild entfernen?",
     "noteRemoveAnnotatedImageConfirm": "Das Bild und seine Annotation werden entfernt.",
     "noteRemoveBlock": "Entfernen",
-    "noteImageSize": "Bildgr??e",
+
+    "hpMaxInvalid": "Gib eine maximale Trefferpunktzahl von 0 oder mehr ein.",
+    "hpValueInvalid": "Gib einen Wert zwischen 0 und der maximalen Trefferpunktzahl ein.",
+    "noteCanvasClearConfirm": "Die gesamte Zeichenfläche leeren? Dies kann nicht rückgängig gemacht werden.",
+    "noteRemoveBlockTitle": "Diesen Block entfernen?",
+    "noteRemoveBlockConfirm": "Dieser Block wird dauerhaft aus der Notiz entfernt. Dies kann nicht rückgängig gemacht werden.",
+    "deleteNoteMediaConfirm": "\"{title}\" mit {images} Bild(ern) und {drawings} Zeichnung(en) löschen? Dies kann nicht rückgängig gemacht werden.",
+    "@deleteNoteMediaConfirm": {
+        "placeholders": {
+            "title": {"type": "String"},
+            "images": {},
+            "drawings": {}
+        }
+    },    "noteImageSize": "Bildgr??e",
     "noteSizeSmall": "Klein",
     "noteSizeMedium": "Mittel",
     "noteSizeFull": "Volle Breite",
@@ -1421,6 +1440,9 @@
     "rollSourceOther": "Sonstiges",
     "rollBonusDiceLabel": "Bonuszusatzwürfel",
     "rollSaveFailed": "Der Wurf konnte nicht gespeichert werden. Bitte versuche es erneut.",
+
+    "rollFailed": "Der Wurf konnte nicht ausgeführt werden. Prüfe den Würfelausdruck und versuche es erneut.",
+    "rollSetupSaveFailed": "Die Wurf-Konfiguration konnte nicht gespeichert werden. Bitte versuche es erneut.",
     "rollOpenTray": "Würfel & Wurfhistorie",
     "rollOpenTraySubtitle": "Würfeln und letzte Ergebnisse ansehen",
     "rollQuickRoll": "{name} würfeln",

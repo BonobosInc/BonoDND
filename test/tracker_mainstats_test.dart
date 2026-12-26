@@ -259,4 +259,53 @@ void main() {
     expect(find.byType(TrackerCard), findsOneWidget);
     expect(find.text('Ki Points'), findsOneWidget);
   });
+
+  testWidgets('HP dialog validates input instead of crashing or falling back', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(800, 1500);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    final manager = _TrackerManager([]);
+    await tester.pumpWidget(
+      _app(
+        Scaffold(
+          body: MainStatsPage(
+            profileManager: manager,
+            wikiParser: _FakeParser(),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Edit hit points'));
+    await tester.pumpAndSettle();
+
+    final fields = find.byType(TextField);
+    await tester.enterText(fields.at(0), '');
+    await tester.tap(find.widgetWithText(TextButton, 'Save'));
+    await tester.pumpAndSettle();
+    expect(find.text('Enter a maximum HP of 0 or greater.'), findsOneWidget);
+    expect(manager.stats[Defines.statMaxHP], 50);
+    expect(tester.takeException(), isNull);
+
+    await tester.enterText(fields.at(0), '60');
+    await tester.enterText(fields.at(1), '70');
+    await tester.tap(find.widgetWithText(TextButton, 'Save'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Enter a value between 0 and maximum HP.'),
+      findsOneWidget,
+    );
+    expect(manager.stats[Defines.statCurrentHP], 42);
+    expect(tester.takeException(), isNull);
+
+    await tester.enterText(fields.at(1), '55');
+    await tester.enterText(fields.at(2), '5');
+    await tester.tap(find.widgetWithText(TextButton, 'Save'));
+    await tester.pumpAndSettle();
+    expect(manager.stats[Defines.statMaxHP], 60);
+    expect(manager.stats[Defines.statCurrentHP], 55);
+    expect(manager.stats[Defines.statTempHP], 5);
+  });
 }

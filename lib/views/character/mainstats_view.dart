@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/services.dart';
 import 'package:dnd/classes/character_data_source.dart';
 import 'package:dnd/classes/condition_catalog.dart';
 import 'package:dnd/classes/dice/character_roll_resolver.dart';
@@ -213,15 +214,19 @@ class MainStatsPageState extends State<MainStatsPage> {
     required TextEditingController controller,
     required ValueChanged<String> onChanged,
     TextInputType keyboardType = TextInputType.text,
+    String? errorText,
+    List<TextInputFormatter>? inputFormatters,
   }) {
     return TextField(
       controller: controller,
       decoration: InputDecoration(
         labelText: label,
+        errorText: errorText,
         border: const OutlineInputBorder(),
       ),
       onChanged: onChanged,
       keyboardType: keyboardType,
+      inputFormatters: inputFormatters,
     );
   }
 
@@ -476,63 +481,91 @@ class MainStatsPageState extends State<MainStatsPage> {
 
   void _showEditCreatureHPDialog(int index) {
     final loc = AppLocalizations.of(context)!;
-    TextEditingController hpController = TextEditingController(
+    final hpController = TextEditingController(
       text: creatures[index].currentHP.toString(),
     );
-    TextEditingController maxHpController = TextEditingController(
+    final maxHpController = TextEditingController(
       text: creatures[index].maxHP.toString(),
     );
+    final digitFormatter = FilteringTextInputFormatter.digitsOnly;
+    String? hpError;
+    String? maxError;
 
     showDndDialog(
       context: context,
       builder: (context) {
-        return AlertDialog(
-          title: Text("${loc.hpfor} ${creatures[index].name}"),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              _buildTextField(
-                label: loc.currenthp,
-                controller: hpController,
-                onChanged: (value) {},
-                keyboardType: TextInputType.number,
+        return StatefulBuilder(
+          builder: (context, setDialogState) {
+            return AlertDialog(
+              title: Text("${loc.hpfor} ${creatures[index].name}"),
+              content: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  _buildTextField(
+                    label: loc.maxhp,
+                    controller: maxHpController,
+                    errorText: maxError,
+                    inputFormatters: [digitFormatter],
+                    onChanged: (_) {
+                      if (maxError != null || hpError != null) {
+                        setDialogState(() {
+                          maxError = null;
+                          hpError = null;
+                        });
+                      }
+                    },
+                    keyboardType: TextInputType.number,
+                  ),
+                  const SizedBox(height: 10),
+                  _buildTextField(
+                    label: loc.currenthp,
+                    controller: hpController,
+                    errorText: hpError,
+                    inputFormatters: [digitFormatter],
+                    onChanged: (_) {
+                      if (hpError != null) {
+                        setDialogState(() => hpError = null);
+                      }
+                    },
+                    keyboardType: TextInputType.number,
+                  ),
+                ],
               ),
-              const SizedBox(height: 10),
-              _buildTextField(
-                label: loc.maxhp,
-                controller: maxHpController,
-                onChanged: (value) {},
-                keyboardType: TextInputType.number,
-              ),
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () {
-                Navigator.of(context).pop();
-              },
-              child: Text(loc.abort),
-            ),
-            TextButton(
-              onPressed: () {
-                setState(() {
-                  int newHP =
-                      int.tryParse(hpController.text) ??
-                      creatures[index].currentHP;
-                  int newMaxHP =
-                      int.tryParse(maxHpController.text) ??
-                      creatures[index].maxHP;
-
-                  creatures[index].currentHP = newHP.clamp(0, newMaxHP);
-                  creatures[index].maxHP = newMaxHP.clamp(0, 9999);
-
-                  _updateCreatureHP(index);
-                });
-                Navigator.of(context).pop();
-              },
-              child: Text(loc.save),
-            ),
-          ],
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.of(context).pop(),
+                  child: Text(loc.abort),
+                ),
+                TextButton(
+                  onPressed: () {
+                    final newMaxHP = int.tryParse(maxHpController.text.trim());
+                    final newHP = int.tryParse(hpController.text.trim());
+                    if (newMaxHP == null || newMaxHP < 0) {
+                      setDialogState(() {
+                        maxError = loc.hpMaxInvalid;
+                        hpError = null;
+                      });
+                      return;
+                    }
+                    if (newHP == null || newHP < 0 || newHP > newMaxHP) {
+                      setDialogState(() {
+                        hpError = loc.hpValueInvalid;
+                        maxError = null;
+                      });
+                      return;
+                    }
+                    setState(() {
+                      creatures[index].maxHP = newMaxHP;
+                      creatures[index].currentHP = newHP;
+                    });
+                    _updateCreatureHP(index);
+                    Navigator.of(context).pop();
+                  },
+                  child: Text(loc.save),
+                ),
+              ],
+            );
+          },
         );
       },
     );
@@ -540,83 +573,134 @@ class MainStatsPageState extends State<MainStatsPage> {
 
   Future<void> _showEditHpDialog() async {
     final loc = AppLocalizations.of(context)!;
-    int newCurrentHP = currentHP;
-    int newMaxHP = maxHP;
-    int newTempHP = tempHP;
-
-    TextEditingController currentHpController = TextEditingController(
+    final currentHpController = TextEditingController(
       text: currentHP.toString(),
     );
-    TextEditingController maxHpController = TextEditingController(
-      text: maxHP.toString(),
-    );
-    TextEditingController tempHpController = TextEditingController(
-      text: tempHP.toString(),
-    );
+    final maxHpController = TextEditingController(text: maxHP.toString());
+    final tempHpController = TextEditingController(text: tempHP.toString());
+    final digitFormatter = FilteringTextInputFormatter.digitsOnly;
+    String? currentError;
+    String? maxError;
+    String? tempError;
 
     await showDndDialog(
       context: context,
       builder: (context) {
-        return AlertDialog(
-          title: const Text("HP"),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              _buildTextField(
-                label: loc.currenthp,
-                controller: currentHpController,
-                onChanged: (value) {
-                  newCurrentHP = int.tryParse(value) ?? currentHP;
-                },
-                keyboardType: TextInputType.number,
+        return StatefulBuilder(
+          builder: (context, setDialogState) {
+            return AlertDialog(
+              title: const Text("HP"),
+              content: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  _buildTextField(
+                    label: loc.maxhp,
+                    controller: maxHpController,
+                    errorText: maxError,
+                    inputFormatters: [digitFormatter],
+                    onChanged: (_) {
+                      if (maxError != null ||
+                          currentError != null ||
+                          tempError != null) {
+                        setDialogState(() {
+                          maxError = null;
+                          currentError = null;
+                          tempError = null;
+                        });
+                      }
+                    },
+                    keyboardType: TextInputType.number,
+                  ),
+                  const SizedBox(height: 8),
+                  _buildTextField(
+                    label: loc.currenthp,
+                    controller: currentHpController,
+                    errorText: currentError,
+                    inputFormatters: [digitFormatter],
+                    onChanged: (_) {
+                      if (currentError != null) {
+                        setDialogState(() => currentError = null);
+                      }
+                    },
+                    keyboardType: TextInputType.number,
+                  ),
+                  const SizedBox(height: 8),
+                  _buildTextField(
+                    label: loc.temphp,
+                    controller: tempHpController,
+                    errorText: tempError,
+                    inputFormatters: [digitFormatter],
+                    onChanged: (_) {
+                      if (tempError != null) {
+                        setDialogState(() => tempError = null);
+                      }
+                    },
+                    keyboardType: TextInputType.number,
+                  ),
+                ],
               ),
-              const SizedBox(height: 8),
-              _buildTextField(
-                label: loc.maxhp,
-                controller: maxHpController,
-                onChanged: (value) {
-                  newMaxHP = int.tryParse(value) ?? maxHP;
-                },
-                keyboardType: TextInputType.number,
-              ),
-              const SizedBox(height: 8),
-              _buildTextField(
-                label: loc.temphp,
-                controller: tempHpController,
-                onChanged: (value) {
-                  newTempHP = int.tryParse(value) ?? tempHP;
-                },
-                keyboardType: TextInputType.number,
-              ),
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(),
-              child: Text(loc.abort),
-            ),
-            TextButton(
-              onPressed: () async {
-                newCurrentHP = newCurrentHP.clamp(0, newMaxHP);
-                newTempHP = newTempHP.clamp(0, newMaxHP);
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.of(context).pop(),
+                  child: Text(loc.abort),
+                ),
+                TextButton(
+                  onPressed: () async {
+                    final newMaxHP = int.tryParse(maxHpController.text.trim());
+                    final newCurrentHP = int.tryParse(
+                      currentHpController.text.trim(),
+                    );
+                    final newTempHP = int.tryParse(
+                      tempHpController.text.trim(),
+                    );
+                    if (newMaxHP == null || newMaxHP < 0) {
+                      setDialogState(() {
+                        maxError = loc.hpMaxInvalid;
+                        currentError = null;
+                        tempError = null;
+                      });
+                      return;
+                    }
+                    if (newCurrentHP == null ||
+                        newCurrentHP < 0 ||
+                        newCurrentHP > newMaxHP) {
+                      setDialogState(() {
+                        currentError = loc.hpValueInvalid;
+                        maxError = null;
+                        tempError = null;
+                      });
+                      return;
+                    }
+                    if (newTempHP == null ||
+                        newTempHP < 0 ||
+                        newTempHP > newMaxHP) {
+                      setDialogState(() {
+                        tempError = loc.hpValueInvalid;
+                        maxError = null;
+                        currentError = null;
+                      });
+                      return;
+                    }
 
-                await _updateStat(Defines.statCurrentHP, newCurrentHP);
-                await _updateStat(Defines.statMaxHP, newMaxHP);
-                await _updateStat(Defines.statTempHP, newTempHP);
+                    await _updateStat(Defines.statCurrentHP, newCurrentHP);
+                    await _updateStat(Defines.statMaxHP, newMaxHP);
+                    await _updateStat(Defines.statTempHP, newTempHP);
 
-                setState(() {
-                  currentHP = newCurrentHP;
-                  maxHP = newMaxHP;
-                  tempHP = newTempHP;
-                });
+                    setState(() {
+                      currentHP = newCurrentHP;
+                      maxHP = newMaxHP;
+                      tempHP = newTempHP;
+                    });
 
-                widget.onStatsChanged?.call();
+                    widget.onStatsChanged?.call();
 
-                if (context.mounted) Navigator.of(context).pop();
-              },
-              child: Text(loc.save),
-            ),
-          ],
+                    if (context.mounted) Navigator.of(context).pop();
+                  },
+                  child: Text(loc.save),
+                ),
+              ],
+            );
+          },
         );
       },
     );

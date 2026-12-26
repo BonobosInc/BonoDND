@@ -1071,12 +1071,23 @@ class _NoteEditorPageState extends State<NoteEditorPage>
 
   Future<void> _requestRemoveBlock(_BlockEntry entry) async {
     if (_readOnly) return;
+    final loc = AppLocalizations.of(context)!;
     if (_hasAnnotation(entry)) {
-      final loc = AppLocalizations.of(context)!;
       final confirmed = await showDndConfirmDialog(
         context,
         title: loc.noteRemoveAnnotatedImageTitle,
         message: loc.noteRemoveAnnotatedImageConfirm,
+        confirmLabel: loc.noteRemoveBlock,
+        cancelLabel: loc.abort,
+        destructive: true,
+      );
+      if (confirmed != true || !mounted) return;
+    } else if (!entry.isText || entry.text.trim().isNotEmpty) {
+      // Text blocks, images and drawings are permanently removed.
+      final confirmed = await showDndConfirmDialog(
+        context,
+        title: loc.noteRemoveBlockTitle,
+        message: loc.noteRemoveBlockConfirm,
         confirmLabel: loc.noteRemoveBlock,
         cancelLabel: loc.abort,
         destructive: true,
@@ -1288,10 +1299,20 @@ class _NoteEditorPageState extends State<NoteEditorPage>
       return;
     }
     final loc = AppLocalizations.of(context)!;
+    final images = _blocks
+        .where((b) => b.isImage && b.attachmentId != null)
+        .length;
+    final drawings = _blocks
+        .where((b) => b.isDrawing && b.attachmentId != null)
+        .length;
+    final rawTitle = _note?.title ?? _titleController.text.trim();
+    final title = rawTitle.trim().isEmpty ? loc.untitledNote : rawTitle.trim();
     final confirmed = await showDndConfirmDialog(
       context,
       title: loc.deleteNote,
-      message: loc.deleteNoteConfirm,
+      message: images == 0 && drawings == 0
+          ? loc.deleteNoteConfirm
+          : loc.deleteNoteMediaConfirm(title, images, drawings),
       confirmLabel: loc.delete,
       cancelLabel: loc.abort,
       destructive: true,
@@ -1388,7 +1409,7 @@ class _NoteEditorPageState extends State<NoteEditorPage>
                   ),
                   onSelected: (value) {
                     if (value == 'remove') {
-                      unawaited(_removeBlock(entry));
+                      unawaited(_requestRemoveBlock(entry));
                     }
                   },
                   itemBuilder: (context) => [
@@ -1922,7 +1943,9 @@ class _NoteEditorPageState extends State<NoteEditorPage>
                                   Text(
                                     loc.noteLoadFailedTitle,
                                     textAlign: TextAlign.center,
-                                    style: Theme.of(context).textTheme.titleLarge,
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .titleLarge,
                                   ),
                                   const SizedBox(height: 8),
                                   Text(
