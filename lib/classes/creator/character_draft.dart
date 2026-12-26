@@ -153,7 +153,12 @@ class SpellQuotaView {
     return names.toSet().length != names.length;
   }
 
+  /// True when the compendium simply has nothing to choose for a required
+  /// quota. The wizard treats this as a data problem, not a user error.
+  bool get hasNoEligibleData => eligible.isEmpty && min > 0;
+
   bool get satisfied {
+    if (hasNoEligibleData) return true;
     if (selected.length < min) return false;
     if (max != null && selected.length > max!) return false;
     if (hasDuplicateNames) return false;
@@ -372,10 +377,11 @@ class CharacterDraft extends ChangeNotifier {
   }
 
   bool isStepReachable(CreatorStepId step) {
+    if (step == CreatorStepId.review) return allStepsComplete;
     final steps = visibleSteps;
     var firstIncompleteSeen = false;
     for (final s in steps) {
-      if (s == CreatorStepId.review) return false;
+      if (s == CreatorStepId.review) continue;
       if (!completedSteps.contains(s)) {
         firstIncompleteSeen = true;
         if (s == step) return true;
@@ -493,7 +499,8 @@ class CharacterDraft extends ChangeNotifier {
     return null;
   }
 
-  bool get identityValid => nameError == null && level >= 1 && level <= maxLevel;
+  bool get identityValid =>
+      nameError == null && level >= 1 && level <= maxLevel;
 
   void setName(String value) {
     if (name == value) return;
@@ -879,9 +886,7 @@ class CharacterDraft extends ChangeNotifier {
       return _OriginAbilitySource(
         title: suppressRace ? 'Background' : 'Origin',
         rules: bgRules,
-        extraFixed: suppressRace
-            ? const {}
-            : (raceRules?.fixed ?? const {}),
+        extraFixed: suppressRace ? const {} : (raceRules?.fixed ?? const {}),
         customPattern: bgRules.choices.isEmpty && !suppressRace
             ? _fixedPattern(bgRules.fixed)
             : null,
@@ -1079,8 +1084,9 @@ class CharacterDraft extends ChangeNotifier {
   void setAbilityMethod(String method) {
     if (abilityMethod == method) return;
     _resetAbilityBase(method);
-    hpMethod = 'median';
-    rolledHpParts = [];
+    // Hit Points are validated through previewAbilityInvalidation when CON
+    // changes; switching methods must not silently overwrite a chosen HP
+    // method or rolled HP.
     notifyListeners();
   }
 
@@ -1116,8 +1122,7 @@ class CharacterDraft extends ChangeNotifier {
     final current = baseScores[ability] ?? 8;
     final next = current + delta;
     if (next < 8 || next > 15) return;
-    final newUsed =
-        pointBuyUsed - pointBuyCost(current) + pointBuyCost(next);
+    final newUsed = pointBuyUsed - pointBuyCost(current) + pointBuyCost(next);
     if (newUsed > 27) return;
     baseScores[ability] = next;
     notifyListeners();
@@ -1163,8 +1168,7 @@ class CharacterDraft extends ChangeNotifier {
 
   bool _isBaseScoreAllocated(String ability) {
     if (abilityMethod == 'rolled') {
-      return rolledAssignments[ability] != null &&
-          baseScores[ability] != null;
+      return rolledAssignments[ability] != null && baseScores[ability] != null;
     }
     return baseScores[ability] != null;
   }
@@ -1182,9 +1186,7 @@ class CharacterDraft extends ChangeNotifier {
         return pointBuyUsed <= 27;
       case 'rolled':
         if (rolledValues.length != 6) return false;
-        final assigned = rolledAssignments.values
-            .whereType<int>()
-            .toList();
+        final assigned = rolledAssignments.values.whereType<int>().toList();
         if (assigned.length != 6 || assigned.toSet().length != 6) return false;
         return abilityKeys.every((k) => _isBaseScoreAllocated(k));
       case 'custom':
@@ -1444,7 +1446,8 @@ class CharacterDraft extends ChangeNotifier {
           title: 'Race',
           mechanics: raceMechanics,
           legacySkills: race!.proficiency,
-          includeLegacy: raceMechanics.proficiencyGrants.isEmpty &&
+          includeLegacy:
+              raceMechanics.proficiencyGrants.isEmpty &&
               raceMechanics.expertiseGrants.isEmpty,
         ),
       );
@@ -1456,7 +1459,8 @@ class CharacterDraft extends ChangeNotifier {
           title: 'Background',
           mechanics: backgroundMechanics,
           legacySkills: background!.proficiency,
-          includeLegacy: backgroundMechanics.proficiencyGrants.isEmpty &&
+          includeLegacy:
+              backgroundMechanics.proficiencyGrants.isEmpty &&
               backgroundMechanics.expertiseGrants.isEmpty,
         ),
       );
@@ -1468,7 +1472,8 @@ class CharacterDraft extends ChangeNotifier {
           title: fe.displayName,
           mechanics: fe.mechanics,
           legacySkills: fe.data.proficiency,
-          includeLegacy: fe.mechanics.proficiencyGrants.isEmpty &&
+          includeLegacy:
+              fe.mechanics.proficiencyGrants.isEmpty &&
               fe.mechanics.expertiseGrants.isEmpty,
         ),
       );
@@ -1707,7 +1712,9 @@ class CharacterDraft extends ChangeNotifier {
       ),
     );
     if (decision.id.isEmpty) return;
-    final current = List<String>.from(decisionSelections[decisionId] ?? const []);
+    final current = List<String>.from(
+      decisionSelections[decisionId] ?? const [],
+    );
     if (current.contains(option)) {
       current.remove(option);
     } else if (current.length < decision.count) {
@@ -1834,8 +1841,11 @@ class CharacterDraft extends ChangeNotifier {
     return result;
   }
 
-  Set<String> get savingThrows =>
-      {...classSavingThrows, ..._fixedProficiencySets.saves, ...selectedDecisionSaves};
+  Set<String> get savingThrows => {
+    ...classSavingThrows,
+    ..._fixedProficiencySets.saves,
+    ...selectedDecisionSaves,
+  };
 
   Map<String, bool> get allSkillProficienciesMap {
     final proficient = proficientSkills;
@@ -1915,8 +1925,7 @@ class CharacterDraft extends ChangeNotifier {
   // -------------------------------------------------------------------------
 
   bool get _spellStepApplies =>
-      _classSpellSourceSummary() != null ||
-      _grantSpellGroups().isNotEmpty;
+      _classSpellSourceSummary() != null || _grantSpellGroups().isNotEmpty;
 
   String? _spellcastingAbilityKey(ClassData cls) {
     final full = cls.spellAbility.trim().toLowerCase();
@@ -1987,7 +1996,10 @@ class CharacterDraft extends ChangeNotifier {
       final modifier = scores == null
           ? 0
           : abilityModifier(scores[abilityKey] ?? 10);
-      exact = levelRule.formula!.evaluate(level: level, abilityModifier: modifier);
+      exact = levelRule.formula!.evaluate(
+        level: level,
+        abilityModifier: modifier,
+      );
       dependsOnAbility = true;
     }
     return _ClassSpellSummary(
@@ -2067,9 +2079,7 @@ class CharacterDraft extends ChangeNotifier {
         locked = true;
       } else {
         final stored = spellVariantSelections[group.id];
-        if (stored != null &&
-            stored >= 0 &&
-            stored < group.grants.length) {
+        if (stored != null && stored >= 0 && stored < group.grants.length) {
           selected = stored;
         } else {
           // Preselect the first variant so the UI never appears to have a
@@ -2114,23 +2124,29 @@ class CharacterDraft extends ChangeNotifier {
     notifyListeners();
   }
 
+  static String _normalizeClassToken(String value) =>
+      value.trim().toLowerCase().replaceAll(RegExp(r'\s+'), ' ');
+
+  static bool _spellMatchesClass(SpellData spell, String className) {
+    final target = _normalizeClassToken(className);
+    return spell.classes.any((c) => _normalizeClassToken(c) == target);
+  }
+
   List<SpellQuotaView> spellQuotas() {
     final result = <SpellQuotaView>[];
     final cls = classData;
     final classSummary = _classSpellSourceSummary();
     if (cls != null && classSummary != null) {
       final classSpells = allSpells
-          .where((s) => s.classes.any((c) => c.toLowerCase() == cls.name.toLowerCase()))
+          .where((s) => _spellMatchesClass(s, cls.name))
           .toList();
       if (classSummary.fallbackNote != null &&
           classSummary.uncapped &&
           classSummary.cantripCount == 0) {
-        final eligible = classSpells
-            .where((s) {
-              final lvl = int.tryParse(s.level) ?? 0;
-              return lvl >= 0 && lvl <= classSummary.maxSpellLevel;
-            })
-            .toList();
+        final eligible = classSpells.where((s) {
+          final lvl = int.tryParse(s.level) ?? 0;
+          return lvl >= 0 && lvl <= classSummary.maxSpellLevel;
+        }).toList();
         const id = 'class:all';
         result.add(
           SpellQuotaView(
@@ -2172,19 +2188,19 @@ class CharacterDraft extends ChangeNotifier {
       if (classSummary.exactLeveledCount != null) {
         final required = classSummary.exactLeveledCount!;
         if (required > 0) {
-          final eligible = classSpells
-              .where((s) {
-                final lvl = int.tryParse(s.level) ?? 0;
-                return lvl >= 1 && lvl <= classSummary.maxSpellLevel;
-              })
-              .toList();
+          final eligible = classSpells.where((s) {
+            final lvl = int.tryParse(s.level) ?? 0;
+            return lvl >= 1 && lvl <= classSummary.maxSpellLevel;
+          }).toList();
           const id = 'class:leveled';
           result.add(
             SpellQuotaView(
               id: id,
               sourceId: 'class',
               sourceTitle: classSummary.title,
-              title: classSummary.mode == 'known' ? 'spellsKnown' : 'preparedSpells',
+              title: classSummary.mode == 'known'
+                  ? 'spellsKnown'
+                  : 'preparedSpells',
               min: required,
               max: required,
               exact: true,
@@ -2195,12 +2211,10 @@ class CharacterDraft extends ChangeNotifier {
           );
         }
       } else if (classSummary.uncapped) {
-        final eligible = classSpells
-            .where((s) {
-              final lvl = int.tryParse(s.level) ?? 0;
-              return lvl >= 1 && lvl <= classSummary.maxSpellLevel;
-            })
-            .toList();
+        final eligible = classSpells.where((s) {
+          final lvl = int.tryParse(s.level) ?? 0;
+          return lvl >= 1 && lvl <= classSummary.maxSpellLevel;
+        }).toList();
         const id = 'class:leveled';
         result.add(
           SpellQuotaView(
@@ -2231,7 +2245,9 @@ class CharacterDraft extends ChangeNotifier {
       for (var ri = 0; ri < grant.rules.length; ri++) {
         final rule = grant.rules[ri];
         final eligible = _eligibleForGrantedRule(rule);
-        final count = rule.count > eligible.length ? eligible.length : rule.count;
+        final count = rule.count > eligible.length
+            ? eligible.length
+            : rule.count;
         final id = 'spell:${view.id}:${grant.id}:$ri';
         final title = _ruleTitle(rule);
         result.add(
@@ -2274,9 +2290,7 @@ class CharacterDraft extends ChangeNotifier {
         }
       }
       if (rule.className != null && rule.className!.isNotEmpty) {
-        if (!spell.classes.any(
-          (c) => c.toLowerCase() == rule.className!.toLowerCase(),
-        )) {
+        if (!_spellMatchesClass(spell, rule.className!)) {
           return false;
         }
       }
@@ -2326,7 +2340,10 @@ class CharacterDraft extends ChangeNotifier {
     final byKey = <String, SpellData>{};
     for (final quota in spellQuotas()) {
       for (final spell in quota.selected) {
-        byKey.putIfAbsent('${spell.name.toLowerCase()}|${spell.level}', () => spell);
+        byKey.putIfAbsent(
+          '${spell.name.toLowerCase()}|${spell.level}',
+          () => spell,
+        );
       }
     }
     return byKey.values.toList();
@@ -2489,7 +2506,8 @@ class CharacterDraft extends ChangeNotifier {
   List<EquipmentLine> get aggregatedEquipment {
     final byKey = <String, EquipmentLine>{};
     for (final line in effectiveEquipmentLines) {
-      final key = '${line.item.name.toLowerCase()}|${line.item.type}|'
+      final key =
+          '${line.item.name.toLowerCase()}|${line.item.type}|'
           '${line.custom ? 'custom' : ''}';
       final existing = byKey[key];
       if (existing == null) {
@@ -2663,7 +2681,6 @@ class CharacterDraft extends ChangeNotifier {
   }
 
   void goToStep(CreatorStepId step) {
-    if (step == CreatorStepId.review) return;
     if (!isStepReachable(step)) return;
     if (step == currentStep) return;
     currentStep = step;
@@ -2748,9 +2765,7 @@ class CharacterDraft extends ChangeNotifier {
       classData: classData!,
       background: background!,
       feat: feat,
-      grantedFeats: [
-        for (final origin in originFeatSources) origin.data,
-      ],
+      grantedFeats: [for (final origin in originFeatSources) origin.data],
       abilityScores: scores,
       hp: hpValue!,
       skillProficiencies: allSkillProficienciesMap,
@@ -2916,6 +2931,5 @@ String _mechanicsSpellFingerprint(CreatorMechanics m) {
 }
 
 extension _StringCaseExt on String {
-  bool equalsIgnoreCase(String other) =>
-      toLowerCase() == other.toLowerCase();
+  bool equalsIgnoreCase(String other) => toLowerCase() == other.toLowerCase();
 }

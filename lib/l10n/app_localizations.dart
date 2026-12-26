@@ -5603,6 +5603,30 @@ abstract class AppLocalizations {
   /// **'Keine passenden Zauber gefunden.'**
   String get creatorNoEligibleSpells;
 
+  /// No description provided for @creatorBackToReview.
+  ///
+  /// In de, this message translates to:
+  /// **'Zurück zur Zusammenfassung'**
+  String get creatorBackToReview;
+
+  /// No description provided for @creatorSpellNoEligibleData.
+  ///
+  /// In de, this message translates to:
+  /// **'Das Kompendium enthält keine passenden Zauber für diese Anforderung. Du kannst ohne Zauberauswahl fortfahren.'**
+  String get creatorSpellNoEligibleData;
+
+  /// No description provided for @creatorChangeClass.
+  ///
+  /// In de, this message translates to:
+  /// **'Klasse ändern'**
+  String get creatorChangeClass;
+
+  /// No description provided for @creatorSkipSpells.
+  ///
+  /// In de, this message translates to:
+  /// **'Zauber überspringen'**
+  String get creatorSkipSpells;
+
   /// No description provided for @creatorSpellGrantVariant.
   ///
   /// In de, this message translates to:

@@ -226,7 +226,7 @@ class _CharacterCreatorPageState extends State<CharacterCreatorPage> {
 
   void _showValidationMessage(String message) {
     if (!mounted) return;
-    showDndSnackBar(context, message);
+    showDndErrorSnackBar(context, message);
   }
 
   Future<void> _onContinue() async {
@@ -383,9 +383,7 @@ class _CharacterCreatorPageState extends State<CharacterCreatorPage> {
       isScrollControlled: true,
       builder: (sheetContext) {
         final p = DndPalette.of(sheetContext);
-        final steps = draft.visibleSteps.where(
-          (s) => s != CreatorStepId.review,
-        );
+        final steps = draft.visibleSteps;
         return SafeArea(
           child: ConstrainedBox(
             constraints: BoxConstraints(
@@ -663,6 +661,24 @@ class _CharacterCreatorPageState extends State<CharacterCreatorPage> {
                                   : draft.skipCurrentOptional,
                               child: Text(
                                 loc.creatorSkipForNow,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          ),
+                        ],
+                        if (!isReview &&
+                            draft.allStepsComplete &&
+                            draft.canContinueCurrent) ...[
+                          const SizedBox(width: 6),
+                          Flexible(
+                            child: TextButton(
+                              key: const ValueKey('creator-back-to-review'),
+                              onPressed: _isSaving
+                                  ? null
+                                  : () => draft.goToStep(CreatorStepId.review),
+                              child: Text(
+                                loc.creatorBackToReview,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                               ),
@@ -2188,6 +2204,8 @@ class _CharacterCreatorPageState extends State<CharacterCreatorPage> {
               label: _quotaTitle(loc, quotas[i]),
               showError: _stepAttempted,
               onChange: () => _pickSpellsForQuota(draft, quotas[i], loc),
+              onChangeClass: () => draft.goToStep(CreatorStepId.origin),
+              onSkipSpells: draft.goNext,
             ),
             if (i < quotas.length - 1) Divider(height: 18, color: p.divider),
           ],
@@ -3180,30 +3198,33 @@ class _InlineErrorState extends State<_InlineError>
       parent: _controller,
       curve: DndMotion.standardCurve,
     );
-    final content = Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-      decoration: BoxDecoration(
-        color: p.error.withValues(alpha: p.isDark ? 0.12 : 0.08),
-        borderRadius: BorderRadius.circular(DndRadius.sm),
-        border: Border.all(color: p.error.withValues(alpha: 0.32)),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(Icons.error_outline_rounded, size: 17, color: p.error),
-          const SizedBox(width: 7),
-          Expanded(
-            child: Text(
-              widget.text,
-              style: TextStyle(
-                fontFamily: 'Inter',
-                fontSize: 12.5,
-                height: 1.35,
-                color: p.error,
+    final content = Semantics(
+      liveRegion: true,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+        decoration: BoxDecoration(
+          color: p.error.withValues(alpha: p.isDark ? 0.12 : 0.08),
+          borderRadius: BorderRadius.circular(DndRadius.sm),
+          border: Border.all(color: p.error.withValues(alpha: 0.32)),
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(Icons.error_outline_rounded, size: 17, color: p.error),
+            const SizedBox(width: 7),
+            Expanded(
+              child: Text(
+                widget.text,
+                style: TextStyle(
+                  fontFamily: 'Inter',
+                  fontSize: 12.5,
+                  height: 1.35,
+                  color: p.error,
+                ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
     if (DndMotion.reduceMotion(context)) return content;
@@ -3700,12 +3721,16 @@ class _SpellQuotaRow extends StatelessWidget {
   final SpellQuotaView quota;
   final String label;
   final VoidCallback onChange;
+  final VoidCallback? onChangeClass;
+  final VoidCallback? onSkipSpells;
   final bool showError;
 
   const _SpellQuotaRow({
     required this.quota,
     required this.label,
     required this.onChange,
+    this.onChangeClass,
+    this.onSkipSpells,
     this.showError = false,
   });
 
@@ -3754,7 +3779,9 @@ class _SpellQuotaRow extends StatelessWidget {
                 fontFamily: 'Inter',
                 fontSize: 12,
                 fontWeight: FontWeight.w600,
-                color: satisfied ? p.accentTeal : p.warning,
+                color: satisfied && !quota.hasNoEligibleData
+                    ? p.accentTeal
+                    : p.warning,
               ),
             ),
             const SizedBox(width: 8),
@@ -3778,6 +3805,37 @@ class _SpellQuotaRow extends StatelessWidget {
             color: p.textSecondary,
           ),
         ),
+        if (quota.hasNoEligibleData) ...[
+          const SizedBox(height: 8),
+          Text(
+            loc.creatorSpellNoEligibleData,
+            style: TextStyle(
+              fontFamily: 'Inter',
+              fontSize: 12.5,
+              height: 1.35,
+              color: p.warning,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Wrap(
+            spacing: 8,
+            runSpacing: 4,
+            children: [
+              if (onChangeClass != null)
+                OutlinedButton(
+                  key: const ValueKey('spell-quota-change-class'),
+                  onPressed: onChangeClass,
+                  child: Text(loc.creatorChangeClass),
+                ),
+              if (onSkipSpells != null)
+                FilledButton(
+                  key: const ValueKey('spell-quota-skip-spells'),
+                  onPressed: onSkipSpells,
+                  child: Text(loc.creatorSkipSpells),
+                ),
+            ],
+          ),
+        ],
         if (note != null) ...[
           const SizedBox(height: 4),
           Text(

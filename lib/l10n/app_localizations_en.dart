@@ -2935,6 +2935,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String get creatorNoEligibleSpells => 'No eligible spells were found.';
 
   @override
+  String get creatorBackToReview => 'Back to Review';
+
+  @override
+  String get creatorSpellNoEligibleData =>
+      'The compendium has no eligible spells for this requirement. You can continue without selecting spells.';
+
+  @override
+  String get creatorChangeClass => 'Change class';
+
+  @override
+  String get creatorSkipSpells => 'Skip spells';
+
+  @override
   String get creatorSpellGrantVariant => 'Spell list';
 
   @override

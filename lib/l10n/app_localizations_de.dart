@@ -2961,6 +2961,19 @@ class AppLocalizationsDe extends AppLocalizations {
   String get creatorNoEligibleSpells => 'Keine passenden Zauber gefunden.';
 
   @override
+  String get creatorBackToReview => 'Zurück zur Zusammenfassung';
+
+  @override
+  String get creatorSpellNoEligibleData =>
+      'Das Kompendium enthält keine passenden Zauber für diese Anforderung. Du kannst ohne Zauberauswahl fortfahren.';
+
+  @override
+  String get creatorChangeClass => 'Klasse ändern';
+
+  @override
+  String get creatorSkipSpells => 'Zauber überspringen';
+
+  @override
   String get creatorSpellGrantVariant => 'Zauberliste';
 
   @override

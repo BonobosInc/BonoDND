@@ -47,8 +47,14 @@ ClassData _classWizard() => ClassData(
   spellAbility: 'Intelligence',
   numSkills: '2',
   autolevels: [
-    Autolevel(level: '1', slots: Slots(slots: const [3, 2])),
-    Autolevel(level: '2', slots: Slots(slots: const [3, 3])),
+    Autolevel(
+      level: '1',
+      slots: Slots(slots: const [3, 2]),
+    ),
+    Autolevel(
+      level: '2',
+      slots: Slots(slots: const [3, 3]),
+    ),
   ],
   id: 10,
   meta: _phb,
@@ -94,7 +100,12 @@ ClassData _classWizard() => ClassData(
             'key': 'a',
             'label': 'A',
             'items': [
-              {'name': 'Quarterstaff', 'key': 'quarterstaff|phb', 'source': 'PHB', 'quantity': 1},
+              {
+                'name': 'Quarterstaff',
+                'key': 'quarterstaff|phb',
+                'source': 'PHB',
+                'quantity': 1,
+              },
             ],
           },
           {
@@ -102,7 +113,12 @@ ClassData _classWizard() => ClassData(
             'label': 'B',
             'items': <dynamic>[],
             'flexible': [
-              {'type': 'weaponMartial', 'category': 'martial', 'label': 'any martial weapon', 'count': 1},
+              {
+                'type': 'weaponMartial',
+                'category': 'martial',
+                'label': 'any martial weapon',
+                'count': 1,
+              },
             ],
           },
         ],
@@ -138,15 +154,30 @@ BackgroundData _bgAcolyte2024() => BackgroundData(
     'ability': {
       'fixed': <String, int>{},
       'choices': [
-        {'from': ['INT', 'WIS', 'CHA'], 'amounts': [2, 1]},
-        {'from': ['INT', 'WIS', 'CHA'], 'amounts': [1, 1, 1]},
+        {
+          'from': ['INT', 'WIS', 'CHA'],
+          'amounts': [2, 1],
+        },
+        {
+          'from': ['INT', 'WIS', 'CHA'],
+          'amounts': [1, 1, 1],
+        },
       ],
     },
     'proficiencyGrants': [
-      {'kind': 'skill', 'fixed': ['skill:insight', 'skill:religion'], 'choices': <dynamic>[]},
+      {
+        'kind': 'skill',
+        'fixed': ['skill:insight', 'skill:religion'],
+        'choices': <dynamic>[],
+      },
     ],
     'originFeats': [
-      {'name': 'Magic Initiate', 'displayName': 'Magic Initiate (Cleric)', 'source': 'XPHB', 'preset': 'cleric'},
+      {
+        'name': 'Magic Initiate',
+        'displayName': 'Magic Initiate (Cleric)',
+        'source': 'XPHB',
+        'preset': 'cleric',
+      },
     ],
     'equipmentGroups': [
       {
@@ -156,7 +187,12 @@ BackgroundData _bgAcolyte2024() => BackgroundData(
             'key': 'a',
             'label': 'A',
             'items': [
-              {'name': 'Book', 'key': 'book|xphb', 'source': 'XPHB', 'quantity': 1},
+              {
+                'name': 'Book',
+                'key': 'book|xphb',
+                'source': 'XPHB',
+                'quantity': 1,
+              },
             ],
             'currency': {'gp': 8, 'sp': 0, 'cp': 0},
           },
@@ -175,7 +211,11 @@ BackgroundData _bgAcolyte2014() => BackgroundData(
   creatorJson: _j({
     'schema': 1,
     'proficiencyGrants': [
-      {'kind': 'skill', 'fixed': ['skill:insight', 'skill:religion'], 'choices': <dynamic>[]},
+      {
+        'kind': 'skill',
+        'fixed': ['skill:insight', 'skill:religion'],
+        'choices': <dynamic>[],
+      },
     ],
     'equipmentGroups': [
       {
@@ -185,7 +225,12 @@ BackgroundData _bgAcolyte2014() => BackgroundData(
             'key': 'a',
             'label': 'A',
             'items': [
-              {'name': 'Potion of Healing', 'key': 'potion of healing|dmg', 'source': 'DMG', 'quantity': 2},
+              {
+                'name': 'Potion of Healing',
+                'key': 'potion of healing|dmg',
+                'source': 'DMG',
+                'quantity': 2,
+              },
             ],
             'currency': {'gp': 15, 'sp': 0, 'cp': 0},
           },
@@ -210,7 +255,11 @@ List<FeatData> _feats() => [
           'variant': 'cleric',
           'abilityChoices': ['INT', 'WIS', 'CHA'],
           'rules': [
-            {'kind': 'known', 'count': 2, 'filter': {'level': 0, 'className': 'Cleric'}},
+            {
+              'kind': 'known',
+              'count': 2,
+              'filter': {'level': 0, 'className': 'Cleric'},
+            },
             {
               'kind': 'innate',
               'count': 1,
@@ -232,8 +281,14 @@ List<FeatData> _feats() => [
       'ability': {
         'fixed': <String, int>{},
         'choices': [
-          {'from': ['STR', 'DEX', 'CON', 'INT', 'WIS', 'CHA'], 'amounts': [2]},
-          {'from': ['STR', 'DEX', 'CON', 'INT', 'WIS', 'CHA'], 'amounts': [1, 1]},
+          {
+            'from': ['STR', 'DEX', 'CON', 'INT', 'WIS', 'CHA'],
+            'amounts': [2],
+          },
+          {
+            'from': ['STR', 'DEX', 'CON', 'INT', 'WIS', 'CHA'],
+            'amounts': [1, 1],
+          },
         ],
       },
     }),
@@ -288,20 +343,21 @@ List<FeatData> _feats() => [
 ];
 
 List<SpellData> _spells() {
-  SpellData spell(int id, String name, String level, List<String> classes) => SpellData(
-    name: name,
-    classes: classes,
-    level: level,
-    school: 'EV',
-    ritual: 'NO',
-    time: '1 action',
-    range: '60 feet',
-    components: 'V, S',
-    duration: 'Instantaneous',
-    text: '$name description',
-    id: id,
-    meta: _phb,
-  );
+  SpellData spell(int id, String name, String level, List<String> classes) =>
+      SpellData(
+        name: name,
+        classes: classes,
+        level: level,
+        school: 'EV',
+        ritual: 'NO',
+        time: '1 action',
+        range: '60 feet',
+        components: 'V, S',
+        duration: 'Instantaneous',
+        text: '$name description',
+        id: id,
+        meta: _phb,
+      );
   return [
     spell(1, 'Fire Bolt', '0', ['Wizard']),
     spell(2, 'Mage Hand', '0', ['Wizard']),
@@ -318,11 +374,54 @@ List<SpellData> _spells() {
 }
 
 List<ItemData> _items() => [
-  ItemData(name: 'Quarterstaff', type: 'M', weight: '4', value: '2', text: 'Staff', dmg1: '1d6', id: 1, meta: _phb),
-  ItemData(name: 'Book', type: 'G', weight: '5', value: '25', text: 'Book', id: 2, meta: _xphb),
-  ItemData(name: 'Potion of Healing', type: 'P', weight: '0.5', value: '50', text: 'Healing', id: 3, meta: _phb),
-  ItemData(name: 'Longsword', type: 'M', weight: '3', value: '15', text: 'Sword', dmg1: '1d8', id: 4, meta: _phb),
-  ItemData(name: 'Dagger', type: 'M', weight: '1', value: '2', text: 'Dagger', dmg1: '1d4', id: 5, meta: _phb),
+  ItemData(
+    name: 'Quarterstaff',
+    type: 'M',
+    weight: '4',
+    value: '2',
+    text: 'Staff',
+    dmg1: '1d6',
+    id: 1,
+    meta: _phb,
+  ),
+  ItemData(
+    name: 'Book',
+    type: 'G',
+    weight: '5',
+    value: '25',
+    text: 'Book',
+    id: 2,
+    meta: _xphb,
+  ),
+  ItemData(
+    name: 'Potion of Healing',
+    type: 'P',
+    weight: '0.5',
+    value: '50',
+    text: 'Healing',
+    id: 3,
+    meta: _phb,
+  ),
+  ItemData(
+    name: 'Longsword',
+    type: 'M',
+    weight: '3',
+    value: '15',
+    text: 'Sword',
+    dmg1: '1d8',
+    id: 4,
+    meta: _phb,
+  ),
+  ItemData(
+    name: 'Dagger',
+    type: 'M',
+    weight: '1',
+    value: '2',
+    text: 'Dagger',
+    dmg1: '1d4',
+    id: 5,
+    meta: _phb,
+  ),
 ];
 
 CharacterDraft _draft({Random? random}) => CharacterDraft(
@@ -364,7 +463,10 @@ void _completeHybrid(CharacterDraft d) {
     }
   }
   for (final q in d.spellQuotas()) {
-    d.setSpellQuotaSelection(q.id, q.eligible.take(q.exact ? q.min : 1).toList());
+    d.setSpellQuotaSelection(
+      q.id,
+      q.eligible.take(q.exact ? q.min : 1).toList(),
+    );
   }
   d.goNext(); // spells -> equipment
   for (final g in d.equipmentGroups) {
@@ -376,81 +478,106 @@ void _completeHybrid(CharacterDraft d) {
 
 void main() {
   group('Ability scores and bonuses', () {
-    test('2024 background boosts replace legacy racial bonuses and validate pool', () {
-      final d = _draft();
-      _setupHybrid(d);
-      d.setPrimaryAssignment(0, 'INT');
-      d.setPrimaryAssignment(1, 'CON');
-      expect(d.abilitiesValid, isFalse);
-      expect(d.abilityError, 'abilityBonusAssignmentsRequired');
-      d.setPrimaryAssignment(1, 'WIS');
-      expect(d.finalScores, {'STR': 15, 'DEX': 14, 'CON': 13, 'INT': 14, 'WIS': 11, 'CHA': 8});
-      expect(d.originBonuses(), {'INT': 2, 'WIS': 1});
-    });
+    test(
+      '2024 background boosts replace legacy racial bonuses and validate pool',
+      () {
+        final d = _draft();
+        _setupHybrid(d);
+        d.setPrimaryAssignment(0, 'INT');
+        d.setPrimaryAssignment(1, 'CON');
+        expect(d.abilitiesValid, isFalse);
+        expect(d.abilityError, 'abilityBonusAssignmentsRequired');
+        d.setPrimaryAssignment(1, 'WIS');
+        expect(d.finalScores, {
+          'STR': 15,
+          'DEX': 14,
+          'CON': 13,
+          'INT': 14,
+          'WIS': 11,
+          'CHA': 8,
+        });
+        expect(d.originBonuses(), {'INT': 2, 'WIS': 1});
+      },
+    );
 
-    test('customize allows free reassignment while preserving bonus pattern', () {
-      final d = _draft();
-      _setupHybrid(d);
-      d.setCustomizeBonuses(true);
-      d.setPrimaryAssignment(0, 'INT');
-      d.setPrimaryAssignment(1, 'CON');
-      expect(d.abilitiesValid, isTrue);
-      expect(d.finalScores!['CON'], 14);
-      expect(d.finalScores!['WIS'], 10);
-      d.setPrimaryAssignment(1, 'INT');
-      expect(d.abilitiesValid, isFalse);
-    });
+    test(
+      'customize allows free reassignment while preserving bonus pattern',
+      () {
+        final d = _draft();
+        _setupHybrid(d);
+        d.setCustomizeBonuses(true);
+        d.setPrimaryAssignment(0, 'INT');
+        d.setPrimaryAssignment(1, 'CON');
+        expect(d.abilitiesValid, isTrue);
+        expect(d.finalScores!['CON'], 14);
+        expect(d.finalScores!['WIS'], 10);
+        d.setPrimaryAssignment(1, 'INT');
+        expect(d.abilitiesValid, isFalse);
+      },
+    );
 
     test('legacy racial fixed bonuses apply when background has none', () {
       final d = _draft();
       d.requestRaceChange(_raceDragonborn());
       d.requestBackgroundChange(_bgAcolyte2014());
       expect(d.originBonuses(), {'STR': 2, 'CHA': 1});
-      expect(d.finalScores, {'STR': 17, 'DEX': 14, 'CON': 13, 'INT': 12, 'WIS': 10, 'CHA': 9});
+      expect(d.finalScores, {
+        'STR': 17,
+        'DEX': 14,
+        'CON': 13,
+        'INT': 12,
+        'WIS': 10,
+        'CHA': 9,
+      });
     });
 
-    test('standard array swaps, point buy limits, custom and rolled validation', () {
-      final d = _draft();
-      d.setStandardScore('STR', 14);
-      expect(d.baseScores['STR'], 14);
-      expect(d.baseScores['DEX'], 15);
-      expect(d.baseScoresValid, isTrue);
-      d.setAbilityMethod('pointBuy');
-      for (var i = 0; i < 6; i++) {
-        d.changePointBuy('STR', 1); // 8 -> 14 costs 7
-      }
-      expect(d.baseScores['STR'], 14);
-      d.changePointBuy('STR', 1); // 15 costs 9
-      expect(d.pointBuyUsed, 9);
-      d.changePointBuy('DEX', 1);
-      expect(d.baseScores['DEX'], 9);
-      expect(d.pointBuyUsed <= 27, isTrue);
-      d.setAbilityMethod('custom');
-      d.setCustomScore('STR', '0');
-      expect(d.baseScoresValid, isFalse);
-      d.setCustomScore('STR', '18');
-      expect(d.baseScoresValid, isFalse);
-      for (final k in abilityKeys) {
-        d.setCustomScore(k, '18');
-      }
-      expect(d.baseScoresValid, isTrue);
-      d.setAbilityMethod('rolled');
-      d.rollAbilityScores();
-      expect(d.baseScoresValid, isFalse);
-      for (var i = 0; i < 6; i++) {
-        d.assignRolledScore(abilityKeys[i], i);
-      }
-      expect(d.baseScoresValid, isTrue);
-      d.assignRolledScore('STR', 5); // swaps with CHA's roll
-      expect(d.rolledAssignments.values.toSet().length, 6);
-    });
+    test(
+      'standard array swaps, point buy limits, custom and rolled validation',
+      () {
+        final d = _draft();
+        d.setStandardScore('STR', 14);
+        expect(d.baseScores['STR'], 14);
+        expect(d.baseScores['DEX'], 15);
+        expect(d.baseScoresValid, isTrue);
+        d.setAbilityMethod('pointBuy');
+        for (var i = 0; i < 6; i++) {
+          d.changePointBuy('STR', 1); // 8 -> 14 costs 7
+        }
+        expect(d.baseScores['STR'], 14);
+        d.changePointBuy('STR', 1); // 15 costs 9
+        expect(d.pointBuyUsed, 9);
+        d.changePointBuy('DEX', 1);
+        expect(d.baseScores['DEX'], 9);
+        expect(d.pointBuyUsed <= 27, isTrue);
+        d.setAbilityMethod('custom');
+        d.setCustomScore('STR', '0');
+        expect(d.baseScoresValid, isFalse);
+        d.setCustomScore('STR', '18');
+        expect(d.baseScoresValid, isFalse);
+        for (final k in abilityKeys) {
+          d.setCustomScore(k, '18');
+        }
+        expect(d.baseScoresValid, isTrue);
+        d.setAbilityMethod('rolled');
+        d.rollAbilityScores();
+        expect(d.baseScoresValid, isFalse);
+        for (var i = 0; i < 6; i++) {
+          d.assignRolledScore(abilityKeys[i], i);
+        }
+        expect(d.baseScoresValid, isTrue);
+        d.assignRolledScore('STR', 5); // swaps with CHA's roll
+        expect(d.rolledAssignments.values.toSet().length, 6);
+      },
+    );
 
     test('feat ability increases integrate and stack', () {
       final d = _draft();
       _setupHybrid(d);
       d.setPrimaryAssignment(0, 'INT');
       d.setPrimaryAssignment(1, 'WIS');
-      final asi = _feats().firstWhere((f) => f.name == 'Ability Score Improvement');
+      final asi = _feats().firstWhere(
+        (f) => f.name == 'Ability Score Improvement',
+      );
       d.requestFeatChange(asi);
       d.setFeatPattern('feat', 0);
       d.setFeatAssignment('feat', 0, 'INT');
@@ -465,7 +592,9 @@ void main() {
       expect(d.finalScores!['CHA'], 9);
 
       // Feat/background bonuses are capped at 20 in the final scores.
-      d.requestFeatChange(_feats().firstWhere((f) => f.name == 'Ability Score Improvement'));
+      d.requestFeatChange(
+        _feats().firstWhere((f) => f.name == 'Ability Score Improvement'),
+      );
       d.setFeatPattern('feat', 0);
       d.setFeatAssignment('feat', 0, 'INT');
       d.setAbilityMethod('custom');
@@ -519,71 +648,120 @@ void main() {
   });
 
   group('Feats, skills and spells', () {
-    test('Skilled grants three mixed choices and Alert becomes manual checklist', () {
-      final d = _draft();
-      d.setName('Skilled Hero');
-      d.requestRaceChange(_raceDragonborn());
-      d.requestClassChange(_classWizard());
-      d.requestBackgroundChange(_bgAcolyte2014());
-      d.completedSteps.addAll([CreatorStepId.identity, CreatorStepId.origin]);
-      d.currentStep = CreatorStepId.feat;
-      final skilled = _feats().firstWhere((f) => f.name == 'Skilled');
-      d.requestFeatChange(skilled);
-      expect(d.skillsValid, isFalse);
-      final decision = d.proficiencyDecisions.singleWhere((x) => x.kind == 'mixed');
-      expect(decision.count, 3);
-      d.setDecisionSelection(
-        decision.id,
-        ['skill:arcana', 'tool:thieves\' tools', 'language:Elvish'],
-      );
-      d.toggleClassSkill('history');
-      d.toggleClassSkill('investigation');
-      expect(d.skillsValid, isTrue);
-      expect(d.proficientSkills, containsAll(['arcana', 'history', 'investigation', 'insight', 'religion']));
-      expect(d.toolProficiencies, contains('thieves\' tools'));
-      expect(d.languageProficiencies, contains('Elvish'));
+    test(
+      'Skilled grants three mixed choices and Alert becomes manual checklist',
+      () {
+        final d = _draft();
+        d.setName('Skilled Hero');
+        d.requestRaceChange(_raceDragonborn());
+        d.requestClassChange(_classWizard());
+        d.requestBackgroundChange(_bgAcolyte2014());
+        d.completedSteps.addAll([CreatorStepId.identity, CreatorStepId.origin]);
+        d.currentStep = CreatorStepId.feat;
+        final skilled = _feats().firstWhere((f) => f.name == 'Skilled');
+        d.requestFeatChange(skilled);
+        expect(d.skillsValid, isFalse);
+        final decision = d.proficiencyDecisions.singleWhere(
+          (x) => x.kind == 'mixed',
+        );
+        expect(decision.count, 3);
+        d.setDecisionSelection(decision.id, [
+          'skill:arcana',
+          'tool:thieves\' tools',
+          'language:Elvish',
+        ]);
+        d.toggleClassSkill('history');
+        d.toggleClassSkill('investigation');
+        expect(d.skillsValid, isTrue);
+        expect(
+          d.proficientSkills,
+          containsAll([
+            'arcana',
+            'history',
+            'investigation',
+            'insight',
+            'religion',
+          ]),
+        );
+        expect(d.toolProficiencies, contains('thieves\' tools'));
+        expect(d.languageProficiencies, contains('Elvish'));
 
-      d.requestFeatChange(_feats().firstWhere((f) => f.name == 'Alert'));
-      expect(d.allManualItems().map((e) => e.title), contains('Alert'));
-      d.setManualChecked(d.allManualItems().first.id, true);
-      expect(d.manualChecks.values.single, isTrue);
-    });
+        d.requestFeatChange(_feats().firstWhere((f) => f.name == 'Alert'));
+        expect(d.allManualItems().map((e) => e.title), contains('Alert'));
+        d.setManualChecked(d.allManualItems().first.id, true);
+        expect(d.manualChecks.values.single, isTrue);
+      },
+    );
 
-    test('class and granted spell counts are enforced and duplicates rejected', () {
-      final d = _draft();
-      _setupHybrid(d);
-      d.currentStep = CreatorStepId.abilities;
-      d.goNext();
-      d.toggleClassSkill('arcana');
-      d.toggleClassSkill('history');
-      d.goNext();
-      final groups = d.spellGrantGroups;
-      expect(groups, hasLength(1));
-      expect(groups.single.selectedIndex, 0); // locked to Cleric preset
-      final grant = groups.single.grants.first;
-      expect(grant.abilityChoices, ['INT', 'WIS', 'CHA']);
-      expect(d.spellsValid, isFalse); // ability choice + quotas incomplete
-      d.setSpellAbility(groups.single.id, grant.id, 'WIS');
-      final quotas = d.spellQuotas();
-      expect(quotas.map((q) => q.id), containsAll(['class:cantrips', 'class:leveled', 'spell:origin0:spells:grant-0:0', 'spell:origin0:spells:grant-0:1']));
-      final classCantrips = quotas.firstWhere((q) => q.id == 'class:cantrips');
-      final classLeveled = quotas.firstWhere((q) => q.id == 'class:leveled');
-      expect(classCantrips.max, 3);
-      expect(classLeveled.max, 3); // INT 14 => +2, level 1 => prepared 3
-      d.setSpellQuotaSelection(classCantrips.id, classCantrips.eligible.take(3).toList());
-      d.setSpellQuotaSelection(classLeveled.id, classLeveled.eligible.take(3).toList());
-      final clCantrips = quotas.firstWhere((q) => q.id.endsWith('grant-0:0'));
-      final clLevel1 = quotas.firstWhere((q) => q.id.endsWith('grant-0:1'));
-      expect(d.spellsValid, isFalse);
-      // Duplicate names must not satisfy a quota.
-      d.setSpellQuotaSelection(clCantrips.id, [clCantrips.eligible.first, clCantrips.eligible.first]);
-      d.setSpellQuotaSelection(clLevel1.id, clLevel1.eligible.take(1).toList());
-      expect(d.spellsValid, isFalse);
-      expect(d.spellQuotas().firstWhere((q) => q.id == clCantrips.id).hasDuplicateNames, isTrue);
-      d.setSpellQuotaSelection(clCantrips.id, clCantrips.eligible.take(2).toList());
-      expect(d.spellsValid, isTrue);
-      expect(d.selectedSpells, hasLength(9));
-    });
+    test(
+      'class and granted spell counts are enforced and duplicates rejected',
+      () {
+        final d = _draft();
+        _setupHybrid(d);
+        d.currentStep = CreatorStepId.abilities;
+        d.goNext();
+        d.toggleClassSkill('arcana');
+        d.toggleClassSkill('history');
+        d.goNext();
+        final groups = d.spellGrantGroups;
+        expect(groups, hasLength(1));
+        expect(groups.single.selectedIndex, 0); // locked to Cleric preset
+        final grant = groups.single.grants.first;
+        expect(grant.abilityChoices, ['INT', 'WIS', 'CHA']);
+        expect(d.spellsValid, isFalse); // ability choice + quotas incomplete
+        d.setSpellAbility(groups.single.id, grant.id, 'WIS');
+        final quotas = d.spellQuotas();
+        expect(
+          quotas.map((q) => q.id),
+          containsAll([
+            'class:cantrips',
+            'class:leveled',
+            'spell:origin0:spells:grant-0:0',
+            'spell:origin0:spells:grant-0:1',
+          ]),
+        );
+        final classCantrips = quotas.firstWhere(
+          (q) => q.id == 'class:cantrips',
+        );
+        final classLeveled = quotas.firstWhere((q) => q.id == 'class:leveled');
+        expect(classCantrips.max, 3);
+        expect(classLeveled.max, 3); // INT 14 => +2, level 1 => prepared 3
+        d.setSpellQuotaSelection(
+          classCantrips.id,
+          classCantrips.eligible.take(3).toList(),
+        );
+        d.setSpellQuotaSelection(
+          classLeveled.id,
+          classLeveled.eligible.take(3).toList(),
+        );
+        final clCantrips = quotas.firstWhere((q) => q.id.endsWith('grant-0:0'));
+        final clLevel1 = quotas.firstWhere((q) => q.id.endsWith('grant-0:1'));
+        expect(d.spellsValid, isFalse);
+        // Duplicate names must not satisfy a quota.
+        d.setSpellQuotaSelection(clCantrips.id, [
+          clCantrips.eligible.first,
+          clCantrips.eligible.first,
+        ]);
+        d.setSpellQuotaSelection(
+          clLevel1.id,
+          clLevel1.eligible.take(1).toList(),
+        );
+        expect(d.spellsValid, isFalse);
+        expect(
+          d
+              .spellQuotas()
+              .firstWhere((q) => q.id == clCantrips.id)
+              .hasDuplicateNames,
+          isTrue,
+        );
+        d.setSpellQuotaSelection(
+          clCantrips.id,
+          clCantrips.eligible.take(2).toList(),
+        );
+        expect(d.spellsValid, isTrue);
+        expect(d.selectedSpells, hasLength(9));
+      },
+    );
 
     test('lower Intelligence reduces prepared spell count', () {
       final d = _draft();
@@ -601,21 +779,27 @@ void main() {
     test('loadout items, currency, flexible follow-ups and manual items', () {
       final d = _draft();
       _setupHybrid(d);
-      final wizardGroups = d.equipmentGroups.where((g) => g.groupKey.startsWith('class:'));
-      final bgGroups = d.equipmentGroups.where((g) => g.groupKey.startsWith('background:'));
+      final wizardGroups = d.equipmentGroups.where(
+        (g) => g.groupKey.startsWith('class:'),
+      );
+      final bgGroups = d.equipmentGroups.where(
+        (g) => g.groupKey.startsWith('background:'),
+      );
       expect(wizardGroups.single.group.options.map((o) => o.key), ['a', 'b']);
       d.setLoadoutSelection(wizardGroups.single.groupKey, 'b');
       expect(d.flexiblePrompts, hasLength(1));
       expect(d.equipmentValid, isFalse);
-      d.setFlexibleSelection(
-        d.flexiblePrompts.single.key,
-        [_items().firstWhere((i) => i.name == 'Longsword')],
-      );
+      d.setFlexibleSelection(d.flexiblePrompts.single.key, [
+        _items().firstWhere((i) => i.name == 'Longsword'),
+      ]);
       expect(d.equipmentValid, isTrue);
       d.setLoadoutSelection(bgGroups.single.groupKey, 'a');
       expect(d.loadoutCurrency.gp, 8);
       d.setManualItems([_items().firstWhere((i) => i.name == 'Dagger')]);
-      expect(d.aggregatedEquipment.map((l) => l.item.name), containsAll(['Longsword', 'Book', 'Dagger']));
+      expect(
+        d.aggregatedEquipment.map((l) => l.item.name),
+        containsAll(['Longsword', 'Book', 'Dagger']),
+      );
 
       // Changing background must preserve manual items and clear loadout only.
       d.completedSteps.add(CreatorStepId.equipment);
@@ -626,7 +810,10 @@ void main() {
       expect(d.manualItems.map((i) => i.name), ['Dagger']);
       expect(d.loadoutSelections.values.any((v) => v.isNotEmpty), isFalse);
       expect(d.flexibleSelections, isEmpty);
-      expect(d.equipmentGroups.any((g) => g.group.options.first.currency.gp == 15), isTrue);
+      expect(
+        d.equipmentGroups.any((g) => g.group.options.first.currency.gp == 15),
+        isTrue,
+      );
     });
 
     test('hit dice, HP median, roll and custom methods', () {
@@ -657,7 +844,10 @@ void main() {
       _completeHybrid(d);
       expect(d.canCreate, isTrue);
       final affected = d.requestLevelChange(2);
-      expect(affected, containsAll([CreatorStepId.spells, CreatorStepId.hitPoints]));
+      expect(
+        affected,
+        containsAll([CreatorStepId.spells, CreatorStepId.hitPoints]),
+      );
       expect(affected, isNot(contains(CreatorStepId.skills)));
       // Pending change leaves state untouched until confirmed.
       expect(d.level, 1);
@@ -672,43 +862,55 @@ void main() {
       expect(d.spellSelections, isEmpty);
     });
 
-    test('cancelling a pending invalidation keeps previous value and state', () {
-      final d = _draft();
-      _completeHybrid(d);
-      final affected = d.requestRaceChange(
-        RaceData(
-          name: 'Elf',
-          size: 'M',
-          speed: 30,
-          ability: 'Dex 2',
-          proficiency: '',
-          spellAbility: '',
-          traits: const [],
-          id: 99,
-          meta: _phb,
-          creatorJson: _j({'schema': 1, 'ability': {'fixed': {'DEX': 2}, 'choices': <dynamic>[]}}),
-        ),
-      );
-      // 2024 background suppresses racial changes for the primary bonus, but
-      // completed downstream state should still be evaluated conservatively.
-      if (affected.isNotEmpty) {
-        d.cancelPendingChange();
-        expect(d.race!.name, 'Dragonborn');
-        expect(d.canCreate, isTrue);
-      }
-    });
+    test(
+      'cancelling a pending invalidation keeps previous value and state',
+      () {
+        final d = _draft();
+        _completeHybrid(d);
+        final affected = d.requestRaceChange(
+          RaceData(
+            name: 'Elf',
+            size: 'M',
+            speed: 30,
+            ability: 'Dex 2',
+            proficiency: '',
+            spellAbility: '',
+            traits: const [],
+            id: 99,
+            meta: _phb,
+            creatorJson: _j({
+              'schema': 1,
+              'ability': {
+                'fixed': {'DEX': 2},
+                'choices': <dynamic>[],
+              },
+            }),
+          ),
+        );
+        // 2024 background suppresses racial changes for the primary bonus, but
+        // completed downstream state should still be evaluated conservatively.
+        if (affected.isNotEmpty) {
+          d.cancelPendingChange();
+          expect(d.race!.name, 'Dragonborn');
+          expect(d.canCreate, isTrue);
+        }
+      },
+    );
 
     test('class change clears skills, spells, loadout and HP while keeping manual items', () {
       final d = _draft();
       _completeHybrid(d);
       d.setManualItems([_items().firstWhere((i) => i.name == 'Dagger')]);
       final affected = d.requestClassChange(_classFighter());
-      expect(affected, containsAll([
-        CreatorStepId.skills,
-        CreatorStepId.spells,
-        CreatorStepId.equipment,
-        CreatorStepId.hitPoints,
-      ]));
+      expect(
+        affected,
+        containsAll([
+          CreatorStepId.skills,
+          CreatorStepId.spells,
+          CreatorStepId.equipment,
+          CreatorStepId.hitPoints,
+        ]),
+      );
       d.confirmPendingChange();
       expect(d.classData!.name, 'Fighter');
       expect(d.completedSteps, isNot(contains(CreatorStepId.skills)));
@@ -735,9 +937,14 @@ void main() {
       expect(d.feat!.name, 'Alert');
       expect(d.allManualItems().map((i) => i.title), contains('Alert'));
 
-      final asi = _feats().firstWhere((f) => f.name == 'Ability Score Improvement');
+      final asi = _feats().firstWhere(
+        (f) => f.name == 'Ability Score Improvement',
+      );
       final affected2 = d.requestFeatChange(asi);
-      expect(affected2, containsAll([CreatorStepId.abilities, CreatorStepId.hitPoints]));
+      expect(
+        affected2,
+        containsAll([CreatorStepId.abilities, CreatorStepId.hitPoints]),
+      );
       d.cancelPendingChange();
       expect(d.feat!.name, 'Alert');
     });
@@ -757,29 +964,105 @@ void main() {
       expect(d.nameError, 'nameTooLong');
     });
 
-    test('legacy classes without structured spell counts use uncapped fallback', () {
-      final legacyClass = ClassData(
-        name: 'Wizard',
-        hd: '6',
-        proficiency: 'Intelligence, Wisdom, Arcana, History, Insight, Investigation, Medicine, Religion',
-        spellAbility: 'Intelligence',
-        numSkills: '2',
-        autolevels: [
-          Autolevel(level: '1', slots: Slots(slots: const [3, 2])),
-        ],
-      );
+    test(
+      'legacy classes without structured spell counts use uncapped fallback',
+      () {
+        final legacyClass = ClassData(
+          name: 'Wizard',
+          hd: '6',
+          proficiency: 'Intelligence, Wisdom, Arcana, History, Insight, Investigation, Medicine, Religion',
+          spellAbility: 'Intelligence',
+          numSkills: '2',
+          autolevels: [
+            Autolevel(
+              level: '1',
+              slots: Slots(slots: const [3, 2]),
+            ),
+          ],
+        );
+        final d = _draft();
+        d.setName('Legacy Hero');
+        d.requestRaceChange(_raceDragonborn());
+        d.requestClassChange(legacyClass);
+        d.currentStep = CreatorStepId.abilities;
+        expect(d.visibleSteps, contains(CreatorStepId.spells));
+        expect(d.classMechanics.spellcasting, isNull);
+        final quotas = d.spellQuotas();
+        expect(quotas.where((q) => q.sourceId == 'class'), hasLength(1));
+        expect(quotas.single.note, 'classSpellCountsUnavailable');
+        expect(quotas.single.max, isNull);
+        expect(quotas.single.min, 1);
+      },
+    );
+  });
+
+  group('Creator reliability regressions', () {
+    test('changing ability method keeps chosen HP method and value', () {
       final d = _draft();
-      d.setName('Legacy Hero');
-      d.requestRaceChange(_raceDragonborn());
-      d.requestClassChange(legacyClass);
-      d.currentStep = CreatorStepId.abilities;
-      expect(d.visibleSteps, contains(CreatorStepId.spells));
-      expect(d.classMechanics.spellcasting, isNull);
+      _setupHybrid(d);
+      d.setHpMethod('custom');
+      d.setCustomHp('12');
+      expect(d.hpMethod, 'custom');
+      expect(d.hpValue, 12);
+
+      d.setAbilityMethod('pointBuy');
+      expect(d.hpMethod, 'custom');
+      expect(d.hpValue, 12);
+    });
+
+    test('Review is reachable once all prior steps are complete', () {
+      final d = _draft();
+      _completeHybrid(d);
+      expect(d.canCreate, isTrue);
+      expect(d.isStepReachable(CreatorStepId.review), isTrue);
+      d.goToStep(CreatorStepId.review);
+      expect(d.currentStep, CreatorStepId.review);
+    });
+
+    test(
+      'missing class spells are a data problem and do not block the step',
+      () {
+        final d = CharacterDraft(
+          allFeats: _feats(),
+          allSpells: const [],
+          allItems: _items(),
+          existingProfileNames: const [],
+        );
+        _completeHybrid(d);
+        final quotas = d.spellQuotas();
+        expect(quotas, isNotEmpty);
+        expect(quotas.any((q) => q.hasNoEligibleData), isTrue);
+        expect(d.spellsValid, isTrue);
+        expect(d.completedSteps, contains(CreatorStepId.spells));
+      },
+    );
+
+    test('class spell matching trims and normalizes case and whitespace', () {
+      final d = CharacterDraft(
+        allFeats: _feats(),
+        allSpells: [
+          SpellData(
+            name: 'Trimmed Bolt',
+            classes: const ['  wIzArD  '],
+            level: '0',
+            school: 'E',
+            ritual: 'NO',
+            time: '1 action',
+            range: '60 feet',
+            components: 'V, S',
+            duration: 'Instantaneous',
+            text: 'Zap.',
+            id: 99,
+            meta: _phb,
+          ),
+        ],
+        allItems: _items(),
+        existingProfileNames: const [],
+      );
+      _setupHybrid(d);
       final quotas = d.spellQuotas();
-      expect(quotas.where((q) => q.sourceId == 'class'), hasLength(1));
-      expect(quotas.single.note, 'classSpellCountsUnavailable');
-      expect(quotas.single.max, isNull);
-      expect(quotas.single.min, 1);
+      final cantrips = quotas.firstWhere((q) => q.isCantrip);
+      expect(cantrips.eligible.map((s) => s.name), contains('Trimmed Bolt'));
     });
   });
 }
