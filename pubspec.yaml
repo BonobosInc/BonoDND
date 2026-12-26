@@ -57,7 +57,7 @@ dependencies:
   permission_handler: ^13.1.1
   material_ui: ^1.14.0
   cupertino_ui: ^1.1.8
-  animations: ^2.2.0
+  animations: ^3.0.0
   flutter_localizations:
     sdk: flutter
   intl: any
