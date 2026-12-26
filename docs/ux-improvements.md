@@ -52,7 +52,7 @@
 - [x] **2.0 Verification debt** -- live session integration, full-compendium creator walkthrough on emulator, missing baseline acknowledgement
 - [x] **2.1 Settings / updates reliability + Home IA** -- M-26, L-5, M-1, L-1
 - [x] **2.2 Character sheet / inventory polish** -- M-3, M-4, M-5, M-6, L-2
-- [ ] **2.3 Creator polish** -- M-7, M-8, M-9, M-10, M-11, M-12, L-3
+- [x] **2.3 Creator polish** -- M-7, M-8, M-9, M-10, M-11, M-12, L-3
 - [ ] **2.4 Compendium polish** -- M-14, M-15, M-16, M-17, L-4, residual M-20 labels
 - [ ] **2.5 Notes / dice polish** -- M-21, M-22, M-23, M-24, M-25
 - [ ] **2.6 Typography tokens** -- M-30
@@ -272,13 +272,13 @@ BonoDND has a strong visual and functional foundation: cohesive fantasy design l
 - [ ] **M-6b · Delete no undo across entities** — generalized under Wave 3 undo; interim confirmations only where covered.
 
 ### Creator
-- [ ] **M-7 · Level before class + silent clamp; Standard Array auto-STR + silent swaps**
-- [ ] **M-8 · Pickers don’t enforce required counts; flexible equipment ignores category**
-- [ ] **M-9 · Generic Origin/Review errors; checklist lacks checkbox semantics**
-- [ ] **M-10 · Drafts not persisted; exit only from step 1; back during save not guarded**
-- [ ] **M-11 · Field validation remote; point-buy `+` silent no-op; duplicate bonuses; pattern clears; fixed 460×420 dialog**
-- [ ] **M-12 · Race/Species terminology; untranslated model-built titles**
-- [ ] **L-3 · “Skip for now” duplicates Continue on empty optional step**
+- [x] **M-7 · Level before class + silent clamp; Standard Array auto-STR + silent swaps**
+- [x] **M-8 · Pickers don’t enforce required counts; flexible equipment ignores category**
+- [x] **M-9 · Generic Origin/Review errors; checklist lacks checkbox semantics**
+- [x] **M-10 · Drafts not persisted; exit only from step 1; back during save not guarded**
+- [x] **M-11 · Field validation remote; point-buy `+` silent no-op; duplicate bonuses; pattern clears; fixed 460×420 dialog**
+- [x] **M-12 · Race/Species terminology; untranslated model-built titles**
+- [x] **L-3 · “Skip for now” duplicates Continue on empty optional step**
 
 ### Compendium
 - [ ] **M-14 · Wiki editors lack busy/error/dirty guard; unlabeled save; wrong titles**
@@ -414,6 +414,7 @@ Fixed German strings, creator error styling, attunement draft state, dirty-form 
 | 2.0 Verification debt | `flutter analyze` clean; new real host/client network integration test passes (join, player identity, duplicate monster ids, server-owned turn, host stop -> client disconnected event, failed join exception) | Pixel_9_Pro emulator: imported full compendium (`wikicopy.xml`, 6802 entries) via Import Wiki -> preview showed file/size/entry counts and completed; Home New Character sheet now shows Character Creator enabled with no import tile; creator opened at Step 1 of 8. Live two-peer Windows GUI session not run manually; real network integration test + emulator host check cover protocol. | Missing pre-change baselines for Wave 1 dialog/onboarding/session additions accepted as documented limitation; Wave 2 visual baselines will be captured before each visual workstream | integration test + server stop guard fix committed in 2.0 |
 | 2.1 Theme 1: Settings/updates + Home IA | `flutter analyze` clean; `flutter test` 380 passed (new update parsing/checksum/skip/support tests, Settings busy/result/theme-row tests, Home overflow/clear-search tests, Whats New persistence/back tests) | Pixel_9_Pro emulator: before/after captured in `temp/ux-verification/2.1-theme1/{before,after}/`; Home overflow now only App Status + Clear Database; theme row toggles dark/light; Check for Updates shows busy state and 'You're up to date.' result on sideload build; Updates section hidden on desktop (verified by widget test) | Download cancel/timeout/checksum verification covered by unit tests and code review; live update download not exercised because device is current version (4.13.0 latest); Play Store install hiding covered by support-check test | committed in 2.1; M-19 separator regression fixed |
 | 2.2 Theme 2: Character sheet/inventory polish | `flutter analyze` clean; `flutter test` 399 passed (new units conversion + persistence tests, currency clearing, metric item/weapon/spell/profile conversions, dice/numeric validation, level/XP warnings, rest summaries, visible condition/companion delete, avatar/edit affordances, Character header refresh) | Pixel_9_Pro emulator: verified Settings Units row and Metric selection persistence; Character header shows Level 1/XP 0 with edit cues and 50px avatar badge; Level dialog shows XP reset warning; Long Rest shows completion summary; Condition chip exposes visible delete control and delete confirm works; Movement displays 0 m in metric. Valid after screenshots under `temp/ux-verification/2.2-theme2/after/` via binary-safe capture | Pre-change baseline PNGs for Theme 2 were corrupted by PowerShell text redirection and removed; behavior/visual regressions covered by widget tests and post-change emulator captures. HP repeat interval slowed to 320 ms (covered by code review; timer timing not asserted) | committed in 2.2; Character header refresh bug fixed |
+| 2.3 Theme 3: Creator polish | `flutter analyze` clean; `flutter test` 407 passed (class-aware Standard Array/swap notice, level selector after class + clamp confirmation, point-buy disabled guards, pattern preservation, flexible category filtering, picker min/max counts, specific Origin/Review errors, checklist checkbox semantics, exit confirmation at later steps, terminology guard) | Pixel_9_Pro emulator: valid before/after screenshots in `temp/ux-verification/2.3-theme3/{before,after}/` captured binary-safe; identity step no longer asks level, shows Close; Origin shows Species terminology, legacy 2014 note, level hint until class chosen, level selector after choosing class; Close shows discard confirmation at step 2; German/English terminology updated | Drafts remain in-memory by locked decision (no restart persistence); back-during-save guard covered by code review and disabled controls, not a dedicated widget test; fixed-size option dialog made responsive and guarded at max count, verified by tests/code review | committed in 2.3; `creator_views.dart` legacy widget left unused |
 
 ---
 

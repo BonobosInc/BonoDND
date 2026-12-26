@@ -858,11 +858,11 @@ class _WikiCategoryPageState extends State<WikiCategoryPage> {
     );
     final confirmButton = FilledButton(
       key: const ValueKey('wiki-picker-confirm'),
-      onPressed: count == 0
-          ? null
-          : () =>
+      onPressed: picker.canConfirm
+          ? () =>
                 Navigator.of(context)
-                    .pop(List<dynamic>.of(picker.selectedEntries)),
+                    .pop(List<dynamic>.of(picker.selectedEntries))
+          : null,
       style: FilledButton.styleFrom(
         minimumSize: const Size(0, 42),
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
@@ -1144,8 +1144,28 @@ class _WikiCategoryPageState extends State<WikiCategoryPage> {
                                   selected: selected,
                                   onSelectionChanged:
                                       isMultiPicker && picker != null
-                                      ? (value) =>
-                                            picker.setSelected(entry, value)
+                                      ? (value) {
+                                          final accepted = picker.setSelected(
+                                            entry,
+                                            value,
+                                          );
+                                          if (!accepted &&
+                                              value &&
+                                              picker.maxSelection != null &&
+                                              mounted) {
+                                            ScaffoldMessenger.of(
+                                              context,
+                                            ).showSnackBar(
+                                              SnackBar(
+                                                content: Text(
+                                                  loc.creatorPickerLimitReached(
+                                                    picker.maxSelection!,
+                                                  ),
+                                                ),
+                                              ),
+                                            );
+                                          }
+                                        }
                                       : null,
                                   onTap: () {},
                                   openBuilder: (_) => _buildEntryPage(entry),

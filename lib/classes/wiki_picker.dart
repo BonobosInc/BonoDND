@@ -34,12 +34,16 @@ class WikiPickerSession extends ChangeNotifier {
   final WikiPickerMode mode;
   final WikiCategory? category;
   final bool Function(dynamic entry)? entryFilter;
+  final int? minSelection;
+  final int? maxSelection;
   final Map<String, dynamic> _selected = <String, dynamic>{};
 
   WikiPickerSession({
     required this.mode,
     this.category,
     this.entryFilter,
+    this.minSelection,
+    this.maxSelection,
     Iterable<dynamic> initialSelection = const [],
   }) {
     for (final entry in initialSelection) {
@@ -64,14 +68,28 @@ class WikiPickerSession extends ChangeNotifier {
 
   int get selectedCount => _selected.length;
 
-  void setSelected(dynamic entry, bool selected) {
-    if (!acceptsEntry(entry)) return;
+  bool get canSelectMore =>
+      maxSelection == null || selectedCount < maxSelection!;
+
+  bool get canConfirm {
+    if (mode != WikiPickerMode.multi) return selectedCount > 0;
+    if (selectedCount == 0) return false;
+    final min = minSelection ?? 1;
+    if (selectedCount < min) return false;
+    if (maxSelection != null && selectedCount > maxSelection!) return false;
+    return true;
+  }
+
+  /// Returns false when the change would exceed [maxSelection].
+  bool setSelected(dynamic entry, bool selected) {
+    if (!acceptsEntry(entry)) return false;
     final key = wikiPickerEntryKey(entry);
     final changed = selected
         ? !_selected.containsKey(key)
         : _selected.containsKey(key);
-    if (!changed) return;
+    if (!changed) return true;
     if (selected) {
+      if (!canSelectMore) return false;
       if (wikiEntryCanGroup(entry)) {
         final category = wikiCategoryOfEntry(entry);
         final normalized = normalizeWikiName(wikiEntryName(entry));
@@ -86,9 +104,12 @@ class WikiPickerSession extends ChangeNotifier {
       _selected.remove(key);
     }
     notifyListeners();
+    return true;
   }
 
-  void toggle(dynamic entry) => setSelected(entry, !isSelected(entry));
+  void toggle(dynamic entry) {
+    setSelected(entry, !isSelected(entry));
+  }
 
   void clear() {
     if (_selected.isEmpty) return;

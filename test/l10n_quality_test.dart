@@ -23,4 +23,31 @@ void main() {
       expect(corrupted, isEmpty, reason: '$lang has corrupted values');
     }
   });
+
+  test(
+    'creator and compendium terminology follows Species/Spezies and Merkmal',
+    () {
+      final en = jsonDecode(
+        File('lib/l10n/app_en.arb').readAsStringSync(),
+      ) as Map<String, dynamic>;
+      final de = jsonDecode(
+        File('lib/l10n/app_de.arb').readAsStringSync(),
+      ) as Map<String, dynamic>;
+      expect(en['race'], 'Species');
+      expect(en['races'], 'Species');
+      expect(en['chooserace'], 'Choose Species');
+      expect(de['race'], 'Spezies');
+      expect(de['races'], 'Spezies');
+      expect(de['chooserace'], 'Spezies ausw\u00e4hlen');
+      for (final key in [
+        'creatorStepFeat',
+        'creatorBackgroundFeat',
+        'creatorFeatPicker',
+      ]) {
+        expect(de[key]!.toLowerCase(), contains('merkmal'), reason: key);
+      }
+      expect(de['quickNotesSubtitle'], contains('Merkmale'));
+      expect(de['noFeatsYet'], contains('Merkmale'));
+    },
+  );
 }

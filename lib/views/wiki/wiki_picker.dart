@@ -26,6 +26,8 @@ Future<List<T>?> pushWikiMultiPicker<T>({
   String? iconAsset,
   Widget? banner,
   WikiPickerLabelBuilder? confirmLabel,
+  int? minSelection,
+  int? maxSelection,
   bool weaponPicker = false,
   bool Function(dynamic entry)? entryFilter,
   Iterable<dynamic> initialSelection = const [],
@@ -36,6 +38,8 @@ Future<List<T>?> pushWikiMultiPicker<T>({
     mode: WikiPickerMode.multi,
     category: category,
     entryFilter: entryFilter,
+    minSelection: minSelection,
+    maxSelection: maxSelection,
     initialSelection: initialSelection,
   );
   try {

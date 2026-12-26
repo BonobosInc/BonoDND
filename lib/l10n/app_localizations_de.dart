@@ -321,10 +321,10 @@ class AppLocalizationsDe extends AppLocalizations {
   String get classesKey => 'Klassen';
 
   @override
-  String get race => 'Rasse';
+  String get race => 'Spezies';
 
   @override
-  String get races => 'Rassen';
+  String get races => 'Spezies';
 
   @override
   String get background => 'Hintergrund';
@@ -339,7 +339,7 @@ class AppLocalizationsDe extends AppLocalizations {
   String get ability => 'Fähigkeit';
 
   @override
-  String get talents => 'Talente';
+  String get talents => 'Merkmale';
 
   @override
   String get monster => 'Monster';
@@ -1254,7 +1254,7 @@ class AppLocalizationsDe extends AppLocalizations {
   String get rollAllTooltip => 'Alle würfeln';
 
   @override
-  String get chooserace => 'Volk auswählen';
+  String get chooserace => 'Spezies auswählen';
 
   @override
   String get choosebackground => 'Hintergrund auswählen';
@@ -1292,7 +1292,7 @@ class AppLocalizationsDe extends AppLocalizations {
   String get fromBackground => 'Vom Hintergrund';
 
   @override
-  String get fromRace => 'Vom Volk';
+  String get fromRace => 'Von der Spezies';
 
   @override
   String get choosespells => 'Zauber wählen';
@@ -1676,7 +1676,7 @@ class AppLocalizationsDe extends AppLocalizations {
   String get addMonster => 'Monster hinzufügen';
 
   @override
-  String get addRace => 'Rasse hinzufügen';
+  String get addRace => 'Spezies hinzufügen';
 
   @override
   String get addBackground => 'Hintergrund hinzufügen';
@@ -1688,7 +1688,7 @@ class AppLocalizationsDe extends AppLocalizations {
   String get addSpellWiki => 'Zauber hinzufügen';
 
   @override
-  String get addTalent => 'Talent hinzufügen';
+  String get addTalent => 'Merkmal hinzufügen';
 
   @override
   String get addFeat => 'Merkmal hinzufügen';
@@ -2215,7 +2215,7 @@ class AppLocalizationsDe extends AppLocalizations {
   String get navMore => 'Mehr';
 
   @override
-  String get quickNotesSubtitle => 'Hintergrund, Persönlichkeit & Talente';
+  String get quickNotesSubtitle => 'Hintergrund, Persönlichkeit & Merkmale';
 
   @override
   String get appStatus => 'App-Status';
@@ -2350,7 +2350,7 @@ class AppLocalizationsDe extends AppLocalizations {
   String get noNotesFound => 'Keine passenden Notizen gefunden.';
 
   @override
-  String get noFeatsYet => 'Noch keine Talente.';
+  String get noFeatsYet => 'Noch keine Merkmale.';
 
   @override
   String get notesLoadError => 'Notizen konnten nicht geladen werden.';
@@ -2844,7 +2844,7 @@ class AppLocalizationsDe extends AppLocalizations {
   String get creatorStepOrigin => 'Herkunft';
 
   @override
-  String get creatorStepFeat => 'Talent';
+  String get creatorStepFeat => 'Merkmal';
 
   @override
   String get creatorStepAbilities => 'Attributwerte';
@@ -2907,10 +2907,10 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get creatorFeatOptionalHint =>
-      'Du kannst diesen Schritt überspringen. Talente aus allen Quellenbüchern werden unterstützt.';
+      'Du kannst diesen Schritt überspringen. Merkmale aus allen Quellenbüchern werden unterstützt.';
 
   @override
-  String get creatorRemoveFeat => 'Talent entfernen';
+  String get creatorRemoveFeat => 'Merkmal entfernen';
 
   @override
   String get creatorManualChecklist => 'Manuell klären';
@@ -2990,7 +2990,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get creatorAbilityFeatBonusesRequired =>
-      'Ordne jede Attributserhöhung durch Talente einem anderen Attribut zu.';
+      'Ordne jede Attributserhöhung durch Merkmale einem anderen Attribut zu.';
 
   @override
   String get creatorClassSkillChoices => 'Klassen-Fertigkeitsauswahl';
@@ -3005,7 +3005,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get creatorGrantedProficiencies =>
-      'Übungen durch Spezies, Hintergrund und Talente';
+      'Übungen durch Spezies, Hintergrund und Merkmale';
 
   @override
   String creatorChooseOptions(Object count, Object label) {
@@ -3055,7 +3055,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get creatorSpellsIntro =>
-      'Wähle die Zauber, die dein Charakter jetzt wirken kann. Die Anzahl ergibt sich aus Klasse, Talenten, Spezies und Hintergrund.';
+      'Wähle die Zauber, die dein Charakter jetzt wirken kann. Die Anzahl ergibt sich aus Klasse, Merkmalen, Spezies und Hintergrund.';
 
   @override
   String get creatorChangeSpells => 'Zauber ändern';
@@ -3227,10 +3227,10 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
-  String get creatorFeatsSummary => 'Talente & Merkmale';
+  String get creatorFeatsSummary => 'Merkmale & Klassenmerkmale';
 
   @override
-  String get creatorBackgroundFeat => 'Hintergrundtalent';
+  String get creatorBackgroundFeat => 'Hintergrundmerkmal';
 
   @override
   String get creatorSaving => 'Charakter wird erstellt…';
@@ -3240,7 +3240,7 @@ class AppLocalizationsDe extends AppLocalizations {
       'Der Charakter konnte nicht gespeichert werden. Es wurde nichts erstellt.';
 
   @override
-  String get creatorFeatPicker => 'Talent wählen';
+  String get creatorFeatPicker => 'Merkmal wählen';
 
   @override
   String creatorSpellPickerBanner(Object count, Object label) {
@@ -3817,4 +3817,49 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get spellReachInvalid =>
       'Gib eine Reichweite wie 18 m, Selbst oder Berührung ein.';
+
+  @override
+  String creatorStandardSwapNotice(
+    Object ability,
+    Object value,
+    Object other,
+    Object otherValue,
+  ) {
+    return '$ability auf $value gesetzt. $other hat jetzt $otherValue.';
+  }
+
+  @override
+  String get creatorLevelNeedsClass =>
+      'Wähle zuerst eine Klasse, um deine Stufe festzulegen.';
+
+  @override
+  String creatorLevelClampWarning(Object max, Object current) {
+    return 'Diese Klasse unterstützt maximal Stufe $max. Deine Stufe wird von $current auf $max gesenkt.';
+  }
+
+  @override
+  String get creatorOriginNeedsSpecies => 'Wähle eine Spezies.';
+
+  @override
+  String get creatorOriginNeedsClass => 'Wähle eine Klasse.';
+
+  @override
+  String get creatorOriginNeedsBackground => 'Wähle einen Hintergrund.';
+
+  @override
+  String get creatorSpeciesLegacyHint =>
+      'Einige Quellenbücher von 2014 nennen Spezies \"Rasse\".';
+
+  @override
+  String creatorClassSpellsTitle(Object className) {
+    return '$className-Zauber';
+  }
+
+  @override
+  String creatorPickerLimitReached(Object count) {
+    return 'Du kannst höchstens $count auswählen.';
+  }
+
+  @override
+  String get creatorAbilityFieldRange => '3 bis 18';
 }

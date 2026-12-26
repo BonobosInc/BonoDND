@@ -148,7 +148,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Origin'), findsOneWidget);
     expect(find.text('Step 2 of 8'), findsOneWidget);
-    expect(find.text('Choose Race'), findsWidgets);
+    expect(find.text('Choose Species'), findsWidgets);
   });
 
   testWidgets(
@@ -190,7 +190,7 @@ void main() {
 
       await tester.tap(find.byKey(const ValueKey('creator-continue')));
       await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const ValueKey('creator-skip')));
+      await tester.tap(find.byKey(const ValueKey('creator-continue')));
       await tester.pumpAndSettle();
       expect(find.text('Ability Scores'), findsOneWidget);
 
@@ -205,15 +205,176 @@ void main() {
         findsOneWidget,
       );
       expect(
-        find.byKey(const ValueKey('ability-standard-CON-8')),
+        find.byKey(const ValueKey('ability-standard-DEX-8')),
         findsOneWidget,
       );
       expect(
-        find.byKey(const ValueKey('ability-standard-CON-13')),
+        find.byKey(const ValueKey('ability-standard-DEX-13')),
         findsNothing,
       );
+      expect(find.text('CHA set to 13. DEX now has 8.'), findsOneWidget);
     },
   );
+
+  testWidgets(
+    'level selector follows class and origin validation is specific',
+    (tester) async {
+      tester.view.physicalSize = const Size(1280, 900);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        _app(
+          CharacterCreatorPage(
+            wikiParser: _WizardParser(),
+            profileManager: _WizardManager(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(
+        find.byKey(const ValueKey('creator-level-dropdown-1')),
+        findsNothing,
+      );
+      await tester.enterText(
+        find.byKey(const ValueKey('creator-name-field')),
+        'Origin Hero',
+      );
+      await tester.pump();
+      await tester.tap(find.byKey(const ValueKey('creator-continue')));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text('Choose a class first to set your level.'),
+        findsOneWidget,
+      );
+      await tester.tap(find.byKey(const ValueKey('creator-continue')));
+      await tester.pumpAndSettle();
+      expect(find.text('Choose a species.'), findsWidgets);
+
+      Future<void> pickOrigin(String cardKey, String entryName) async {
+        await tester.tap(find.byKey(ValueKey(cardKey)));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text(entryName).first);
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Select').last);
+        await tester.pumpAndSettle();
+      }
+
+      await pickOrigin('creator-class-card', 'Fighter');
+      expect(
+        find.byKey(const ValueKey('creator-level-dropdown-1')),
+        findsOneWidget,
+      );
+      expect(
+        find.text('Some 2014 source books call species "race".'),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets('exit control confirms discard at later steps', (tester) async {
+    tester.view.physicalSize = const Size(1280, 900);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      _app(
+        Builder(
+          builder: (context) => Scaffold(
+            body: Center(
+              child: TextButton(
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => CharacterCreatorPage(
+                      wikiParser: _WizardParser(),
+                      profileManager: _WizardManager(),
+                    ),
+                  ),
+                ),
+                child: const Text('Open Creator'),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Open Creator'));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const ValueKey('creator-name-field')),
+      'Exit Hero',
+    );
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('creator-continue')));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const ValueKey('creator-exit')), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('creator-exit')));
+    await tester.pumpAndSettle();
+    expect(find.text('Exit Character Creator'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('creator-exit-confirm')));
+    await tester.pumpAndSettle();
+    expect(find.text('Open Creator'), findsOneWidget);
+    expect(find.byType(CharacterCreatorPage), findsNothing);
+  });
+
+  testWidgets('manual checklist exposes checkbox semantics', (tester) async {
+    tester.view.physicalSize = const Size(1280, 900);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      _app(
+        CharacterCreatorPage(
+          wikiParser: _WizardParser(),
+          profileManager: _WizardManager(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const ValueKey('creator-name-field')),
+      'Checklist Hero',
+    );
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('creator-continue')));
+    await tester.pumpAndSettle();
+
+    Future<void> pickOrigin(String cardKey, String entryName) async {
+      await tester.tap(find.byKey(ValueKey(cardKey)));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(entryName).first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Select').last);
+      await tester.pumpAndSettle();
+    }
+
+    await pickOrigin('creator-race-card', 'Dragonborn');
+    await pickOrigin('creator-class-card', 'Fighter');
+    await pickOrigin('creator-background-card', 'Soldier');
+    await tester.tap(find.byKey(const ValueKey('creator-continue')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('creator-pick-feat')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Alert').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Select').last);
+    await tester.pumpAndSettle();
+
+    final check = find.byKey(const ValueKey('manual-check-feat:Alert:'));
+    await tester.ensureVisible(check);
+    await tester.pumpAndSettle();
+    expect(
+      tester.getSemantics(check),
+      isSemantics(isChecked: false, label: 'Alert'),
+    );
+    await tester.tap(check);
+    await tester.pumpAndSettle();
+    expect(
+      tester.getSemantics(check),
+      isSemantics(isChecked: true, label: 'Alert'),
+    );
+  });
 
   testWidgets('wizard fits compact screens without overflow', (tester) async {
     tester.view.physicalSize = const Size(430, 900);
@@ -273,7 +434,7 @@ void main() {
     await pickOrigin('creator-background-card', 'Soldier');
     await tester.tap(find.byKey(const ValueKey('creator-continue')));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('creator-skip')));
+    await tester.tap(find.byKey(const ValueKey('creator-continue')));
     await tester.pumpAndSettle();
 
     expect(

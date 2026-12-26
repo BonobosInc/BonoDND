@@ -18,6 +18,15 @@ import 'package:dnd/widgets/dnd_components.dart';
 import 'package:dnd/widgets/dnd_feedback.dart';
 import 'package:dnd/widgets/dnd_icon.dart';
 
+String _localizedCreatorSourceTitle(AppLocalizations loc, String title) {
+  if (title == 'Race') return loc.race;
+  if (title == 'Background') return loc.background;
+  if (title == 'Origin') return loc.creatorStepOrigin;
+  final match = RegExp(r'^(.*) Spells$').firstMatch(title);
+  if (match != null) return loc.creatorClassSpellsTitle(match.group(1)!);
+  return title;
+}
+
 class CharacterCreatorPage extends StatefulWidget {
   final WikiParser wikiParser;
   final ProfileManager profileManager;
@@ -179,11 +188,17 @@ class _CharacterCreatorPageState extends State<CharacterCreatorPage> {
     return result ?? false;
   }
 
+  Future<void> _exitCreator() async {
+    if (_isSaving) return;
+    if (await _confirmExit() && mounted) Navigator.of(context).pop();
+  }
+
   Future<void> _handleBack() async {
+    if (_isSaving) return;
     final draft = _draft;
     if (draft == null) return;
     if (draft.isFirstStep) {
-      if (await _confirmExit() && mounted) Navigator.of(context).pop();
+      await _exitCreator();
     } else {
       draft.goBack();
     }
@@ -287,7 +302,7 @@ class _CharacterCreatorPageState extends State<CharacterCreatorPage> {
         if (err == 'nameExists') return loc.creatorCharacterExists;
         return null;
       case CreatorStepId.origin:
-        return loc.completeallsteps;
+        return _originErrorMessage(loc, draft);
       case CreatorStepId.abilities:
         return _abilityErrorText(loc, draft.abilityError);
       case CreatorStepId.skills:
@@ -312,6 +327,50 @@ class _CharacterCreatorPageState extends State<CharacterCreatorPage> {
       default:
         return null;
     }
+  }
+
+  String? _originErrorMessage(AppLocalizations loc, CharacterDraft draft) {
+    if (draft.race == null) return loc.creatorOriginNeedsSpecies;
+    if (draft.classData == null) return loc.creatorOriginNeedsClass;
+    if (draft.background == null) return loc.creatorOriginNeedsBackground;
+    return null;
+  }
+
+  String _reviewErrorMessage(AppLocalizations loc, CharacterDraft draft) {
+    if (draft.nameError != null) {
+      switch (draft.nameError) {
+        case 'nameTooLong':
+          return loc.creatorNameTooLong;
+        case 'nameExists':
+          return loc.creatorCharacterExists;
+        default:
+          return loc.nameRequired;
+      }
+    }
+    final originError = _originErrorMessage(loc, draft);
+    if (originError != null) return originError;
+    if (!draft.abilitiesValid) {
+      return _abilityErrorText(loc, draft.abilityError) ?? loc.completeallsteps;
+    }
+    if (!draft.skillsValid) return loc.creatorSkillsRequiredHint;
+    if (!draft.spellsValid) return loc.creatorSpellRequiredHint;
+    if (!draft.equipmentValid) {
+      final issues = draft.equipmentIssues;
+      if (issues.isNotEmpty) {
+        final prompt = draft.flexiblePrompts.firstWhere(
+          (p) => p.selected.length != p.flexible.count,
+          orElse: () => draft.flexiblePrompts.first,
+        );
+        return loc.creatorFlexibleIncomplete(
+          prompt.flexible.count,
+          prompt.flexible.label,
+        );
+      }
+    }
+    if (!draft.hpValid) {
+      return _hpErrorText(loc, draft.hpError) ?? loc.creatorHpInvalid;
+    }
+    return loc.completeallsteps;
   }
 
   String? _abilityErrorText(AppLocalizations loc, String? key) {
@@ -351,7 +410,7 @@ class _CharacterCreatorPageState extends State<CharacterCreatorPage> {
     final draft = _draft!;
     final loc = AppLocalizations.of(context)!;
     if (!draft.canCreate) {
-      _showValidationMessage(loc.completeallsteps);
+      _showValidationMessage(_reviewErrorMessage(loc, draft));
       return;
     }
     final request = draft.buildRequest();
@@ -481,6 +540,16 @@ class _CharacterCreatorPageState extends State<CharacterCreatorPage> {
             icon: const Icon(Icons.arrow_back_rounded),
             onPressed: _isSaving ? null : _handleBack,
           ),
+          actions: [
+            Tooltip(
+              message: loc.exitCharacterCreator,
+              child: TextButton(
+                key: const ValueKey('creator-exit'),
+                onPressed: _isSaving ? null : _exitCreator,
+                child: Text(loc.close),
+              ),
+            ),
+          ],
         ),
         body: DndBackdrop(
           child: DndStateSwitcher(
@@ -617,10 +686,6 @@ class _CharacterCreatorPageState extends State<CharacterCreatorPage> {
     final p = DndPalette.of(context);
     final step = draft.currentStep;
     final isReview = step == CreatorStepId.review;
-    final showSkip =
-        draft.isOptionalStep(step) &&
-        draft.isOptionalStepEmpty(step) &&
-        !isReview;
     return DecoratedBox(
       decoration: BoxDecoration(
         color: p.surface,
@@ -651,22 +716,6 @@ class _CharacterCreatorPageState extends State<CharacterCreatorPage> {
                               ),
                             ),
                           ),
-                        if (showSkip) ...[
-                          const SizedBox(width: 6),
-                          Flexible(
-                            child: TextButton(
-                              key: const ValueKey('creator-skip'),
-                              onPressed: _isSaving
-                                  ? null
-                                  : draft.skipCurrentOptional,
-                              child: Text(
-                                loc.creatorSkipForNow,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ),
-                          ),
-                        ],
                         if (!isReview &&
                             draft.allStepsComplete &&
                             draft.canContinueCurrent) ...[
@@ -812,36 +861,6 @@ class _CharacterCreatorPageState extends State<CharacterCreatorPage> {
               ),
             ),
           ),
-          const SizedBox(height: 18),
-          DndDropdownButtonFormField<int>(
-            key: ValueKey('creator-level-dropdown-${draft.level}'),
-            initialValue: draft.level,
-            isExpanded: true,
-            decoration: InputDecoration(
-              labelText: loc.level,
-              prefixIcon: Padding(
-                padding: const EdgeInsets.all(14),
-                child: DndIcon(DndIcons.star, size: 18, color: p.gold),
-              ),
-            ),
-            items: [
-              for (var i = 1; i <= draft.maxLevel; i++)
-                DropdownMenuItem(
-                  value: i,
-                  child: Text(
-                    loc.creatorLevelOption(i),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-            ],
-            onChanged: (value) async {
-              if (value == null || value == draft.level) return;
-              await _handleInvalidationRequest(
-                () async => draft.requestLevelChange(value),
-              );
-            },
-          ),
         ],
       ),
     );
@@ -867,6 +886,16 @@ class _CharacterCreatorPageState extends State<CharacterCreatorPage> {
             fontSize: 13.5,
             height: 1.4,
             color: p.textSecondary,
+          ),
+        ),
+        const SizedBox(height: 6),
+        Text(
+          loc.creatorSpeciesLegacyHint,
+          style: TextStyle(
+            fontFamily: 'Inter',
+            fontSize: 11.5,
+            height: 1.35,
+            color: p.textMuted,
           ),
         ),
         const SizedBox(height: 12),
@@ -909,7 +938,31 @@ class _CharacterCreatorPageState extends State<CharacterCreatorPage> {
               category: WikiCategory.classes,
               title: loc.chooseclass,
             );
-            if (cls == null) return;
+            if (cls == null || !context.mounted) return;
+            if (draft.wouldClampLevelForClass(cls)) {
+              final newMax = draft.maxLevelForClass(cls);
+              final confirmed = await showDndDialog<bool>(
+                context: context,
+                builder: (dialogContext) => DndDialog(
+                  title: loc.level,
+                  iconAsset: DndIcons.star,
+                  content: Text(
+                    loc.creatorLevelClampWarning(newMax, draft.level),
+                  ),
+                  actions: [
+                    TextButton(
+                      onPressed: () => Navigator.of(dialogContext).pop(false),
+                      child: Text(loc.cancel),
+                    ),
+                    FilledButton(
+                      onPressed: () => Navigator.of(dialogContext).pop(true),
+                      child: Text(loc.ok),
+                    ),
+                  ],
+                ),
+              );
+              if (confirmed != true || !mounted) return;
+            }
             await _handleInvalidationRequest(
               () async => draft.requestClassChange(cls),
             );
@@ -945,7 +998,85 @@ class _CharacterCreatorPageState extends State<CharacterCreatorPage> {
             icon: Icons.info_outline_rounded,
           ),
         ],
+        const SizedBox(height: 12),
+        _buildLevelSelector(context, loc, draft, p),
+        if (_stepAttempted) ...[
+          Builder(
+            builder: (_) {
+              final originError = _originErrorMessage(loc, draft);
+              if (originError == null) return const SizedBox.shrink();
+              return Padding(
+                padding: const EdgeInsets.only(top: 10),
+                child: _InlineError(text: originError),
+              );
+            },
+          ),
+        ],
       ],
+    );
+  }
+
+  Widget _buildLevelSelector(
+    BuildContext context,
+    AppLocalizations loc,
+    CharacterDraft draft,
+    DndPalette p,
+  ) {
+    if (draft.classData == null) {
+      return DndCard(
+        padding: const EdgeInsets.all(14),
+        child: Row(
+          children: [
+            DndIconBadge(
+              asset: DndIcons.star,
+              size: 38,
+              iconSize: 20,
+              color: p.gold,
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                loc.creatorLevelNeedsClass,
+                style: TextStyle(
+                  fontFamily: 'Inter',
+                  fontSize: 12.5,
+                  height: 1.35,
+                  color: p.textSecondary,
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+    return DndDropdownButtonFormField<int>(
+      key: ValueKey('creator-level-dropdown-${draft.level}'),
+      initialValue: draft.level,
+      isExpanded: true,
+      decoration: InputDecoration(
+        labelText: loc.level,
+        prefixIcon: Padding(
+          padding: const EdgeInsets.all(14),
+          child: DndIcon(DndIcons.star, size: 18, color: p.gold),
+        ),
+      ),
+      items: [
+        for (var i = 1; i <= draft.maxLevel; i++)
+          DropdownMenuItem(
+            value: i,
+            child: Text(
+              loc.creatorLevelOption(i),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+      ],
+      onChanged: (value) async {
+        if (value == null || value == draft.level) return;
+        await _handleInvalidationRequest(
+          () async => draft.requestLevelChange(value),
+        );
+      },
     );
   }
 
@@ -1257,8 +1388,24 @@ class _CharacterCreatorPageState extends State<CharacterCreatorPage> {
   ) {
     switch (draft.abilityMethod) {
       case 'standard':
+        final swap = draft.standardSwapNotice;
         return Column(
           children: [
+            if (swap != null) ...[
+              KeyedSubtree(
+                key: const ValueKey('creator-standard-swap-notice'),
+                child: _InfoBanner(
+                  text: loc.creatorStandardSwapNotice(
+                    _abilityLabel(loc, swap.ability),
+                    swap.value,
+                    _abilityLabel(loc, swap.otherAbility),
+                    swap.otherValue,
+                  ),
+                  icon: Icons.swap_horiz_rounded,
+                ),
+              ),
+              const SizedBox(height: 10),
+            ],
             for (final key in abilityKeys)
               _AbilityRow(
                 label: _abilityLabel(loc, key),
@@ -1309,7 +1456,7 @@ class _CharacterCreatorPageState extends State<CharacterCreatorPage> {
                     IconButton(
                       key: ValueKey('ability-pointbuy-minus-$key'),
                       visualDensity: VisualDensity.compact,
-                      onPressed: (draft.baseScores[key] ?? 8) > 8
+                      onPressed: draft.canChangePointBuy(key, -1)
                           ? () => draft.changePointBuy(key, -1)
                           : null,
                       icon: const Icon(Icons.remove_rounded),
@@ -1328,7 +1475,9 @@ class _CharacterCreatorPageState extends State<CharacterCreatorPage> {
                     IconButton(
                       key: ValueKey('ability-pointbuy-plus-$key'),
                       visualDensity: VisualDensity.compact,
-                      onPressed: () => draft.changePointBuy(key, 1),
+                      onPressed: draft.canChangePointBuy(key, 1)
+                          ? () => draft.changePointBuy(key, 1)
+                          : null,
                       icon: const Icon(Icons.add_rounded),
                     ),
                   ],
@@ -1430,28 +1579,41 @@ class _CharacterCreatorPageState extends State<CharacterCreatorPage> {
               _AbilityRow(
                 label: _abilityLabel(loc, key),
                 trailing: _bonusTotalPreview(loc, draft, key, p),
-                child: TextFormField(
-                  key: ValueKey('ability-custom-$key'),
-                  controller: _customScoreControllers.putIfAbsent(
-                    key,
-                    () => TextEditingController(
-                      text: draft.baseScores[key]?.toString() ?? '',
-                    ),
-                  ),
-                  keyboardType: TextInputType.number,
-                  textAlign: TextAlign.center,
-                  decoration: InputDecoration(
-                    isDense: true,
-                    hintText: '3–18',
-                    contentPadding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 8,
-                    ),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                  ),
-                  onChanged: (value) => draft.setCustomScore(key, value),
+                child: Builder(
+                  builder: (context) {
+                    final controller = _customScoreControllers.putIfAbsent(
+                      key,
+                      () => TextEditingController(
+                        text: draft.baseScores[key]?.toString() ?? '',
+                      ),
+                    );
+                    final raw = controller.text.trim();
+                    final parsed = int.tryParse(raw);
+                    final invalid = parsed == null || parsed < 3 || parsed > 18;
+                    final showError =
+                        invalid && (raw.isNotEmpty || _stepAttempted);
+                    return TextFormField(
+                      key: ValueKey('ability-custom-$key'),
+                      controller: controller,
+                      keyboardType: TextInputType.number,
+                      textAlign: TextAlign.center,
+                      decoration: InputDecoration(
+                        isDense: true,
+                        hintText: loc.creatorAbilityFieldRange,
+                        errorText: showError
+                            ? loc.creatorAbilityFieldRange
+                            : null,
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 8,
+                        ),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                      ),
+                      onChanged: (value) => draft.setCustomScore(key, value),
+                    );
+                  },
                 ),
               ),
           ],
@@ -1609,6 +1771,16 @@ class _CharacterCreatorPageState extends State<CharacterCreatorPage> {
                 amount: primaryPattern.amounts[slot],
                 allowed: draft.primaryAllowedAbilities(slot),
                 value: draft.primaryAssignments[slot],
+                unavailable: {
+                  for (
+                    var other = 0;
+                    other < primaryPattern.amounts.length;
+                    other++
+                  )
+                    if (other != slot &&
+                        draft.primaryAssignments[other] != null)
+                      draft.primaryAssignments[other]!,
+                },
                 abilityLabel: (key) => _abilityLabel(loc, key),
                 onChanged: (value) => draft.setPrimaryAssignment(slot, value),
               ),
@@ -1647,6 +1819,15 @@ class _CharacterCreatorPageState extends State<CharacterCreatorPage> {
                 amount: view.pattern.amounts[slot],
                 allowed: view.pattern.from,
                 value: view.assignments[slot],
+                unavailable: {
+                  for (
+                    var other = 0;
+                    other < view.pattern.amounts.length;
+                    other++
+                  )
+                    if (other != slot && view.assignments[other] != null)
+                      view.assignments[other]!,
+                },
                 abilityLabel: (key) => _abilityLabel(loc, key),
                 onChanged: (value) =>
                     draft.setFeatAssignment(view.key, slot, value),
@@ -2190,7 +2371,9 @@ class _CharacterCreatorPageState extends State<CharacterCreatorPage> {
     String sourceId,
     List<SpellQuotaView> quotas,
   ) {
-    final title = quotas.isEmpty ? '' : quotas.first.sourceTitle;
+    final title = quotas.isEmpty
+        ? ''
+        : _localizedCreatorSourceTitle(loc, quotas.first.sourceTitle);
     return DndCard(
       padding: const EdgeInsets.all(14),
       child: Column(
@@ -2236,6 +2419,12 @@ class _CharacterCreatorPageState extends State<CharacterCreatorPage> {
       return;
     }
     final eligibleIds = quota.eligible.map((s) => s.id).toSet();
+    final maxSelectable = quota.max == null
+        ? null
+        : (quota.max! < quota.eligible.length
+              ? quota.max!
+              : quota.eligible.length);
+    final minSelectable = quota.min.clamp(0, quota.eligible.length);
     final selected = await pushWikiMultiPicker<SpellData>(
       context: context,
       parser: widget.wikiParser,
@@ -2243,12 +2432,19 @@ class _CharacterCreatorPageState extends State<CharacterCreatorPage> {
       title: _quotaTitle(loc, quota),
       banner: WikiPickerBanner(
         message: quota.exact
-            ? loc.creatorSpellPickerBanner(quota.min, quota.sourceTitle)
-            : loc.creatorSpellPickerUncapped(quota.sourceTitle),
+            ? loc.creatorSpellPickerBanner(
+                quota.min,
+                _localizedCreatorSourceTitle(loc, quota.sourceTitle),
+              )
+            : loc.creatorSpellPickerUncapped(
+                _localizedCreatorSourceTitle(loc, quota.sourceTitle),
+              ),
       ),
       entryFilter: (entry) =>
           entry is SpellData && eligibleIds.contains(entry.id),
       initialSelection: quota.selected,
+      minSelection: minSelectable,
+      maxSelection: maxSelectable,
       confirmLabel: (count, l) => l.wikiSelectCount('$count', l.spells),
     );
     if (selected == null) return;
@@ -2561,16 +2757,11 @@ class _CharacterCreatorPageState extends State<CharacterCreatorPage> {
           ),
         ),
       ),
-      entryFilter: (entry) {
-        if (entry is! ItemData) return false;
-        final type = prompt.flexible.type.toLowerCase();
-        if (type.startsWith('weapon')) {
-          final t = entry.type.trim().toUpperCase();
-          return t == 'M' || t == 'R' || entry.dmg1.trim().isNotEmpty;
-        }
-        return true;
-      },
+      entryFilter: (entry) =>
+          entry is ItemData && flexibleEquipmentAccepts(prompt.flexible, entry),
       initialSelection: prompt.selected,
+      minSelection: prompt.flexible.count,
+      maxSelection: prompt.flexible.count,
       confirmLabel: (count, l) => l.wikiSelectCount('$count', l.items),
     );
     if (selected == null) return;
@@ -2686,6 +2877,9 @@ class _CharacterCreatorPageState extends State<CharacterCreatorPage> {
                   decoration: InputDecoration(
                     labelText: loc.totalHp,
                     hintText: loc.creatorHpCustomHint,
+                    errorText: _stepAttempted && error != null
+                        ? _hpErrorText(loc, error) ?? loc.creatorHpInvalid
+                        : null,
                   ),
                   onChanged: draft.setCustomHp,
                 )
@@ -2966,7 +3160,7 @@ class _CharacterCreatorPageState extends State<CharacterCreatorPage> {
           ),
         if (!draft.canCreate) ...[
           const SizedBox(height: 10),
-          _InlineError(text: loc.completeallsteps),
+          _InlineError(text: _reviewErrorMessage(loc, draft)),
         ],
       ],
     );
@@ -3322,8 +3516,12 @@ class _ManualChecklistCard extends StatelessWidget {
           const SizedBox(height: 8),
           for (final item in items) ...[
             Semantics(
-              button: true,
+              container: true,
               checked: checked[item.id] == true,
+              label: item.title,
+              hint: loc.creatorManualChecklistHint,
+              onTap: () => onChanged(item.id, !(checked[item.id] == true)),
+              excludeSemantics: true,
               child: InkWell(
                 key: ValueKey('manual-check-${item.id}'),
                 borderRadius: BorderRadius.circular(8),
@@ -3431,6 +3629,7 @@ class _AbilityRow extends StatelessWidget {
 class _BonusAssignmentRow extends StatelessWidget {
   final int amount;
   final List<String> allowed;
+  final Set<String> unavailable;
   final String? value;
   final String Function(String key) abilityLabel;
   final ValueChanged<String?> onChanged;
@@ -3439,6 +3638,7 @@ class _BonusAssignmentRow extends StatelessWidget {
     super.key,
     required this.amount,
     required this.allowed,
+    this.unavailable = const {},
     required this.value,
     required this.abilityLabel,
     required this.onChanged,
@@ -3500,7 +3700,17 @@ class _BonusAssignmentRow extends StatelessWidget {
                       for (final option in opts)
                         DropdownMenuItem(
                           value: option,
-                          child: Text(abilityLabel(option)),
+                          enabled:
+                              !unavailable.contains(option) ||
+                              option == validValue,
+                          child: Text(
+                            abilityLabel(option),
+                            style:
+                                unavailable.contains(option) &&
+                                    option != validValue
+                                ? TextStyle(color: p.textMuted)
+                                : null,
+                          ),
                         ),
                     ],
                     onChanged: onChanged,
@@ -3552,7 +3762,7 @@ class _DecisionSelector extends StatelessWidget {
             children: [
               Expanded(
                 child: Text(
-                  '${decision.sourceTitle} · $kindLabel',
+                  '${_localizedCreatorSourceTitle(loc, decision.sourceTitle)} · $kindLabel',
                   style: const TextStyle(
                     fontFamily: 'Inter',
                     fontSize: 13,
@@ -3650,8 +3860,8 @@ class _OptionSelectionDialogState extends State<_OptionSelectionDialog> {
       key: const ValueKey('creator-option-dialog'),
       title: '${widget.title} (${_selected.length}/${widget.maxCount})',
       content: SizedBox(
-        width: 460,
-        height: 420,
+        width: (MediaQuery.sizeOf(context).width - 100).clamp(220, 460),
+        height: (MediaQuery.sizeOf(context).height * 0.48).clamp(220, 420),
         child: Column(
           children: [
             TextField(
@@ -3678,17 +3888,21 @@ class _OptionSelectionDialogState extends State<_OptionSelectionDialog> {
                         ),
                       ),
                       value: _selected.contains(option),
-                      onChanged: (checked) {
-                        setState(() {
-                          if (checked == true) {
-                            if (_selected.length < widget.maxCount) {
-                              _selected.add(option);
-                            }
-                          } else {
-                            _selected.remove(option);
-                          }
-                        });
-                      },
+                      onChanged:
+                          _selected.length >= widget.maxCount &&
+                              !_selected.contains(option)
+                          ? null
+                          : (checked) {
+                              setState(() {
+                                if (checked == true) {
+                                  if (_selected.length < widget.maxCount) {
+                                    _selected.add(option);
+                                  }
+                                } else {
+                                  _selected.remove(option);
+                                }
+                              });
+                            },
                     ),
                 ],
               ),

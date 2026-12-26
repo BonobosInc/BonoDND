@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 
 import 'package:dnd/classes/creator/creator_mechanics.dart';
 import 'package:dnd/classes/wiki_classes.dart';
+import 'package:dnd/classes/wiki_weapon.dart';
 
 enum CreatorStepId {
   identity,
@@ -228,6 +229,20 @@ class FeatAbilityBonusView {
       patterns[selectedPatternIndex.clamp(0, patterns.length - 1)];
 }
 
+class StandardSwapNotice {
+  final String ability;
+  final int value;
+  final String otherAbility;
+  final int otherValue;
+
+  const StandardSwapNotice({
+    required this.ability,
+    required this.value,
+    required this.otherAbility,
+    required this.otherValue,
+  });
+}
+
 class _FeatEffects {
   final CreatorMechanics mechanics;
   final String key;
@@ -288,6 +303,8 @@ class CharacterDraft extends ChangeNotifier {
   List<int> rolledValues = [];
   final Map<String, int?> rolledAssignments = {};
   bool customizeBonuses = false;
+  StandardSwapNotice? standardSwapNotice;
+  bool _standardArrayCustomized = false;
   int primaryPatternIndex = 0;
   final Map<int, String?> primaryAssignments = {};
   final Map<String, int> featPatternIndexes = {};
@@ -326,8 +343,9 @@ class CharacterDraft extends ChangeNotifier {
   // Navigation
   // -------------------------------------------------------------------------
 
-  int get maxLevel {
-    final cls = classData;
+  int get maxLevel => _maxLevelForClass(classData);
+
+  int _maxLevelForClass(ClassData? cls) {
     if (cls == null || cls.autolevels.isEmpty) return 20;
     var maxValue = 1;
     for (final al in cls.autolevels) {
@@ -336,6 +354,11 @@ class CharacterDraft extends ChangeNotifier {
     }
     return maxValue.clamp(1, 20);
   }
+
+  bool wouldClampLevelForClass(ClassData newClass) =>
+      level > _maxLevelForClass(newClass);
+
+  int maxLevelForClass(ClassData cls) => _maxLevelForClass(cls);
 
   List<CreatorStepId> get visibleSteps {
     return [
@@ -609,6 +632,8 @@ class CharacterDraft extends ChangeNotifier {
   void _resetAbilityStepState() {
     _completedAbilityScores = null;
     abilityMethod = 'standard';
+    _standardArrayCustomized = false;
+    standardSwapNotice = null;
     _resetAbilityBase('standard');
     customizeBonuses = false;
     primaryPatternIndex = 0;
@@ -691,16 +716,22 @@ class CharacterDraft extends ChangeNotifier {
       affected.add(CreatorStepId.hitPoints);
     }
     if (affected.isEmpty) {
-      classData = newClass;
-      if (level > maxLevel) level = maxLevel;
+      _applyClassChange(newClass);
       notifyListeners();
       return const [];
     }
-    _stageChange(affected, () {
-      classData = newClass;
-      if (level > maxLevel) level = maxLevel;
-    });
+    _stageChange(affected, () => _applyClassChange(newClass));
     return List.unmodifiable(affected);
+  }
+
+  void _applyClassChange(ClassData newClass) {
+    classData = newClass;
+    if (level > maxLevel) level = maxLevel;
+    if (abilityMethod == 'standard' &&
+        !_standardArrayCustomized &&
+        !completedSteps.contains(CreatorStepId.abilities)) {
+      _applyStandardDefaultsForClass();
+    }
   }
 
   List<CreatorStepId> requestFeatChange(FeatData? newFeat) {
@@ -957,18 +988,49 @@ class CharacterDraft extends ChangeNotifier {
 
   List<String> primaryAllowedAbilities(int slot) => _primaryPool();
 
+  Map<int, String?> _preserveCompatibleAssignments(
+    Map<int, String?> old,
+    AbilityChoice? pattern,
+    List<String> pool,
+  ) {
+    final kept = <int, String?>{};
+    if (pattern == null) return kept;
+    final used = <String>{};
+    for (var i = 0; i < pattern.amounts.length; i++) {
+      final candidate = old[i];
+      if (candidate != null &&
+          pool.contains(candidate) &&
+          used.add(candidate)) {
+        kept[i] = candidate;
+      }
+    }
+    return kept;
+  }
+
   void setCustomizeBonuses(bool value) {
     if (customizeBonuses == value) return;
+    final old = Map<int, String?>.from(primaryAssignments);
     customizeBonuses = value;
     primaryPatternIndex = 0;
-    primaryAssignments.clear();
+    final pattern = primaryActivePattern;
+    final pool = value ? abilityKeys : (pattern?.from ?? const <String>[]);
+    primaryAssignments
+      ..clear()
+      ..addAll(_preserveCompatibleAssignments(old, pattern, pool));
     notifyListeners();
   }
 
   void setPrimaryPattern(int index) {
     if (primaryPatternIndex == index) return;
+    final old = Map<int, String?>.from(primaryAssignments);
     primaryPatternIndex = index;
-    primaryAssignments.clear();
+    final pattern = primaryActivePattern;
+    final pool = customizeBonuses
+        ? abilityKeys
+        : (pattern?.from ?? const <String>[]);
+    primaryAssignments
+      ..clear()
+      ..addAll(_preserveCompatibleAssignments(old, pattern, pool));
     notifyListeners();
   }
 
@@ -1052,15 +1114,7 @@ class CharacterDraft extends ChangeNotifier {
     rolledAssignments.clear();
     switch (method) {
       case 'standard':
-        const defaults = {
-          'STR': 15,
-          'DEX': 14,
-          'CON': 13,
-          'INT': 12,
-          'WIS': 10,
-          'CHA': 8,
-        };
-        baseScores.addAll(defaults);
+        _applyStandardDefaultsForClass();
         break;
       case 'pointBuy':
         for (final key in abilityKeys) {
@@ -1081,8 +1135,40 @@ class CharacterDraft extends ChangeNotifier {
     }
   }
 
+  List<String> _standardOrderForClass() {
+    final order = <String>[];
+    void add(String? key) {
+      if (key != null && abilityKeys.contains(key) && !order.contains(key)) {
+        order.add(key);
+      }
+    }
+
+    final cls = classData;
+    if (cls != null) {
+      add(_spellcastingAbilityKey(cls));
+      for (final save in classSavingThrows) {
+        add(save);
+      }
+    }
+    for (final key in abilityKeys) {
+      add(key);
+    }
+    return order;
+  }
+
+  void _applyStandardDefaultsForClass() {
+    const values = [15, 14, 13, 12, 10, 8];
+    final order = _standardOrderForClass();
+    for (var i = 0; i < order.length; i++) {
+      baseScores[order[i]] = values[i];
+    }
+    standardSwapNotice = null;
+  }
+
   void setAbilityMethod(String method) {
     if (abilityMethod == method) return;
+    _standardArrayCustomized = false;
+    standardSwapNotice = null;
     _resetAbilityBase(method);
     // Hit Points are validated through previewAbilityInvalidation when CON
     // changes; switching methods must not silently overwrite a chosen HP
@@ -1106,25 +1192,43 @@ class CharacterDraft extends ChangeNotifier {
 
   void setStandardScore(String ability, int? value) {
     if (value == null) return;
+    final old = baseScores[ability];
+    if (old == value) return;
     // Swap with any ability that currently has this value so the array stays
     // a bijection of the six standard values.
     String? conflict;
     baseScores.forEach((key, current) {
       if (key != ability && current == value) conflict = key;
     });
-    final old = baseScores[ability];
-    if (conflict != null) baseScores[conflict!] = old;
+    if (conflict != null) {
+      baseScores[conflict!] = old;
+      standardSwapNotice = StandardSwapNotice(
+        ability: ability,
+        value: value,
+        otherAbility: conflict!,
+        otherValue: old ?? value,
+      );
+    } else {
+      standardSwapNotice = null;
+    }
     baseScores[ability] = value;
+    _standardArrayCustomized = true;
     notifyListeners();
   }
 
-  void changePointBuy(String ability, int delta) {
+  bool canChangePointBuy(String ability, int delta) {
+    if (delta == 0) return false;
     final current = baseScores[ability] ?? 8;
     final next = current + delta;
-    if (next < 8 || next > 15) return;
+    if (next < 8 || next > 15) return false;
     final newUsed = pointBuyUsed - pointBuyCost(current) + pointBuyCost(next);
-    if (newUsed > 27) return;
-    baseScores[ability] = next;
+    return newUsed <= 27;
+  }
+
+  void changePointBuy(String ability, int delta) {
+    if (!canChangePointBuy(ability, delta)) return;
+    final current = baseScores[ability] ?? 8;
+    baseScores[ability] = current + delta;
     notifyListeners();
   }
 
@@ -1313,8 +1417,27 @@ class CharacterDraft extends ChangeNotifier {
   }
 
   void setFeatPattern(String featKey, int index) {
+    final old = Map<int, String?>.from(featAssignments[featKey] ?? const {});
     featPatternIndexes[featKey] = index;
-    featAssignments.remove(featKey);
+    AbilityChoice? pattern;
+    for (final fe in _featEffects) {
+      if (fe.key != featKey) continue;
+      final rules = fe.mechanics.ability;
+      if (rules != null && rules.choices.isNotEmpty) {
+        pattern = rules.choices[index.clamp(0, rules.choices.length - 1)];
+      }
+      break;
+    }
+    final kept = _preserveCompatibleAssignments(
+      old,
+      pattern,
+      pattern?.from ?? const <String>[],
+    );
+    if (kept.isEmpty) {
+      featAssignments.remove(featKey);
+    } else {
+      featAssignments[featKey] = kept;
+    }
     notifyListeners();
   }
 
@@ -2552,6 +2675,13 @@ class CharacterDraft extends ChangeNotifier {
           'Flexible picker incomplete: ${prompt.flexible.label} '
           '(${prompt.selected.length}/${prompt.flexible.count})',
         );
+      } else if (prompt.selected.any(
+        (item) => !flexibleEquipmentAccepts(prompt.flexible, item),
+      )) {
+        issues.add(
+          'Flexible picker contains an item outside its category: '
+          '${prompt.flexible.label}',
+        );
       }
     }
     return issues;
@@ -2932,4 +3062,89 @@ String _mechanicsSpellFingerprint(CreatorMechanics m) {
 
 extension _StringCaseExt on String {
   bool equalsIgnoreCase(String other) => toLowerCase() == other.toLowerCase();
+}
+
+const Set<String> _simpleWeaponNames = {
+  'club',
+  'dagger',
+  'greatclub',
+  'handaxe',
+  'javelin',
+  'light hammer',
+  'mace',
+  'quarterstaff',
+  'sickle',
+  'spear',
+  'light crossbow',
+  'dart',
+  'shortbow',
+  'sling',
+};
+
+/// Whether an item is allowed for a flexible creator equipment prompt.
+bool flexibleEquipmentAccepts(FlexibleEquipment flexible, ItemData item) {
+  final type = flexible.type.toLowerCase();
+  final category = flexible.category.toLowerCase();
+  final label = flexible.label.toLowerCase();
+  final name = item.name.trim().toLowerCase();
+  final itemType = item.type.trim().toUpperCase();
+
+  final wantsWeapon =
+      type.contains('weapon') ||
+      label.contains('weapon') ||
+      label.contains('waffe');
+  if (wantsWeapon) {
+    if (!isWikiWeaponItem(item)) return false;
+    if (category.contains('martial')) {
+      return !_simpleWeaponNames.contains(name);
+    }
+    if (category.contains('simple')) {
+      return _simpleWeaponNames.contains(name);
+    }
+    return true;
+  }
+
+  final wantsShield =
+      type.contains('shield') ||
+      category.contains('shield') ||
+      label.contains('shield') ||
+      label.contains('schild');
+  if (wantsShield) {
+    return itemType == 'S' ||
+        name.contains('shield') ||
+        name.contains('schild');
+  }
+
+  final wantsArmor =
+      type.contains('armor') ||
+      category.contains('armor') ||
+      label.contains('armor') ||
+      label.contains('rüst');
+  if (wantsArmor) return item.isArmorLike;
+
+  final wantsTool =
+      type.contains('tool') ||
+      category.contains('tool') ||
+      label.contains('tool') ||
+      label.contains('werkzeug') ||
+      type.contains('focus') ||
+      label.contains('focus') ||
+      label.contains('instrument');
+  if (wantsTool) {
+    return itemType == 'T' ||
+        itemType == 'AF' ||
+        itemType == 'INS' ||
+        name.contains('tool') ||
+        name.contains('instrument') ||
+        name.contains('focus');
+  }
+
+  if (type.contains('gear') ||
+      category.contains('gear') ||
+      label.contains('gear') ||
+      label.contains('adventuring') ||
+      label.contains('pack')) {
+    return !isWikiWeaponItem(item) && !item.isArmorLike;
+  }
+  return true;
 }

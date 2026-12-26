@@ -118,13 +118,13 @@
     "feat": "Merkmal",
     "classKey": "Klasse",
     "classesKey": "Klassen",
-    "race": "Rasse",
-    "races": "Rassen",
+    "race": "Spezies",
+    "races": "Spezies",
     "background": "Hintergrund",
     "backgrounds": "Hintergründe",
     "abilities": "Fähigkeiten",
     "ability": "Fähigkeit",
-    "talents": "Talente",
+    "talents": "Merkmale",
     "monster": "Monster",
     "monsters": "Monster",
     "folk": "Volk",
@@ -464,7 +464,7 @@
     "rolledValuesLabel": "Gewürfelte Werte: {values}",
     "assignRolledValues": "Gewürfelte Werte den Fähigkeiten zuweisen:",
     "rollAllTooltip": "Alle würfeln",
-    "chooserace": "Volk auswählen",
+    "chooserace": "Spezies auswählen",
     "choosebackground": "Hintergrund auswählen",
     "completeallsteps": "Bitte schließe alle Schritte ab, bevor du den Charakter erstellst.",
     "choosefeat": "Wähle ein Merkmal",
@@ -487,7 +487,7 @@
         }
     },
     "fromBackground": "Vom Hintergrund",
-    "fromRace": "Vom Volk",
+    "fromRace": "Von der Spezies",
     "choosespells": "Zauber wählen",
     "maximumspelllevel": "Maximales Zauberstufe",
     "nospellsavailable": "Keine Zauber für diese Klasse und Stufe verfügbar.",
@@ -668,11 +668,11 @@
     "languagesOptional": "Sprachen (optional)",
     "speed": "Bewegung",
     "addMonster": "Monster hinzufügen",
-    "addRace": "Rasse hinzufügen",
+    "addRace": "Spezies hinzufügen",
     "addBackground": "Hintergrund hinzufügen",
     "addClass": "Klasse hinzufügen",
     "addSpellWiki": "Zauber hinzufügen",
-    "addTalent": "Talent hinzufügen",
+    "addTalent": "Merkmal hinzufügen",
     "addFeat": "Merkmal hinzufügen",
     "setHitPoints": "Trefferpunkte festlegen",
     "hitPoints": "Trefferpunkte",
@@ -897,7 +897,7 @@
     "navWeapons": "Waffen",
     "navEquipment": "Ausrüstung",
     "navMore": "Mehr",
-    "quickNotesSubtitle": "Hintergrund, Persönlichkeit & Talente",
+    "quickNotesSubtitle": "Hintergrund, Persönlichkeit & Merkmale",
     "appStatus": "App-Status",
     "characterProfile": "Charakterprofil",
     "characterProfileSubtitle": "Details, Aussehen & Biografie",
@@ -941,7 +941,7 @@
     "noteCategoryItems": "Gegenstände",
     "noteCategoryMisc": "Sonstiges",
     "noNotesFound": "Keine passenden Notizen gefunden.",
-    "noFeatsYet": "Noch keine Talente.",
+    "noFeatsYet": "Noch keine Merkmale.",
     "notesLoadError": "Notizen konnten nicht geladen werden.",
     "retry": "Erneut versuchen",
     "wikiUnspecified": "Nicht angegeben",
@@ -1161,7 +1161,7 @@
     "creatorStepLocked": "Noch nicht verfügbar",
     "creatorStepIdentity": "Identität",
     "creatorStepOrigin": "Herkunft",
-    "creatorStepFeat": "Talent",
+    "creatorStepFeat": "Merkmal",
     "creatorStepAbilities": "Attributwerte",
     "creatorStepSkills": "Fertigkeiten",
     "creatorStepSpells": "Zauber",
@@ -1185,8 +1185,8 @@
     "creatorChoose": "Wählen",
     "creatorSelected": "Ausgewählt",
     "creatorOriginRuleNote": "Hintergrundboni aus 2024 ersetzen feste Volksboni aus älteren Regeln.",
-    "creatorFeatOptionalHint": "Du kannst diesen Schritt überspringen. Talente aus allen Quellenbüchern werden unterstützt.",
-    "creatorRemoveFeat": "Talent entfernen",
+    "creatorFeatOptionalHint": "Du kannst diesen Schritt überspringen. Merkmale aus allen Quellenbüchern werden unterstützt.",
+    "creatorRemoveFeat": "Merkmal entfernen",
     "creatorManualChecklist": "Manuell klären",
     "creatorManualChecklistHint": "Diese Effekte sind nicht automatisiert. Kläre sie mit deiner Gruppe; sie blockieren die Erstellung nicht.",
     "creatorManualResolved": "Geklärt",
@@ -1223,7 +1223,7 @@
     "creatorAbilityRolledInvalid": "Würfle sechs Werte und ordne jeden einem anderen Attribut zu.",
     "creatorAbilityCustomInvalid": "Gib für jedes Attribut eine ganze Zahl von 3 bis 18 ein.",
     "creatorAbilityBonusAssignmentsRequired": "Ordne jeden Herkunftsbonus einem anderen Attribut zu.",
-    "creatorAbilityFeatBonusesRequired": "Ordne jede Attributserhöhung durch Talente einem anderen Attribut zu.",
+    "creatorAbilityFeatBonusesRequired": "Ordne jede Attributserhöhung durch Merkmale einem anderen Attribut zu.",
     "creatorClassSkillChoices": "Klassen-Fertigkeitsauswahl",
     "creatorChooseRemaining": "{remaining} von {total} übrig",
     "@creatorChooseRemaining": {
@@ -1233,7 +1233,7 @@
         }
     },
     "creatorAutoGranted": "Automatisch erhalten",
-    "creatorGrantedProficiencies": "Übungen durch Spezies, Hintergrund und Talente",
+    "creatorGrantedProficiencies": "Übungen durch Spezies, Hintergrund und Merkmale",
     "creatorChooseOptions": "{count} wählen: {label}",
     "@creatorChooseOptions": {
         "placeholders": {
@@ -1264,7 +1264,7 @@
     "creatorWeaponProficiency": "Waffen",
     "creatorSavingThrowProficiency": "Rettungswürfe",
     "creatorSkills": "Fertigkeiten",
-    "creatorSpellsIntro": "Wähle die Zauber, die dein Charakter jetzt wirken kann. Die Anzahl ergibt sich aus Klasse, Talenten, Spezies und Hintergrund.",
+    "creatorSpellsIntro": "Wähle die Zauber, die dein Charakter jetzt wirken kann. Die Anzahl ergibt sich aus Klasse, Merkmalen, Spezies und Hintergrund.",
     "creatorChangeSpells": "Zauber ändern",
     "creatorNoEligibleSpells": "Keine passenden Zauber gefunden.",
     "creatorBackToReview": "Zurück zur Zusammenfassung",
@@ -1357,11 +1357,11 @@
             "faces": {}
         }
     },
-    "creatorFeatsSummary": "Talente & Merkmale",
-    "creatorBackgroundFeat": "Hintergrundtalent",
+    "creatorFeatsSummary": "Merkmale & Klassenmerkmale",
+    "creatorBackgroundFeat": "Hintergrundmerkmal",
     "creatorSaving": "Charakter wird erstellt…",
     "creatorSaveFailed": "Der Charakter konnte nicht gespeichert werden. Es wurde nichts erstellt.",
-    "creatorFeatPicker": "Talent wählen",
+    "creatorFeatPicker": "Merkmal wählen",
     "creatorSpellPickerBanner": "Wähle {count} für {label}",
     "@creatorSpellPickerBanner": {
         "placeholders": {
@@ -1656,5 +1656,39 @@
                     "trackers": {}
             }
     },
-    "spellReachInvalid": "Gib eine Reichweite wie 18 m, Selbst oder Berührung ein."
+    "spellReachInvalid": "Gib eine Reichweite wie 18 m, Selbst oder Berührung ein.",
+    "creatorStandardSwapNotice": "{ability} auf {value} gesetzt. {other} hat jetzt {otherValue}.",
+    "@creatorStandardSwapNotice": {
+            "placeholders": {
+                    "ability": {},
+                    "value": {},
+                    "other": {},
+                    "otherValue": {}
+            }
+    },
+    "creatorLevelNeedsClass": "Wähle zuerst eine Klasse, um deine Stufe festzulegen.",
+    "creatorLevelClampWarning": "Diese Klasse unterstützt maximal Stufe {max}. Deine Stufe wird von {current} auf {max} gesenkt.",
+    "@creatorLevelClampWarning": {
+            "placeholders": {
+                    "max": {},
+                    "current": {}
+            }
+    },
+    "creatorOriginNeedsSpecies": "Wähle eine Spezies.",
+    "creatorOriginNeedsClass": "Wähle eine Klasse.",
+    "creatorOriginNeedsBackground": "Wähle einen Hintergrund.",
+    "creatorSpeciesLegacyHint": "Einige Quellenbücher von 2014 nennen Spezies \"Rasse\".",
+    "creatorClassSpellsTitle": "{className}-Zauber",
+    "@creatorClassSpellsTitle": {
+            "placeholders": {
+                    "className": {}
+            }
+    },
+    "creatorPickerLimitReached": "Du kannst höchstens {count} auswählen.",
+    "@creatorPickerLimitReached": {
+            "placeholders": {
+                    "count": {}
+            }
+    },
+    "creatorAbilityFieldRange": "3 bis 18"
 }

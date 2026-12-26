@@ -118,8 +118,8 @@
     "feat": "Feat",
     "classKey": "Class",
     "classesKey": "Classes",
-    "race": "Race",
-    "races": "Races",
+    "race": "Species",
+    "races": "Species",
     "background": "Background",
     "backgrounds": "Backgrounds",
     "abilities": "Abilities",
@@ -459,7 +459,7 @@
     "rolledValuesLabel": "Rolled values: {values}",
     "assignRolledValues": "Assign rolled values to abilities:",
     "rollAllTooltip": "Roll All",
-    "chooserace": "Choose Race",
+    "chooserace": "Choose Species",
     "choosebackground": "Choose Background",
     "completeallsteps": "Please complete all steps before creating the character.",
     "choosefeat": "Choose Feat",
@@ -482,7 +482,7 @@
         }
     },
     "fromBackground": "From Background",
-    "fromRace": "From Race",
+    "fromRace": "From Species",
     "choosespells": "Choose Spells",
     "maximumspelllevel": "Maximum Spell Level",
     "nospellsavailable": "No spells available for this class and level.",
@@ -646,7 +646,7 @@
     "languagesOptional": "Languages (optional)",
     "speed": "Speed",
     "addMonster": "Add Monster",
-    "addRace": "Add Race",
+    "addRace": "Add Species",
     "addBackground": "Add Background",
     "addClass": "Add Class",
     "addSpellWiki": "Add Spell",
@@ -1628,5 +1628,39 @@
                     "trackers": {}
             }
     },
-    "spellReachInvalid": "Enter a range such as 60 ft, Self or Touch."
+    "spellReachInvalid": "Enter a range such as 60 ft, Self or Touch.",
+    "creatorStandardSwapNotice": "{ability} set to {value}. {other} now has {otherValue}.",
+    "@creatorStandardSwapNotice": {
+            "placeholders": {
+                    "ability": {},
+                    "value": {},
+                    "other": {},
+                    "otherValue": {}
+            }
+    },
+    "creatorLevelNeedsClass": "Choose a class first to set your level.",
+    "creatorLevelClampWarning": "This class supports a maximum level of {max}. Your level will be lowered from {current} to {max}.",
+    "@creatorLevelClampWarning": {
+            "placeholders": {
+                    "max": {},
+                    "current": {}
+            }
+    },
+    "creatorOriginNeedsSpecies": "Choose a species.",
+    "creatorOriginNeedsClass": "Choose a class.",
+    "creatorOriginNeedsBackground": "Choose a background.",
+    "creatorSpeciesLegacyHint": "Some 2014 source books call species \"race\".",
+    "creatorClassSpellsTitle": "{className} spells",
+    "@creatorClassSpellsTitle": {
+            "placeholders": {
+                    "className": {}
+            }
+    },
+    "creatorPickerLimitReached": "You can select at most {count}.",
+    "@creatorPickerLimitReached": {
+            "placeholders": {
+                    "count": {}
+            }
+    },
+    "creatorAbilityFieldRange": "3 to 18"
 }

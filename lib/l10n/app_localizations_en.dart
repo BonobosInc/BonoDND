@@ -317,10 +317,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get classesKey => 'Classes';
 
   @override
-  String get race => 'Race';
+  String get race => 'Species';
 
   @override
-  String get races => 'Races';
+  String get races => 'Species';
 
   @override
   String get background => 'Background';
@@ -1245,7 +1245,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get rollAllTooltip => 'Roll All';
 
   @override
-  String get chooserace => 'Choose Race';
+  String get chooserace => 'Choose Species';
 
   @override
   String get choosebackground => 'Choose Background';
@@ -1283,7 +1283,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get fromBackground => 'From Background';
 
   @override
-  String get fromRace => 'From Race';
+  String get fromRace => 'From Species';
 
   @override
   String get choosespells => 'Choose Spells';
@@ -1665,7 +1665,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get addMonster => 'Add Monster';
 
   @override
-  String get addRace => 'Add Race';
+  String get addRace => 'Add Species';
 
   @override
   String get addBackground => 'Add Background';
@@ -3786,4 +3786,49 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get spellReachInvalid => 'Enter a range such as 60 ft, Self or Touch.';
+
+  @override
+  String creatorStandardSwapNotice(
+    Object ability,
+    Object value,
+    Object other,
+    Object otherValue,
+  ) {
+    return '$ability set to $value. $other now has $otherValue.';
+  }
+
+  @override
+  String get creatorLevelNeedsClass =>
+      'Choose a class first to set your level.';
+
+  @override
+  String creatorLevelClampWarning(Object max, Object current) {
+    return 'This class supports a maximum level of $max. Your level will be lowered from $current to $max.';
+  }
+
+  @override
+  String get creatorOriginNeedsSpecies => 'Choose a species.';
+
+  @override
+  String get creatorOriginNeedsClass => 'Choose a class.';
+
+  @override
+  String get creatorOriginNeedsBackground => 'Choose a background.';
+
+  @override
+  String get creatorSpeciesLegacyHint =>
+      'Some 2014 source books call species \"race\".';
+
+  @override
+  String creatorClassSpellsTitle(Object className) {
+    return '$className spells';
+  }
+
+  @override
+  String creatorPickerLimitReached(Object count) {
+    return 'You can select at most $count.';
+  }
+
+  @override
+  String get creatorAbilityFieldRange => '3 to 18';
 }

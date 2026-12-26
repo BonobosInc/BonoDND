@@ -7,6 +7,8 @@ import 'package:dnd/classes/creator/character_draft.dart';
 import 'package:dnd/classes/creator/creator_mechanics.dart';
 import 'package:dnd/classes/wiki_classes.dart';
 import 'package:dnd/classes/wiki_provenance.dart';
+import 'package:dnd/classes/wiki_catalog.dart';
+import 'package:dnd/classes/wiki_picker.dart';
 
 String _j(Object value) => jsonEncode(value);
 
@@ -489,11 +491,11 @@ void main() {
         expect(d.abilityError, 'abilityBonusAssignmentsRequired');
         d.setPrimaryAssignment(1, 'WIS');
         expect(d.finalScores, {
-          'STR': 15,
-          'DEX': 14,
-          'CON': 13,
-          'INT': 14,
-          'WIS': 11,
+          'STR': 13,
+          'DEX': 12,
+          'CON': 10,
+          'INT': 17,
+          'WIS': 15,
           'CHA': 8,
         });
         expect(d.originBonuses(), {'INT': 2, 'WIS': 1});
@@ -509,8 +511,8 @@ void main() {
         d.setPrimaryAssignment(0, 'INT');
         d.setPrimaryAssignment(1, 'CON');
         expect(d.abilitiesValid, isTrue);
-        expect(d.finalScores!['CON'], 14);
-        expect(d.finalScores!['WIS'], 10);
+        expect(d.finalScores!['CON'], 11);
+        expect(d.finalScores!['WIS'], 14);
         d.setPrimaryAssignment(1, 'INT');
         expect(d.abilitiesValid, isFalse);
       },
@@ -581,11 +583,11 @@ void main() {
       d.requestFeatChange(asi);
       d.setFeatPattern('feat', 0);
       d.setFeatAssignment('feat', 0, 'INT');
-      expect(d.finalScores!['INT'], 16);
+      expect(d.finalScores!['INT'], 19);
       d.setFeatPattern('feat', 1);
       d.setFeatAssignment('feat', 0, 'STR');
       d.setFeatAssignment('feat', 1, 'CHA');
-      expect(d.finalScores!['STR'], 16);
+      expect(d.finalScores!['STR'], 14);
       expect(d.finalScores!['CHA'], 9);
       // Actor adds +1 CHA but the draft has only one optional feat at a time.
       d.requestFeatChange(_feats().firstWhere((f) => f.name == 'Actor'));
@@ -725,14 +727,14 @@ void main() {
         );
         final classLeveled = quotas.firstWhere((q) => q.id == 'class:leveled');
         expect(classCantrips.max, 3);
-        expect(classLeveled.max, 3); // INT 14 => +2, level 1 => prepared 3
+        expect(classLeveled.max, 4); // INT 17 => +3, level 1 => prepared 4
         d.setSpellQuotaSelection(
           classCantrips.id,
           classCantrips.eligible.take(3).toList(),
         );
         d.setSpellQuotaSelection(
           classLeveled.id,
-          classLeveled.eligible.take(3).toList(),
+          classLeveled.eligible.take(4).toList(),
         );
         final clCantrips = quotas.firstWhere((q) => q.id.endsWith('grant-0:0'));
         final clLevel1 = quotas.firstWhere((q) => q.id.endsWith('grant-0:1'));
@@ -759,19 +761,19 @@ void main() {
           clCantrips.eligible.take(2).toList(),
         );
         expect(d.spellsValid, isTrue);
-        expect(d.selectedSpells, hasLength(9));
+        expect(d.selectedSpells, hasLength(10));
       },
     );
 
     test('lower Intelligence reduces prepared spell count', () {
       final d = _draft();
       _setupHybrid(d);
-      // Standard array: INT 12 -> +1, level 1 => 2 prepared spells.
+      // Standard array: INT 15 -> +2, level 1 => 3 prepared spells.
       d.setPrimaryAssignment(0, 'CHA');
       d.setPrimaryAssignment(1, 'WIS');
       final summaryCount = d.spellQuotas();
       final leveled = summaryCount.firstWhere((q) => q.id == 'class:leveled');
-      expect(leveled.max, 2);
+      expect(leveled.max, 3);
     });
   });
 
@@ -820,7 +822,7 @@ void main() {
       final d = _draft(random: Random(7));
       _setupHybrid(d);
       expect(d.hitDieFaces, 6);
-      expect(d.medianHp, 7); // d6 + CON 13 (+1)
+      expect(d.medianHp, 6); // d6 + CON 10 (+0)
       d.setCustomHp('0');
       d.setHpMethod('custom');
       expect(d.hpValid, isFalse);
@@ -829,14 +831,14 @@ void main() {
       expect(d.hpValid, isTrue);
       d.setHpMethod('roll');
       expect(d.rolledHpParts.length, 1);
-      expect(d.rolledHp, 7);
+      expect(d.rolledHp, 6);
       d.setHpMethod('median');
-      expect(d.hpValue, 7);
+      expect(d.hpValue, 6);
 
-      // Fighter d10 with default CON 13 (+1)
+      // Fighter d10 with class-aware CON 14 (+2)
       d.requestClassChange(_classFighter());
       expect(d.hitDieFaces, 10);
-      expect(d.medianHp, 11);
+      expect(d.medianHp, 12);
     });
 
     test('level changes require confirmation and clear only spells and HP', () {
@@ -1063,6 +1065,153 @@ void main() {
       final quotas = d.spellQuotas();
       final cantrips = quotas.firstWhere((q) => q.isCantrip);
       expect(cantrips.eligible.map((s) => s.name), contains('Trimmed Bolt'));
+    });
+  });
+
+  group('Wave 2 creator polish rules', () {
+    test('class-aware standard array and visible swap notice', () {
+      final d = _draft();
+      d.requestClassChange(_classWizard());
+      expect(d.baseScores, {
+        'INT': 15,
+        'WIS': 14,
+        'STR': 13,
+        'DEX': 12,
+        'CON': 10,
+        'CHA': 8,
+      });
+      d.setStandardScore('WIS', 15);
+      expect(d.baseScores['WIS'], 15);
+      expect(d.baseScores['INT'], 14);
+      expect(d.standardSwapNotice, isNotNull);
+      expect(d.standardSwapNotice!.ability, 'WIS');
+      expect(d.standardSwapNotice!.value, 15);
+      expect(d.standardSwapNotice!.otherAbility, 'INT');
+      expect(d.standardSwapNotice!.otherValue, 14);
+
+      final f = _draft();
+      f.requestClassChange(_classFighter());
+      expect(f.baseScores['STR'], 15);
+      expect(f.baseScores['CON'], 14);
+      expect(f.maxLevelForClass(_classWizard()), 2);
+      expect(f.wouldClampLevelForClass(_classWizard()), isFalse);
+      f.requestLevelChange(3);
+      expect(f.level, 3);
+      expect(f.wouldClampLevelForClass(_classWizard()), isTrue);
+    });
+
+    test(
+      'point-buy guards cap and budget and pattern switches keep choices',
+      () {
+        final d = _draft();
+        _setupHybrid(d);
+        d.setAbilityMethod('pointBuy');
+        expect(d.canChangePointBuy('STR', -1), isFalse);
+        for (var i = 0; i < 7; i++) {
+          d.changePointBuy('STR', 1);
+        }
+        expect(d.baseScores['STR'], 15);
+        expect(d.canChangePointBuy('STR', 1), isFalse);
+        expect(d.pointBuyUsed, 9);
+        // Fill the remaining budget; additional increments are rejected.
+        for (var i = 0; i < 7; i++) {
+          d.changePointBuy('DEX', 1); // 15 costs 9
+        }
+        for (var i = 0; i < 5; i++) {
+          d.changePointBuy('CON', 1); // 13 costs 5
+        }
+        for (var i = 0; i < 4; i++) {
+          d.changePointBuy('WIS', 1); // 12 costs 4
+        }
+        expect(d.pointBuyUsed, 27);
+        expect(d.canChangePointBuy('DEX', 1), isFalse);
+        expect(d.canChangePointBuy('CON', 1), isFalse);
+        d.changePointBuy('CON', 1);
+        expect(d.baseScores['CON'], 13);
+
+        // Changing origin bonus pattern preserves compatible slot choices.
+        d.setPrimaryPattern(0);
+        d.setPrimaryAssignment(0, 'INT');
+        d.setPrimaryAssignment(1, 'WIS');
+        d.setPrimaryPattern(1);
+        expect(d.primaryAssignments[0], 'INT');
+        expect(d.primaryAssignments[1], 'WIS');
+        expect(d.primaryAssignments.containsKey(2), isFalse);
+
+        // Feat pattern switch keeps compatible assignments.
+        final asi = _feats().firstWhere(
+          (f) => f.name == 'Ability Score Improvement',
+        );
+        d.requestFeatChange(asi);
+        d.setFeatPattern('feat', 0);
+        d.setFeatAssignment('feat', 0, 'INT');
+        d.setFeatPattern('feat', 1);
+        expect(d.featAssignments['feat']?[0], 'INT');
+      },
+    );
+
+    test('picker sessions enforce min and max selection counts', () {
+      final spells = _spells();
+      final session = WikiPickerSession(
+        mode: WikiPickerMode.multi,
+        category: WikiCategory.spells,
+        minSelection: 2,
+        maxSelection: 2,
+      );
+      expect(session.canConfirm, isFalse);
+      expect(session.setSelected(spells[0], true), isTrue);
+      expect(session.canConfirm, isFalse);
+      expect(session.setSelected(spells[1], true), isTrue);
+      expect(session.canConfirm, isTrue);
+      expect(session.setSelected(spells[2], true), isFalse);
+      expect(session.selectedCount, 2);
+      session.clear();
+      expect(session.canConfirm, isFalse);
+    });
+
+    test('flexible equipment enforces martial/simple and armor categories', () {
+      final longsword = _items().firstWhere((i) => i.name == 'Longsword');
+      final dagger = _items().firstWhere((i) => i.name == 'Dagger');
+      final quarterstaff = ItemData(
+        name: 'Quarterstaff',
+        type: 'M',
+        weight: '4',
+        value: '1',
+        text: 'Simple weapon',
+        dmg1: '1d6',
+      );
+      final armor = ItemData(
+        name: 'Chain Mail',
+        type: 'HA',
+        weight: '55',
+        value: '75',
+        text: 'Heavy armor',
+        ac: '16',
+      );
+      const martial = FlexibleEquipment(
+        type: 'weaponMartial',
+        category: 'martial',
+        label: 'any martial weapon',
+      );
+      const simple = FlexibleEquipment(
+        type: 'weaponSimple',
+        category: 'simple',
+        label: 'any simple weapon',
+      );
+      const armorPrompt = FlexibleEquipment(
+        type: 'armor',
+        category: 'armor',
+        label: 'any armor',
+      );
+      expect(flexibleEquipmentAccepts(martial, longsword), isTrue);
+      expect(flexibleEquipmentAccepts(martial, dagger), isFalse);
+      expect(flexibleEquipmentAccepts(martial, quarterstaff), isFalse);
+      expect(flexibleEquipmentAccepts(martial, armor), isFalse);
+      expect(flexibleEquipmentAccepts(simple, dagger), isTrue);
+      expect(flexibleEquipmentAccepts(simple, quarterstaff), isTrue);
+      expect(flexibleEquipmentAccepts(simple, longsword), isFalse);
+      expect(flexibleEquipmentAccepts(armorPrompt, armor), isTrue);
+      expect(flexibleEquipmentAccepts(armorPrompt, longsword), isFalse);
     });
   });
 }

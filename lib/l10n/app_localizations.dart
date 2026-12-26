@@ -698,13 +698,13 @@ abstract class AppLocalizations {
   /// No description provided for @race.
   ///
   /// In de, this message translates to:
-  /// **'Rasse'**
+  /// **'Spezies'**
   String get race;
 
   /// No description provided for @races.
   ///
   /// In de, this message translates to:
-  /// **'Rassen'**
+  /// **'Spezies'**
   String get races;
 
   /// No description provided for @background.
@@ -734,7 +734,7 @@ abstract class AppLocalizations {
   /// No description provided for @talents.
   ///
   /// In de, this message translates to:
-  /// **'Talente'**
+  /// **'Merkmale'**
   String get talents;
 
   /// No description provided for @monster.
@@ -2468,7 +2468,7 @@ abstract class AppLocalizations {
   /// No description provided for @chooserace.
   ///
   /// In de, this message translates to:
-  /// **'Volk auswählen'**
+  /// **'Spezies auswählen'**
   String get chooserace;
 
   /// No description provided for @choosebackground.
@@ -2534,7 +2534,7 @@ abstract class AppLocalizations {
   /// No description provided for @fromRace.
   ///
   /// In de, this message translates to:
-  /// **'Vom Volk'**
+  /// **'Von der Spezies'**
   String get fromRace;
 
   /// No description provided for @choosespells.
@@ -3230,7 +3230,7 @@ abstract class AppLocalizations {
   /// No description provided for @addRace.
   ///
   /// In de, this message translates to:
-  /// **'Rasse hinzufügen'**
+  /// **'Spezies hinzufügen'**
   String get addRace;
 
   /// No description provided for @addBackground.
@@ -3254,7 +3254,7 @@ abstract class AppLocalizations {
   /// No description provided for @addTalent.
   ///
   /// In de, this message translates to:
-  /// **'Talent hinzufügen'**
+  /// **'Merkmal hinzufügen'**
   String get addTalent;
 
   /// No description provided for @addFeat.
@@ -4238,7 +4238,7 @@ abstract class AppLocalizations {
   /// No description provided for @quickNotesSubtitle.
   ///
   /// In de, this message translates to:
-  /// **'Hintergrund, Persönlichkeit & Talente'**
+  /// **'Hintergrund, Persönlichkeit & Merkmale'**
   String get quickNotesSubtitle;
 
   /// No description provided for @appStatus.
@@ -4496,7 +4496,7 @@ abstract class AppLocalizations {
   /// No description provided for @noFeatsYet.
   ///
   /// In de, this message translates to:
-  /// **'Noch keine Talente.'**
+  /// **'Noch keine Merkmale.'**
   String get noFeatsYet;
 
   /// No description provided for @notesLoadError.
@@ -5408,7 +5408,7 @@ abstract class AppLocalizations {
   /// No description provided for @creatorStepFeat.
   ///
   /// In de, this message translates to:
-  /// **'Talent'**
+  /// **'Merkmal'**
   String get creatorStepFeat;
 
   /// No description provided for @creatorStepAbilities.
@@ -5522,13 +5522,13 @@ abstract class AppLocalizations {
   /// No description provided for @creatorFeatOptionalHint.
   ///
   /// In de, this message translates to:
-  /// **'Du kannst diesen Schritt überspringen. Talente aus allen Quellenbüchern werden unterstützt.'**
+  /// **'Du kannst diesen Schritt überspringen. Merkmale aus allen Quellenbüchern werden unterstützt.'**
   String get creatorFeatOptionalHint;
 
   /// No description provided for @creatorRemoveFeat.
   ///
   /// In de, this message translates to:
-  /// **'Talent entfernen'**
+  /// **'Merkmal entfernen'**
   String get creatorRemoveFeat;
 
   /// No description provided for @creatorManualChecklist.
@@ -5660,7 +5660,7 @@ abstract class AppLocalizations {
   /// No description provided for @creatorAbilityFeatBonusesRequired.
   ///
   /// In de, this message translates to:
-  /// **'Ordne jede Attributserhöhung durch Talente einem anderen Attribut zu.'**
+  /// **'Ordne jede Attributserhöhung durch Merkmale einem anderen Attribut zu.'**
   String get creatorAbilityFeatBonusesRequired;
 
   /// No description provided for @creatorClassSkillChoices.
@@ -5684,7 +5684,7 @@ abstract class AppLocalizations {
   /// No description provided for @creatorGrantedProficiencies.
   ///
   /// In de, this message translates to:
-  /// **'Übungen durch Spezies, Hintergrund und Talente'**
+  /// **'Übungen durch Spezies, Hintergrund und Merkmale'**
   String get creatorGrantedProficiencies;
 
   /// No description provided for @creatorChooseOptions.
@@ -5768,7 +5768,7 @@ abstract class AppLocalizations {
   /// No description provided for @creatorSpellsIntro.
   ///
   /// In de, this message translates to:
-  /// **'Wähle die Zauber, die dein Charakter jetzt wirken kann. Die Anzahl ergibt sich aus Klasse, Talenten, Spezies und Hintergrund.'**
+  /// **'Wähle die Zauber, die dein Charakter jetzt wirken kann. Die Anzahl ergibt sich aus Klasse, Merkmalen, Spezies und Hintergrund.'**
   String get creatorSpellsIntro;
 
   /// No description provided for @creatorChangeSpells.
@@ -6062,13 +6062,13 @@ abstract class AppLocalizations {
   /// No description provided for @creatorFeatsSummary.
   ///
   /// In de, this message translates to:
-  /// **'Talente & Merkmale'**
+  /// **'Merkmale & Klassenmerkmale'**
   String get creatorFeatsSummary;
 
   /// No description provided for @creatorBackgroundFeat.
   ///
   /// In de, this message translates to:
-  /// **'Hintergrundtalent'**
+  /// **'Hintergrundmerkmal'**
   String get creatorBackgroundFeat;
 
   /// No description provided for @creatorSaving.
@@ -6086,7 +6086,7 @@ abstract class AppLocalizations {
   /// No description provided for @creatorFeatPicker.
   ///
   /// In de, this message translates to:
-  /// **'Talent wählen'**
+  /// **'Merkmal wählen'**
   String get creatorFeatPicker;
 
   /// No description provided for @creatorSpellPickerBanner.
@@ -7108,6 +7108,71 @@ abstract class AppLocalizations {
   /// In de, this message translates to:
   /// **'Gib eine Reichweite wie 18 m, Selbst oder Berührung ein.'**
   String get spellReachInvalid;
+
+  /// No description provided for @creatorStandardSwapNotice.
+  ///
+  /// In de, this message translates to:
+  /// **'{ability} auf {value} gesetzt. {other} hat jetzt {otherValue}.'**
+  String creatorStandardSwapNotice(
+    Object ability,
+    Object value,
+    Object other,
+    Object otherValue,
+  );
+
+  /// No description provided for @creatorLevelNeedsClass.
+  ///
+  /// In de, this message translates to:
+  /// **'Wähle zuerst eine Klasse, um deine Stufe festzulegen.'**
+  String get creatorLevelNeedsClass;
+
+  /// No description provided for @creatorLevelClampWarning.
+  ///
+  /// In de, this message translates to:
+  /// **'Diese Klasse unterstützt maximal Stufe {max}. Deine Stufe wird von {current} auf {max} gesenkt.'**
+  String creatorLevelClampWarning(Object max, Object current);
+
+  /// No description provided for @creatorOriginNeedsSpecies.
+  ///
+  /// In de, this message translates to:
+  /// **'Wähle eine Spezies.'**
+  String get creatorOriginNeedsSpecies;
+
+  /// No description provided for @creatorOriginNeedsClass.
+  ///
+  /// In de, this message translates to:
+  /// **'Wähle eine Klasse.'**
+  String get creatorOriginNeedsClass;
+
+  /// No description provided for @creatorOriginNeedsBackground.
+  ///
+  /// In de, this message translates to:
+  /// **'Wähle einen Hintergrund.'**
+  String get creatorOriginNeedsBackground;
+
+  /// No description provided for @creatorSpeciesLegacyHint.
+  ///
+  /// In de, this message translates to:
+  /// **'Einige Quellenbücher von 2014 nennen Spezies \"Rasse\".'**
+  String get creatorSpeciesLegacyHint;
+
+  /// No description provided for @creatorClassSpellsTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'{className}-Zauber'**
+  String creatorClassSpellsTitle(Object className);
+
+  /// No description provided for @creatorPickerLimitReached.
+  ///
+  /// In de, this message translates to:
+  /// **'Du kannst höchstens {count} auswählen.'**
+  String creatorPickerLimitReached(Object count);
+
+  /// No description provided for @creatorAbilityFieldRange.
+  ///
+  /// In de, this message translates to:
+  /// **'3 bis 18'**
+  String get creatorAbilityFieldRange;
 }
 
 class _AppLocalizationsDelegate
