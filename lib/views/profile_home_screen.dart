@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:dnd/views/character_creator/character_creator.dart';
@@ -6,6 +7,7 @@ import 'package:dnd/views/session/client_view.dart';
 import 'package:dnd/views/session/host.dart';
 import 'package:dnd/views/session/session_view.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:dnd/classes/wiki_parser.dart';
@@ -28,6 +30,11 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'wiki_view.dart';
 
+/// Route observer used to reset Home's double-back exit guard when another
+/// route is pushed above or returns to Home.
+final RouteObserver<PageRoute<dynamic>> homeRouteObserver =
+    RouteObserver<PageRoute<dynamic>>();
+
 /// Finds the character matching a connected client's player name, falling back
 /// to the first available profile. Returns null when no profiles exist.
 Character? findProfileForClient(List<Character> profiles, String? playerName) {
@@ -42,17 +49,23 @@ class ProfileHomeScreen extends StatefulWidget {
   final WikiParser wikiParser;
   final ProfileManager? profileManager;
 
+  /// Test hooks for Android back-button behavior.
+  final bool? isAndroid;
+  final VoidCallback? onExitApp;
+
   const ProfileHomeScreen({
     super.key,
     required this.wikiParser,
     this.profileManager,
+    this.isAndroid,
+    this.onExitApp,
   });
 
   @override
   ProfileHomeScreenState createState() => ProfileHomeScreenState();
 }
 
-class ProfileHomeScreenState extends State<ProfileHomeScreen> {
+class ProfileHomeScreenState extends State<ProfileHomeScreen> with RouteAware {
   late ProfileManager profileManager;
   bool _isImporting = false;
   bool _isInitializing = true;
@@ -62,6 +75,11 @@ class ProfileHomeScreenState extends State<ProfileHomeScreen> {
   static const String _lastProfilePrefKey = 'last_profile_id';
   final TextEditingController _searchController = TextEditingController();
   final SessionManager _sessionManager = SessionManager();
+  Timer? _exitResetTimer;
+  bool _exitArmed = false;
+  PageRoute<dynamic>? _subscribedRoute;
+
+  bool get _isAndroid => widget.isAndroid ?? (!kIsWeb && Platform.isAndroid);
 
   @override
   void initState() {
@@ -69,6 +87,69 @@ class ProfileHomeScreenState extends State<ProfileHomeScreen> {
     profileManager = widget.profileManager ?? ProfileManager();
     _initializeProfiles();
     _loadLastPlayed();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final route = ModalRoute.of(context);
+    if (route is PageRoute<dynamic> && route != _subscribedRoute) {
+      if (_subscribedRoute != null) {
+        homeRouteObserver.unsubscribe(this);
+      }
+      homeRouteObserver.subscribe(this, route);
+      _subscribedRoute = route;
+    }
+  }
+
+  @override
+  void didPushNext() {
+    _resetExitArmed();
+  }
+
+  @override
+  void didPopNext() {
+    _resetExitArmed();
+  }
+
+  void _resetExitArmed({bool hideSnackBar = true}) {
+    _exitArmed = false;
+    _exitResetTimer?.cancel();
+    _exitResetTimer = null;
+    if (hideSnackBar && mounted) {
+      ScaffoldMessenger.maybeOf(context)?.hideCurrentSnackBar();
+    }
+  }
+
+  void _handleSystemBack() {
+    if (_exitArmed) {
+      _exitArmed = false;
+      _exitResetTimer?.cancel();
+      _exitResetTimer = null;
+      final onExit = widget.onExitApp;
+      if (onExit != null) {
+        onExit();
+      } else {
+        SystemNavigator.pop();
+      }
+      return;
+    }
+    _exitArmed = true;
+    _exitResetTimer?.cancel();
+    _exitResetTimer = Timer(
+      const Duration(seconds: 2),
+      () => _resetExitArmed(hideSnackBar: false),
+    );
+    final loc = AppLocalizations.of(context)!;
+    final messenger = ScaffoldMessenger.of(context);
+    messenger.hideCurrentSnackBar();
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(loc.pressBackAgainToExit, textAlign: TextAlign.center),
+        duration: const Duration(seconds: 2),
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
   }
 
   Future<void> _loadLastPlayed() async {
@@ -107,6 +188,11 @@ class ProfileHomeScreenState extends State<ProfileHomeScreen> {
 
   @override
   void dispose() {
+    _exitResetTimer?.cancel();
+    if (_subscribedRoute != null) {
+      homeRouteObserver.unsubscribe(this);
+      _subscribedRoute = null;
+    }
     _searchController.dispose();
     super.dispose();
   }
@@ -1121,211 +1207,218 @@ class ProfileHomeScreenState extends State<ProfileHomeScreen> {
       }
     }
 
-    return Scaffold(
-      appBar: DndAppBar(
-        title: 'BonoDND',
-        subtitle: loc.appTagline,
-        iconAsset: DndIcons.logoDnd,
-        actions: [
-          Builder(
-            builder: (menuContext) => PopupMenuButton<String>(
-              popUpAnimationStyle: DndMotion.menuAnimationStyle(context),
-              tooltip: loc.moreActions,
-              icon: Icon(Icons.more_vert_rounded, color: p.gold),
-              onSelected: (value) async {
-                switch (value) {
-                  case 'clear':
-                    await _clearDatabase();
-                    break;
-                  case 'info':
-                    showAppStatusDialog(context);
-                    break;
-                }
-              },
-              itemBuilder: (BuildContext context) {
-                return [
-                  _menuItem(
-                    context,
-                    loc.appStatus,
-                    DndIcons.inspiration,
-                    'info',
-                  ),
-                  _menuItem(
-                    context,
-                    loc.cleardatabase,
-                    DndIcons.hazard,
-                    'clear',
-                    color: p.error,
-                  ),
-                ];
-              },
+    return PopScope(
+      canPop: !_isAndroid,
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop || !_isAndroid) return;
+        _handleSystemBack();
+      },
+      child: Scaffold(
+        appBar: DndAppBar(
+          title: 'BonoDND',
+          subtitle: loc.appTagline,
+          iconAsset: DndIcons.logoDnd,
+          actions: [
+            Builder(
+              builder: (menuContext) => PopupMenuButton<String>(
+                popUpAnimationStyle: DndMotion.menuAnimationStyle(context),
+                tooltip: loc.moreActions,
+                icon: Icon(Icons.more_vert_rounded, color: p.gold),
+                onSelected: (value) async {
+                  switch (value) {
+                    case 'clear':
+                      await _clearDatabase();
+                      break;
+                    case 'info':
+                      showAppStatusDialog(context);
+                      break;
+                  }
+                },
+                itemBuilder: (BuildContext context) {
+                  return [
+                    _menuItem(
+                      context,
+                      loc.appStatus,
+                      DndIcons.inspiration,
+                      'info',
+                    ),
+                    _menuItem(
+                      context,
+                      loc.cleardatabase,
+                      DndIcons.hazard,
+                      'clear',
+                      color: p.error,
+                    ),
+                  ];
+                },
+              ),
             ),
-          ),
-        ],
-      ),
-      body: DndBackdrop(
-        child: DndStateSwitcher(
-          child: _isImporting || _isInitializing
-              ? const DndLoadingState(key: ValueKey('home-loading'))
-              : KeyedSubtree(
-                  key: const ValueKey('home-content'),
-                  child: LayoutBuilder(
-                    builder: (context, constraints) {
-                      final width = constraints.maxWidth;
-                      final isCompact = width < DndBreakpoints.compact;
-                      final isWide = width >= 900;
-                      final horizontalPadding = isCompact
-                          ? 16.0
-                          : (width < 1200 ? 24.0 : 32.0);
+          ],
+        ),
+        body: DndBackdrop(
+          child: DndStateSwitcher(
+            child: _isImporting || _isInitializing
+                ? const DndLoadingState(key: ValueKey('home-loading'))
+                : KeyedSubtree(
+                    key: const ValueKey('home-content'),
+                    child: LayoutBuilder(
+                      builder: (context, constraints) {
+                        final width = constraints.maxWidth;
+                        final isCompact = width < DndBreakpoints.compact;
+                        final isWide = width >= 900;
+                        final horizontalPadding = isCompact
+                            ? 16.0
+                            : (width < 1200 ? 24.0 : 32.0);
 
-                      return SingleChildScrollView(
-                        padding: EdgeInsets.fromLTRB(
-                          horizontalPadding,
-                          isCompact ? 16 : 24,
-                          horizontalPadding,
-                          36,
-                        ),
-                        child: Center(
-                          child: ConstrainedBox(
-                            constraints: const BoxConstraints(maxWidth: 1160),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                _buildHero(context, loc, p, isWide),
-                                const SizedBox(height: 26),
-                                Row(
-                                  children: [
-                                    Expanded(
-                                      child: DndSectionHeader(
-                                        title: loc.characters,
-                                        iconAsset: DndIcons.party,
-                                      ),
-                                    ),
-                                    if (profiles.isNotEmpty)
-                                      DndBadge(
-                                        label: '${profiles.length}',
-                                        iconAsset: DndIcons.person,
-                                      ),
-                                  ],
-                                ),
-                                const SizedBox(height: 14),
-                                if (profiles.isEmpty)
-                                  Padding(
-                                    padding: EdgeInsets.symmetric(
-                                      vertical: isCompact ? 10 : 30,
-                                    ),
-                                    child: DndEmptyState(
-                                      iconAsset: DndIcons.adventureBook,
-                                      title: loc.nocharfound,
-                                      message: loc.noCharactersMessage,
-                                      actionLabel: loc.createnewchar,
-                                      onAction: _addNewProfile,
-                                      secondaryActionLabel: loc.importchar,
-                                      onSecondaryAction:
-                                          _importProfileFromXmlFile,
-                                    ),
-                                  )
-                                else ...[
-                                  if (profiles.length > 3) ...[
-                                    ConstrainedBox(
-                                      constraints: const BoxConstraints(
-                                        maxWidth: 380,
-                                      ),
-                                      child: TextField(
-                                        controller: _searchController,
-                                        onChanged: (value) => setState(
-                                          () => _searchQuery = value,
-                                        ),
-                                        decoration: InputDecoration(
-                                          hintText: loc.searchCharacters,
-                                          prefixIcon: Padding(
-                                            padding: const EdgeInsets.all(13),
-                                            child: DndIcon(
-                                              DndIcons.search,
-                                              size: 19,
-                                              color: p.textMuted,
-                                            ),
-                                          ),
-                                          suffixIcon: _searchQuery.isEmpty
-                                              ? null
-                                              : IconButton(
-                                                  tooltip: loc.abort,
-                                                  icon: Icon(
-                                                    Icons.close_rounded,
-                                                    size: 18,
-                                                  ),
-                                                  onPressed: () {
-                                                    _searchController.clear();
-                                                    setState(
-                                                      () => _searchQuery = '',
-                                                    );
-                                                  },
-                                                ),
+                        return SingleChildScrollView(
+                          padding: EdgeInsets.fromLTRB(
+                            horizontalPadding,
+                            isCompact ? 16 : 24,
+                            horizontalPadding,
+                            36,
+                          ),
+                          child: Center(
+                            child: ConstrainedBox(
+                              constraints: const BoxConstraints(maxWidth: 1160),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  _buildHero(context, loc, p, isWide),
+                                  const SizedBox(height: 26),
+                                  Row(
+                                    children: [
+                                      Expanded(
+                                        child: DndSectionHeader(
+                                          title: loc.characters,
+                                          iconAsset: DndIcons.party,
                                         ),
                                       ),
-                                    ),
-                                    const SizedBox(height: 16),
-                                  ],
-                                  if (visibleProfiles.isEmpty)
-                                    DndEmptyState(
-                                      iconAsset: DndIcons.search,
-                                      title: loc.nocharfound,
-                                      message: loc.noSearchResultsHint,
-                                      actionLabel: loc.clearSearch,
-                                      onAction: () {
-                                        _searchController.clear();
-                                        setState(() => _searchQuery = '');
-                                      },
+                                      if (profiles.isNotEmpty)
+                                        DndBadge(
+                                          label: '${profiles.length}',
+                                          iconAsset: DndIcons.person,
+                                        ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 14),
+                                  if (profiles.isEmpty)
+                                    Padding(
+                                      padding: EdgeInsets.symmetric(
+                                        vertical: isCompact ? 10 : 30,
+                                      ),
+                                      child: DndEmptyState(
+                                        iconAsset: DndIcons.adventureBook,
+                                        title: loc.nocharfound,
+                                        message: loc.noCharactersMessage,
+                                        actionLabel: loc.createnewchar,
+                                        onAction: _addNewProfile,
+                                        secondaryActionLabel: loc.importchar,
+                                        onSecondaryAction:
+                                            _importProfileFromXmlFile,
+                                      ),
                                     )
-                                  else
-                                    LayoutBuilder(
-                                      builder: (context, gridConstraints) {
-                                        final gridWidth =
-                                            gridConstraints.maxWidth;
-                                        final columns = gridWidth >= 980
-                                            ? 3
-                                            : (gridWidth >= 620 ? 2 : 1);
-                                        const spacing = 14.0;
-                                        final cardWidth =
-                                            (gridWidth -
-                                                spacing * (columns - 1)) /
-                                            columns;
-                                        return Wrap(
-                                          spacing: spacing,
-                                          runSpacing: spacing,
-                                          children: visibleProfiles
-                                              .map(
-                                                (profile) => SizedBox(
-                                                  width: cardWidth,
-                                                  child: _buildProfileCard(
-                                                    context,
-                                                    loc,
-                                                    p,
-                                                    profile,
+                                  else ...[
+                                    if (profiles.length > 3) ...[
+                                      ConstrainedBox(
+                                        constraints: const BoxConstraints(
+                                          maxWidth: 380,
+                                        ),
+                                        child: TextField(
+                                          controller: _searchController,
+                                          onChanged: (value) => setState(
+                                            () => _searchQuery = value,
+                                          ),
+                                          decoration: InputDecoration(
+                                            hintText: loc.searchCharacters,
+                                            prefixIcon: Padding(
+                                              padding: const EdgeInsets.all(13),
+                                              child: DndIcon(
+                                                DndIcons.search,
+                                                size: 19,
+                                                color: p.textMuted,
+                                              ),
+                                            ),
+                                            suffixIcon: _searchQuery.isEmpty
+                                                ? null
+                                                : IconButton(
+                                                    tooltip: loc.abort,
+                                                    icon: Icon(
+                                                      Icons.close_rounded,
+                                                      size: 18,
+                                                    ),
+                                                    onPressed: () {
+                                                      _searchController.clear();
+                                                      setState(
+                                                        () => _searchQuery = '',
+                                                      );
+                                                    },
                                                   ),
-                                                ),
-                                              )
-                                              .toList(),
-                                        );
-                                      },
-                                    ),
+                                          ),
+                                        ),
+                                      ),
+                                      const SizedBox(height: 16),
+                                    ],
+                                    if (visibleProfiles.isEmpty)
+                                      DndEmptyState(
+                                        iconAsset: DndIcons.search,
+                                        title: loc.nocharfound,
+                                        message: loc.noSearchResultsHint,
+                                        actionLabel: loc.clearSearch,
+                                        onAction: () {
+                                          _searchController.clear();
+                                          setState(() => _searchQuery = '');
+                                        },
+                                      )
+                                    else
+                                      LayoutBuilder(
+                                        builder: (context, gridConstraints) {
+                                          final gridWidth =
+                                              gridConstraints.maxWidth;
+                                          final columns = gridWidth >= 980
+                                              ? 3
+                                              : (gridWidth >= 620 ? 2 : 1);
+                                          const spacing = 14.0;
+                                          final cardWidth =
+                                              (gridWidth -
+                                                  spacing * (columns - 1)) /
+                                              columns;
+                                          return Wrap(
+                                            spacing: spacing,
+                                            runSpacing: spacing,
+                                            children: visibleProfiles
+                                                .map(
+                                                  (profile) => SizedBox(
+                                                    width: cardWidth,
+                                                    child: _buildProfileCard(
+                                                      context,
+                                                      loc,
+                                                      p,
+                                                      profile,
+                                                    ),
+                                                  ),
+                                                )
+                                                .toList(),
+                                          );
+                                        },
+                                      ),
+                                  ],
+                                  const SizedBox(height: 30),
+                                  DndSectionHeader(
+                                    title: loc.quickActions,
+                                    iconAsset: DndIcons.explore,
+                                  ),
+                                  const SizedBox(height: 12),
+                                  _buildQuickActions(context, loc, isWide),
+                                  const SizedBox(height: 30),
                                 ],
-                                const SizedBox(height: 30),
-                                DndSectionHeader(
-                                  title: loc.quickActions,
-                                  iconAsset: DndIcons.explore,
-                                ),
-                                const SizedBox(height: 12),
-                                _buildQuickActions(context, loc, isWide),
-                                const SizedBox(height: 30),
-                              ],
+                              ),
                             ),
                           ),
-                        ),
-                      );
-                    },
+                        );
+                      },
+                    ),
                   ),
-                ),
+          ),
         ),
       ),
     );

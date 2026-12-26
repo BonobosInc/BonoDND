@@ -1,11 +1,12 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/foundation.dart';
 import 'package:dnd/main.dart';
 import 'package:dnd/l10n/app_localizations.dart';
+import 'package:dnd/configs/app_links.dart';
 import 'package:dnd/configs/changelog.dart';
 import 'package:dnd/configs/version.dart';
 import 'package:dnd/configs/auto_updater.dart';
 import 'package:dnd/configs/units.dart';
-import 'package:dnd/views/appstatus.dart';
 import 'package:dnd/theme/dnd_motion.dart';
 import 'package:dnd/theme/dnd_palette.dart';
 import 'package:dnd/views/whats_new_page.dart';
@@ -20,7 +21,21 @@ class SettingsPage extends StatefulWidget {
   /// Optional test hook replacing the real update check.
   final Future<UpdateCheckResult> Function(BuildContext context)? updateChecker;
 
-  const SettingsPage({super.key, this.showUpdateChecks, this.updateChecker});
+  /// Optional test hooks for sharing and rating; defaults use platform APIs.
+  final Future<AppShareOutcome> Function(String message)? shareApp;
+  final Future<bool> Function()? rateApp;
+
+  /// Explicit Android override for widget tests.
+  final bool? isAndroid;
+
+  const SettingsPage({
+    super.key,
+    this.showUpdateChecks,
+    this.updateChecker,
+    this.shareApp,
+    this.rateApp,
+    this.isAndroid,
+  });
 
   @override
   State<SettingsPage> createState() => _SettingsPageState();
@@ -44,6 +59,39 @@ class _SettingsPageState extends State<SettingsPage> {
     final supported = await isInAppUpdateSupported();
     if (!mounted) return;
     setState(() => _showUpdates = supported);
+  }
+
+  bool get _isAndroid =>
+      widget.isAndroid ??
+      (!kIsWeb && defaultTargetPlatform == TargetPlatform.android);
+
+  Future<void> _shareApp() async {
+    final loc = AppLocalizations.of(context)!;
+    final message = loc.shareAppMessage(playStoreListingUrl);
+    try {
+      final outcome = await (widget.shareApp ?? shareBonoDnd)(message);
+      if (!mounted) return;
+      if (outcome == AppShareOutcome.copied) {
+        showDndSnackBar(context, loc.shareLinkCopied);
+      }
+    } catch (_) {
+      if (!mounted) return;
+      showDndErrorSnackBar(context, loc.shareAppFailed);
+    }
+  }
+
+  Future<void> _rateApp() async {
+    final loc = AppLocalizations.of(context)!;
+    try {
+      final opened = await (widget.rateApp ?? openPlayStoreRating)();
+      if (!mounted) return;
+      if (!opened) {
+        showDndErrorSnackBar(context, loc.rateAppFailed);
+      }
+    } catch (_) {
+      if (!mounted) return;
+      showDndErrorSnackBar(context, loc.rateAppFailed);
+    }
   }
 
   Future<void> _runUpdateCheck() async {
@@ -409,12 +457,25 @@ class _SettingsPageState extends State<SettingsPage> {
                     const SizedBox(height: 12),
                   ],
                   DndActionTile(
-                    title: localizations.appStatus,
-                    iconAsset: DndIcons.inspiration,
-                    accentColor: p.gold,
-                    onTap: () => showAppStatusDialog(context),
+                    key: const ValueKey('settings-share-row'),
+                    title: localizations.shareAppTitle,
+                    subtitle: localizations.shareAppSubtitle,
+                    iconAsset: DndIcons.social,
+                    accentColor: p.accentTeal,
+                    onTap: _shareApp,
                   ),
                   const SizedBox(height: 12),
+                  if (_isAndroid) ...[
+                    DndActionTile(
+                      key: const ValueKey('settings-rate-row'),
+                      title: localizations.rateAppTitle,
+                      subtitle: localizations.rateAppSubtitle,
+                      iconAsset: DndIcons.star,
+                      accentColor: p.gold,
+                      onTap: _rateApp,
+                    ),
+                    const SizedBox(height: 12),
+                  ],
                   DndCard(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,

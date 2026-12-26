@@ -1,6 +1,19 @@
 {
     "@@locale": "de",
     "settings": "Einstellungen",
+    "shareAppTitle": "BonoDND teilen",
+    "shareAppSubtitle": "Play-Store-Link an Freunde senden",
+    "shareAppMessage": "Schau dir BonoDND an – ein D&D-Begleiter für Charaktere, Kompendium und Spielrunden: {url}",
+    "@shareAppMessage": {
+        "placeholders": {
+            "url": {}
+        }
+    },
+    "shareLinkCopied": "Link in die Zwischenablage kopiert",
+    "shareAppFailed": "BonoDND konnte nicht geteilt werden. Bitte versuche es erneut.",
+    "rateAppTitle": "BonoDND bewerten",
+    "rateAppSubtitle": "Play-Store-Eintrag öffnen",
+    "rateAppFailed": "Der Play Store konnte nicht geöffnet werden. Bitte versuche es erneut.",
     "darkMode": "Dunkelmodus",
     "language": "Sprache",
     "close": "Schließen",
@@ -512,6 +525,7 @@
     },
     "notrolledyet": "Noch nicht gewürfelt",
     "exitConfirmationMessage": "Bist du sicher, dass du abbrechen möchtest? Dein Fortschritt geht verloren.",
+    "pressBackAgainToExit": "Zum Beenden erneut zurückdrücken",
     "exitCharacterCreator": "Charaktererstellung beenden",
     "session": "Sitzung",
     "hostSession": "Sitzung hosten",

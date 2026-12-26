@@ -112,6 +112,7 @@ class DNDApp extends StatelessWidget {
           builder: (context, locale, _) {
             return MaterialApp(
               navigatorKey: navigatorKey,
+              navigatorObservers: [homeRouteObserver],
               title: 'DND App',
               locale: locale,
               theme: DndTheme.light(),

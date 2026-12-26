@@ -13,6 +13,34 @@ class AppLocalizationsDe extends AppLocalizations {
   String get settings => 'Einstellungen';
 
   @override
+  String get shareAppTitle => 'BonoDND teilen';
+
+  @override
+  String get shareAppSubtitle => 'Play-Store-Link an Freunde senden';
+
+  @override
+  String shareAppMessage(Object url) {
+    return 'Schau dir BonoDND an – ein D&D-Begleiter für Charaktere, Kompendium und Spielrunden: $url';
+  }
+
+  @override
+  String get shareLinkCopied => 'Link in die Zwischenablage kopiert';
+
+  @override
+  String get shareAppFailed =>
+      'BonoDND konnte nicht geteilt werden. Bitte versuche es erneut.';
+
+  @override
+  String get rateAppTitle => 'BonoDND bewerten';
+
+  @override
+  String get rateAppSubtitle => 'Play-Store-Eintrag öffnen';
+
+  @override
+  String get rateAppFailed =>
+      'Der Play Store konnte nicht geöffnet werden. Bitte versuche es erneut.';
+
+  @override
   String get darkMode => 'Dunkelmodus';
 
   @override
@@ -1334,6 +1362,9 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get exitConfirmationMessage =>
       'Bist du sicher, dass du abbrechen möchtest? Dein Fortschritt geht verloren.';
+
+  @override
+  String get pressBackAgainToExit => 'Zum Beenden erneut zurückdrücken';
 
   @override
   String get exitCharacterCreator => 'Charaktererstellung beenden';

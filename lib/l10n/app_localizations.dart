@@ -101,6 +101,54 @@ abstract class AppLocalizations {
   /// **'Einstellungen'**
   String get settings;
 
+  /// No description provided for @shareAppTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'BonoDND teilen'**
+  String get shareAppTitle;
+
+  /// No description provided for @shareAppSubtitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Play-Store-Link an Freunde senden'**
+  String get shareAppSubtitle;
+
+  /// No description provided for @shareAppMessage.
+  ///
+  /// In de, this message translates to:
+  /// **'Schau dir BonoDND an – ein D&D-Begleiter für Charaktere, Kompendium und Spielrunden: {url}'**
+  String shareAppMessage(Object url);
+
+  /// No description provided for @shareLinkCopied.
+  ///
+  /// In de, this message translates to:
+  /// **'Link in die Zwischenablage kopiert'**
+  String get shareLinkCopied;
+
+  /// No description provided for @shareAppFailed.
+  ///
+  /// In de, this message translates to:
+  /// **'BonoDND konnte nicht geteilt werden. Bitte versuche es erneut.'**
+  String get shareAppFailed;
+
+  /// No description provided for @rateAppTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'BonoDND bewerten'**
+  String get rateAppTitle;
+
+  /// No description provided for @rateAppSubtitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Play-Store-Eintrag öffnen'**
+  String get rateAppSubtitle;
+
+  /// No description provided for @rateAppFailed.
+  ///
+  /// In de, this message translates to:
+  /// **'Der Play Store konnte nicht geöffnet werden. Bitte versuche es erneut.'**
+  String get rateAppFailed;
+
   /// No description provided for @darkMode.
   ///
   /// In de, this message translates to:
@@ -2602,6 +2650,12 @@ abstract class AppLocalizations {
   /// In de, this message translates to:
   /// **'Bist du sicher, dass du abbrechen möchtest? Dein Fortschritt geht verloren.'**
   String get exitConfirmationMessage;
+
+  /// No description provided for @pressBackAgainToExit.
+  ///
+  /// In de, this message translates to:
+  /// **'Zum Beenden erneut zurückdrücken'**
+  String get pressBackAgainToExit;
 
   /// No description provided for @exitCharacterCreator.
   ///

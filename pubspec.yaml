@@ -1,5 +1,5 @@
 name: dnd
-description: "A new Flutter project."
+description: "BonoDND – RPG Companion: offline D&D 5e character manager, spellbook, dice roller and campaign notes."
 # The following line prevents the package from being accidentally published to
 # pub.dev using `flutter pub publish`. This is preferred for private packages.
 publish_to: 'none' # Remove this line if you wish to publish to pub.dev
@@ -67,6 +67,7 @@ dependencies:
   archive: ^4.7.1
   crypto: ^3.0.8
   material_3_expressive: ^1.2.5
+  url_launcher: ^6.3.3
 
 dev_dependencies:
   flutter_test:

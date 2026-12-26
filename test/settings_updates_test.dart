@@ -12,6 +12,7 @@ import 'package:dnd/l10n/app_localizations.dart';
 import 'package:dnd/main.dart' show appLocale, isDarkMode;
 import 'package:dnd/theme/dnd_theme.dart';
 import 'package:dnd/views/settings_view.dart';
+import 'package:dnd/configs/app_links.dart';
 import 'package:dnd/configs/auto_updater.dart';
 import 'package:dnd/configs/units.dart';
 import 'package:dnd/widgets/dnd_components.dart';
@@ -52,7 +53,8 @@ void main() {
     expect(find.text('Updates'), findsOneWidget);
     expect(find.text('Check for Updates'), findsOneWidget);
     expect(find.text('About'), findsOneWidget);
-    expect(find.text('App Status'), findsOneWidget);
+    expect(find.text('App Status'), findsNothing);
+    expect(find.text('Share BonoDND'), findsOneWidget);
   });
 
   testWidgets('update section is hidden when update checks are disabled', (
@@ -64,7 +66,8 @@ void main() {
     expect(find.text('Updates'), findsNothing);
     expect(find.text('Check for Updates'), findsNothing);
     expect(find.text('About'), findsOneWidget);
-    expect(find.text('App Status'), findsOneWidget);
+    expect(find.text('App Status'), findsNothing);
+    expect(find.text('Share BonoDND'), findsOneWidget);
     expect(find.text('Appearance'), findsOneWidget);
   });
 
@@ -151,5 +154,138 @@ void main() {
     expect(appUnits.value, UnitSystem.metric);
     final prefs = await SharedPreferences.getInstance();
     expect(prefs.getString(unitSystemPrefKey), 'metric');
+  });
+
+  testWidgets('share row shares app link and confirms desktop copy fallback', (
+    tester,
+  ) async {
+    String? sharedMessage;
+    await tester.pumpWidget(
+      _app(
+        SettingsPage(
+          showUpdateChecks: false,
+          shareApp: (message) async {
+            sharedMessage = message;
+            return AppShareOutcome.copied;
+          },
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final row = find.byKey(const ValueKey('settings-share-row'));
+    await tester.ensureVisible(row);
+    await tester.pumpAndSettle();
+    await tester.tap(row);
+    await tester.pumpAndSettle();
+
+    expect(sharedMessage, contains(playStoreListingUrl));
+    expect(sharedMessage, contains('BonoDND'));
+    expect(find.text('Link copied to clipboard'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('share row reports shared outcome without clipboard toast', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _app(
+        SettingsPage(
+          showUpdateChecks: false,
+          shareApp: (_) async => AppShareOutcome.shared,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final row = find.byKey(const ValueKey('settings-share-row'));
+    await tester.ensureVisible(row);
+    await tester.pumpAndSettle();
+    await tester.tap(row);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Link copied to clipboard'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('share failure surfaces a localized error', (tester) async {
+    await tester.pumpWidget(
+      _app(
+        SettingsPage(
+          showUpdateChecks: false,
+          shareApp: (_) async => throw StateError('share failed'),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final row = find.byKey(const ValueKey('settings-share-row'));
+    await tester.ensureVisible(row);
+    await tester.pumpAndSettle();
+    await tester.tap(row);
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('Could not share BonoDND. Please try again.'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('Rate row is Android-only and opens the store action', (
+    tester,
+  ) async {
+    var opens = 0;
+    await tester.pumpWidget(
+      _app(
+        SettingsPage(
+          showUpdateChecks: false,
+          isAndroid: true,
+          rateApp: () async {
+            opens++;
+            return true;
+          },
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final row = find.byKey(const ValueKey('settings-rate-row'));
+    await tester.ensureVisible(row);
+    await tester.pumpAndSettle();
+    expect(find.text('Rate BonoDND'), findsOneWidget);
+    await tester.tap(row);
+    await tester.pumpAndSettle();
+    expect(opens, 1);
+    expect(tester.takeException(), isNull);
+
+    await tester.pumpWidget(
+      _app(const SettingsPage(showUpdateChecks: false, isAndroid: false)),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Rate BonoDND'), findsNothing);
+    expect(find.byKey(const ValueKey('settings-rate-row')), findsNothing);
+  });
+
+  testWidgets('Rate failure surfaces a localized error', (tester) async {
+    await tester.pumpWidget(
+      _app(
+        SettingsPage(
+          showUpdateChecks: false,
+          isAndroid: true,
+          rateApp: () async => false,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final row = find.byKey(const ValueKey('settings-rate-row'));
+    await tester.ensureVisible(row);
+    await tester.pumpAndSettle();
+    await tester.tap(row);
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Could not open the Play Store. Please try again.'),
+      findsOneWidget,
+    );
   });
 }

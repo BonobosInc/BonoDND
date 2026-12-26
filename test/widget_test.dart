@@ -465,6 +465,7 @@ Widget _testApp(
 }) {
   return MaterialApp(
     locale: locale,
+    navigatorObservers: [homeRouteObserver],
     builder: textScale == 1.0
         ? null
         : (context, child) => MediaQuery(
@@ -933,7 +934,112 @@ void main() {
         find.descendant(of: menuItems, matching: find.text('BonoDND')),
         findsNothing,
       );
+
+      await tester.tap(
+        find.descendant(of: menuItems, matching: find.text('App Status')),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(AppStatusDialog), findsOneWidget);
+      await tester.tap(find.text('Close'));
+      await tester.pumpAndSettle();
+      expect(find.byType(AppStatusDialog), findsNothing);
       expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('Android double-back shows hint and exits on second press', (
+      tester,
+    ) async {
+      var exits = 0;
+      await tester.pumpWidget(
+        _testApp(
+          ProfileHomeScreen(
+            wikiParser: _FakeWikiParser(),
+            profileManager: _FakeProfileManager(),
+            isAndroid: true,
+            onExitApp: () => exits++,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.binding.handlePopRoute();
+      await tester.pump();
+      expect(find.text('Press back again to exit'), findsOneWidget);
+      expect(exits, 0);
+
+      await tester.binding.handlePopRoute();
+      await tester.pump();
+      expect(exits, 1);
+      await tester.pump(const Duration(seconds: 2));
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('Android double-back resets after the two-second window', (
+      tester,
+    ) async {
+      var exits = 0;
+      await tester.pumpWidget(
+        _testApp(
+          ProfileHomeScreen(
+            wikiParser: _FakeWikiParser(),
+            profileManager: _FakeProfileManager(),
+            isAndroid: true,
+            onExitApp: () => exits++,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.binding.handlePopRoute();
+      await tester.pump();
+      expect(find.text('Press back again to exit'), findsOneWidget);
+
+      await tester.pump(const Duration(seconds: 2));
+      await tester.pumpAndSettle();
+      await tester.binding.handlePopRoute();
+      await tester.pump();
+      expect(exits, 0);
+      expect(find.text('Press back again to exit'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 2));
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('Android double-back resets after visiting another route', (
+      tester,
+    ) async {
+      var exits = 0;
+      await tester.pumpWidget(
+        _testApp(
+          ProfileHomeScreen(
+            wikiParser: _FakeWikiParser(),
+            profileManager: _FakeProfileManager([
+              Character(id: 1, name: 'Aragorn'),
+            ]),
+            isAndroid: true,
+            onExitApp: () => exits++,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.binding.handlePopRoute();
+      await tester.pump();
+      expect(find.text('Press back again to exit'), findsOneWidget);
+
+      await tester.ensureVisible(find.text('Settings'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Settings'));
+      await tester.pumpAndSettle();
+      expect(find.text('Appearance'), findsOneWidget);
+
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      await tester.binding.handlePopRoute();
+      await tester.pump();
+      expect(exits, 0);
+      expect(find.text('Press back again to exit'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 2));
+      await tester.pumpAndSettle();
     });
 
     test('findProfileForClient guards empty profiles and matches by name', () {
@@ -1375,7 +1481,7 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('More opens settings with app status inside the tab shell', (
+    testWidgets('More opens settings with About card inside the tab shell', (
       tester,
     ) async {
       tester.view.physicalSize = const Size(800, 900);
@@ -1396,14 +1502,9 @@ void main() {
 
       expect(find.text('Appearance'), findsOneWidget);
       expect(find.byType(NavigationBar), findsOneWidget);
-      expect(find.text('App Status'), findsOneWidget);
-
-      await tester.tap(find.text('App Status'));
-      await tester.pumpAndSettle();
-      expect(find.byType(AppStatusDialog), findsOneWidget);
-      await tester.tap(find.text('Close'));
-      await tester.pumpAndSettle();
-      expect(find.byType(AppStatusDialog), findsNothing);
+      expect(find.text('App Status'), findsNothing);
+      expect(find.text('Share BonoDND'), findsOneWidget);
+      expect(find.text('v4.13.0'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
 
