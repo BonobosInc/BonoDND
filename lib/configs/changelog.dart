@@ -34,6 +34,51 @@ class ChangelogRelease {
 /// [ChangelogRelease] entry here with short DE/EN items per category.
 const List<ChangelogRelease> changelogReleases = [
   ChangelogRelease(
+    version: '4.14.0',
+    entries: [
+      ChangelogEntry(
+        category: ChangelogCategory.features,
+        de: 'Spielsitzungen sind jetzt zuverlässiger: stabile Spieler-IDs, serververwaltete Züge, Erkennung von Trennungen und Host-Ende, verifizierte Beitritte sowie manuelle IP-Verbindungen und klarere Lobby-Statusanzeigen.',
+        en: 'Game sessions are now more reliable with stable player IDs, server-owned turns, disconnect and host-ended detection, verified joins, manual IP connections and clearer lobby status.',
+      ),
+      ChangelogEntry(
+        category: ChangelogCategory.features,
+        de: 'Die Einstellungen bieten jetzt auf unterstützten Sideload-Installationen Update-Prüfungen mit verifizierten Downloads sowie „BonoDND teilen“ und auf Android „BonoDND bewerten“; doppeltes Zurückdrücken auf dem Startbildschirm beendet die App kontrolliert.',
+        en: 'Settings now offer update checks with verified downloads on supported sideload installs, plus Share BonoDND and Android-only Rate BonoDND; pressing back twice on Home exits intentionally.',
+      ),
+      ChangelogEntry(
+        category: ChangelogCategory.features,
+        de: 'Einheiten lassen sich in den Einstellungen zwischen Imperial und Metrisch umschalten; strukturierte Werte werden für Anzeige und Eingabe umgerechnet, ohne die gespeicherten Originaldaten zu verändern.',
+        en: 'Units can be switched between Imperial and Metric in Settings; structured values convert for display and input while stored source values stay unchanged.',
+      ),
+      ChangelogEntry(
+        category: ChangelogCategory.improvements,
+        de: 'Die Charaktererstellung führt jetzt klassenabhängige Standardwerte, eindeutige Auswahlgrenzen, klare Validierungsmeldungen und explizite Exit-Bestätigungen; das Kompendium schützt versteckte Felder und legt vor dem Löschen ein Backup an.',
+        en: 'Character creation now has class-aware defaults, clear picker limits, explicit validation messages and exit confirmations; the Compendium preserves hidden fields and creates a backup before deletion.',
+      ),
+      ChangelogEntry(
+        category: ChangelogCategory.improvements,
+        de: 'Barrierefreiheit und Konsistenz wurden gestärkt: höhere Kontraste, größere Ziele, beschriftete Steuerelemente, semantische Typografie mit mindestens 12 px für Mikrotexte, einheitliche Dialoge und Live-Ansagen für Würfelergebnisse.',
+        en: 'Accessibility and consistency were strengthened with higher contrast, larger targets, labeled controls, semantic typography with at least 12px micro text, unified dialogs and live announcements for dice results.',
+      ),
+      ChangelogEntry(
+        category: ChangelogCategory.improvements,
+        de: 'Notizen und Medien speichern sicherer: schreibgeschützte Wiederherstellung, Wiederholungsversuche für Bilder, lokalisierte Platzhaltertitel, seitenweise Wurfhistorie mit korrekten Löschdialogen und korrigierte gespeicherte Hochstufungs-Zauberwürfe.',
+        en: 'Notes and media are safer with read-only recovery, image retries, localized untitled fallback, paginated roll history with accurate clear dialogs and fixed saved upcast spell dice.',
+      ),
+      ChangelogEntry(
+        category: ChangelogCategory.improvements,
+        de: 'Die Kompendiumssuche findet mehrere Begriffe und ignorierte diakritische Zeichen, zeigt echte Textausschnitte und wartet auf laufende Suchen; Picker und Dialoge sind klarer und konsistenter.',
+        en: 'Compendium search now matches multiple tokens and diacritics, shows real snippets and waits for pending searches; pickers and dialogs are clearer and more consistent.',
+      ),
+      ChangelogEntry(
+        category: ChangelogCategory.fixes,
+        de: 'Behoben: Datenverlust und Zustandsfehler in Wiki-Editoren, Notizen, Charaktererstellung, Sitzungsverbindungen und Würfelverlauf; außerdem korrigierte deutsche Übersetzungen mit fehlerhaften Fragezeichen und veraltete Detailansichten.',
+        en: 'Fixed data-loss and state issues across wiki editors, notes, character creation, session connections and roll history, along with corrupted German question marks and stale detail views.',
+      ),
+    ],
+  ),
+  ChangelogRelease(
     version: '4.13.0',
     entries: [
       ChangelogEntry(

@@ -66,7 +66,7 @@ void main() {
     test('contains grouped entries for the current release', () {
       final release = changelogForVersion(appVersion);
       expect(release, isNotNull);
-      expect(release!.version, '4.13.0');
+      expect(release!.version, '4.14.0');
       expect(release.entries, isNotEmpty);
       expect(release.entriesFor(ChangelogCategory.features), isNotEmpty);
       expect(release.entriesFor(ChangelogCategory.improvements), isNotEmpty);
@@ -94,6 +94,7 @@ void main() {
       expect(
         versions,
         containsAll([
+          '4.14.0',
           '4.13.0',
           '4.12.3',
           '4.12.2',
@@ -420,12 +421,18 @@ void main() {
 
         expect(find.text('Version History'), findsOneWidget);
         expect(find.text('Current'), findsOneWidget);
-        expect(find.text('v4.13.0'), findsOneWidget);
+        expect(find.text('v4.14.0'), findsOneWidget);
+        expect(
+          find.text(
+            'Game sessions are now more reliable with stable player IDs, server-owned turns, disconnect and host-ended detection, verified joins, manual IP connections and clearer lobby status.',
+          ),
+          findsOneWidget,
+        );
         expect(
           find.text(
             'Trackers now have inline plus/minus controls on each card, show current and maximum values with a small rest-cadence icon, and clamp increases at the maximum.',
           ),
-          findsOneWidget,
+          findsNothing,
         );
         expect(
           find.text(

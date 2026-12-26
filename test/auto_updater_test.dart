@@ -194,16 +194,16 @@ void main() {
             'artifacts': {'android_apk': '4.12.0/old.apk'},
           },
           {
-            'version': '4.14.0',
-            'artifacts': {'android_apk': '4.14.0/BonoDND-4.14.0.apk'},
+            'version': '4.15.0',
+            'artifacts': {'android_apk': '4.15.0/BonoDND-4.15.0.apk'},
           },
         ],
       }, appVersion);
       expect(result, isNotNull);
       expect(result!.status, UpdateCheckStatus.updateAvailable);
-      expect(result.latestVersion, '4.14.0');
-      expect(result.apkUrl, '$customBaseUrl/4.14.0/BonoDND-4.14.0.apk');
-      expect(result.checksumUrl, '$customBaseUrl/4.14.0/SHA256SUMS');
+      expect(result.latestVersion, '4.15.0');
+      expect(result.apkUrl, '$customBaseUrl/4.15.0/BonoDND-4.15.0.apk');
+      expect(result.checksumUrl, '$customBaseUrl/4.15.0/SHA256SUMS');
     });
 
     test('custom source reports up to date and rejects missing apk path', () {
