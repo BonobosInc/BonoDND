@@ -50,7 +50,7 @@
 ### Wave 2 workstreams
 
 - [x] **2.0 Verification debt** -- live session integration, full-compendium creator walkthrough on emulator, missing baseline acknowledgement
-- [ ] **2.1 Settings / updates reliability + Home IA** -- M-26, L-5, M-1, L-1
+- [x] **2.1 Settings / updates reliability + Home IA** -- M-26, L-5, M-1, L-1
 - [ ] **2.2 Character sheet / inventory polish** -- M-3, M-4, M-5, M-6, L-2
 - [ ] **2.3 Creator polish** -- M-7, M-8, M-9, M-10, M-11, M-12, L-3
 - [ ] **2.4 Compendium polish** -- M-14, M-15, M-16, M-17, L-4, residual M-20 labels
@@ -258,8 +258,8 @@ BonoDND has a strong visual and functional foundation: cohesive fantasy design l
 ## C. Medium & Low Findings (Wave 2/3 backlog)
 
 ### Home, shell & navigation
-- [ ] **M-1 · Duplicated Home entry points; no active-session visibility; “BonoDND” vs “App status”** — `profile_home_screen.dart:834-845,886-908,1096-1134,1186-1200`; guard empty profiles in client branch.
-- [ ] **L-1 · Home minor copy/empty-state friction** — import cancel error; file picker accepts any type; search-empty no clear action; `Nice!` easter egg replaces feedback.
+- [x] **M-1 · Duplicated Home entry points; no active-session visibility; “BonoDND” vs “App status”** — `profile_home_screen.dart:834-845,886-908,1096-1134,1186-1200`; guard empty profiles in client branch.
+- [x] **L-1 · Home minor copy/empty-state friction** — import cancel error; file picker accepts any type; search-empty no clear action; `Nice!` easter egg replaces feedback.
 
 ### Character sheet
 - [ ] **M-3 · Level/XP/rest silent side effects** — level resets XP without warning; no post-rest summary/undo; 100ms HP repeat can overshoot.
@@ -296,8 +296,8 @@ BonoDND has a strong visual and functional foundation: cohesive fantasy design l
 - [ ] **M-25 · Saved upcast spell setup double-counts dice**
 
 ### Settings / updates
-- [ ] **M-26 · Check for Updates silent/dead; uncancellable unverified download; Skip ambiguous; What’s New marks seen early and has dual dismiss**
-- [ ] **L-5 · Settings theme row not clickable (only switch)**
+- [x] **M-26 · Check for Updates silent/dead; uncancellable unverified download; Skip ambiguous; What’s New marks seen early and has dual dismiss**
+- [x] **L-5 · Settings theme row not clickable (only switch)**
 
 ### Typography
 - [ ] **M-30 · Micro-text and un-tokenized font sizes** — 69 uses <12px; 24 raw sizes; define semantic text styles.
@@ -412,9 +412,11 @@ Fixed German strings, creator error styling, attunement draft state, dirty-form 
 | 1.8 Accessibility foundations | `flutter analyze` clean; `flutter test` 365 passed; new palette contrast test verifies all text tokens >= 4.5:1 and primary gradient >= 4.5:1 in both themes; existing motion/wiki/creator/dice/note tests pass | Pixel_9_Pro emulator (Android 17/API 37): rebuilt and captured before/after screenshots of Home and character sheet (`temp/ux-verification/1.8-accessibility/{before,after}`); semantic tree confirms labeled HP bar/numbers, "Edit profile image", "Decrease HP", "Increase HP (hold to repeat)" controls; filter chips wrapped into a visible grid and touch targets enlarged. | Palette/contrast + target-size changes intentionally alter pixels; before/after screenshots retained; no unintended overflow observed in emulator hierarchy | code + tests committed as 1.8 group |
 | 1.9 Component consistency | `flutter analyze` clean; `flutter test` 365 passed; all existing dialog-dependent widget tests pass after converting raw AlertDialogs to shared DndDialog/confirm patterns | Pixel_9_Pro emulator (Android 17/API 37): opened HP dialog after conversion; shared DndDialog header, icon, close control and Cancel/Save actions render correctly. | Wider dialog visual change (new branded headers/close buttons) verified in emulator hierarchy and screenshot `temp/ux-verification/1.9-component-consistency/hp_dialog_after.png`; pre-change dialog screenshot not captured before conversion | code + tests committed as 1.9 group |
 | 2.0 Verification debt | `flutter analyze` clean; new real host/client network integration test passes (join, player identity, duplicate monster ids, server-owned turn, host stop -> client disconnected event, failed join exception) | Pixel_9_Pro emulator: imported full compendium (`wikicopy.xml`, 6802 entries) via Import Wiki -> preview showed file/size/entry counts and completed; Home New Character sheet now shows Character Creator enabled with no import tile; creator opened at Step 1 of 8. Live two-peer Windows GUI session not run manually; real network integration test + emulator host check cover protocol. | Missing pre-change baselines for Wave 1 dialog/onboarding/session additions accepted as documented limitation; Wave 2 visual baselines will be captured before each visual workstream | integration test + server stop guard fix committed in 2.0 |
+| 2.1 Theme 1: Settings/updates + Home IA | `flutter analyze` clean; `flutter test` 380 passed (new update parsing/checksum/skip/support tests, Settings busy/result/theme-row tests, Home overflow/clear-search tests, Whats New persistence/back tests) | Pixel_9_Pro emulator: before/after captured in `temp/ux-verification/2.1-theme1/{before,after}/`; Home overflow now only App Status + Clear Database; theme row toggles dark/light; Check for Updates shows busy state and 'You're up to date.' result on sideload build; Updates section hidden on desktop (verified by widget test) | Download cancel/timeout/checksum verification covered by unit tests and code review; live update download not exercised because device is current version (4.13.0 latest); Play Store install hiding covered by support-check test | committed in 2.1; M-19 separator regression fixed |
 
 ---
 
 ## J. Discovered During Implementation
 
 - **D-01 (fixed in 2.0, High):** `DnDMulticastServer.stop()` closed `_playerStreamController` before late WebSocket `onDone` callbacks fired, causing `Bad state: Cannot add new events after calling close` on host stop. `_broadcastCombatants()` now exits when the controller is closed; covered by the real host/client integration test.
+- **D-02 (fixed in 2.1, Medium):** M-19 regression left literal ` ? ` separators in `wikiImportFileInfo` DE/EN because non-ASCII middle dots were corrupted during scripted edit. Restored to `?` and strengthened `l10n_quality_test.dart` to reject standalone ` ? ` and replacement characters.

@@ -846,6 +846,104 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
+    testWidgets('search empty state offers a working clear action', (
+      tester,
+    ) async {
+      final manager = _FakeProfileManager([
+        Character(id: 1, name: 'Aragorn'),
+        Character(id: 2, name: 'Boromir'),
+        Character(id: 3, name: 'Celeborn'),
+        Character(id: 4, name: 'Denethor'),
+      ]);
+      tester.view.physicalSize = const Size(1280, 900);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+
+      await tester.pumpWidget(
+        _testApp(
+          ProfileHomeScreen(wikiParser: WikiParser(), profileManager: manager),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.enterText(find.byType(TextField), 'zzz');
+      await tester.pumpAndSettle();
+      expect(find.text('No character found'), findsOneWidget);
+      expect(find.text('Try a different search term.'), findsOneWidget);
+      expect(find.text('Clear search'), findsOneWidget);
+
+      await tester.tap(find.text('Clear search'));
+      await tester.pumpAndSettle();
+      expect(find.text('Aragorn'), findsOneWidget);
+      expect(find.text('Denethor'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('overflow menu keeps only App Status and Clear Database', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _testApp(
+          ProfileHomeScreen(
+            wikiParser: WikiParser(),
+            profileManager: _FakeProfileManager([
+              Character(id: 1, name: 'Aragorn'),
+            ]),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(
+        find.descendant(
+          of: find.byType(AppBar),
+          matching: find.byTooltip('More actions'),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final menuItems = find.byType(PopupMenuItem<String>);
+      expect(menuItems, findsNWidgets(2));
+      expect(
+        find.descendant(of: menuItems, matching: find.text('App Status')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: menuItems, matching: find.text('Clear Database')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: menuItems,
+          matching: find.text('Import Character from File'),
+        ),
+        findsNothing,
+      );
+      expect(
+        find.descendant(of: menuItems, matching: find.text('Settings')),
+        findsNothing,
+      );
+      expect(
+        find.descendant(of: menuItems, matching: find.text('Session')),
+        findsNothing,
+      );
+      expect(
+        find.descendant(of: menuItems, matching: find.text('BonoDND')),
+        findsNothing,
+      );
+      expect(tester.takeException(), isNull);
+    });
+
+    test('findProfileForClient guards empty profiles and matches by name', () {
+      expect(findProfileForClient([], 'Aragorn'), isNull);
+      final profiles = [
+        Character(id: 1, name: 'Aragorn'),
+        Character(id: 2, name: 'Boromir'),
+      ];
+      expect(findProfileForClient(profiles, 'Boromir')?.id, 2);
+      expect(findProfileForClient(profiles, 'Unknown')?.id, 1);
+    });
+
     testWidgets('stays overflow-free in a 400x700 compact window', (
       tester,
     ) async {

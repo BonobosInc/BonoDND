@@ -28,6 +28,16 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'wiki_view.dart';
 
+/// Finds the character matching a connected client's player name, falling back
+/// to the first available profile. Returns null when no profiles exist.
+Character? findProfileForClient(List<Character> profiles, String? playerName) {
+  if (profiles.isEmpty) return null;
+  return profiles.firstWhere(
+    (profile) => profile.name == playerName,
+    orElse: () => profiles.first,
+  );
+}
+
 class ProfileHomeScreen extends StatefulWidget {
   final WikiParser wikiParser;
   final ProfileManager? profileManager;
@@ -101,12 +111,6 @@ class ProfileHomeScreenState extends State<ProfileHomeScreen> {
     super.dispose();
   }
 
-  void _showNiceIfNeeded(String name) {
-    if (!mounted || !name.contains('69')) return;
-    ScaffoldMessenger.of(context)
-        .showSnackBar(const SnackBar(content: Text('Nice!')));
-  }
-
   Future<void> _initializeProfiles() async {
     await profileManager.initialize();
     if (!mounted) return;
@@ -136,19 +140,11 @@ class ProfileHomeScreenState extends State<ProfileHomeScreen> {
 
   void _showSavedFeedback(String name) {
     if (!mounted) return;
-    if (name.contains('69')) {
-      _showNiceIfNeeded(name);
-      return;
-    }
     showDndSnackBar(context, AppLocalizations.of(context)!.saved);
   }
 
   void _showCreatedFeedback(String name) {
     if (!mounted) return;
-    if (name.contains('69')) {
-      _showNiceIfNeeded(name);
-      return;
-    }
     showDndSnackBar(context, AppLocalizations.of(context)!.characterCreated);
   }
 
@@ -191,56 +187,61 @@ class ProfileHomeScreenState extends State<ProfileHomeScreen> {
 
   Future<void> _openSession() async {
     if (_sessionManager.isHosting) {
-      if (mounted) {
-        DndNavigator.push(
-          context,
-          (context) => HostPage(
-            server: _sessionManager.server!,
-            sessionName: _sessionManager.server!.name,
-            wikiParser: widget.wikiParser,
-            profileManager: profileManager,
-          ),
-        );
-      }
-      return;
-    } else if (_sessionManager.isConnected) {
-      if (mounted) {
-        // Find and select the character profile based on player name
-        final playerName = _sessionManager.client!.playerName;
-        final matchingProfile = profileManager.profiles.firstWhere(
-          (profile) => profile.name == playerName,
-          orElse: () => profileManager.profiles.first,
-        );
-
-        await profileManager.selectProfile(matchingProfile);
-        if (!mounted) return;
-
-        DndNavigator.push(
-          context,
-          (context) => ClientPage(
-            client: _sessionManager.client!,
-            playerName:
-                _sessionManager.client!.playerName ??
-                AppLocalizations.of(context)!.unknownPlayer,
-            isFromLobby: false,
-            profileManager: profileManager,
-          ),
-        );
-      }
-      return;
-    } else {
-      DndNavigator.push(
+      if (!mounted) return;
+      await DndNavigator.push<void>(
         context,
-        (context) => LobbyPage(
-          server: _sessionManager.getOrCreateServer(),
-          client: _sessionManager.getOrCreateClient(),
-          profiles: profileManager.profiles,
-          profileManager: profileManager,
+        (context) => HostPage(
+          server: _sessionManager.server!,
+          sessionName: _sessionManager.server!.name,
           wikiParser: widget.wikiParser,
-          onCreateCharacter: _addNewProfile,
+          profileManager: profileManager,
         ),
       );
+      if (mounted) setState(() {});
+      return;
     }
+    if (_sessionManager.isConnected) {
+      if (!mounted) return;
+      final matchingProfile = findProfileForClient(
+        profileManager.profiles,
+        _sessionManager.client!.playerName,
+      );
+      if (matchingProfile == null) {
+        showDndErrorSnackBar(
+          context,
+          AppLocalizations.of(context)!.noCharactersFound,
+        );
+        return;
+      }
+      await profileManager.selectProfile(matchingProfile);
+      if (!mounted) return;
+      await DndNavigator.push<void>(
+        context,
+        (context) => ClientPage(
+          client: _sessionManager.client!,
+          playerName:
+              _sessionManager.client!.playerName ??
+              AppLocalizations.of(context)!.unknownPlayer,
+          isFromLobby: false,
+          profileManager: profileManager,
+        ),
+      );
+      if (mounted) setState(() {});
+      return;
+    }
+    if (!mounted) return;
+    await DndNavigator.push<void>(
+      context,
+      (context) => LobbyPage(
+        server: _sessionManager.getOrCreateServer(),
+        client: _sessionManager.getOrCreateClient(),
+        profiles: profileManager.profiles,
+        profileManager: profileManager,
+        wikiParser: widget.wikiParser,
+        onCreateCharacter: _addNewProfile,
+      ),
+    );
+    if (mounted) setState(() {});
   }
 
   Future<void> _addNewProfile() async {
@@ -722,34 +723,30 @@ class ProfileHomeScreenState extends State<ProfileHomeScreen> {
     });
 
     try {
-      final pickedFile = await FilePicker.pickFile(type: FileType.any);
+      final pickedFile = await FilePicker.pickFile(
+        type: FileType.custom,
+        allowedExtensions: const ['xml', 'zip'],
+      );
+      // Cancelling the picker is a no-op, not an error.
+      if (pickedFile == null || pickedFile.path == null) return;
+      final filePath = pickedFile.path!;
 
-      if (pickedFile?.path != null) {
-        String filePath = pickedFile!.path!;
-
-        final lowerPath = filePath.toLowerCase();
-        if (!lowerPath.endsWith('.xml') &&
-            !lowerPath.endsWith('.zip') &&
-            !lowerPath.endsWith('.bdnd.zip')) {
-          if (mounted) {
-            ScaffoldMessenger.of(context)
-                .showSnackBar(SnackBar(content: Text(loc.onlyxmlallowed)));
-          }
-          return;
-        }
-
-        File file = File(filePath);
-        await profileManager.createProfileFromXmlFile(file);
-
+      final lowerPath = filePath.toLowerCase();
+      if (!lowerPath.endsWith('.xml') &&
+          !lowerPath.endsWith('.zip') &&
+          !lowerPath.endsWith('.bdnd.zip')) {
         if (mounted) {
-          ScaffoldMessenger.of(context)
-              .showSnackBar(SnackBar(content: Text(loc.importgood)));
+          showDndErrorSnackBar(context, loc.onlyxmlallowed);
         }
-      } else {
-        if (mounted) {
-          ScaffoldMessenger.of(context)
-              .showSnackBar(SnackBar(content: Text(loc.noimportfiles)));
-        }
+        return;
+      }
+
+      File file = File(filePath);
+      await profileManager.createProfileFromXmlFile(file);
+
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(loc.importgood)));
       }
     } catch (e) {
       if (mounted) {
@@ -903,6 +900,22 @@ class ProfileHomeScreenState extends State<ProfileHomeScreen> {
     );
   }
 
+  String _sessionSubtitle(AppLocalizations loc) {
+    if (_sessionManager.isHosting) {
+      return loc.sessionHostingStatus(
+        _sessionManager.server?.name ?? loc.unnamedSession,
+      );
+    }
+    if (_sessionManager.isConnected) {
+      return loc.sessionConnectedStatus(
+        _sessionManager.client?.sessionName ??
+            _sessionManager.client?.playerName ??
+            loc.unknownSession,
+      );
+    }
+    return loc.quickSessionSubtitle;
+  }
+
   Widget _buildQuickActions(
     BuildContext context,
     AppLocalizations loc,
@@ -919,7 +932,7 @@ class ProfileHomeScreenState extends State<ProfileHomeScreen> {
       ),
       DndActionTile(
         title: loc.session,
-        subtitle: loc.quickSessionSubtitle,
+        subtitle: _sessionSubtitle(loc),
         iconAsset: DndIcons.party,
         accentColor: p.accentPurple,
         onTap: _openSession,
@@ -1124,23 +1137,19 @@ class ProfileHomeScreenState extends State<ProfileHomeScreen> {
                   case 'clear':
                     await _clearDatabase();
                     break;
-                  case 'import':
-                    await _importProfileFromXmlFile();
-                    break;
-                  case 'settings':
-                    _openSettings();
-                    break;
                   case 'info':
                     showAppStatusDialog(context);
-                    break;
-                  case 'session':
-                    await _openSession();
                     break;
                 }
               },
               itemBuilder: (BuildContext context) {
                 return [
-                  _menuItem(context, loc.importchar, DndIcons.scroll, 'import'),
+                  _menuItem(
+                    context,
+                    loc.appStatus,
+                    DndIcons.inspiration,
+                    'info',
+                  ),
                   _menuItem(
                     context,
                     loc.cleardatabase,
@@ -1148,15 +1157,6 @@ class ProfileHomeScreenState extends State<ProfileHomeScreen> {
                     'clear',
                     color: p.error,
                   ),
-                  const PopupMenuDivider(),
-                  _menuItem(
-                    context,
-                    loc.settings,
-                    DndIcons.settings,
-                    'settings',
-                  ),
-                  _menuItem(context, loc.session, DndIcons.party, 'session'),
-                  _menuItem(context, 'BonoDND', DndIcons.inspiration, 'info'),
                 ];
               },
             ),
@@ -1267,20 +1267,15 @@ class ProfileHomeScreenState extends State<ProfileHomeScreen> {
                                     const SizedBox(height: 16),
                                   ],
                                   if (visibleProfiles.isEmpty)
-                                    DndCard(
-                                      padding: const EdgeInsets.all(
-                                        DndSpacing.xxl,
-                                      ),
-                                      child: Center(
-                                        child: Text(
-                                          loc.nocharfound,
-                                          style: TextStyle(
-                                            fontFamily: 'Inter',
-                                            fontSize: 13.5,
-                                            color: p.textSecondary,
-                                          ),
-                                        ),
-                                      ),
+                                    DndEmptyState(
+                                      iconAsset: DndIcons.search,
+                                      title: loc.nocharfound,
+                                      message: loc.noSearchResultsHint,
+                                      actionLabel: loc.clearSearch,
+                                      onAction: () {
+                                        _searchController.clear();
+                                        setState(() => _searchQuery = '');
+                                      },
                                     )
                                   else
                                     LayoutBuilder(

@@ -1070,6 +1070,7 @@ class DndDialog extends StatelessWidget {
   final List<Widget> actions;
   final double maxWidth;
   final Widget? titleAction;
+  final bool showCloseButton;
 
   const DndDialog({
     super.key,
@@ -1079,6 +1080,7 @@ class DndDialog extends StatelessWidget {
     required this.content,
     this.actions = const [],
     this.titleAction,
+    this.showCloseButton = true,
   }) : maxWidth = 480;
 
   @override
@@ -1148,16 +1150,17 @@ class DndDialog extends StatelessWidget {
                           titleAction!,
                           const SizedBox(width: 4),
                         ],
-                        IconButton(
-                          onPressed: () => Navigator.of(context).maybePop(),
-                          icon: DndIcon(
-                            DndIcons.close,
-                            size: 18,
-                            color: p.textSecondary,
+                        if (showCloseButton)
+                          IconButton(
+                            onPressed: () => Navigator.of(context).maybePop(),
+                            icon: DndIcon(
+                              DndIcons.close,
+                              size: 18,
+                              color: p.textSecondary,
+                            ),
+                            tooltip: MaterialLocalizations.of(context)
+                                .closeButtonTooltip,
                           ),
-                          tooltip: MaterialLocalizations.of(context)
-                              .closeButtonTooltip,
-                        ),
                       ],
                     ),
                   ),

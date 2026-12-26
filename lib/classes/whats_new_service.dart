@@ -80,7 +80,8 @@ Future<void> showWhatsNewIfNeeded(
       release: release,
     );
 
-    if (evaluation.shouldPersistVersion) {
+    Future<void> persistVersion() async {
+      if (!evaluation.shouldPersistVersion) return;
       try {
         await prefs.setString(whatsNewLastVersionKey, currentVersion);
       } catch (_) {
@@ -89,14 +90,20 @@ Future<void> showWhatsNewIfNeeded(
     }
 
     final releaseToShow = evaluation.releaseToShow;
-    if (releaseToShow != null && navigator.mounted) {
-      await navigator.push<void>(
-        MaterialPageRoute<void>(
-          fullscreenDialog: true,
-          builder: (_) => WhatsNewPage(release: releaseToShow),
-        ),
-      );
+    if (releaseToShow == null || !navigator.mounted) {
+      await persistVersion();
+      return;
     }
+
+    // Mark the version as seen only after the page is dismissed so an app
+    // killed mid-read shows the release notes again on next launch.
+    await navigator.push<void>(
+      MaterialPageRoute<void>(
+        fullscreenDialog: true,
+        builder: (_) => WhatsNewPage(release: releaseToShow),
+      ),
+    );
+    await persistVersion();
   } catch (_) {
     // Changelog failures must never block app startup.
   }

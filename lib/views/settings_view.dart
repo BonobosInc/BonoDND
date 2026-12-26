@@ -9,12 +9,70 @@ import 'package:dnd/theme/dnd_motion.dart';
 import 'package:dnd/theme/dnd_palette.dart';
 import 'package:dnd/views/whats_new_page.dart';
 import 'package:dnd/widgets/dnd_components.dart';
+import 'package:dnd/widgets/dnd_feedback.dart';
 import 'package:dnd/widgets/dnd_icon.dart';
 
-class SettingsPage extends StatelessWidget {
-  final bool showUpdateChecks;
+class SettingsPage extends StatefulWidget {
+  /// Explicit override for tests. When null, support is detected at runtime.
+  final bool? showUpdateChecks;
 
-  const SettingsPage({super.key, this.showUpdateChecks = updateChecksEnabled});
+  /// Optional test hook replacing the real update check.
+  final Future<UpdateCheckResult> Function(BuildContext context)? updateChecker;
+
+  const SettingsPage({super.key, this.showUpdateChecks, this.updateChecker});
+
+  @override
+  State<SettingsPage> createState() => _SettingsPageState();
+}
+
+class _SettingsPageState extends State<SettingsPage> {
+  bool? _showUpdates;
+  bool _checkingUpdate = false;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.showUpdateChecks != null) {
+      _showUpdates = widget.showUpdateChecks;
+    } else {
+      _resolveUpdateSupport();
+    }
+  }
+
+  Future<void> _resolveUpdateSupport() async {
+    final supported = await isInAppUpdateSupported();
+    if (!mounted) return;
+    setState(() => _showUpdates = supported);
+  }
+
+  Future<void> _runUpdateCheck() async {
+    if (_checkingUpdate) return;
+    setState(() => _checkingUpdate = true);
+    UpdateCheckResult result;
+    try {
+      final checker = widget.updateChecker;
+      result = checker != null
+          ? await checker(context)
+          : await checkForUpdateResult(context, forceCheck: true);
+    } catch (_) {
+      result = const UpdateCheckResult.failed();
+    }
+    if (!mounted) return;
+    setState(() => _checkingUpdate = false);
+    final loc = AppLocalizations.of(context)!;
+    switch (result.status) {
+      case UpdateCheckStatus.upToDate:
+        showDndSnackBar(context, loc.updateUpToDate);
+        break;
+      case UpdateCheckStatus.failed:
+        showDndErrorSnackBar(context, loc.updateCheckFailed);
+        break;
+      case UpdateCheckStatus.updateAvailable:
+      case UpdateCheckStatus.skipped:
+      case UpdateCheckStatus.unsupported:
+        break;
+    }
+  }
 
   Widget _attributionRow(
     BuildContext context, {
@@ -81,55 +139,62 @@ class SettingsPage extends StatelessWidget {
                         ValueListenableBuilder<bool>(
                           valueListenable: isDarkMode,
                           builder: (context, value, _) {
-                            return Padding(
-                              padding: const EdgeInsets.fromLTRB(
-                                14,
-                                12,
-                                10,
-                                12,
-                              ),
-                              child: Row(
-                                children: [
-                                  _rowLeading(
-                                    context,
-                                    value ? DndIcons.light : DndIcons.star,
-                                    value ? p.gold : p.accentCyan,
-                                  ),
-                                  const SizedBox(width: 12),
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        Text(
-                                          localizations.darkMode,
-                                          style: TextStyle(
-                                            fontFamily: 'Inter',
-                                            fontSize: 14.5,
-                                            fontWeight: FontWeight.w600,
-                                            color: p.textPrimary,
-                                          ),
-                                        ),
-                                        const SizedBox(height: 2),
-                                        Text(
-                                          localizations.themeSubtitle,
-                                          style: TextStyle(
-                                            fontFamily: 'Inter',
-                                            fontSize: 12.5,
-                                            color: p.textSecondary,
-                                          ),
-                                        ),
-                                      ],
+                            return InkWell(
+                              key: const ValueKey('settings-theme-row'),
+                              borderRadius: BorderRadius.circular(14),
+                              onTap: () {
+                                isDarkMode.value = !value;
+                              },
+                              child: Padding(
+                                padding: const EdgeInsets.fromLTRB(
+                                  14,
+                                  12,
+                                  10,
+                                  12,
+                                ),
+                                child: Row(
+                                  children: [
+                                    _rowLeading(
+                                      context,
+                                      value ? DndIcons.light : DndIcons.star,
+                                      value ? p.gold : p.accentCyan,
                                     ),
-                                  ),
-                                  Switch(
-                                    value: value,
-                                    onChanged: (bool newValue) {
-                                      isDarkMode.value = newValue;
-                                    },
-                                  ),
-                                ],
+                                    const SizedBox(width: 12),
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Text(
+                                            localizations.darkMode,
+                                            style: TextStyle(
+                                              fontFamily: 'Inter',
+                                              fontSize: 14.5,
+                                              fontWeight: FontWeight.w600,
+                                              color: p.textPrimary,
+                                            ),
+                                          ),
+                                          const SizedBox(height: 2),
+                                          Text(
+                                            localizations.themeSubtitle,
+                                            style: TextStyle(
+                                              fontFamily: 'Inter',
+                                              fontSize: 12.5,
+                                              color: p.textSecondary,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                    Switch(
+                                      value: value,
+                                      onChanged: (bool newValue) {
+                                        isDarkMode.value = newValue;
+                                      },
+                                    ),
+                                  ],
+                                ),
                               ),
                             );
                           },
@@ -212,7 +277,7 @@ class SettingsPage extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 26),
-                  if (showUpdateChecks) ...[
+                  if (_showUpdates == true) ...[
                     DndSectionHeader(
                       title: localizations.updates,
                       subtitle: localizations.updatesSubtitle,
@@ -221,23 +286,22 @@ class SettingsPage extends StatelessWidget {
                     const SizedBox(height: 12),
                     DndActionTile(
                       title: localizations.checkForUpdate,
-                      subtitle: localizations.updatesSubtitle,
+                      subtitle: _checkingUpdate
+                          ? localizations.checkingForUpdates
+                          : localizations.updatesSubtitle,
                       iconAsset: DndIcons.time,
                       accentColor: p.accentOrange,
-                      trailing: Icon(
-                        Icons.refresh_rounded,
-                        color: p.textSecondary,
-                        size: 22,
-                      ),
-                      onTap: () async {
-                        final scaffoldMessenger = ScaffoldMessenger.of(context);
-                        scaffoldMessenger.showSnackBar(
-                          SnackBar(
-                            content: Text(localizations.checkingForUpdates),
-                          ),
-                        );
-                        await checkForUpdate(context, forceCheck: true);
-                      },
+                      trailing: _checkingUpdate
+                          ? DndCircularProgressIndicator(
+                              size: DndSpinnerSize.compact,
+                              color: p.accentOrange,
+                            )
+                          : Icon(
+                              Icons.refresh_rounded,
+                              color: p.textSecondary,
+                              size: 22,
+                            ),
+                      onTap: _checkingUpdate ? null : _runUpdateCheck,
                     ),
                     const SizedBox(height: 26),
                   ],

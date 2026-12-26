@@ -165,7 +165,11 @@ class WhatsNewPage extends StatelessWidget {
     final languageCode = Localizations.localeOf(context).languageCode;
 
     return Scaffold(
-      appBar: DndAppBar(title: loc.whatsNew, iconAsset: DndIcons.star),
+      appBar: DndAppBar(
+        title: loc.whatsNew,
+        iconAsset: DndIcons.star,
+        automaticallyImplyLeading: false,
+      ),
       body: DndBackdrop(
         child: Column(
           children: [

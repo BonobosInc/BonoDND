@@ -378,7 +378,18 @@
     },
     "checkForUpdate": "Auf Updates prüfen",
     "checkingForUpdates": "Suche nach Updates...",
+    "updateUpToDate": "Du bist auf dem neuesten Stand.",
+    "updateCheckFailed": "Updates konnten nicht geprüft werden. Prüfe deine Verbindung und versuche es erneut.",
+    "updateNotNow": "Später",
+    "updateVerifying": "Download wird überprüft...",
+    "updateVerificationFailed": "Die heruntergeladene Aktualisierung konnte nicht überprüft werden. Bitte versuche es erneut.",
     "skip": "Überspringen",
+    "updateSkipNote": "Für Version {version} wirst du nicht erneut gefragt. Du kannst weiterhin manuell prüfen.",
+    "@updateSkipNote": {
+        "placeholders": {
+            "version": {}
+        }
+    },
     "update": "Aktualisieren",
     "downloadingTitle": "Herunterladen...",
     "downloadingContent": "Bitte warten, die neue Version wird heruntergeladen.",
@@ -541,7 +552,7 @@
     "sizeLarge": "Groß",
     "sizeHuge": "Riesig",
     "sizeGargantuan": "Gewaltig",
-    "wikiImportFileInfo": "Datei: {name} ? {size} ? {entries} Einträge",
+    "wikiImportFileInfo": "Datei: {name} · {size} · {entries} Einträge",
     "@wikiImportFileInfo": {
         "placeholders": {
             "name": {"type": "String"},
@@ -775,6 +786,18 @@
     "noCharactersMessage": "Erschaffe deinen ersten Helden oder importiere einen bestehenden Charakterbogen, um dein Abenteuer zu beginnen.",
     "quickWikiSubtitle": "Zauber, Gegenstände, Klassen & mehr",
     "quickSessionSubtitle": "Runde leiten oder beitreten",
+    "sessionHostingStatus": "Hostet: {name}",
+    "@sessionHostingStatus": {
+        "placeholders": {
+            "name": {}
+        }
+    },
+    "sessionConnectedStatus": "Verbunden: {name}",
+    "@sessionConnectedStatus": {
+        "placeholders": {
+            "name": {}
+        }
+    },
     "quickSettingsSubtitle": "Darstellung, Sprache & Updates",
     "creationCreatorHint": "Schrittweise geführte Erstellung",
     "creationBlankHint": "Mit einem leeren Charakterbogen beginnen",

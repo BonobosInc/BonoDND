@@ -257,6 +257,9 @@ void main() {
       expect(find.byType(WhatsNewPage), findsOneWidget);
       expect(find.text("What's New"), findsOneWidget);
       expect(find.text('v4.7.0'), findsOneWidget);
+      expect(find.byType(BackButton), findsNothing);
+      final prefsWhileOpen = await SharedPreferences.getInstance();
+      expect(prefsWhileOpen.getString(whatsNewLastVersionKey), isNull);
 
       await tester.tap(find.text('Got it'));
       await tester.pumpAndSettle();

@@ -2111,11 +2111,47 @@ abstract class AppLocalizations {
   /// **'Suche nach Updates...'**
   String get checkingForUpdates;
 
+  /// No description provided for @updateUpToDate.
+  ///
+  /// In de, this message translates to:
+  /// **'Du bist auf dem neuesten Stand.'**
+  String get updateUpToDate;
+
+  /// No description provided for @updateCheckFailed.
+  ///
+  /// In de, this message translates to:
+  /// **'Updates konnten nicht geprüft werden. Prüfe deine Verbindung und versuche es erneut.'**
+  String get updateCheckFailed;
+
+  /// No description provided for @updateNotNow.
+  ///
+  /// In de, this message translates to:
+  /// **'Später'**
+  String get updateNotNow;
+
+  /// No description provided for @updateVerifying.
+  ///
+  /// In de, this message translates to:
+  /// **'Download wird überprüft...'**
+  String get updateVerifying;
+
+  /// No description provided for @updateVerificationFailed.
+  ///
+  /// In de, this message translates to:
+  /// **'Die heruntergeladene Aktualisierung konnte nicht überprüft werden. Bitte versuche es erneut.'**
+  String get updateVerificationFailed;
+
   /// No description provided for @skip.
   ///
   /// In de, this message translates to:
   /// **'Überspringen'**
   String get skip;
+
+  /// No description provided for @updateSkipNote.
+  ///
+  /// In de, this message translates to:
+  /// **'Für Version {version} wirst du nicht erneut gefragt. Du kannst weiterhin manuell prüfen.'**
+  String updateSkipNote(Object version);
 
   /// No description provided for @update.
   ///
@@ -2780,7 +2816,7 @@ abstract class AppLocalizations {
   /// No description provided for @wikiImportFileInfo.
   ///
   /// In de, this message translates to:
-  /// **'Datei: {name} ? {size} ? {entries} Einträge'**
+  /// **'Datei: {name} · {size} · {entries} Einträge'**
   String wikiImportFileInfo(String name, String size, Object entries);
 
   /// No description provided for @removePlayer.
@@ -3694,6 +3730,18 @@ abstract class AppLocalizations {
   /// In de, this message translates to:
   /// **'Runde leiten oder beitreten'**
   String get quickSessionSubtitle;
+
+  /// No description provided for @sessionHostingStatus.
+  ///
+  /// In de, this message translates to:
+  /// **'Hostet: {name}'**
+  String sessionHostingStatus(Object name);
+
+  /// No description provided for @sessionConnectedStatus.
+  ///
+  /// In de, this message translates to:
+  /// **'Verbunden: {name}'**
+  String sessionConnectedStatus(Object name);
 
   /// No description provided for @quickSettingsSubtitle.
   ///

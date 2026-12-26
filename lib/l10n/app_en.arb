@@ -373,7 +373,18 @@
     },
     "checkForUpdate": "Check for Updates",
     "checkingForUpdates": "Checking for updates...",
+    "updateUpToDate": "You're up to date.",
+    "updateCheckFailed": "Couldn't check for updates. Check your connection and try again.",
+    "updateNotNow": "Not now",
+    "updateVerifying": "Verifying download...",
+    "updateVerificationFailed": "The downloaded update could not be verified. Please try again.",
     "skip": "Skip",
+    "updateSkipNote": "You won't be prompted for version {version} again. You can still check manually.",
+    "@updateSkipNote": {
+        "placeholders": {
+            "version": {}
+        }
+    },
     "update": "Update",
     "downloadingTitle": "Downloading...",
     "downloadingContent": "Please wait while the new version is being downloaded.",
@@ -536,7 +547,7 @@
     "sizeLarge": "Large",
     "sizeHuge": "Huge",
     "sizeGargantuan": "Gargantuan",
-    "wikiImportFileInfo": "File: {name} ? {size} ? {entries} entries",
+    "wikiImportFileInfo": "File: {name} · {size} · {entries} entries",
     "removePlayer": "Remove Player",
     "removePlayerConfirm": "Remove {name} from the initiative list?",
     "sessionEndedTitle": "Session ended",
@@ -753,6 +764,18 @@
     "noCharactersMessage": "Forge your first hero or import an existing character sheet to begin your adventure.",
     "quickWikiSubtitle": "Spells, items, classes & more",
     "quickSessionSubtitle": "Host or join a table",
+    "sessionHostingStatus": "Hosting: {name}",
+    "@sessionHostingStatus": {
+        "placeholders": {
+            "name": {}
+        }
+    },
+    "sessionConnectedStatus": "Connected: {name}",
+    "@sessionConnectedStatus": {
+        "placeholders": {
+            "name": {}
+        }
+    },
     "quickSettingsSubtitle": "Appearance, language & updates",
     "creationCreatorHint": "Step-by-step guided creation",
     "creationBlankHint": "Start from a blank character sheet",

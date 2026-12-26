@@ -1,6 +1,8 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
@@ -10,12 +12,17 @@ import 'package:permission_handler/permission_handler.dart';
 import 'package:dnd/configs/version.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:dnd/l10n/app_localizations.dart';
+import 'package:dnd/theme/dnd_palette.dart';
 import 'package:dnd/widgets/dnd_components.dart';
+import 'package:dnd/widgets/dnd_icon.dart';
 
 const String repoOwner = 'BonobosInc';
 const String repoName = 'BonoDND';
 const String customBaseUrl = 'https://dnd.bonodnd.de';
 const String customReleasesJson = '$customBaseUrl/data/releases.json';
+const String skippedUpdateVersionKey = 'skipped_update_version';
+const String lastUpdateCheckKey = 'last_checked_timestamp';
+const Duration updateCheckThrottle = Duration(hours: 12);
 const bool updateChecksEnabled = bool.fromEnvironment(
   'CHECK_UPDATES',
   defaultValue: true,
@@ -24,148 +31,356 @@ const MethodChannel _installerChannel = MethodChannel(
   'com.bonobo.dnd/installer',
 );
 
-Future<void> checkForUpdate(
-  BuildContext context, {
-  bool forceCheck = false,
+/// Outcome of a manual or automatic update check.
+enum UpdateCheckStatus {
+  updateAvailable,
+  upToDate,
+  failed,
+  skipped,
+  unsupported,
+}
+
+@immutable
+class UpdateCheckResult {
+  final UpdateCheckStatus status;
+  final String? latestVersion;
+  final String? apkUrl;
+  final String? checksumUrl;
+
+  const UpdateCheckResult({
+    required this.status,
+    this.latestVersion,
+    this.apkUrl,
+    this.checksumUrl,
+  });
+
+  const UpdateCheckResult.unsupported()
+    : this(status: UpdateCheckStatus.unsupported);
+
+  const UpdateCheckResult.skipped({String? latestVersion})
+    : this(status: UpdateCheckStatus.skipped, latestVersion: latestVersion);
+
+  const UpdateCheckResult.upToDate() : this(status: UpdateCheckStatus.upToDate);
+
+  const UpdateCheckResult.failed() : this(status: UpdateCheckStatus.failed);
+}
+
+/// Whether this build can install in-app updates.
+///
+/// Desktop, web, Play Store builds (`CHECK_UPDATES=false`) and installs whose
+/// installer is the Play Store are unsupported and must hide the Updates UI.
+Future<bool> isInAppUpdateSupported({
+  bool? isAndroid,
+  bool? checksEnabled,
+  Future<String?> Function()? installerLookup,
 }) async {
-  if (!Platform.isAndroid) return;
-
-  if (!updateChecksEnabled) {
-    if (kDebugMode) print('Update checks disabled via dart-define.');
-    return;
-  }
-
-  // Throttling logic
-  final prefs = await SharedPreferences.getInstance();
-  final lastChecked = prefs.getInt('last_checked_timestamp') ?? 0;
-  final now = DateTime.now().millisecondsSinceEpoch;
-
-  if (!forceCheck && (now - lastChecked) < (12 * 60 * 60 * 1000)) {
-    if (kDebugMode) {
-      print('Skipping automatic update check (last check < 12h).');
-    }
-    return;
-  }
-
-  // If the app was installed from the Play Store, skip update checks.
+  final android = isAndroid ?? (!kIsWeb && Platform.isAndroid);
+  if (!android) return false;
+  if (!(checksEnabled ?? updateChecksEnabled)) return false;
   try {
-    final installer = await _getInstallerPackageName();
+    final installer = await (installerLookup ?? _getInstallerPackageName)();
     if (installer != null && installer.contains('com.android.vending')) {
-      if (kDebugMode) {
-        print('Skipping update check (Play Store install): $installer');
-      }
-      return;
+      return false;
     }
   } catch (e) {
     if (kDebugMode) print('Installer check failed: $e');
   }
+  return true;
+}
 
-  // Update timestamp upon initiating the check
-  await prefs.setInt('last_checked_timestamp', now);
-
-  bool primaryCheckSuccess = false;
-
-  // 1. Primary Check: Custom Webpage
-  try {
-    final response = await http
-        .get(Uri.parse(customReleasesJson))
-        .timeout(const Duration(seconds: 10));
-
-    if (response.statusCode == 200) {
-      final data = jsonDecode(utf8.decode(response.bodyBytes));
-      final List releases = data['releases'] ?? [];
-
-      if (releases.isNotEmpty) {
-        // Assume the last one is the latest
-        final latestRelease = releases.last;
-        final latestVersion = latestRelease['version']?.toString();
-        final artifacts = latestRelease['artifacts'] as Map?;
-        final apkRelativePath = artifacts?['android_apk']?.toString();
-
-        if (latestVersion != null &&
-            isNewerVersion(latestVersion, appVersion) &&
-            apkRelativePath != null) {
-          final apkUrl = '$customBaseUrl/$apkRelativePath';
-          if (context.mounted) {
-            _showUpdateDialog(context, latestVersion, apkUrl);
-          }
-          primaryCheckSuccess = true;
-        } else {
-          // Check successful, but no new version
-          primaryCheckSuccess = true;
-          if (kDebugMode) print('Custom source check: App is up to date.');
-        }
-      }
+/// Extracts the latest release entry from the custom releases.json payload.
+/// Returns null when no usable release entry exists.
+UpdateCheckResult? parseCustomReleaseCheck(
+  Map<String, dynamic> data,
+  String currentVersion, {
+  String baseUrl = customBaseUrl,
+}) {
+  final rawReleases = data['releases'];
+  if (rawReleases is! List || rawReleases.isEmpty) return null;
+  String? latestVersion;
+  Map<String, dynamic>? latestRelease;
+  for (final item in rawReleases) {
+    if (item is! Map) continue;
+    final version = item['version']?.toString();
+    if (version == null || version.isEmpty) continue;
+    if (latestVersion == null ||
+        compareAppVersions(version, latestVersion) > 0) {
+      latestVersion = version;
+      latestRelease = Map<String, dynamic>.from(item);
     }
-  } catch (e) {
-    if (kDebugMode) print('Custom source update check failed: $e');
+  }
+  if (latestVersion == null || latestRelease == null) return null;
+  if (!isNewerVersion(latestVersion, currentVersion)) {
+    return const UpdateCheckResult.upToDate();
+  }
+  final artifacts = latestRelease['artifacts'];
+  final apkRelativePath = artifacts is Map
+      ? artifacts['android_apk']?.toString()
+      : null;
+  if (apkRelativePath == null || apkRelativePath.isEmpty) return null;
+  return UpdateCheckResult(
+    status: UpdateCheckStatus.updateAvailable,
+    latestVersion: latestVersion,
+    apkUrl: '$baseUrl/$apkRelativePath',
+    checksumUrl: '$baseUrl/$latestVersion/SHA256SUMS',
+  );
+}
+
+/// Parses the GitHub latest-release payload. Requires both the APK and the
+/// published SHA256SUMS asset so downloads can always be verified.
+UpdateCheckResult parseGitHubReleaseCheck(
+  Map<String, dynamic> data,
+  String currentVersion,
+) {
+  final latestVersion = data['tag_name']?.toString().replaceFirst('v', '');
+  if (latestVersion == null || latestVersion.isEmpty) {
+    return const UpdateCheckResult.failed();
+  }
+  if (!isNewerVersion(latestVersion, currentVersion)) {
+    return const UpdateCheckResult.upToDate();
+  }
+  final assets = data['assets'];
+  if (assets is! List) return const UpdateCheckResult.failed();
+  String? apkUrl;
+  String? checksumUrl;
+  for (final asset in assets) {
+    if (asset is! Map) continue;
+    final name = asset['name']?.toString() ?? '';
+    final url = asset['browser_download_url']?.toString();
+    if (url == null || url.isEmpty) continue;
+    if (name.endsWith('.apk')) apkUrl ??= url;
+    if (name == 'SHA256SUMS') checksumUrl ??= url;
+  }
+  if (apkUrl == null || checksumUrl == null) {
+    return UpdateCheckResult(
+      status: UpdateCheckStatus.failed,
+      latestVersion: latestVersion,
+    );
+  }
+  return UpdateCheckResult(
+    status: UpdateCheckStatus.updateAvailable,
+    latestVersion: latestVersion,
+    apkUrl: apkUrl,
+    checksumUrl: checksumUrl,
+  );
+}
+
+/// Returns the lowercase SHA-256 hash for [apkFileName] from `sha256sum`
+/// output, or null when the file is absent or malformed.
+String? checksumForApk(String sumsContent, String apkFileName) {
+  final target = apkFileName.toLowerCase();
+  for (final rawLine in const LineSplitter().convert(sumsContent)) {
+    final line = rawLine.trim();
+    if (line.isEmpty) continue;
+    final match = RegExp(r'^([0-9a-fA-F]{64})\s+\*?(.+)$').firstMatch(line);
+    if (match == null) continue;
+    var name = match.group(2)!.trim();
+    if (name.contains('/') || name.contains('\\')) {
+      name = name.split(RegExp(r'[/\\]')).last;
+    }
+    if (name.toLowerCase() == target) {
+      return match.group(1)!.toLowerCase();
+    }
+  }
+  return null;
+}
+
+String apkFileNameFromUrl(String url) {
+  final segments = Uri.parse(url).pathSegments;
+  return segments.isEmpty ? '' : segments.last;
+}
+
+Future<bool> isUpdateVersionSkipped(
+  String version, {
+  SharedPreferences? preferences,
+}) async {
+  final prefs = preferences ?? await SharedPreferences.getInstance();
+  return prefs.getString(skippedUpdateVersionKey) == version;
+}
+
+Future<void> skipUpdateVersion(
+  String version, {
+  SharedPreferences? preferences,
+}) async {
+  final prefs = preferences ?? await SharedPreferences.getInstance();
+  await prefs.setString(skippedUpdateVersionKey, version);
+}
+
+Future<void> checkForUpdate(
+  BuildContext context, {
+  bool forceCheck = false,
+}) async {
+  await checkForUpdateResult(context, forceCheck: forceCheck);
+}
+
+Future<UpdateCheckResult> checkForUpdateResult(
+  BuildContext context, {
+  bool forceCheck = false,
+  http.Client Function()? clientFactory,
+  Future<bool> Function()? supportCheck,
+}) async {
+  final supported = await (supportCheck ?? isInAppUpdateSupported)();
+  if (!supported) return const UpdateCheckResult.unsupported();
+
+  final prefs = await SharedPreferences.getInstance();
+  final lastChecked = prefs.getInt(lastUpdateCheckKey) ?? 0;
+  final now = DateTime.now().millisecondsSinceEpoch;
+
+  if (!forceCheck && (now - lastChecked) < updateCheckThrottle.inMilliseconds) {
+    if (kDebugMode) {
+      print('Skipping automatic update check (last check < 12h).');
+    }
+    return const UpdateCheckResult.skipped();
   }
 
-  if (primaryCheckSuccess) return;
+  await prefs.setInt(lastUpdateCheckKey, now);
 
-  // 2. Fallback: GitHub Releases
+  final createClient = clientFactory ?? http.Client.new;
+  var result = await _checkCustomSource(createClient);
+  if (result.status != UpdateCheckStatus.updateAvailable &&
+      result.status != UpdateCheckStatus.upToDate) {
+    result = await _checkGitHubSource(createClient);
+  }
+
+  final latestVersion = result.latestVersion;
+  if (result.status == UpdateCheckStatus.updateAvailable &&
+      !forceCheck &&
+      latestVersion != null &&
+      await isUpdateVersionSkipped(latestVersion, preferences: prefs)) {
+    return UpdateCheckResult.skipped(latestVersion: latestVersion);
+  }
+
+  if (result.status == UpdateCheckStatus.updateAvailable &&
+      context.mounted &&
+      result.apkUrl != null) {
+    unawaited(_showUpdateDialog(context, result));
+  }
+  return result;
+}
+
+Future<UpdateCheckResult> _checkCustomSource(
+  http.Client Function() createClient,
+) async {
+  final client = createClient();
   try {
-    final response = await http
+    final response = await client
+        .get(Uri.parse(customReleasesJson))
+        .timeout(const Duration(seconds: 10));
+    if (response.statusCode != 200) {
+      return const UpdateCheckResult.failed();
+    }
+    final decoded = jsonDecode(utf8.decode(response.bodyBytes));
+    if (decoded is! Map<String, dynamic>) {
+      return const UpdateCheckResult.failed();
+    }
+    final result = parseCustomReleaseCheck(decoded, appVersion);
+    if (result == null) return const UpdateCheckResult.failed();
+    if (result.status == UpdateCheckStatus.upToDate && kDebugMode) {
+      debugPrint('Custom source check: App is up to date.');
+    }
+    return result;
+  } catch (e) {
+    if (kDebugMode) print('Custom source update check failed: $e');
+    return const UpdateCheckResult.failed();
+  } finally {
+    client.close();
+  }
+}
+
+Future<UpdateCheckResult> _checkGitHubSource(
+  http.Client Function() createClient,
+) async {
+  final client = createClient();
+  try {
+    final response = await client
         .get(
           Uri.parse(
             'https://api.github.com/repos/$repoOwner/$repoName/releases/latest',
           ),
         )
         .timeout(const Duration(seconds: 10));
-
-    if (response.statusCode == 200) {
-      final data = jsonDecode(response.body);
-      final latestVersion = data['tag_name']?.toString().replaceFirst('v', '');
-      final apkAsset = (data['assets'] as List).firstWhere(
-        (a) => a['name'].toString().endsWith('.apk'),
-        orElse: () => null,
-      );
-
-      if (latestVersion != null &&
-          isNewerVersion(latestVersion, appVersion) &&
-          apkAsset != null) {
-        final apkUrl = apkAsset['browser_download_url'];
-
-        if (context.mounted) {
-          _showUpdateDialog(context, latestVersion, apkUrl);
-        }
-      }
+    if (response.statusCode != 200) {
+      return const UpdateCheckResult.failed();
     }
+    final decoded = jsonDecode(utf8.decode(response.bodyBytes));
+    if (decoded is! Map<String, dynamic>) {
+      return const UpdateCheckResult.failed();
+    }
+    return parseGitHubReleaseCheck(decoded, appVersion);
   } catch (e) {
     if (kDebugMode) {
       print('GitHub update fallback check failed: $e');
     }
+    return const UpdateCheckResult.failed();
+  } finally {
+    client.close();
   }
 }
 
-void _showUpdateDialog(
+Future<void> _showUpdateDialog(
   BuildContext context,
-  String latestVersion,
-  String apkUrl,
-) {
+  UpdateCheckResult result,
+) async {
   final loc = AppLocalizations.of(context)!;
-  showDndDialog(
+  final latestVersion = result.latestVersion!;
+  await showDndDialog<void>(
     context: context,
     barrierDismissible: false,
-    builder: (dialogContext) => AlertDialog(
-      title: Text(loc.updateAvailableTitle),
-      content: Text(loc.updateAvailableContent(latestVersion, appVersion)),
-      actions: [
-        TextButton(
-          onPressed: () {
-            Navigator.of(dialogContext).pop();
-          },
-          child: Text(loc.skip),
+    builder: (dialogContext) {
+      final p = DndPalette.of(dialogContext);
+      return DndDialog(
+        title: loc.updateAvailableTitle,
+        subtitle: 'v$latestVersion',
+        iconAsset: DndIcons.star,
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              loc.updateAvailableContent(latestVersion, appVersion),
+              style: TextStyle(
+                fontFamily: 'Inter',
+                fontSize: 14,
+                height: 1.5,
+                color: p.textSecondary,
+              ),
+            ),
+            const SizedBox(height: 12),
+            Text(
+              loc.updateSkipNote(latestVersion),
+              style: TextStyle(
+                fontFamily: 'Inter',
+                fontSize: 12.5,
+                height: 1.45,
+                color: p.textMuted,
+              ),
+            ),
+          ],
         ),
-        TextButton(
-          onPressed: () {
-            Navigator.of(dialogContext).pop();
-            _downloadAndInstallApk(context, apkUrl);
-          },
-          child: Text(loc.update),
-        ),
-      ],
-    ),
+        actions: [
+          TextButton(
+            onPressed: () {
+              unawaited(skipUpdateVersion(latestVersion));
+              Navigator.of(dialogContext).pop();
+            },
+            child: Text(loc.updateNotNow),
+          ),
+          FilledButton(
+            onPressed: () {
+              Navigator.of(dialogContext).pop();
+              unawaited(
+                _downloadAndInstallApk(
+                  context,
+                  result.apkUrl!,
+                  result.checksumUrl,
+                ),
+              );
+            },
+            child: Text(loc.update),
+          ),
+        ],
+      );
+    },
   );
 }
 
@@ -221,15 +436,27 @@ String formatDownloadSize(int bytes) {
 class UpdateDownloadDialogContent extends StatelessWidget {
   final DownloadProgress progress;
   final AppLocalizations loc;
+  final bool verifying;
 
   const UpdateDownloadDialogContent({
     super.key,
     required this.progress,
     required this.loc,
+    this.verifying = false,
   });
 
   @override
   Widget build(BuildContext context) {
+    if (verifying) {
+      return Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const DndCircularProgressIndicator(size: DndSpinnerSize.large),
+          const SizedBox(height: 16),
+          Text(loc.updateVerifying, textAlign: TextAlign.center),
+        ],
+      );
+    }
     final fraction = progress.fraction;
     final percent = progress.percent;
     final received = formatDownloadSize(progress.receivedBytes);
@@ -260,20 +487,44 @@ http.Request buildApkDownloadRequest(String url) {
   return request;
 }
 
-Future<void> _downloadAndInstallApk(BuildContext context, String url) async {
+class _UpdateVerificationException implements Exception {
+  const _UpdateVerificationException();
+}
+
+class _DownloadCancelledException implements Exception {
+  const _DownloadCancelledException();
+}
+
+Future<void> _downloadAndInstallApk(
+  BuildContext context,
+  String url,
+  String? checksumUrl,
+) async {
   final dir = await getExternalStorageDirectory();
   final filePath = '${dir!.path}/update.apk';
   final file = File(filePath);
 
   var progress = const DownloadProgress(receivedBytes: 0);
+  var verifying = false;
+  var cancelled = false;
   StateSetter? setDialogState;
   var dialogOpen = false;
+  final client = http.Client();
 
-  void updateProgress(DownloadProgress next) {
-    progress = next;
+  void refreshDialog() {
     if (dialogOpen && setDialogState != null) {
       setDialogState!(() {});
     }
+  }
+
+  void updateProgress(DownloadProgress next) {
+    progress = next;
+    refreshDialog();
+  }
+
+  void setVerifying(bool value) {
+    verifying = value;
+    refreshDialog();
   }
 
   void closeUpdateDialog() {
@@ -285,20 +536,40 @@ Future<void> _downloadAndInstallApk(BuildContext context, String url) async {
     }
   }
 
+  void cancelDownload() {
+    cancelled = true;
+    closeUpdateDialog();
+    client.close();
+  }
+
   if (context.mounted) {
     final loc = AppLocalizations.of(context)!;
     dialogOpen = true;
-    showDndDialog(
-      context: context,
-      barrierDismissible: false,
-      builder: (_) => PopScope(
-        canPop: false,
-        child: AlertDialog(
-          title: Text(loc.downloadingTitle),
-          content: StatefulBuilder(
+    unawaited(
+      showDndDialog<void>(
+        context: context,
+        barrierDismissible: false,
+        builder: (_) => PopScope(
+          canPop: false,
+          child: StatefulBuilder(
             builder: (_, setState) {
               setDialogState = setState;
-              return UpdateDownloadDialogContent(progress: progress, loc: loc);
+              return DndDialog(
+                title: loc.downloadingTitle,
+                iconAsset: DndIcons.time,
+                showCloseButton: false,
+                content: UpdateDownloadDialogContent(
+                  progress: progress,
+                  loc: loc,
+                  verifying: verifying,
+                ),
+                actions: [
+                  TextButton(
+                    onPressed: cancelDownload,
+                    child: Text(loc.cancel),
+                  ),
+                ],
+              );
             },
           ),
         ),
@@ -306,11 +577,12 @@ Future<void> _downloadAndInstallApk(BuildContext context, String url) async {
     );
   }
 
-  final client = http.Client();
   IOSink? sink;
-  var downloadCompleted = false;
+  var verified = false;
   try {
-    final response = await client.send(buildApkDownloadRequest(url));
+    final response = await client
+        .send(buildApkDownloadRequest(url))
+        .timeout(const Duration(seconds: 20));
     if (response.statusCode != 200) {
       await response.stream.drain<void>();
       throw HttpException('Download failed with status ${response.statusCode}');
@@ -324,7 +596,10 @@ Future<void> _downloadAndInstallApk(BuildContext context, String url) async {
 
     var receivedBytes = 0;
     sink = file.openWrite();
-    await for (final chunk in response.stream) {
+    await for (final chunk in response.stream.timeout(
+      const Duration(seconds: 30),
+    )) {
+      if (cancelled) throw const _DownloadCancelledException();
       sink.add(chunk);
       receivedBytes += chunk.length;
       updateProgress(
@@ -334,7 +609,31 @@ Future<void> _downloadAndInstallApk(BuildContext context, String url) async {
     await sink.flush();
     await sink.close();
     sink = null;
-    downloadCompleted = true;
+    if (cancelled) throw const _DownloadCancelledException();
+
+    setVerifying(true);
+    if (checksumUrl == null || checksumUrl.isEmpty) {
+      throw const _UpdateVerificationException();
+    }
+    final sumsResponse = await client
+        .get(Uri.parse(checksumUrl))
+        .timeout(const Duration(seconds: 15));
+    if (sumsResponse.statusCode != 200) {
+      throw const _UpdateVerificationException();
+    }
+    final expected = checksumForApk(
+      utf8.decode(sumsResponse.bodyBytes, allowMalformed: true),
+      apkFileNameFromUrl(url),
+    );
+    if (expected == null) {
+      throw const _UpdateVerificationException();
+    }
+    final actual = (await sha256.bind(file.openRead()).first).toString();
+    if (cancelled) throw const _DownloadCancelledException();
+    if (actual.toLowerCase() != expected) {
+      throw const _UpdateVerificationException();
+    }
+    verified = true;
 
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString('pending_apk_cleanup', filePath);
@@ -347,7 +646,7 @@ Future<void> _downloadAndInstallApk(BuildContext context, String url) async {
       await sink?.close();
     } catch (_) {}
     sink = null;
-    if (!downloadCompleted) {
+    if (!verified) {
       try {
         if (await file.exists()) await file.delete();
       } catch (_) {}
@@ -355,28 +654,30 @@ Future<void> _downloadAndInstallApk(BuildContext context, String url) async {
 
     closeUpdateDialog();
 
+    if (cancelled || e is _DownloadCancelledException) return;
     if (!context.mounted) return;
 
     final loc = AppLocalizations.of(context)!;
 
-    if (e.toString().contains("INSTALL_FAILED_PERMISSION_DENIED")) {
+    if (e.toString().contains('INSTALL_FAILED_PERMISSION_DENIED')) {
       if (context.mounted) {
-        showDndDialog(
+        showDndDialog<void>(
           context: context,
-          builder: (dialogContext) => AlertDialog(
-            title: Text(loc.installPermissionTitle),
+          builder: (dialogContext) => DndDialog(
+            title: loc.installPermissionTitle,
+            iconAsset: DndIcons.hazard,
             content: Text(loc.installPermissionContent),
             actions: [
               TextButton(
+                onPressed: () => Navigator.of(dialogContext).pop(),
+                child: Text(loc.cancel),
+              ),
+              FilledButton(
                 onPressed: () {
                   Navigator.of(dialogContext).pop();
                   openAppSettings();
                 },
                 child: Text(loc.openSettings),
-              ),
-              TextButton(
-                onPressed: () => Navigator.of(dialogContext).pop(),
-                child: Text(loc.cancel),
               ),
             ],
           ),
@@ -384,11 +685,15 @@ Future<void> _downloadAndInstallApk(BuildContext context, String url) async {
       }
     } else {
       if (context.mounted) {
-        showDndDialog(
+        final content = e is _UpdateVerificationException
+            ? loc.updateVerificationFailed
+            : loc.updateFailedContent;
+        showDndDialog<void>(
           context: context,
-          builder: (dialogContext) => AlertDialog(
-            title: Text(loc.updateFailedTitle),
-            content: Text(loc.updateFailedContent),
+          builder: (dialogContext) => DndDialog(
+            title: loc.updateFailedTitle,
+            iconAsset: DndIcons.hazard,
+            content: Text(content),
             actions: [
               TextButton(
                 onPressed: () => Navigator.of(dialogContext).pop(),

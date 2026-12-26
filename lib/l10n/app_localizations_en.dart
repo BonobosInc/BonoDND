@@ -1035,7 +1035,29 @@ class AppLocalizationsEn extends AppLocalizations {
   String get checkingForUpdates => 'Checking for updates...';
 
   @override
+  String get updateUpToDate => 'You\'re up to date.';
+
+  @override
+  String get updateCheckFailed =>
+      'Couldn\'t check for updates. Check your connection and try again.';
+
+  @override
+  String get updateNotNow => 'Not now';
+
+  @override
+  String get updateVerifying => 'Verifying download...';
+
+  @override
+  String get updateVerificationFailed =>
+      'The downloaded update could not be verified. Please try again.';
+
+  @override
   String get skip => 'Skip';
+
+  @override
+  String updateSkipNote(Object version) {
+    return 'You won\'t be prompted for version $version again. You can still check manually.';
+  }
 
   @override
   String get update => 'Update';
@@ -1419,7 +1441,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String wikiImportFileInfo(String name, String size, Object entries) {
-    return 'File: $name ? $size ? $entries entries';
+    return 'File: $name · $size · $entries entries';
   }
 
   @override
@@ -1908,6 +1930,16 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get quickSessionSubtitle => 'Host or join a table';
+
+  @override
+  String sessionHostingStatus(Object name) {
+    return 'Hosting: $name';
+  }
+
+  @override
+  String sessionConnectedStatus(Object name) {
+    return 'Connected: $name';
+  }
 
   @override
   String get quickSettingsSubtitle => 'Appearance, language & updates';
