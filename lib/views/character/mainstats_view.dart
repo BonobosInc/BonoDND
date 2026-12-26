@@ -16,15 +16,19 @@ import 'package:dnd/views/wiki/wiki_picker.dart';
 import 'package:dnd/widgets/dnd_feedback.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:dnd/configs/defines.dart';
+import 'package:dnd/configs/units.dart';
 import 'package:dnd/l10n/app_localizations.dart';
 import 'package:dnd/classes/session_manager.dart';
 import 'package:dnd/theme/dnd_motion.dart';
 import 'package:dnd/theme/dnd_palette.dart';
 import 'package:dnd/views/character/tracker_widgets.dart';
+import 'package:dnd/widgets/dnd_collection_components.dart';
 import 'package:dnd/widgets/dnd_components.dart';
 import 'package:dnd/widgets/dnd_hp_bar.dart';
 import 'package:dnd/widgets/dnd_icon.dart';
 import 'package:dnd/widgets/dnd_stepper_button.dart';
+
+enum _CompanionMenuAction { edit, delete }
 
 class MainStatsPage extends StatefulWidget {
   final CharacterDataSource profileManager;
@@ -89,8 +93,9 @@ class MainStatsPageState extends State<MainStatsPage> {
   int proficiencyBonus = 0;
   int initiative = 0;
   int initiativeBonus = 0;
-  String movement = '0m';
+  String movement = '0';
 
+  static const Duration _hpRepeatInterval = Duration(milliseconds: 320);
   Timer? _timer;
   bool _isRepeatingHp = false;
   bool _characterHpWidthAnimated = false;
@@ -99,7 +104,7 @@ class MainStatsPageState extends State<MainStatsPage> {
   Duration _hpBarWidthDuration(bool animated) {
     if (!animated) return Duration.zero;
     return _isRepeatingHp
-        ? const Duration(milliseconds: 100)
+        ? const Duration(milliseconds: 220)
         : const Duration(milliseconds: 300);
   }
 
@@ -112,10 +117,22 @@ class MainStatsPageState extends State<MainStatsPage> {
   @override
   void initState() {
     super.initState();
+    appUnits.addListener(_handleUnitsChanged);
     _loadCharacterData();
     _loadTrackers();
     _loadConditions();
     _fetchCreatures();
+  }
+
+  void _handleUnitsChanged() {
+    if (mounted) setState(() {});
+  }
+
+  @override
+  void dispose() {
+    appUnits.removeListener(_handleUnitsChanged);
+    _timer?.cancel();
+    super.dispose();
   }
 
   Future<void> _loadCharacterData() async {
@@ -233,7 +250,7 @@ class MainStatsPageState extends State<MainStatsPage> {
   void _startIncrementing() {
     _isRepeatingHp = true;
     _incrementHP();
-    _timer = Timer.periodic(const Duration(milliseconds: 100), (timer) {
+    _timer = Timer.periodic(_hpRepeatInterval, (timer) {
       _incrementHP();
     });
   }
@@ -241,7 +258,7 @@ class MainStatsPageState extends State<MainStatsPage> {
   void _startDecrementing() {
     _isRepeatingHp = true;
     _decrementHP();
-    _timer = Timer.periodic(const Duration(milliseconds: 100), (timer) {
+    _timer = Timer.periodic(_hpRepeatInterval, (timer) {
       _decrementHP();
     });
   }
@@ -283,7 +300,7 @@ class MainStatsPageState extends State<MainStatsPage> {
   void _startIncrementingC(int index) {
     _isRepeatingHp = true;
     _incrementCreatureHP(index);
-    _timer = Timer.periodic(const Duration(milliseconds: 100), (timer) {
+    _timer = Timer.periodic(_hpRepeatInterval, (timer) {
       _incrementCreatureHP(index);
     });
   }
@@ -291,7 +308,7 @@ class MainStatsPageState extends State<MainStatsPage> {
   void _startDecrementingC(int index) {
     _isRepeatingHp = true;
     _decrementCreatureHP(index);
-    _timer = Timer.periodic(const Duration(milliseconds: 100), (timer) {
+    _timer = Timer.periodic(_hpRepeatInterval, (timer) {
       _decrementCreatureHP(index);
     });
   }
@@ -447,7 +464,10 @@ class MainStatsPageState extends State<MainStatsPage> {
                 ),
                 TextButton(
                   onPressed: () async {
-                    await _updateStat(field, newValue);
+                    final valueToSave = field == Defines.statMovement
+                        ? canonicalLengthFromInput(newValue.toString())
+                        : newValue;
+                    await _updateStat(field, valueToSave);
 
                     setState(() {
                       if (field == Defines.statArmor) {
@@ -463,7 +483,7 @@ class MainStatsPageState extends State<MainStatsPage> {
                         initiativeBonus = int.tryParse(newValue.toString())!;
                       }
                       if (field == Defines.statMovement) {
-                        movement = newValue;
+                        movement = valueToSave;
                       }
                     });
 
@@ -1398,7 +1418,7 @@ class MainStatsPageState extends State<MainStatsPage> {
                     const SizedBox(width: 8),
                     _buildStatCard(
                       loc.movement,
-                      movement,
+                      formatDndLength(movement),
                       Defines.statMovement,
                     ),
                     const SizedBox(width: 8),
@@ -1432,15 +1452,13 @@ class MainStatsPageState extends State<MainStatsPage> {
                             travel: 6,
                             child: Builder(
                               builder: (conditionContext) => DndCard(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 10,
-                                  vertical: 8,
+                                padding: const EdgeInsets.only(
+                                  left: 10,
+                                  right: 2,
+                                  top: 2,
+                                  bottom: 2,
                                 ),
                                 onTap: () => _editCondition(condition),
-                                onLongPress: () =>
-                                    _showDeleteConfirmationDialogCondition(
-                                      condition,
-                                    ),
                                 child: Row(
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
@@ -1460,6 +1478,27 @@ class MainStatsPageState extends State<MainStatsPage> {
                                         fontWeight: FontWeight.w500,
                                         color: p.textPrimary,
                                       ),
+                                    ),
+                                    const SizedBox(width: 2),
+                                    IconButton(
+                                      key: ValueKey(
+                                        'condition-delete-${condition.uuid ?? condition.condition}',
+                                      ),
+                                      tooltip: loc.deletestatuseffect,
+                                      constraints: const BoxConstraints(
+                                        minWidth: 44,
+                                        minHeight: 44,
+                                      ),
+                                      padding: EdgeInsets.zero,
+                                      icon: Icon(
+                                        Icons.close_rounded,
+                                        size: 17,
+                                        color: p.error,
+                                      ),
+                                      onPressed: () =>
+                                          _showDeleteConfirmationDialogCondition(
+                                            condition,
+                                          ),
                                     ),
                                   ],
                                 ),
@@ -1550,8 +1589,6 @@ class MainStatsPageState extends State<MainStatsPage> {
                         padding: const EdgeInsets.all(12),
                         accentColor: p.accentPurple,
                         onTap: () => _editCreature(creatures[i]),
-                        onLongPress: () =>
-                            _showDeleteConfirmationDialogC(creatures[i]),
                         child: Column(
                           children: [
                             Row(
@@ -1645,6 +1682,34 @@ class MainStatsPageState extends State<MainStatsPage> {
                                   onLongPressStart: (_) =>
                                       _startIncrementingC(i),
                                   onLongPressEnd: (_) => _stopTimer(),
+                                ),
+                                DndOverflowMenu<_CompanionMenuAction>(
+                                  key: ValueKey(
+                                    'companion-menu-${creatures[i].uuid}',
+                                  ),
+                                  tooltip: loc.moreActions,
+                                  items: [
+                                    DndMenuItem(
+                                      value: _CompanionMenuAction.edit,
+                                      label: loc.edit,
+                                      icon: Icons.edit_outlined,
+                                    ),
+                                    DndMenuItem(
+                                      value: _CompanionMenuAction.delete,
+                                      label: loc.delete,
+                                      icon: Icons.delete_outline_rounded,
+                                      destructive: true,
+                                    ),
+                                  ],
+                                  onSelected: (action) {
+                                    if (action == _CompanionMenuAction.edit) {
+                                      _editCreature(creatures[i]);
+                                    } else {
+                                      _showDeleteConfirmationDialogC(
+                                        creatures[i],
+                                      );
+                                    }
+                                  },
                                 ),
                               ],
                             ),

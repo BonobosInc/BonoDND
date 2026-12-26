@@ -15,6 +15,7 @@ import 'package:dnd/classes/profile_manager.dart';
 import 'package:dnd/classes/wiki_classes.dart';
 import 'package:dnd/classes/wiki_parser.dart';
 import 'package:dnd/configs/defines.dart';
+import 'package:dnd/configs/units.dart';
 import 'package:dnd/l10n/app_localizations.dart';
 import 'package:dnd/main.dart' show isDarkMode;
 import 'package:dnd/theme/dnd_palette.dart';
@@ -504,6 +505,7 @@ Future<void> _expandSpellLevels(WidgetTester tester) async {
 void main() {
   tearDown(() {
     isDarkMode.value = true;
+    appUnits.value = UnitSystem.imperial;
   });
 
   group('Design system', () {
@@ -1967,6 +1969,155 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(manager.addedConditions, ['Silenced']);
+      expect(tester.takeException(), isNull);
+    });
+  });
+
+  group('Wave 2 sheet polish', () {
+    CharacterView characterView(_FakeProfileManager manager) => CharacterView(
+      profileManager: manager,
+      wikiParser: _FakeWikiParser(),
+      profile: Character(id: 1, name: 'Aragorn'),
+    );
+
+    testWidgets('header avatar and editable values have clear edit cues', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(1000, 1000);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+
+      final manager = _FakeProfileManager([Character(id: 1, name: 'Aragorn')]);
+      await tester.pumpWidget(_testApp(characterView(manager)));
+      await tester.pumpAndSettle();
+
+      final avatar = find.byKey(const ValueKey('profile-avatar-edit'));
+      expect(avatar, findsOneWidget);
+      expect(tester.getSize(avatar), const Size(50, 50));
+      expect(find.byTooltip('Edit profile image'), findsOneWidget);
+      expect(find.byIcon(Icons.edit_rounded), findsWidgets);
+      expect(find.byTooltip('Edit Level'), findsOneWidget);
+      expect(find.byTooltip('Edit XP'), findsOneWidget);
+    });
+
+    testWidgets('profile height and weight convert in metric', (tester) async {
+      appUnits.value = UnitSystem.metric;
+      tester.view.physicalSize = const Size(1000, 1000);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+
+      final manager = _NotesProfileManager([Character(id: 1, name: 'Aragorn')]);
+      await tester.pumpWidget(
+        _testApp(
+          CharacterProfilePage(
+            profileManager: manager,
+            wikiParser: _FakeWikiParser(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.descendant(
+          of: find.byType(TabBar),
+          matching: find.text('Appearance'),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      Finder fieldByLabel(String label) => find.byWidgetPredicate(
+        (widget) =>
+            widget is TextField && widget.decoration?.labelText == label,
+      );
+      expect(
+        tester.widget<TextField>(fieldByLabel('Height')).controller?.text,
+        '182.9 cm',
+      );
+      expect(
+        tester.widget<TextField>(fieldByLabel('Weight')).controller?.text,
+        '81.6 kg',
+      );
+      await tester.enterText(fieldByLabel('Weight'), '80');
+      await tester.pumpAndSettle();
+      expect(manager.info[Defines.infoWeight], '176.37');
+      await tester.enterText(fieldByLabel('Height'), '180');
+      await tester.pumpAndSettle();
+      expect(manager.info[Defines.infoHeight], '180 cm');
+    });
+
+    testWidgets('level and XP dialogs warn about derived changes', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(1000, 1000);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+
+      final manager = _FakeProfileManager([Character(id: 1, name: 'Aragorn')]);
+      await tester.pumpWidget(_testApp(characterView(manager)));
+      await tester.pumpAndSettle();
+      // ignore: avoid_print
+
+      await tester.tap(find.byTooltip('Edit Level'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byIcon(Icons.add).last);
+      await tester.pumpAndSettle();
+      expect(
+        find.text(
+          'Changing level resets XP to the minimum for that level (14000).',
+        ),
+        findsOneWidget,
+      );
+      await tester.tap(find.widgetWithText(TextButton, 'Save'));
+      await tester.pumpAndSettle();
+      expect(find.text('Level 6 \u00b7 XP 14000'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byTooltip('Edit XP'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), '100000');
+      await tester.pumpAndSettle();
+      expect(
+        find.text('This XP total changes your level from 6 to 12.'),
+        findsOneWidget,
+      );
+      await tester.tap(find.widgetWithText(TextButton, 'Save'));
+      await tester.pumpAndSettle();
+      expect(find.text('XP updated to 100000 (level 12)'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('long and short rest show a completion summary', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(1000, 1000);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+
+      final manager = _FakeProfileManager([Character(id: 1, name: 'Aragorn')]);
+      await tester.pumpWidget(_testApp(characterView(manager)));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byTooltip('Long Rest'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Yes'));
+      await tester.pumpAndSettle();
+      expect(find.text('Rest complete'), findsOneWidget);
+      expect(
+        find.text(
+          'Hit points restored to 50. Hit dice: 5/5. Spell slots and 0 trackers restored.',
+        ),
+        findsOneWidget,
+      );
+      await tester.tap(find.widgetWithText(FilledButton, 'OK'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byTooltip('Short Rest'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Yes'));
+      await tester.pumpAndSettle();
+      expect(find.text('0 short-rest trackers restored.'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
   });

@@ -4,6 +4,7 @@ import 'package:dnd/classes/wiki_catalog.dart';
 import 'package:dnd/widgets/dnd_components.dart';
 import 'package:dnd/widgets/dnd_icon.dart';
 import 'package:dnd/classes/wiki_classes.dart';
+import 'package:dnd/configs/units.dart';
 import 'package:dnd/l10n/app_localizations.dart';
 import 'package:dnd/views/wiki/wiki_description_view.dart';
 import 'package:dnd/views/wiki/wiki_detail_data.dart';
@@ -58,7 +59,7 @@ class RaceDetailPageState extends State<RaceDetailPage> {
       facts.add(WikiFact(loc.size, _raceSizeLabel(race.size, loc)));
     }
     if (race.speed > 0) {
-      facts.add(WikiFact(loc.movement, '${race.speed} ft'));
+      facts.add(WikiFact(loc.movement, formatDndLength('${race.speed}')));
     }
     final ability = formatWikiAbilityRules(mechanics.ability);
     final abilityText = ability.isNotEmpty ? ability : race.ability.trim();
@@ -149,7 +150,7 @@ class RaceDetailPageState extends State<RaceDetailPage> {
       badges: [
         if (race.size.trim().isNotEmpty)
           WikiHeroBadge(_raceSizeLabel(race.size, loc)),
-        if (race.speed > 0) WikiHeroBadge('${race.speed} ft'),
+        if (race.speed > 0) WikiHeroBadge(formatDndLength('${race.speed}')),
       ],
       facts: _facts(loc),
       stripTrailingSource: meta != null,

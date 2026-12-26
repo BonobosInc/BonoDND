@@ -4,6 +4,7 @@ import 'package:dnd/classes/profile_manager.dart';
 import 'package:dnd/classes/whats_new_service.dart';
 import 'package:dnd/classes/wiki_parser.dart';
 import 'package:dnd/configs/auto_updater.dart';
+import 'package:dnd/configs/units.dart';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
@@ -39,6 +40,7 @@ Future<void> main() async {
   isDarkMode.value = AppColors.isDarkMode;
 
   await _loadSavedLocale();
+  await loadUnitsPreference();
 
   if (!kIsWeb && (Platform.isWindows || Platform.isLinux || Platform.isMacOS)) {
     sqfliteFfiInit();

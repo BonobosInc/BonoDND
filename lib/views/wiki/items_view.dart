@@ -4,6 +4,7 @@ import 'package:dnd/widgets/dnd_icon.dart';
 import 'package:dnd/classes/wiki_catalog.dart';
 import 'package:dnd/classes/wiki_classes.dart';
 import 'package:dnd/classes/wiki_weapon.dart';
+import 'package:dnd/configs/units.dart';
 import 'package:dnd/l10n/app_localizations.dart';
 import 'package:dnd/views/wiki/wiki_description_view.dart';
 import 'package:dnd/views/wiki/wiki_detail_layout.dart';
@@ -34,7 +35,10 @@ class ItemDetailPage extends StatelessWidget {
     final facts = <WikiFact>[
       if (typeLabel.isNotEmpty) WikiFact(loc.type, typeLabel),
       if (item.weight.trim().isNotEmpty)
-        WikiFact(loc.weight, '${item.weight.trim()} lb'),
+        WikiFact(
+          loc.weight,
+          formatDndWeight(item.weight) ?? item.weight.trim(),
+        ),
       if (item.value.trim().isNotEmpty)
         WikiFact(loc.value, '${item.value.trim()} gp'),
       if (item.magic.trim().isNotEmpty || item.detail.trim().isNotEmpty)

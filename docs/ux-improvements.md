@@ -51,7 +51,7 @@
 
 - [x] **2.0 Verification debt** -- live session integration, full-compendium creator walkthrough on emulator, missing baseline acknowledgement
 - [x] **2.1 Settings / updates reliability + Home IA** -- M-26, L-5, M-1, L-1
-- [ ] **2.2 Character sheet / inventory polish** -- M-3, M-4, M-5, M-6, L-2
+- [x] **2.2 Character sheet / inventory polish** -- M-3, M-4, M-5, M-6, L-2
 - [ ] **2.3 Creator polish** -- M-7, M-8, M-9, M-10, M-11, M-12, L-3
 - [ ] **2.4 Compendium polish** -- M-14, M-15, M-16, M-17, L-4, residual M-20 labels
 - [ ] **2.5 Notes / dice polish** -- M-21, M-22, M-23, M-24, M-25
@@ -262,13 +262,13 @@ BonoDND has a strong visual and functional foundation: cohesive fantasy design l
 - [x] **L-1 · Home minor copy/empty-state friction** — import cancel error; file picker accepts any type; search-empty no clear action; `Nice!` easter egg replaces feedback.
 
 ### Character sheet
-- [ ] **M-3 · Level/XP/rest silent side effects** — level resets XP without warning; no post-rest summary/undo; 100ms HP repeat can overshoot.
-- [ ] **M-4 · Conditions/companions delete hidden behind long-press only** — add visible menu/delete in editor.
-- [ ] **L-2 · Avatar bare 40px GestureDetector; tiny/ambiguous roll buttons** — labeled button, larger targets, clear edit-vs-roll affordance.
+- [x] **M-3 · Level/XP/rest silent side effects** — level resets XP without warning; no post-rest summary/undo; 100ms HP repeat can overshoot.
+- [x] **M-4 · Conditions/companions delete hidden behind long-press only** — add visible menu/delete in editor.
+- [x] **L-2 · Avatar bare 40px GestureDetector; tiny/ambiguous roll buttons** — labeled button, larger targets, clear edit-vs-roll affordance.
 
 ### Inventory, spells & weapons
-- [ ] **M-5 · Clearing a currency field is not saved** — treat empty as 0 or validate visibly.
-- [ ] **M-6 · Weapon/spell free text lacks validation; mixed units/language** — validate dice/numeric values; localize hints; settle unit strategy.
+- [x] **M-5 · Clearing a currency field is not saved** — treat empty as 0 or validate visibly.
+- [x] **M-6 · Weapon/spell free text lacks validation; mixed units/language** — validate dice/numeric values; localize hints; settle unit strategy.
 - [ ] **M-6b · Delete no undo across entities** — generalized under Wave 3 undo; interim confirmations only where covered.
 
 ### Creator
@@ -413,6 +413,7 @@ Fixed German strings, creator error styling, attunement draft state, dirty-form 
 | 1.9 Component consistency | `flutter analyze` clean; `flutter test` 365 passed; all existing dialog-dependent widget tests pass after converting raw AlertDialogs to shared DndDialog/confirm patterns | Pixel_9_Pro emulator (Android 17/API 37): opened HP dialog after conversion; shared DndDialog header, icon, close control and Cancel/Save actions render correctly. | Wider dialog visual change (new branded headers/close buttons) verified in emulator hierarchy and screenshot `temp/ux-verification/1.9-component-consistency/hp_dialog_after.png`; pre-change dialog screenshot not captured before conversion | code + tests committed as 1.9 group |
 | 2.0 Verification debt | `flutter analyze` clean; new real host/client network integration test passes (join, player identity, duplicate monster ids, server-owned turn, host stop -> client disconnected event, failed join exception) | Pixel_9_Pro emulator: imported full compendium (`wikicopy.xml`, 6802 entries) via Import Wiki -> preview showed file/size/entry counts and completed; Home New Character sheet now shows Character Creator enabled with no import tile; creator opened at Step 1 of 8. Live two-peer Windows GUI session not run manually; real network integration test + emulator host check cover protocol. | Missing pre-change baselines for Wave 1 dialog/onboarding/session additions accepted as documented limitation; Wave 2 visual baselines will be captured before each visual workstream | integration test + server stop guard fix committed in 2.0 |
 | 2.1 Theme 1: Settings/updates + Home IA | `flutter analyze` clean; `flutter test` 380 passed (new update parsing/checksum/skip/support tests, Settings busy/result/theme-row tests, Home overflow/clear-search tests, Whats New persistence/back tests) | Pixel_9_Pro emulator: before/after captured in `temp/ux-verification/2.1-theme1/{before,after}/`; Home overflow now only App Status + Clear Database; theme row toggles dark/light; Check for Updates shows busy state and 'You're up to date.' result on sideload build; Updates section hidden on desktop (verified by widget test) | Download cancel/timeout/checksum verification covered by unit tests and code review; live update download not exercised because device is current version (4.13.0 latest); Play Store install hiding covered by support-check test | committed in 2.1; M-19 separator regression fixed |
+| 2.2 Theme 2: Character sheet/inventory polish | `flutter analyze` clean; `flutter test` 399 passed (new units conversion + persistence tests, currency clearing, metric item/weapon/spell/profile conversions, dice/numeric validation, level/XP warnings, rest summaries, visible condition/companion delete, avatar/edit affordances, Character header refresh) | Pixel_9_Pro emulator: verified Settings Units row and Metric selection persistence; Character header shows Level 1/XP 0 with edit cues and 50px avatar badge; Level dialog shows XP reset warning; Long Rest shows completion summary; Condition chip exposes visible delete control and delete confirm works; Movement displays 0 m in metric. Valid after screenshots under `temp/ux-verification/2.2-theme2/after/` via binary-safe capture | Pre-change baseline PNGs for Theme 2 were corrupted by PowerShell text redirection and removed; behavior/visual regressions covered by widget tests and post-change emulator captures. HP repeat interval slowed to 320 ms (covered by code review; timer timing not asserted) | committed in 2.2; Character header refresh bug fixed |
 
 ---
 
@@ -420,3 +421,4 @@ Fixed German strings, creator error styling, attunement draft state, dirty-form 
 
 - **D-01 (fixed in 2.0, High):** `DnDMulticastServer.stop()` closed `_playerStreamController` before late WebSocket `onDone` callbacks fired, causing `Bad state: Cannot add new events after calling close` on host stop. `_broadcastCombatants()` now exits when the controller is closed; covered by the real host/client integration test.
 - **D-02 (fixed in 2.1, Medium):** M-19 regression left literal ` ? ` separators in `wikiImportFileInfo` DE/EN because non-ASCII middle dots were corrupted during scripted edit. Restored to `?` and strengthened `l10n_quality_test.dart` to reject standalone ` ? ` and replacement characters.
+- **D-03 (fixed in 2.2, Medium):** Character header level/XP/avatar did not refresh after async stats load or dialog saves because the cached tab `Navigator` route was not rebuilt. Added a header revision notifier and wrapped the Character tab route; covered by widget tests and verified on emulator.

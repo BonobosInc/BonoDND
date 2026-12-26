@@ -459,6 +459,17 @@ class StatsPageState extends State<StatsPage> {
                     ),
                   ),
                 ),
+                Tooltip(
+                  message: AppLocalizations.of(context)!.edit,
+                  child: Padding(
+                    padding: const EdgeInsets.only(right: 2),
+                    child: Icon(
+                      Icons.edit_rounded,
+                      size: 14,
+                      color: p.textMuted,
+                    ),
+                  ),
+                ),
                 IconButton(
                   tooltip: AppLocalizations.of(context)!
                       .rollQuickRoll(statName),
@@ -723,16 +734,23 @@ class StatsPageState extends State<StatsPage> {
                         ),
                       ),
                     ),
-                  DndAnimatedNumber(
-                    value: savingThrowBonus,
-                    formatter: (value) => value >= 0 ? '+$value' : '$value',
-                    pulse: true,
-                    style: TextStyle(
-                      fontFamily: 'Cinzel',
-                      fontSize: 17,
-                      fontWeight: FontWeight.w600,
-                      color: isProficient ? p.gold : p.textPrimary,
-                    ),
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      DndAnimatedNumber(
+                        value: savingThrowBonus,
+                        formatter: (value) => value >= 0 ? '+$value' : '$value',
+                        pulse: true,
+                        style: TextStyle(
+                          fontFamily: 'Cinzel',
+                          fontSize: 17,
+                          fontWeight: FontWeight.w600,
+                          color: isProficient ? p.gold : p.textPrimary,
+                        ),
+                      ),
+                      const SizedBox(width: 4),
+                      Icon(Icons.edit_rounded, size: 11, color: p.textMuted),
+                    ],
                   ),
                   IconButton(
                     tooltip: loc.rollQuickRoll(statName),
@@ -957,17 +975,25 @@ class StatsPageState extends State<StatsPage> {
                             : p.border,
                       ),
                     ),
-                    child: DndAnimatedNumber(
-                      value: skillBonus,
-                      formatter: (value) => value >= 0 ? '+$value' : '$value',
-                      pulse: true,
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontFamily: 'Inter',
-                        fontSize: 13.5,
-                        fontWeight: FontWeight.w600,
-                        color: isProficient ? p.gold : p.textPrimary,
-                      ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        DndAnimatedNumber(
+                          value: skillBonus,
+                          formatter: (value) =>
+                              value >= 0 ? '+$value' : '$value',
+                          pulse: true,
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontFamily: 'Inter',
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w600,
+                            color: isProficient ? p.gold : p.textPrimary,
+                          ),
+                        ),
+                        const SizedBox(width: 4),
+                        Icon(Icons.edit_rounded, size: 11, color: p.textMuted),
+                      ],
                     ),
                   ),
                 ),

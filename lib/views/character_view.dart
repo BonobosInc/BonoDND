@@ -31,6 +31,7 @@ import 'package:dnd/l10n/app_localizations.dart';
 import 'package:dnd/theme/dnd_motion.dart';
 import 'package:dnd/theme/dnd_palette.dart';
 import 'package:dnd/widgets/dnd_components.dart';
+import 'package:dnd/widgets/dnd_feedback.dart';
 import 'package:dnd/widgets/dnd_icon.dart';
 
 class CharacterView extends StatefulWidget {
@@ -95,6 +96,7 @@ class CharacterViewState extends State<CharacterView> {
   static const int _tabCount = 5;
 
   int _selectedTabIndex = _characterTabIndex;
+  final ValueNotifier<int> _characterRevision = ValueNotifier<int>(0);
   final List<GlobalKey<NavigatorState>> _tabNavigatorKeys = List.generate(
     _tabCount,
     (_) => GlobalKey<NavigatorState>(),
@@ -124,10 +126,16 @@ class CharacterViewState extends State<CharacterView> {
 
   @override
   void dispose() {
+    _characterRevision.dispose();
     for (final observer in _tabObservers) {
       observer.disposeWaiters();
     }
     super.dispose();
+  }
+
+  void _setCharacterState(VoidCallback fn) {
+    setState(fn);
+    _characterRevision.value++;
   }
 
   Future<void> _loadCharacterData() async {
@@ -139,13 +147,13 @@ class CharacterViewState extends State<CharacterView> {
 
     if (result.isNotEmpty) {
       Map<String, dynamic> characterData = result.first;
-      setState(() {
+      _setCharacterState(() {
         name = characterData[Defines.infoName] ?? loc.unknownchar;
       });
     }
     if (stats.isNotEmpty) {
       Map<String, dynamic> characterData = stats.first;
-      setState(() {
+      _setCharacterState(() {
         level = characterData[Defines.statLevel]!;
         xp = characterData[Defines.statXP]!;
       });
@@ -182,48 +190,68 @@ class CharacterViewState extends State<CharacterView> {
 
         return StatefulBuilder(
           builder: (BuildContext context, setStateDialog) {
+            final nextXp = xpThresholds[tempLevel - 1];
+            final p = DndPalette.of(context);
             return DndDialog(
               title: loc.level,
               iconAsset: DndIcons.character,
-              content: SizedBox(
-                width: 150,
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    IconButton(
-                      icon: Icon(
-                        Icons.remove,
-                        size: 24,
-                        color: AppColors.warningColor,
-                      ),
-                      onPressed: () {
-                        if (tempLevel > 1) {
-                          setStateDialog(() {
-                            tempLevel--;
-                          });
-                        }
-                      },
+              content: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  SizedBox(
+                    width: 150,
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        IconButton(
+                          icon: Icon(
+                            Icons.remove,
+                            size: 24,
+                            color: AppColors.warningColor,
+                          ),
+                          onPressed: () {
+                            if (tempLevel > 1) {
+                              setStateDialog(() {
+                                tempLevel--;
+                              });
+                            }
+                          },
+                        ),
+                        Text(
+                          tempLevel.toString(),
+                          style: const TextStyle(fontSize: 20),
+                        ),
+                        IconButton(
+                          icon: Icon(
+                            Icons.add,
+                            size: 24,
+                            color: AppColors.currentHealth,
+                          ),
+                          onPressed: () {
+                            if (tempLevel < 20) {
+                              setStateDialog(() {
+                                tempLevel++;
+                              });
+                            }
+                          },
+                        ),
+                      ],
                     ),
+                  ),
+                  if (tempLevel != level && nextXp != xp) ...[
+                    const SizedBox(height: 10),
                     Text(
-                      tempLevel.toString(),
-                      style: const TextStyle(fontSize: 20),
-                    ),
-                    IconButton(
-                      icon: Icon(
-                        Icons.add,
-                        size: 24,
-                        color: AppColors.currentHealth,
+                      loc.levelResetsXpWarning(nextXp),
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontFamily: 'Inter',
+                        fontSize: 12.5,
+                        height: 1.4,
+                        color: p.textSecondary,
                       ),
-                      onPressed: () {
-                        if (tempLevel < 20) {
-                          setStateDialog(() {
-                            tempLevel++;
-                          });
-                        }
-                      },
                     ),
                   ],
-                ),
+                ],
               ),
               actions: <Widget>[
                 TextButton(
@@ -235,7 +263,7 @@ class CharacterViewState extends State<CharacterView> {
                 TextButton(
                   child: Text(loc.save),
                   onPressed: () async {
-                    setState(() {
+                    _setCharacterState(() {
                       level = tempLevel;
                       xp = xpThresholds[level - 1];
                     });
@@ -254,6 +282,12 @@ class CharacterViewState extends State<CharacterView> {
                     }
 
                     if (context.mounted) Navigator.of(context).pop();
+                    if (mounted) {
+                      showDndSnackBar(
+                        this.context,
+                        loc.levelUpdatedSummary(level, xp),
+                      );
+                    }
                   },
                 ),
               ],
@@ -268,50 +302,81 @@ class CharacterViewState extends State<CharacterView> {
     final loc = AppLocalizations.of(context)!;
     showDndDialog<int>(
       context: context,
-      builder: (BuildContext context) {
+      builder: (dialogContext) {
         int tempXP = xp;
         TextEditingController controller = TextEditingController(
           text: tempXP.toString(),
         );
 
-        return DndDialog(
-          title: loc.xp,
-          iconAsset: DndIcons.star,
-          content: _buildTextField(
-            label: loc.enterxpamount,
-            controller: controller,
-            onChanged: (value) {
-              tempXP = int.tryParse(value) ?? 0;
-            },
-          ),
-          actions: <Widget>[
-            TextButton(
-              child: Text(loc.abort),
-              onPressed: () {
-                Navigator.of(context).pop();
-              },
-            ),
-            TextButton(
-              child: Text(loc.save),
-              onPressed: () async {
-                setState(() {
-                  xp = tempXP;
-                  level = _calculateLevelFromXP(xp);
-                });
+        return StatefulBuilder(
+          builder: (dialogContext, setDialogState) {
+            final nextLevel = _calculateLevelFromXP(tempXP);
+            final p = DndPalette.of(dialogContext);
+            return DndDialog(
+              title: loc.xp,
+              iconAsset: DndIcons.star,
+              content: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  _buildTextField(
+                    label: loc.enterxpamount,
+                    controller: controller,
+                    onChanged: (value) {
+                      setDialogState(() {
+                        tempXP = int.tryParse(value.trim()) ?? 0;
+                      });
+                    },
+                  ),
+                  if (nextLevel != level) ...[
+                    const SizedBox(height: 10),
+                    Text(
+                      loc.xpChangesLevelWarning(level, nextLevel),
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontFamily: 'Inter',
+                        fontSize: 12.5,
+                        height: 1.4,
+                        color: p.textSecondary,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+              actions: <Widget>[
+                TextButton(
+                  child: Text(loc.abort),
+                  onPressed: () {
+                    Navigator.of(dialogContext).pop();
+                  },
+                ),
+                TextButton(
+                  child: Text(loc.save),
+                  onPressed: () async {
+                    _setCharacterState(() {
+                      xp = tempXP;
+                      level = _calculateLevelFromXP(xp);
+                    });
 
-                await widget.profileManager.updateStats(
-                  field: Defines.statXP,
-                  value: xp,
-                );
-                await widget.profileManager.updateStats(
-                  field: Defines.statLevel,
-                  value: level,
-                );
+                    await widget.profileManager.updateStats(
+                      field: Defines.statXP,
+                      value: xp,
+                    );
+                    await widget.profileManager.updateStats(
+                      field: Defines.statLevel,
+                      value: level,
+                    );
 
-                if (context.mounted) Navigator.of(context).pop();
-              },
-            ),
-          ],
+                    if (dialogContext.mounted) {
+                      Navigator.of(dialogContext).pop();
+                    }
+                    if (mounted) {
+                      showDndSnackBar(context, loc.xpUpdatedSummary(xp, level));
+                    }
+                  },
+                ),
+              ],
+            );
+          },
         );
       },
     );
@@ -344,6 +409,25 @@ class CharacterViewState extends State<CharacterView> {
     return trackers;
   }
 
+  Future<void> _showRestSummary(String message) async {
+    if (!mounted) return;
+    final loc = AppLocalizations.of(context)!;
+    await showDndDialog<void>(
+      context: context,
+      builder: (dialogContext) => DndDialog(
+        title: loc.restComplete,
+        iconAsset: DndIcons.camp,
+        content: Text(message),
+        actions: [
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: Text(loc.ok),
+          ),
+        ],
+      ),
+    );
+  }
+
   Future<void> _longRest() async {
     final loc = AppLocalizations.of(context)!;
     final shouldProceed = await _showConfirmationDialog(
@@ -354,25 +438,25 @@ class CharacterViewState extends State<CharacterView> {
     if (!shouldProceed) return;
 
     final stats = await widget.profileManager.getStats();
+    if (stats.isEmpty) return;
 
-    final currentHD = stats.first[Defines.statCurrentHitDice];
-    final maxHD = stats.first[Defines.statMaxHitDice];
+    final currentHD = stats.first[Defines.statCurrentHitDice] ?? 0;
+    final maxHD = stats.first[Defines.statMaxHitDice] ?? 0;
+    final maxHP = stats.first[Defines.statMaxHP] ?? 0;
 
     var hitDiceToAdd = (maxHD / 2).floor();
-
-    if (hitDiceToAdd == 0) {
-      hitDiceToAdd = 1;
-    }
-
+    if (hitDiceToAdd == 0) hitDiceToAdd = 1;
     final updatedHitDice = (currentHD + hitDiceToAdd).clamp(0, maxHD);
 
-    widget.profileManager.updateStats(
+    await widget.profileManager.updateStats(
       field: Defines.statCurrentHP,
-      value: stats.first[Defines.statMaxHP],
+      value: maxHP,
     );
-    widget.profileManager.updateStats(field: Defines.statTempHP, value: 0);
-
-    widget.profileManager.updateStats(
+    await widget.profileManager.updateStats(
+      field: Defines.statTempHP,
+      value: 0,
+    );
+    await widget.profileManager.updateStats(
       field: Defines.statCurrentHitDice,
       value: updatedHitDice,
     );
@@ -385,6 +469,7 @@ class CharacterViewState extends State<CharacterView> {
       );
     }
 
+    var resetTrackers = 0;
     final trackers = await _getTrackers();
     for (var tracker in trackers) {
       if (tracker['type'] == 'long' || tracker['type'] == 'short') {
@@ -392,12 +477,16 @@ class CharacterViewState extends State<CharacterView> {
           uuid: tracker['ID'],
           value: tracker['max'],
         );
+        resetTrackers++;
       }
     }
 
     if (mainStatsPageKey.currentState != null) {
       mainStatsPageKey.currentState!.refreshContent();
     }
+    await _showRestSummary(
+      loc.longRestSummary(maxHP, '$updatedHitDice/$maxHD', resetTrackers),
+    );
   }
 
   Future<void> _shortRest() async {
@@ -409,20 +498,22 @@ class CharacterViewState extends State<CharacterView> {
 
     if (!shouldProceed) return;
 
+    var resetTrackers = 0;
     final trackers = await _getTrackers();
-
     for (var tracker in trackers) {
       if (tracker['type'] == 'short') {
         await widget.profileManager.updateTracker(
           uuid: tracker['ID'],
           value: tracker['max'],
         );
+        resetTrackers++;
       }
     }
 
     if (mainStatsPageKey.currentState != null) {
       mainStatsPageKey.currentState!.refreshContent();
     }
+    await _showRestSummary(loc.shortRestSummary(resetTrackers));
   }
 
   Future<bool> _showConfirmationDialog(String title, String message) async {
@@ -494,7 +585,7 @@ class CharacterViewState extends State<CharacterView> {
                     File file = File(pickedFile!.path!);
                     File savedFilePath = await _uploadImage(file);
                     if (context.mounted) Navigator.of(context).pop();
-                    setState(() {
+                    _setCharacterState(() {
                       _profileImagePath = savedFilePath;
                     });
 
@@ -552,7 +643,7 @@ class CharacterViewState extends State<CharacterView> {
                   }
                 }
 
-                setState(() {
+                _setCharacterState(() {
                   _profileImagePath = AssetImage('assets/images/default.png');
                 });
                 if (context.mounted) {
@@ -608,11 +699,11 @@ class CharacterViewState extends State<CharacterView> {
     File profileImageFile = File(imagePath);
 
     if (profileImageFile.existsSync()) {
-      setState(() {
+      _setCharacterState(() {
         _profileImagePath = profileImageFile;
       });
     } else {
-      setState(() {
+      _setCharacterState(() {
         _profileImagePath = AssetImage('assets/images/default.png');
       });
     }
@@ -744,7 +835,10 @@ class CharacterViewState extends State<CharacterView> {
           builder: (context) {
             switch (index) {
               case _characterTabIndex:
-                return _buildCharacterTab();
+                return ValueListenableBuilder<int>(
+                  valueListenable: _characterRevision,
+                  builder: (_, _, _) => _buildCharacterTab(),
+                );
               case _spellsTabIndex:
                 return SpellManagementPage(
                   profileManager: widget.profileManager,
@@ -888,22 +982,37 @@ class CharacterViewState extends State<CharacterView> {
             borderRadius: BorderRadius.circular(4),
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 2),
-              child: animatedValue == null
-                  ? Text(
-                      label,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: style,
-                    )
-                  : DndAnimatedNumber(
-                      value: animatedValue,
-                      formatter: formatter,
-                      pulse: pulse,
-                      pulseGlowColor: pulseGlowColor,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: style,
-                    ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Flexible(
+                    child: animatedValue == null
+                        ? Text(
+                            label,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: style,
+                          )
+                        : DndAnimatedNumber(
+                            value: animatedValue,
+                            formatter: formatter,
+                            pulse: pulse,
+                            pulseGlowColor: pulseGlowColor,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: style,
+                          ),
+                  ),
+                  const SizedBox(width: 3),
+                  Icon(
+                    Icons.edit_rounded,
+                    size: 11,
+                    color:
+                        style.color?.withValues(alpha: 0.7) ??
+                        DndPalette.of(context).textMuted,
+                  ),
+                ],
+              ),
             ),
           ),
         ),
@@ -938,46 +1047,75 @@ class CharacterViewState extends State<CharacterView> {
       child: Semantics(
         button: true,
         label: loc.editProfileImage,
+        hint: loc.tapToEdit,
         child: InkWell(
           customBorder: const CircleBorder(),
           onTap: () => _showProfileImageDialog(context),
-          child: Container(
-            width: 44,
-            height: 44,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              border: Border.all(
-                color: p.gold.withValues(alpha: 0.65),
-                width: 1.4,
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: p.gold.withValues(alpha: p.isDark ? 0.18 : 0.12),
-                  blurRadius: 10,
-                  spreadRadius: 1,
+          child: SizedBox(
+            key: const ValueKey('profile-avatar-edit'),
+            width: 50,
+            height: 50,
+            child: Stack(
+              children: [
+                Center(
+                  child: Container(
+                    width: 46,
+                    height: 46,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      border: Border.all(
+                        color: p.gold.withValues(alpha: 0.65),
+                        width: 1.4,
+                      ),
+                      boxShadow: [
+                        BoxShadow(
+                          color: p.gold.withValues(
+                            alpha: p.isDark ? 0.18 : 0.12,
+                          ),
+                          blurRadius: 10,
+                          spreadRadius: 1,
+                        ),
+                      ],
+                    ),
+                    child: ClipOval(
+                      child: _profileImagePath is AssetImage
+                          ? Image(
+                              image: _profileImagePath as AssetImage,
+                              width: 46,
+                              height: 46,
+                              fit: BoxFit.cover,
+                            )
+                          : Image.file(
+                              _profileImagePath as File,
+                              width: 46,
+                              height: 46,
+                              fit: BoxFit.cover,
+                              errorBuilder: (_, _, _) => Image(
+                                image: fallback,
+                                width: 46,
+                                height: 46,
+                                fit: BoxFit.cover,
+                              ),
+                            ),
+                    ),
+                  ),
+                ),
+                Positioned(
+                  right: 0,
+                  bottom: 0,
+                  child: Container(
+                    width: 20,
+                    height: 20,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: p.gold,
+                      border: Border.all(color: p.surface, width: 2),
+                    ),
+                    alignment: Alignment.center,
+                    child: Icon(Icons.edit_rounded, size: 11, color: p.onGold),
+                  ),
                 ),
               ],
-            ),
-            child: ClipOval(
-              child: _profileImagePath is AssetImage
-                  ? Image(
-                      image: _profileImagePath as AssetImage,
-                      width: 44,
-                      height: 44,
-                      fit: BoxFit.cover,
-                    )
-                  : Image.file(
-                      _profileImagePath as File,
-                      width: 44,
-                      height: 44,
-                      fit: BoxFit.cover,
-                      errorBuilder: (_, _, _) => Image(
-                        image: fallback,
-                        width: 44,
-                        height: 44,
-                        fit: BoxFit.cover,
-                      ),
-                    ),
             ),
           ),
         ),

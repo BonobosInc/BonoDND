@@ -107,6 +107,37 @@ class _TrackerManager extends ProfileManager {
   }
 }
 
+class _RemovableManager extends _TrackerManager {
+  _RemovableManager() : super([]);
+  final List<Map<String, dynamic>> conditions = [
+    {'ID': 7, 'condition': 'Prone'},
+  ];
+  final List<Creature> creatures = [
+    Creature(name: 'Wolf', type: 'beast', maxHP: 11, currentHP: 11, uuid: 42),
+  ];
+  bool conditionRemoved = false;
+  bool creatureRemoved = false;
+
+  @override
+  Future<List<Map<String, dynamic>>> getConditions() async =>
+      conditions.map(Map<String, dynamic>.of).toList();
+
+  @override
+  Future<void> removeCondition(int uuid) async {
+    conditionRemoved = uuid == 7;
+    conditions.removeWhere((row) => row['ID'] == uuid);
+  }
+
+  @override
+  Future<List<Creature>> getCreatures() async => List.of(creatures);
+
+  @override
+  Future<void> removeCreature(int uuid) async {
+    creatureRemoved = uuid == 42;
+    creatures.removeWhere((c) => c.uuid == uuid);
+  }
+}
+
 Widget _app(Widget home) {
   return MaterialApp(
     locale: const Locale('en'),
@@ -307,5 +338,48 @@ void main() {
     expect(manager.stats[Defines.statMaxHP], 60);
     expect(manager.stats[Defines.statCurrentHP], 55);
     expect(manager.stats[Defines.statTempHP], 5);
+  });
+
+  testWidgets('conditions and companions expose visible delete actions', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(800, 1500);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    final manager = _RemovableManager();
+    await tester.pumpWidget(
+      _app(
+        Scaffold(
+          body: MainStatsPage(
+            profileManager: manager,
+            wikiParser: _FakeParser(),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final conditionDelete = find.byKey(const ValueKey('condition-delete-7'));
+    await tester.ensureVisible(conditionDelete);
+    await tester.pumpAndSettle();
+    expect(find.byTooltip('Delete Status Effect'), findsOneWidget);
+    await tester.tap(conditionDelete);
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Delete'));
+    await tester.pumpAndSettle();
+    expect(manager.conditionRemoved, isTrue);
+
+    final companionMenu = find.byKey(const ValueKey('companion-menu-42'));
+    await tester.ensureVisible(companionMenu);
+    await tester.pumpAndSettle();
+    await tester.tap(companionMenu);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Delete').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Delete'));
+    await tester.pumpAndSettle();
+    expect(manager.creatureRemoved, isTrue);
+    expect(tester.takeException(), isNull);
   });
 }

@@ -10,6 +10,7 @@ import 'package:dnd/classes/wiki_catalog.dart';
 import 'package:dnd/classes/wiki_classes.dart';
 import 'package:dnd/classes/wiki_parser.dart';
 import 'package:dnd/classes/wiki_weapon.dart';
+import 'package:dnd/configs/units.dart' hide formatDndWeight;
 import 'package:dnd/l10n/app_localizations.dart';
 import 'package:dnd/theme/dnd_motion.dart';
 import 'package:dnd/theme/dnd_palette.dart';
@@ -59,7 +60,20 @@ class WeaponPageState extends State<WeaponPage> {
       : null;
 
   @override
+  void initState() {
+    super.initState();
+    appUnits.addListener(_handleUnitsChanged);
+    _fetchWeapons();
+    _fetchAttunementCount();
+  }
+
+  void _handleUnitsChanged() {
+    if (mounted) setState(() {});
+  }
+
+  @override
   void dispose() {
+    appUnits.removeListener(_handleUnitsChanged);
     _searchController.dispose();
     super.dispose();
   }
@@ -94,13 +108,6 @@ class WeaponPageState extends State<WeaponPage> {
     } catch (_) {
       if (mounted) showDndErrorSnackBar(context, loc.operationFailed);
     }
-  }
-
-  @override
-  void initState() {
-    super.initState();
-    _fetchWeapons();
-    _fetchAttunementCount();
   }
 
   Future<void> _fetchAttunementCount() async {
@@ -534,7 +541,7 @@ class WeaponPageState extends State<WeaponPage> {
     final damage = (weapon.damage ?? '').trim();
     final bonus = (weapon.bonus ?? '').trim();
     final damageType = (weapon.damageType ?? '').trim();
-    final reach = (weapon.reach ?? '').trim();
+    final reach = formatDndLength((weapon.reach ?? '').trim());
     final attribute = (weapon.attribute ?? '').trim();
     final weight = formatDndWeight(weapon.weight);
     final value = formatDndValue(weapon.value);
@@ -627,7 +634,7 @@ class _WeaponDetailBody extends StatelessWidget {
     final damage = (weapon.damage ?? '').trim();
     final bonus = (weapon.bonus ?? '').trim();
     final damageType = (weapon.damageType ?? '').trim();
-    final reach = (weapon.reach ?? '').trim();
+    final reach = formatDndLength((weapon.reach ?? '').trim());
     final attribute = (weapon.attribute ?? '').trim();
     final weight = formatDndWeight(weapon.weight);
     final value = formatDndValue(weapon.value);
@@ -765,6 +772,10 @@ class _WeaponEditorSheetState extends State<_WeaponEditorSheet> {
   late final Map<TextEditingController, String> _initialTexts;
   late final List<String> _initialProperties;
   String? _nameError;
+  String? _damageError;
+  String? _bonusError;
+  String? _weightError;
+  String? _valueError;
 
   bool get _isDirty {
     for (final entry in _initialTexts.entries) {
@@ -782,7 +793,9 @@ class _WeaponEditorSheetState extends State<_WeaponEditorSheet> {
     final weapon = widget.weapon;
     _nameController = TextEditingController(text: weapon.name);
     _attributeController = TextEditingController(text: weapon.attribute ?? '');
-    _reachController = TextEditingController(text: weapon.reach ?? '');
+    _reachController = TextEditingController(
+      text: formatDndLength(weapon.reach),
+    );
     _bonusController = TextEditingController(text: weapon.bonus ?? '');
     _damageController = TextEditingController(text: weapon.damage ?? '');
     _damageTypeController = TextEditingController(
@@ -791,7 +804,9 @@ class _WeaponEditorSheetState extends State<_WeaponEditorSheet> {
     _descriptionController = TextEditingController(
       text: weapon.description ?? '',
     );
-    _weightController = TextEditingController(text: weapon.weight ?? '');
+    _weightController = TextEditingController(
+      text: weightInputValue(weapon.weight),
+    );
     _valueController = TextEditingController(text: weapon.value ?? '');
     _properties = parseDndProperties(weapon.properties);
     _attuned = (weapon.attunement ?? 0) != 0;
@@ -883,21 +898,56 @@ class _WeaponEditorSheetState extends State<_WeaponEditorSheet> {
       setState(() => _nameError = loc.weaponNameRequired);
       return;
     }
+    final damage = _damageController.text.trim();
+    final bonus = _bonusController.text.trim();
+    final weightText = _weightController.text.trim();
+    final valueText = _valueController.text.trim();
+    final damageRegex = RegExp(r'^[0-9dD+\- ]*[dD][0-9]+[0-9dD+\- ]*$');
+    final bonusRegex = RegExp(r'^[+-]?[0-9]+$');
+    final numeric = RegExp(r'^[0-9]+([.,][0-9]+)?$');
+    final damageError = damage.isNotEmpty && !damageRegex.hasMatch(damage)
+        ? loc.weaponDamageInvalid
+        : null;
+    final bonusError = bonus.isNotEmpty && !bonusRegex.hasMatch(bonus)
+        ? loc.weaponBonusInvalid
+        : null;
+    final weightError = weightText.isNotEmpty && !numeric.hasMatch(weightText)
+        ? loc.invalidWeight
+        : null;
+    final valueError = valueText.isNotEmpty && !numeric.hasMatch(valueText)
+        ? loc.invalidValue
+        : null;
+    if (damageError != null ||
+        bonusError != null ||
+        weightError != null ||
+        valueError != null) {
+      setState(() {
+        _damageError = damageError;
+        _bonusError = bonusError;
+        _weightError = weightError;
+        _valueError = valueError;
+      });
+      return;
+    }
     setState(() {
       _nameError = null;
+      _damageError = null;
+      _bonusError = null;
+      _weightError = null;
+      _valueError = null;
       _submitting = true;
     });
     final updated = Weapon(
       name: trimmedName,
       attribute: _attributeController.text.trim(),
-      reach: _reachController.text.trim(),
-      bonus: _bonusController.text.trim(),
-      damage: _damageController.text.trim(),
+      reach: canonicalLengthFromInput(_reachController.text),
+      bonus: bonus,
+      damage: damage,
       damageType: _damageTypeController.text.trim(),
       description: _descriptionController.text,
       attunement: _attuned ? 1 : 0,
-      weight: _weightController.text.trim(),
-      value: _valueController.text.trim(),
+      weight: canonicalWeightFromInput(weightText),
+      value: valueText.replaceAll(',', '.'),
       properties: joinDndProperties(_properties),
       automation: widget.weapon.automation,
       uuid: widget.isNew ? null : widget.weapon.uuid,
@@ -965,14 +1015,15 @@ class _WeaponEditorSheetState extends State<_WeaponEditorSheet> {
                     key: const ValueKey('weapon-damage-field'),
                     label: loc.damage,
                     controller: _damageController,
-                    hintText: '1d8',
+                    hintText: loc.weaponDamageHint,
+                    errorText: _damageError,
                     textInputAction: TextInputAction.next,
                   ),
                   DndLabeledTextField(
                     key: const ValueKey('weapon-damage-type-field'),
                     label: loc.damagetype,
                     controller: _damageTypeController,
-                    hintText: 'Slashing',
+                    hintText: loc.weaponDamageTypeHint,
                     textInputAction: TextInputAction.next,
                   ),
                   DndLabeledTextField(
@@ -980,20 +1031,23 @@ class _WeaponEditorSheetState extends State<_WeaponEditorSheet> {
                     label: loc.attackBonus,
                     controller: _bonusController,
                     hintText: '+3',
+                    errorText: _bonusError,
                     textInputAction: TextInputAction.next,
                   ),
                   DndLabeledTextField(
                     key: const ValueKey('weapon-reach-field'),
                     label: loc.reach,
                     controller: _reachController,
-                    hintText: '5 ft',
+                    hintText: loc.reachHint(
+                      lengthUnitSymbol() == 'm' ? '1.5 m' : '5 ft',
+                    ),
                     textInputAction: TextInputAction.next,
                   ),
                   DndLabeledTextField(
                     key: const ValueKey('weapon-attribute-field'),
                     label: loc.attribute,
                     controller: _attributeController,
-                    hintText: 'STR',
+                    hintText: loc.weaponAttributeHint,
                     textInputAction: TextInputAction.next,
                   ),
                 ],
@@ -1010,9 +1064,10 @@ class _WeaponEditorSheetState extends State<_WeaponEditorSheet> {
                     children: [
                       DndLabeledTextField(
                         key: const ValueKey('weapon-weight-field'),
-                        label: '${loc.weight} (lb)',
+                        label: '${loc.weight} (${weightUnitSymbol()})',
                         controller: _weightController,
-                        hintText: '3',
+                        hintText: weightUnitSymbol() == 'kg' ? '1.4' : '3',
+                        errorText: _weightError,
                         keyboardType: const TextInputType.numberWithOptions(
                           decimal: true,
                         ),
@@ -1023,6 +1078,7 @@ class _WeaponEditorSheetState extends State<_WeaponEditorSheet> {
                         label: '${loc.value} (gp)',
                         controller: _valueController,
                         hintText: '15',
+                        errorText: _valueError,
                         keyboardType: const TextInputType.numberWithOptions(
                           decimal: true,
                         ),

@@ -8,6 +8,7 @@ import 'package:dnd/classes/profile_manager.dart';
 import 'package:dnd/classes/wiki_classes.dart';
 import 'package:dnd/classes/wiki_parser.dart';
 import 'package:dnd/configs/defines.dart';
+import 'package:dnd/configs/units.dart';
 import 'package:dnd/l10n/app_localizations.dart';
 import 'package:dnd/theme/dnd_theme.dart';
 import 'package:dnd/views/bag_view.dart';
@@ -535,7 +536,13 @@ Future<void> _dismissSnackBars(WidgetTester tester) async {
 }
 
 void main() {
-  setUp(() => SharedPreferences.setMockInitialValues({}));
+  setUp(() {
+    SharedPreferences.setMockInitialValues({});
+    appUnits.value = UnitSystem.imperial;
+  });
+  tearDown(() {
+    appUnits.value = UnitSystem.imperial;
+  });
 
   group('Weapons page redesign', () {
     testWidgets('adds, edits and deletes a weapon with new detail fields', (
@@ -1602,5 +1609,267 @@ void main() {
         expect(find.text('Edit Item'), findsNothing);
       },
     );
+  });
+
+  group('Wave 2 sheet and inventory polish', () {
+    testWidgets('clearing currency saves zero instead of being dropped', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(430, 900);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+
+      final manager = _UiManager();
+      await tester.pumpWidget(
+        _testApp(BagPage(profileManager: manager, wikiParser: _UiParser())),
+      );
+      await tester.pumpAndSettle();
+
+      final fields = find.byType(TextField);
+      expect(fields, findsNWidgets(5));
+      final goldField = find.byWidgetPredicate(
+        (widget) => widget is TextField && widget.controller?.text == '128',
+      );
+      await tester.enterText(goldField, '');
+      await tester.pump(const Duration(milliseconds: 600));
+      expect(manager.bag[Defines.bagGold], 0);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('metric items display and accept kilograms, store pounds', (
+      tester,
+    ) async {
+      appUnits.value = UnitSystem.metric;
+      tester.view.physicalSize = const Size(430, 900);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+
+      final manager = _UiManager();
+      manager.seedItem(
+        name: 'Chain Mail',
+        type: 'Ausr\u00c2\u00b0stung',
+        weight: '55',
+        value: '75',
+      );
+      await tester.pumpWidget(
+        _testApp(BagPage(profileManager: manager, wikiParser: _UiParser())),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Weight: 24.9 kg'), findsOneWidget);
+      await tester.tap(_cardMenu('Chain Mail'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Edit'));
+      await tester.pumpAndSettle();
+      expect(find.text('WEIGHT (KG)'), findsOneWidget);
+      expect(
+        tester
+            .widget<TextField>(_fieldIn('item-weight-field'))
+            .controller
+            ?.text,
+        '24.9',
+      );
+      await _enter(tester, _fieldIn('item-weight-field'), '10');
+      await tester.tap(find.widgetWithText(FilledButton, 'Save'));
+      await tester.pumpAndSettle();
+      expect(manager.itemRows.single[Defines.itemWeight], '22.05');
+      expect(find.text('Weight: 10 kg'), findsOneWidget);
+      await _dismissSnackBars(tester);
+    });
+
+    testWidgets('metric weapons convert reach and weight both ways', (
+      tester,
+    ) async {
+      appUnits.value = UnitSystem.metric;
+      tester.view.physicalSize = const Size(430, 900);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+
+      final manager = _UiManager();
+      manager.seedWeapon(
+        name: 'Rapier',
+        reach: '5 ft',
+        weight: '2',
+        value: '25',
+      );
+      await tester.pumpWidget(
+        _testApp(WeaponPage(profileManager: manager, wikiParser: _UiParser())),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Weight: 0.9 kg'), findsOneWidget);
+      expect(find.text('1.5 m'), findsOneWidget);
+      await tester.tap(find.text('Rapier'));
+      await tester.pumpAndSettle();
+      expect(find.text('Reach: 1.5 m'), findsOneWidget);
+      await tester.tap(find.widgetWithText(TextButton, 'Edit'));
+      await tester.pumpAndSettle();
+      expect(find.text('WEIGHT (KG)'), findsOneWidget);
+      expect(
+        tester
+            .widget<TextField>(_fieldIn('weapon-weight-field'))
+            .controller
+            ?.text,
+        '0.9',
+      );
+      expect(
+        tester
+            .widget<TextField>(_fieldIn('weapon-reach-field'))
+            .controller
+            ?.text,
+        '1.5 m',
+      );
+      await _enter(tester, _fieldIn('weapon-weight-field'), '1');
+      await _enter(tester, _fieldIn('weapon-reach-field'), '3 m');
+      await tester.tap(find.widgetWithText(FilledButton, 'Save'));
+      await tester.pumpAndSettle();
+      expect(manager.weaponRows.single[Defines.weaponWeight], '2.2');
+      expect(manager.weaponRows.single[Defines.weaponReach], '9.8 ft');
+      expect(find.text('Weight: 1 kg'), findsOneWidget);
+      expect(find.text('3 m'), findsOneWidget);
+      await _dismissSnackBars(tester);
+    });
+
+    testWidgets('metric spells display and accept metres, store feet', (
+      tester,
+    ) async {
+      appUnits.value = UnitSystem.metric;
+      tester.view.physicalSize = const Size(430, 900);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+
+      final manager = _UiManager();
+      manager.seedSpell(
+        name: 'Fireball',
+        status: Defines.spellPrep,
+        level: 3,
+        reach: '150 feet',
+      );
+      await tester.pumpWidget(
+        _testApp(
+          SpellManagementPage(profileManager: manager, wikiParser: _UiParser()),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await _expandSpellLevels(tester);
+
+      await tester.tap(find.text('Fireball'));
+      await tester.pumpAndSettle();
+      expect(find.text('Reach: 45.7 m'), findsWidgets);
+      await tester.tap(find.widgetWithText(TextButton, 'Edit'));
+      await tester.pumpAndSettle();
+      expect(
+        tester
+            .widget<TextField>(_fieldIn('spell-reach-field'))
+            .controller
+            ?.text,
+        '45.7 m',
+      );
+      await _enter(tester, _fieldIn('spell-reach-field'), '18 m');
+      await tester.tap(find.widgetWithText(FilledButton, 'Save'));
+      await tester.pumpAndSettle();
+      expect(manager.spellRows.single['reach'], '59.1 ft');
+    });
+
+    testWidgets('item and spell editors validate weight and reach input', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(430, 900);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+
+      final manager = _UiManager();
+      await tester.pumpWidget(
+        _testApp(BagPage(profileManager: manager, wikiParser: _UiParser())),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Add Item'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('New Item'));
+      await tester.pumpAndSettle();
+      await _enter(tester, _fieldIn('item-name-field'), 'Rope');
+      await _enter(tester, _fieldIn('item-weight-field'), 'heavy');
+      await tester.tap(find.widgetWithText(FilledButton, 'Save'));
+      await tester.pumpAndSettle();
+      expect(find.text('Enter a valid weight.'), findsOneWidget);
+      expect(manager.itemRows, isEmpty);
+      await _enter(tester, _fieldIn('item-weight-field'), '5');
+      await tester.tap(find.widgetWithText(FilledButton, 'Save'));
+      await tester.pumpAndSettle();
+      expect(manager.itemRows, hasLength(1));
+      await _dismissSnackBars(tester);
+
+      await tester.pumpWidget(
+        _testApp(
+          SpellManagementPage(profileManager: manager, wikiParser: _UiParser()),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Add Spell'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('New Spell'));
+      await tester.pumpAndSettle();
+      await _enter(tester, _fieldIn('spell-name-field'), 'Light');
+      await _enter(tester, _fieldIn('spell-reach-field'), 'abc123');
+      await tester.tap(find.widgetWithText(FilledButton, 'Save'));
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Enter a range such as 60 ft, Self or Touch.'),
+        findsOneWidget,
+      );
+      expect(manager.spellRows, isEmpty);
+    });
+
+    testWidgets('weapon and spell editors validate dice and numeric fields', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(430, 900);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+
+      final manager = _UiManager();
+      await tester.pumpWidget(
+        _testApp(WeaponPage(profileManager: manager, wikiParser: _UiParser())),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Add Weapon'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('New Weapon'));
+      await tester.pumpAndSettle();
+
+      await _enter(tester, _fieldIn('weapon-name-field'), 'Bad Blade');
+      await _enter(tester, _fieldIn('weapon-damage-field'), 'banana');
+      await tester.tap(find.widgetWithText(FilledButton, 'Save'));
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Use a dice formula such as 1d8 or 1d8 + 2.'),
+        findsOneWidget,
+      );
+      expect(manager.weaponRows, isEmpty);
+
+      await _enter(tester, _fieldIn('weapon-damage-field'), '1d8');
+      await _enter(tester, _fieldIn('weapon-attack-bonus-field'), 'abc');
+      await tester.tap(find.widgetWithText(FilledButton, 'Save'));
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Enter a numeric attack bonus such as +5.'),
+        findsOneWidget,
+      );
+      expect(manager.weaponRows, isEmpty);
+
+      await _enter(tester, _fieldIn('weapon-attack-bonus-field'), '+4');
+      await _enter(tester, _fieldIn('weapon-weight-field'), 'heavy');
+      await tester.tap(find.widgetWithText(FilledButton, 'Save'));
+      await tester.pumpAndSettle();
+      expect(find.text('Enter a valid weight.'), findsOneWidget);
+      expect(manager.weaponRows, isEmpty);
+
+      await _enter(tester, _fieldIn('weapon-weight-field'), '2');
+      await tester.tap(find.widgetWithText(FilledButton, 'Save'));
+      await tester.pumpAndSettle();
+      expect(manager.weaponRows, hasLength(1));
+      expect(manager.weaponRows.single[Defines.weaponWeight], '2');
+      await _dismissSnackBars(tester);
+    });
   });
 }

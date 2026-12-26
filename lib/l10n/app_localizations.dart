@@ -6982,6 +6982,132 @@ abstract class AppLocalizations {
   /// In de, this message translates to:
   /// **'Level einklappen'**
   String get collapseLevel;
+
+  /// No description provided for @units.
+  ///
+  /// In de, this message translates to:
+  /// **'Einheiten'**
+  String get units;
+
+  /// No description provided for @unitsSubtitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Maßeinheiten für Gewicht, Größe und Entfernung'**
+  String get unitsSubtitle;
+
+  /// No description provided for @unitImperial.
+  ///
+  /// In de, this message translates to:
+  /// **'Imperial (ft, lb)'**
+  String get unitImperial;
+
+  /// No description provided for @unitMetric.
+  ///
+  /// In de, this message translates to:
+  /// **'Metrisch (m, kg)'**
+  String get unitMetric;
+
+  /// No description provided for @weaponDamageInvalid.
+  ///
+  /// In de, this message translates to:
+  /// **'Verwende eine Würfelformel wie 1d8 oder 1d8 + 2.'**
+  String get weaponDamageInvalid;
+
+  /// No description provided for @weaponBonusInvalid.
+  ///
+  /// In de, this message translates to:
+  /// **'Gib einen numerischen Angriffsbonus wie +5 ein.'**
+  String get weaponBonusInvalid;
+
+  /// No description provided for @invalidWeight.
+  ///
+  /// In de, this message translates to:
+  /// **'Gib ein gültiges Gewicht ein.'**
+  String get invalidWeight;
+
+  /// No description provided for @invalidValue.
+  ///
+  /// In de, this message translates to:
+  /// **'Gib einen gültigen Wert ein.'**
+  String get invalidValue;
+
+  /// No description provided for @weaponDamageHint.
+  ///
+  /// In de, this message translates to:
+  /// **'z. B. 1d8'**
+  String get weaponDamageHint;
+
+  /// No description provided for @weaponDamageTypeHint.
+  ///
+  /// In de, this message translates to:
+  /// **'z. B. Hieb'**
+  String get weaponDamageTypeHint;
+
+  /// No description provided for @weaponAttributeHint.
+  ///
+  /// In de, this message translates to:
+  /// **'z. B. STR'**
+  String get weaponAttributeHint;
+
+  /// No description provided for @reachHint.
+  ///
+  /// In de, this message translates to:
+  /// **'z. B. {example}'**
+  String reachHint(Object example);
+
+  /// No description provided for @spellDurationHint.
+  ///
+  /// In de, this message translates to:
+  /// **'z. B. Sofort'**
+  String get spellDurationHint;
+
+  /// No description provided for @levelResetsXpWarning.
+  ///
+  /// In de, this message translates to:
+  /// **'Eine Änderung der Stufe setzt die XP auf den Mindestwert dieser Stufe ({xp}) zurück.'**
+  String levelResetsXpWarning(Object xp);
+
+  /// No description provided for @levelUpdatedSummary.
+  ///
+  /// In de, this message translates to:
+  /// **'Stufe {level} · XP {xp}'**
+  String levelUpdatedSummary(Object level, Object xp);
+
+  /// No description provided for @xpChangesLevelWarning.
+  ///
+  /// In de, this message translates to:
+  /// **'Dieser XP-Wert ändert deine Stufe von {oldLevel} auf {newLevel}.'**
+  String xpChangesLevelWarning(Object oldLevel, Object newLevel);
+
+  /// No description provided for @xpUpdatedSummary.
+  ///
+  /// In de, this message translates to:
+  /// **'XP auf {xp} aktualisiert (Stufe {level})'**
+  String xpUpdatedSummary(Object xp, Object level);
+
+  /// No description provided for @restComplete.
+  ///
+  /// In de, this message translates to:
+  /// **'Rast abgeschlossen'**
+  String get restComplete;
+
+  /// No description provided for @longRestSummary.
+  ///
+  /// In de, this message translates to:
+  /// **'Trefferpunkte auf {hp} wiederhergestellt. Trefferwürfel: {hitDice}. Zauberplätze und {trackers} Tracker wiederhergestellt.'**
+  String longRestSummary(Object hp, Object hitDice, Object trackers);
+
+  /// No description provided for @shortRestSummary.
+  ///
+  /// In de, this message translates to:
+  /// **'{trackers} Tracker für kurze Rast wiederhergestellt.'**
+  String shortRestSummary(Object trackers);
+
+  /// No description provided for @spellReachInvalid.
+  ///
+  /// In de, this message translates to:
+  /// **'Gib eine Reichweite wie 18 m, Selbst oder Berührung ein.'**
+  String get spellReachInvalid;
 }
 
 class _AppLocalizationsDelegate

@@ -13,6 +13,7 @@ import 'package:dnd/main.dart' show appLocale, isDarkMode;
 import 'package:dnd/theme/dnd_theme.dart';
 import 'package:dnd/views/settings_view.dart';
 import 'package:dnd/configs/auto_updater.dart';
+import 'package:dnd/configs/units.dart';
 import 'package:dnd/widgets/dnd_components.dart';
 
 Widget _app(Widget home) {
@@ -35,6 +36,11 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     isDarkMode.value = true;
     appLocale.value = const Locale('en');
+    appUnits.value = UnitSystem.imperial;
+  });
+
+  tearDown(() {
+    appUnits.value = UnitSystem.imperial;
   });
 
   testWidgets('update section is shown when update checks are enabled', (
@@ -128,5 +134,22 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Updates'), findsNothing);
     expect(find.text('Check for Updates'), findsNothing);
+  });
+
+  testWidgets('units dropdown switches to metric and persists the choice', (
+    tester,
+  ) async {
+    await tester.pumpWidget(_app(const SettingsPage(showUpdateChecks: false)));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Units'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('settings-units-dropdown')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Metric (m, kg)').last);
+    await tester.pumpAndSettle();
+
+    expect(appUnits.value, UnitSystem.metric);
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getString(unitSystemPrefKey), 'metric');
   });
 }

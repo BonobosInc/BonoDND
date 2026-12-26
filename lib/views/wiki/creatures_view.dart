@@ -1,4 +1,5 @@
 import 'package:dnd/configs/colours.dart';
+import 'package:dnd/configs/units.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:dnd/widgets/dnd_components.dart';
 import 'package:dnd/widgets/dnd_icon.dart';
@@ -41,7 +42,7 @@ class CreateCreaturePageState extends State<CreateCreaturePage> {
     text: widget.creature?.maxHP.toString() ?? '',
   );
   late final TextEditingController _speedController = TextEditingController(
-    text: widget.creature?.speed ?? '',
+    text: formatDndLength(widget.creature?.speed ?? ''),
   );
   late final TextEditingController _crController = TextEditingController(
     text: widget.creature?.cr ?? '',
@@ -124,7 +125,7 @@ class CreateCreaturePageState extends State<CreateCreaturePage> {
                 currentHP: (widget.creature?.currentHP ?? 0) == 0
                     ? int.tryParse(_hpController.text) ?? 0
                     : widget.creature?.currentHP ?? 0,
-                speed: _speedController.text,
+                speed: canonicalLengthFromInput(_speedController.text),
                 str: int.tryParse(_strController.text) ?? 0,
                 dex: int.tryParse(_dexController.text) ?? 0,
                 con: int.tryParse(_conController.text) ?? 0,
@@ -1012,7 +1013,7 @@ class CreatureDetailPage extends StatelessWidget {
       if (acValue.isNotEmpty) WikiFact(loc.ac, acValue),
       if (hpValue.isNotEmpty) WikiFact(loc.hp, hpValue),
       if (creature.speed.trim().isNotEmpty)
-        WikiFact(loc.movement, creature.speed.trim()),
+        WikiFact(loc.movement, formatDndLength(creature.speed)),
       if (creature.cr.trim().isNotEmpty) WikiFact(loc.cr, creature.cr.trim()),
       if (creature.size.trim().isNotEmpty)
         WikiFact(loc.size, _sizeLabel(creature.size, loc)),
@@ -1255,7 +1256,7 @@ class CreatureDetailPage extends StatelessWidget {
       if (acValue.isNotEmpty) WikiFact(loc.ac, acValue),
       if (hpValue.isNotEmpty) WikiFact(loc.hp, hpValue),
       if (creature.speed.trim().isNotEmpty)
-        WikiFact(loc.movement, creature.speed.trim()),
+        WikiFact(loc.movement, formatDndLength(creature.speed)),
     ];
     final scores = <(String, int)>[
       ('STR', creature.str),

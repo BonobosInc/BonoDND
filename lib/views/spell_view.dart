@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:dnd/classes/wiki_parser.dart';
 import 'package:dnd/configs/defines.dart';
+import 'package:dnd/configs/units.dart' hide formatDndWeight;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:dnd/classes/character_data_source.dart';
@@ -76,6 +77,7 @@ class SpellManagementPageState extends State<SpellManagementPage> {
 
   @override
   void dispose() {
+    appUnits.removeListener(_handleUnitsChanged);
     _spellAttackController.dispose();
     _spellDcController.dispose();
     _spellcastingClassController.dispose();
@@ -88,8 +90,13 @@ class SpellManagementPageState extends State<SpellManagementPage> {
   @override
   void initState() {
     super.initState();
+    appUnits.addListener(_handleUnitsChanged);
     _initializeFields();
     _fetchSpells();
+  }
+
+  void _handleUnitsChanged() {
+    if (mounted) setState(() {});
   }
 
   Future<void> _initializeFields() async {
@@ -424,7 +431,7 @@ class SpellManagementPageState extends State<SpellManagementPage> {
                     if ((spell.reach ?? '').trim().isNotEmpty)
                       DndStatChip(
                         iconAsset: DndIcons.reach,
-                        label: '${loc.reach}: ${spell.reach!.trim()}',
+                        label: '${loc.reach}: ${formatDndLength(spell.reach)}',
                       ),
                     if ((spell.duration ?? '').trim().isNotEmpty)
                       DndStatChip(
@@ -1428,7 +1435,7 @@ class SpellManagementPageState extends State<SpellManagementPage> {
     DndPalette p,
   ) {
     final isPrepared = spell.status == Defines.spellPrep;
-    final reach = (spell.reach ?? '').trim();
+    final reach = formatDndLength(spell.reach);
     final duration = (spell.duration ?? '').trim();
 
     return DndCollectionCard(
@@ -1532,6 +1539,7 @@ class _SpellEditorSheetState extends State<_SpellEditorSheet> {
   late final int _initialLevel;
   late final String _initialStatus;
   String? _nameError;
+  String? _reachError;
 
   bool get _isDirty {
     for (final entry in _initialTexts.entries) {
@@ -1546,7 +1554,9 @@ class _SpellEditorSheetState extends State<_SpellEditorSheet> {
     final spell = widget.spell;
     _nameController = TextEditingController(text: spell.name);
     _descriptionController = TextEditingController(text: spell.description);
-    _reachController = TextEditingController(text: spell.reach ?? '');
+    _reachController = TextEditingController(
+      text: formatDndLength(spell.reach),
+    );
     _durationController = TextEditingController(text: spell.duration ?? '');
     _level = spell.level.clamp(0, 9);
     _status = spell.status == Defines.spellPrep
@@ -1592,8 +1602,23 @@ class _SpellEditorSheetState extends State<_SpellEditorSheet> {
       setState(() => _nameError = loc.spellNameRequired);
       return;
     }
+    final reachText = _reachController.text.trim();
+    final looksLikeRange = RegExp(
+      r'ft|feet|foot|\bm\b|meters?|metres?',
+      caseSensitive: false,
+    ).hasMatch(reachText);
+    final reachValid =
+        reachText.isEmpty ||
+        RegExp(r'^[^0-9]+$').hasMatch(reachText) ||
+        RegExp(r'^[0-9.,/\s]+$').hasMatch(reachText) ||
+        looksLikeRange;
+    if (!reachValid) {
+      setState(() => _reachError = loc.spellReachInvalid);
+      return;
+    }
     setState(() {
       _nameError = null;
+      _reachError = null;
       _submitting = true;
     });
     final updated = Spell(
@@ -1601,7 +1626,7 @@ class _SpellEditorSheetState extends State<_SpellEditorSheet> {
       description: _descriptionController.text,
       status: _status,
       level: _level,
-      reach: _reachController.text.trim(),
+      reach: canonicalLengthFromInput(reachText),
       duration: _durationController.text.trim(),
       automation: widget.spell.automation,
       uuid: widget.isNew ? null : widget.spell.uuid,
@@ -1707,14 +1732,17 @@ class _SpellEditorSheetState extends State<_SpellEditorSheet> {
                         key: const ValueKey('spell-reach-field'),
                         label: loc.reach,
                         controller: _reachController,
-                        hintText: '60 ft',
+                        hintText: loc.reachHint(
+                          lengthUnitSymbol() == 'm' ? '18 m' : '60 ft',
+                        ),
+                        errorText: _reachError,
                         textInputAction: TextInputAction.next,
                       ),
                       DndLabeledTextField(
                         key: const ValueKey('spell-duration-field'),
                         label: loc.duration,
                         controller: _durationController,
-                        hintText: 'Instantaneous',
+                        hintText: loc.spellDurationHint,
                         textInputAction: TextInputAction.next,
                       ),
                     ],

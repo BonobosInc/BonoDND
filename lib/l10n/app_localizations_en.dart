@@ -3707,4 +3707,83 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get collapseLevel => 'Collapse level';
+
+  @override
+  String get units => 'Units';
+
+  @override
+  String get unitsSubtitle =>
+      'Measurement units for weight, height and distance';
+
+  @override
+  String get unitImperial => 'Imperial (ft, lb)';
+
+  @override
+  String get unitMetric => 'Metric (m, kg)';
+
+  @override
+  String get weaponDamageInvalid =>
+      'Use a dice formula such as 1d8 or 1d8 + 2.';
+
+  @override
+  String get weaponBonusInvalid => 'Enter a numeric attack bonus such as +5.';
+
+  @override
+  String get invalidWeight => 'Enter a valid weight.';
+
+  @override
+  String get invalidValue => 'Enter a valid value.';
+
+  @override
+  String get weaponDamageHint => 'e.g. 1d8';
+
+  @override
+  String get weaponDamageTypeHint => 'e.g. Slashing';
+
+  @override
+  String get weaponAttributeHint => 'e.g. STR';
+
+  @override
+  String reachHint(Object example) {
+    return 'e.g. $example';
+  }
+
+  @override
+  String get spellDurationHint => 'e.g. Instantaneous';
+
+  @override
+  String levelResetsXpWarning(Object xp) {
+    return 'Changing level resets XP to the minimum for that level ($xp).';
+  }
+
+  @override
+  String levelUpdatedSummary(Object level, Object xp) {
+    return 'Level $level · XP $xp';
+  }
+
+  @override
+  String xpChangesLevelWarning(Object oldLevel, Object newLevel) {
+    return 'This XP total changes your level from $oldLevel to $newLevel.';
+  }
+
+  @override
+  String xpUpdatedSummary(Object xp, Object level) {
+    return 'XP updated to $xp (level $level)';
+  }
+
+  @override
+  String get restComplete => 'Rest complete';
+
+  @override
+  String longRestSummary(Object hp, Object hitDice, Object trackers) {
+    return 'Hit points restored to $hp. Hit dice: $hitDice. Spell slots and $trackers trackers restored.';
+  }
+
+  @override
+  String shortRestSummary(Object trackers) {
+    return '$trackers short-rest trackers restored.';
+  }
+
+  @override
+  String get spellReachInvalid => 'Enter a range such as 60 ft, Self or Touch.';
 }

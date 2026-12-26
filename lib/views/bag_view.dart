@@ -6,6 +6,7 @@ import 'package:dnd/classes/wiki_parser.dart';
 import 'package:dnd/classes/wiki_classes.dart';
 import 'package:dnd/views/wiki/wiki_picker.dart';
 import 'package:dnd/configs/defines.dart';
+import 'package:dnd/configs/units.dart' hide formatDndWeight;
 import 'package:dnd/l10n/app_localizations.dart';
 import 'package:dnd/theme/dnd_motion.dart';
 import 'package:dnd/theme/dnd_palette.dart';
@@ -62,6 +63,11 @@ class BagPageState extends State<BagPage> {
     _fetchItems();
     _fetchAttunementCount();
     _fetchItemTypes();
+    appUnits.addListener(_handleUnitsChanged);
+  }
+
+  void _handleUnitsChanged() {
+    if (mounted) setState(() {});
   }
 
   Future<void> _fetchAttunementCount() async {
@@ -106,7 +112,9 @@ class BagPageState extends State<BagPage> {
   }
 
   void _onFieldChanged(String field, String value) {
-    final int? intValue = int.tryParse(value);
+    final trimmed = value.trim();
+    // Treat an emptied currency field as 0 instead of silently dropping it.
+    final int? intValue = trimmed.isEmpty ? 0 : int.tryParse(trimmed);
     if (intValue != null) {
       _saveController.save(
         () => widget.profileManager.updateBag(field: field, value: intValue),
@@ -116,6 +124,7 @@ class BagPageState extends State<BagPage> {
 
   @override
   void dispose() {
+    appUnits.removeListener(_handleUnitsChanged);
     platinController.dispose();
     goldController.dispose();
     electrumController.dispose();
@@ -1060,6 +1069,8 @@ class _ItemEditorSheetState extends State<_ItemEditorSheet> {
   late final String? _initialType;
   late final int _initialAmount;
   String? _nameError;
+  String? _weightError;
+  String? _valueError;
 
   bool get _isDirty {
     for (final entry in _initialTexts.entries) {
@@ -1076,7 +1087,9 @@ class _ItemEditorSheetState extends State<_ItemEditorSheet> {
     final item = widget.item;
     _nameController = TextEditingController(text: item.name);
     _descriptionController = TextEditingController(text: item.description);
-    _weightController = TextEditingController(text: item.weight ?? '');
+    _weightController = TextEditingController(
+      text: weightInputValue(item.weight),
+    );
     _valueController = TextEditingController(text: item.value ?? '');
     final typeNames = widget.itemTypes
         .map((type) => type['type_name'].toString())
@@ -1097,6 +1110,12 @@ class _ItemEditorSheetState extends State<_ItemEditorSheet> {
     _originallyAttuned = _attuned;
     _nameController.addListener(() {
       if (mounted && _nameError != null) setState(() => _nameError = null);
+    });
+    _weightController.addListener(() {
+      if (mounted && _weightError != null) setState(() => _weightError = null);
+    });
+    _valueController.addListener(() {
+      if (mounted && _valueError != null) setState(() => _valueError = null);
     });
   }
 
@@ -1182,8 +1201,26 @@ class _ItemEditorSheetState extends State<_ItemEditorSheet> {
       setState(() => _nameError = loc.itemNameRequired);
       return;
     }
+    final weightText = _weightController.text.trim();
+    final valueText = _valueController.text.trim();
+    final numeric = RegExp(r'^[0-9]+([.,][0-9]+)?$');
+    final weightError = weightText.isNotEmpty && !numeric.hasMatch(weightText)
+        ? loc.invalidWeight
+        : null;
+    final valueError = valueText.isNotEmpty && !numeric.hasMatch(valueText)
+        ? loc.invalidValue
+        : null;
+    if (weightError != null || valueError != null) {
+      setState(() {
+        _weightError = weightError;
+        _valueError = valueError;
+      });
+      return;
+    }
     setState(() {
       _nameError = null;
+      _weightError = null;
+      _valueError = null;
       _submitting = true;
     });
     final updated = Item(
@@ -1192,8 +1229,8 @@ class _ItemEditorSheetState extends State<_ItemEditorSheet> {
       type: _selectedType ?? 'Sonstige',
       amount: _amount,
       attunement: _attuned ? 1 : 0,
-      weight: _weightController.text.trim(),
-      value: _valueController.text.trim(),
+      weight: canonicalWeightFromInput(weightText),
+      value: valueText.replaceAll(',', '.'),
       uuid: widget.isNew ? null : widget.item.uuid,
     );
     try {
@@ -1293,9 +1330,10 @@ class _ItemEditorSheetState extends State<_ItemEditorSheet> {
                     children: [
                       DndLabeledTextField(
                         key: const ValueKey('item-weight-field'),
-                        label: '${loc.weight} (lb)',
+                        label: '${loc.weight} (${weightUnitSymbol()})',
                         controller: _weightController,
-                        hintText: '3',
+                        hintText: weightUnitSymbol() == 'kg' ? '1.4' : '3',
+                        errorText: _weightError,
                         keyboardType: const TextInputType.numberWithOptions(
                           decimal: true,
                         ),
@@ -1306,6 +1344,7 @@ class _ItemEditorSheetState extends State<_ItemEditorSheet> {
                         label: '${loc.value} (gp)',
                         controller: _valueController,
                         hintText: '15',
+                        errorText: _valueError,
                         keyboardType: const TextInputType.numberWithOptions(
                           decimal: true,
                         ),

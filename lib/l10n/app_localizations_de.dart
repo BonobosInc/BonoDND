@@ -3737,4 +3737,84 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get collapseLevel => 'Level einklappen';
+
+  @override
+  String get units => 'Einheiten';
+
+  @override
+  String get unitsSubtitle => 'Maßeinheiten für Gewicht, Größe und Entfernung';
+
+  @override
+  String get unitImperial => 'Imperial (ft, lb)';
+
+  @override
+  String get unitMetric => 'Metrisch (m, kg)';
+
+  @override
+  String get weaponDamageInvalid =>
+      'Verwende eine Würfelformel wie 1d8 oder 1d8 + 2.';
+
+  @override
+  String get weaponBonusInvalid =>
+      'Gib einen numerischen Angriffsbonus wie +5 ein.';
+
+  @override
+  String get invalidWeight => 'Gib ein gültiges Gewicht ein.';
+
+  @override
+  String get invalidValue => 'Gib einen gültigen Wert ein.';
+
+  @override
+  String get weaponDamageHint => 'z. B. 1d8';
+
+  @override
+  String get weaponDamageTypeHint => 'z. B. Hieb';
+
+  @override
+  String get weaponAttributeHint => 'z. B. STR';
+
+  @override
+  String reachHint(Object example) {
+    return 'z. B. $example';
+  }
+
+  @override
+  String get spellDurationHint => 'z. B. Sofort';
+
+  @override
+  String levelResetsXpWarning(Object xp) {
+    return 'Eine Änderung der Stufe setzt die XP auf den Mindestwert dieser Stufe ($xp) zurück.';
+  }
+
+  @override
+  String levelUpdatedSummary(Object level, Object xp) {
+    return 'Stufe $level · XP $xp';
+  }
+
+  @override
+  String xpChangesLevelWarning(Object oldLevel, Object newLevel) {
+    return 'Dieser XP-Wert ändert deine Stufe von $oldLevel auf $newLevel.';
+  }
+
+  @override
+  String xpUpdatedSummary(Object xp, Object level) {
+    return 'XP auf $xp aktualisiert (Stufe $level)';
+  }
+
+  @override
+  String get restComplete => 'Rast abgeschlossen';
+
+  @override
+  String longRestSummary(Object hp, Object hitDice, Object trackers) {
+    return 'Trefferpunkte auf $hp wiederhergestellt. Trefferwürfel: $hitDice. Zauberplätze und $trackers Tracker wiederhergestellt.';
+  }
+
+  @override
+  String shortRestSummary(Object trackers) {
+    return '$trackers Tracker für kurze Rast wiederhergestellt.';
+  }
+
+  @override
+  String get spellReachInvalid =>
+      'Gib eine Reichweite wie 18 m, Selbst oder Berührung ein.';
 }

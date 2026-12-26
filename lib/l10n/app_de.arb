@@ -1595,5 +1595,66 @@
     "manageSlots": "Plätze verwalten",
     "noSpellSlotsYet": "Noch keine Zauberplätze eingerichtet.",
     "expandLevel": "Level aufklappen",
-    "collapseLevel": "Level einklappen"
+    "collapseLevel": "Level einklappen",
+    "units": "Einheiten",
+    "unitsSubtitle": "Maßeinheiten für Gewicht, Größe und Entfernung",
+    "unitImperial": "Imperial (ft, lb)",
+    "unitMetric": "Metrisch (m, kg)",
+    "weaponDamageInvalid": "Verwende eine Würfelformel wie 1d8 oder 1d8 + 2.",
+    "weaponBonusInvalid": "Gib einen numerischen Angriffsbonus wie +5 ein.",
+    "invalidWeight": "Gib ein gültiges Gewicht ein.",
+    "invalidValue": "Gib einen gültigen Wert ein.",
+    "weaponDamageHint": "z. B. 1d8",
+    "weaponDamageTypeHint": "z. B. Hieb",
+    "weaponAttributeHint": "z. B. STR",
+    "reachHint": "z. B. {example}",
+    "@reachHint": {
+            "placeholders": {
+                    "example": {}
+            }
+    },
+    "spellDurationHint": "z. B. Sofort",
+    "levelResetsXpWarning": "Eine Änderung der Stufe setzt die XP auf den Mindestwert dieser Stufe ({xp}) zurück.",
+    "@levelResetsXpWarning": {
+            "placeholders": {
+                    "xp": {}
+            }
+    },
+    "levelUpdatedSummary": "Stufe {level} · XP {xp}",
+    "@levelUpdatedSummary": {
+            "placeholders": {
+                    "level": {},
+                    "xp": {}
+            }
+    },
+    "xpChangesLevelWarning": "Dieser XP-Wert ändert deine Stufe von {oldLevel} auf {newLevel}.",
+    "@xpChangesLevelWarning": {
+            "placeholders": {
+                    "oldLevel": {},
+                    "newLevel": {}
+            }
+    },
+    "xpUpdatedSummary": "XP auf {xp} aktualisiert (Stufe {level})",
+    "@xpUpdatedSummary": {
+            "placeholders": {
+                    "xp": {},
+                    "level": {}
+            }
+    },
+    "restComplete": "Rast abgeschlossen",
+    "longRestSummary": "Trefferpunkte auf {hp} wiederhergestellt. Trefferwürfel: {hitDice}. Zauberplätze und {trackers} Tracker wiederhergestellt.",
+    "@longRestSummary": {
+            "placeholders": {
+                    "hp": {},
+                    "hitDice": {},
+                    "trackers": {}
+            }
+    },
+    "shortRestSummary": "{trackers} Tracker für kurze Rast wiederhergestellt.",
+    "@shortRestSummary": {
+            "placeholders": {
+                    "trackers": {}
+            }
+    },
+    "spellReachInvalid": "Gib eine Reichweite wie 18 m, Selbst oder Berührung ein."
 }

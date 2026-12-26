@@ -3,6 +3,7 @@ import 'package:dnd/classes/wiki_catalog.dart';
 import 'package:dnd/classes/wiki_classes.dart';
 import 'package:dnd/l10n/app_localizations.dart';
 import 'package:dnd/theme/dnd_motion.dart';
+import 'package:dnd/configs/units.dart';
 import 'package:dnd/theme/dnd_palette.dart';
 import 'package:dnd/views/wiki/wiki_provenance_ui.dart';
 import 'package:dnd/widgets/dnd_components.dart';
@@ -165,13 +166,13 @@ String wikiEntrySubtitle(dynamic entry, AppLocalizations loc) {
   if (entry is ItemData) {
     final parts = <String>[
       itemTypeLabel(loc, entry.type),
-      if (entry.weight.isNotEmpty) '${entry.weight} lb',
+      if (entry.weight.isNotEmpty) formatDndWeight(entry.weight) ?? '',
       if (entry.value.isNotEmpty) '${entry.value} gp',
     ];
     return parts.join(' · ');
   }
   if (entry is RaceData) {
-    return '${loc.size} ${entry.size} · ${loc.movement} ${entry.speed} ft';
+    return '${loc.size} ${entry.size} · ${loc.movement} ${formatDndLength('${entry.speed}')}';
   }
   if (entry is BackgroundData) {
     return entry.proficiency;

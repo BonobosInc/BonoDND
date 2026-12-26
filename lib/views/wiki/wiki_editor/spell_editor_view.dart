@@ -4,6 +4,7 @@ import 'package:dnd/widgets/dnd_icon.dart';
 import 'package:dnd/classes/wiki_classes.dart';
 import 'package:dnd/l10n/app_localizations.dart';
 import 'package:dnd/configs/colours.dart';
+import 'package:dnd/configs/units.dart';
 
 import 'package:dnd/widgets/dnd_unsaved_guard.dart';
 
@@ -31,6 +32,7 @@ class AddSpellPageState extends State<AddSpellPage> {
   final _classInputController = TextEditingController();
 
   String _selectedLevel = '0';
+  String _initialRangeText = '';
 
   bool get _isDirty {
     final e = widget.existingSpell;
@@ -40,7 +42,7 @@ class AddSpellPageState extends State<AddSpellPage> {
         _schoolController.text != (e?.school ?? '') ||
         _ritualController.text != (e?.ritual ?? '') ||
         _timeController.text != (e?.time ?? '') ||
-        _rangeController.text != (e?.range ?? '') ||
+        _rangeController.text != _initialRangeText ||
         _componentsController.text != (e?.components ?? '') ||
         _durationController.text != (e?.duration ?? '') ||
         _textController.text != (e?.text ?? '') ||
@@ -54,6 +56,7 @@ class AddSpellPageState extends State<AddSpellPage> {
     if (widget.existingSpell != null) {
       _loadExistingSpell();
     }
+    _initialRangeText = _rangeController.text;
   }
 
   void _loadExistingSpell() {
@@ -64,7 +67,7 @@ class AddSpellPageState extends State<AddSpellPage> {
     _schoolController.text = spell.school;
     _ritualController.text = spell.ritual;
     _timeController.text = spell.time;
-    _rangeController.text = spell.range;
+    _rangeController.text = formatDndLength(spell.range);
     _componentsController.text = spell.components;
     _durationController.text = spell.duration;
     _textController.text = spell.text;
@@ -105,7 +108,7 @@ class AddSpellPageState extends State<AddSpellPage> {
       school: _schoolController.text.trim(),
       ritual: _ritualController.text.trim(),
       time: _timeController.text.trim(),
-      range: _rangeController.text.trim(),
+      range: canonicalLengthFromInput(_rangeController.text),
       components: _componentsController.text.trim(),
       duration: _durationController.text.trim(),
       text: _textController.text.trim(),
@@ -250,6 +253,9 @@ class AddSpellPageState extends State<AddSpellPage> {
                               controller: _rangeController,
                               decoration: InputDecoration(
                                 labelText: loc.range,
+                                hintText: loc.reachHint(
+                                  lengthUnitSymbol() == 'm' ? '18 m' : '60 ft',
+                                ),
                                 border: const OutlineInputBorder(),
                                 filled: true,
                                 fillColor: AppColors.primaryColor,

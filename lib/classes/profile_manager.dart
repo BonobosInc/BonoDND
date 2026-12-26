@@ -387,7 +387,7 @@ class ProfileManager implements CharacterDataSource, RollStorage {
         Defines.statInspiration: 0,
         Defines.statProficiencyBonus: 0,
         Defines.statInitiative: 0,
-        Defines.statMovement: "0m",
+        Defines.statMovement: "0",
         Defines.statMaxHP: 0,
         Defines.statCurrentHP: 0,
         Defines.statTempHP: 0,

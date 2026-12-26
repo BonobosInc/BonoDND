@@ -6,6 +6,7 @@ import 'package:dnd/classes/wiki_catalog.dart';
 import 'package:dnd/classes/wiki_classes.dart';
 import 'package:dnd/classes/wiki_parser.dart';
 import 'package:dnd/configs/defines.dart';
+import 'package:dnd/configs/units.dart';
 import 'package:dnd/l10n/app_localizations.dart';
 import 'package:dnd/theme/dnd_motion.dart';
 import 'package:dnd/theme/dnd_palette.dart';
@@ -129,15 +130,40 @@ class CharacterProfilePageState extends State<CharacterProfilePage> {
     ];
   }
 
+  UnitSystem _lastUnits = appUnits.value;
+
   @override
   void initState() {
     super.initState();
+    _lastUnits = appUnits.value;
+    appUnits.addListener(_handleUnitsChanged);
     _loadData();
     _loadWikiSuggestions();
   }
 
+  void _handleUnitsChanged() {
+    if (!mounted) return;
+    final next = appUnits.value;
+    if (next != _lastUnits) {
+      final old = _lastUnits;
+      _lastUnits = next;
+      final heightRaw = canonicalHeightFromInput(
+        heightController.text,
+        units: old,
+      );
+      heightController.text = formatProfileHeight(heightRaw, units: next);
+      final weightRaw = canonicalWeightFromInput(
+        weightController.text,
+        units: old,
+      );
+      weightController.text = formatDndWeight(weightRaw, units: next) ?? '';
+    }
+    setState(() {});
+  }
+
   @override
   void dispose() {
+    appUnits.removeListener(_handleUnitsChanged);
     _saveController.dispose();
     for (final controller in [
       raceController,
@@ -220,8 +246,11 @@ class CharacterProfilePageState extends State<CharacterProfilePage> {
         ageController.text = data[Defines.infoAge] ?? '';
         godController.text = data[Defines.infoGod] ?? '';
         sizeController.text = data[Defines.infoSize] ?? '';
-        heightController.text = data[Defines.infoHeight] ?? '';
-        weightController.text = data[Defines.infoWeight] ?? '';
+        heightController.text = formatProfileHeight(
+          (data[Defines.infoHeight] ?? '').toString(),
+        );
+        weightController.text =
+            formatDndWeight((data[Defines.infoWeight] ?? '').toString()) ?? '';
         sexController.text = data[Defines.infoSex] ?? '';
         alignmentController.text = data[Defines.infoAlignment] ?? '';
         eyeColourController.text = data[Defines.infoEyeColour] ?? '';
@@ -247,8 +276,15 @@ class CharacterProfilePageState extends State<CharacterProfilePage> {
   }
 
   void _onFieldChanged(String field, String value) {
+    var stored = value;
+    if (field == Defines.infoHeight) {
+      stored = canonicalHeightFromInput(value);
+    } else if (field == Defines.infoWeight) {
+      stored = canonicalWeightFromInput(value);
+    }
     _saveController.save(
-      () => widget.profileManager.updateProfileInfo(field: field, value: value),
+      () =>
+          widget.profileManager.updateProfileInfo(field: field, value: stored),
     );
   }
 
@@ -585,6 +621,7 @@ class CharacterProfilePageState extends State<CharacterProfilePage> {
                 _textField(
                   controller: heightController,
                   label: loc.height,
+                  hint: lengthUnitSymbol() == 'm' ? 'cm' : 'ft/in',
                   field: Defines.infoHeight,
                   enabled: enabled,
                 ),
@@ -592,6 +629,7 @@ class CharacterProfilePageState extends State<CharacterProfilePage> {
                 _textField(
                   controller: weightController,
                   label: loc.weight,
+                  hint: weightUnitSymbol(),
                   field: Defines.infoWeight,
                   enabled: enabled,
                 ),

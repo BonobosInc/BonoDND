@@ -4,6 +4,7 @@ import 'package:dnd/widgets/dnd_icon.dart';
 import 'package:dnd/classes/wiki_classes.dart';
 import 'package:dnd/l10n/app_localizations.dart';
 import 'package:dnd/configs/colours.dart';
+import 'package:dnd/configs/units.dart';
 
 import 'package:dnd/widgets/dnd_unsaved_guard.dart';
 
@@ -45,19 +46,22 @@ class AddItemPageState extends State<AddItemPage> {
   final _valueController = TextEditingController();
   final _textController = TextEditingController();
 
+  String _initialWeightText = '';
+
   @override
   void initState() {
     super.initState();
     if (widget.existingItem != null) {
       _loadExistingItem();
     }
+    _initialWeightText = _weightController.text;
   }
 
   void _loadExistingItem() {
     final item = widget.existingItem!;
     _nameController.text = item.name;
     _selectedTypeCode = item.type.isNotEmpty ? item.type : null;
-    _weightController.text = item.weight;
+    _weightController.text = weightInputValue(item.weight);
     _valueController.text = item.value;
     _textController.text = item.text;
   }
@@ -65,7 +69,7 @@ class AddItemPageState extends State<AddItemPage> {
   bool get _isDirty {
     final e = widget.existingItem;
     return _nameController.text != (e?.name ?? '') ||
-        _weightController.text != (e?.weight ?? '') ||
+        _weightController.text != _initialWeightText ||
         _valueController.text != (e?.value ?? '') ||
         _textController.text != (e?.text ?? '') ||
         _selectedTypeCode !=
@@ -93,7 +97,7 @@ class AddItemPageState extends State<AddItemPage> {
     final item = ItemData(
       name: _nameController.text.trim(),
       type: _selectedTypeCode ?? '',
-      weight: _weightController.text.trim(),
+      weight: canonicalWeightFromInput(_weightController.text),
       value: _valueController.text.trim(),
       text: _textController.text.trim(),
       magic: existing?.magic ?? '',
@@ -239,7 +243,8 @@ class AddItemPageState extends State<AddItemPage> {
                             child: TextField(
                               controller: _weightController,
                               decoration: InputDecoration(
-                                labelText: loc.weight,
+                                labelText:
+                                    '${loc.weight} (${weightUnitSymbol()})',
                                 border: const OutlineInputBorder(),
                                 filled: true,
                                 fillColor: AppColors.primaryColor,

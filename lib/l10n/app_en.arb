@@ -1567,5 +1567,66 @@
     "manageSlots": "Manage slots",
     "noSpellSlotsYet": "No spell slots set up yet.",
     "expandLevel": "Expand level",
-    "collapseLevel": "Collapse level"
+    "collapseLevel": "Collapse level",
+    "units": "Units",
+    "unitsSubtitle": "Measurement units for weight, height and distance",
+    "unitImperial": "Imperial (ft, lb)",
+    "unitMetric": "Metric (m, kg)",
+    "weaponDamageInvalid": "Use a dice formula such as 1d8 or 1d8 + 2.",
+    "weaponBonusInvalid": "Enter a numeric attack bonus such as +5.",
+    "invalidWeight": "Enter a valid weight.",
+    "invalidValue": "Enter a valid value.",
+    "weaponDamageHint": "e.g. 1d8",
+    "weaponDamageTypeHint": "e.g. Slashing",
+    "weaponAttributeHint": "e.g. STR",
+    "reachHint": "e.g. {example}",
+    "@reachHint": {
+            "placeholders": {
+                    "example": {}
+            }
+    },
+    "spellDurationHint": "e.g. Instantaneous",
+    "levelResetsXpWarning": "Changing level resets XP to the minimum for that level ({xp}).",
+    "@levelResetsXpWarning": {
+            "placeholders": {
+                    "xp": {}
+            }
+    },
+    "levelUpdatedSummary": "Level {level} · XP {xp}",
+    "@levelUpdatedSummary": {
+            "placeholders": {
+                    "level": {},
+                    "xp": {}
+            }
+    },
+    "xpChangesLevelWarning": "This XP total changes your level from {oldLevel} to {newLevel}.",
+    "@xpChangesLevelWarning": {
+            "placeholders": {
+                    "oldLevel": {},
+                    "newLevel": {}
+            }
+    },
+    "xpUpdatedSummary": "XP updated to {xp} (level {level})",
+    "@xpUpdatedSummary": {
+            "placeholders": {
+                    "xp": {},
+                    "level": {}
+            }
+    },
+    "restComplete": "Rest complete",
+    "longRestSummary": "Hit points restored to {hp}. Hit dice: {hitDice}. Spell slots and {trackers} trackers restored.",
+    "@longRestSummary": {
+            "placeholders": {
+                    "hp": {},
+                    "hitDice": {},
+                    "trackers": {}
+            }
+    },
+    "shortRestSummary": "{trackers} short-rest trackers restored.",
+    "@shortRestSummary": {
+            "placeholders": {
+                    "trackers": {}
+            }
+    },
+    "spellReachInvalid": "Enter a range such as 60 ft, Self or Touch."
 }

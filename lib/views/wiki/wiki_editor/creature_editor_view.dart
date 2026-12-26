@@ -4,6 +4,7 @@ import 'package:dnd/widgets/dnd_icon.dart';
 import 'package:dnd/classes/wiki_classes.dart';
 import 'package:dnd/l10n/app_localizations.dart';
 import 'package:dnd/configs/colours.dart';
+import 'package:dnd/configs/units.dart';
 
 import 'package:dnd/widgets/dnd_unsaved_guard.dart';
 
@@ -101,7 +102,7 @@ class AddCreaturePageState extends State<AddCreaturePage> {
     _alignmentController.text = creature.alignment;
     _acController.text = creature.ac.toString();
     _hpController.text = creature.maxHP.toString();
-    _speedController.text = creature.speed;
+    _speedController.text = formatDndLength(creature.speed);
     _strController.text = creature.str.toString();
     _dexController.text = creature.dex.toString();
     _conController.text = creature.con.toString();
@@ -192,7 +193,7 @@ class AddCreaturePageState extends State<AddCreaturePage> {
       ac: int.tryParse(_acController.text.trim()) ?? 0,
       maxHP: int.tryParse(_hpController.text.trim()) ?? 0,
       currentHP: int.tryParse(_hpController.text.trim()) ?? 0,
-      speed: _speedController.text.trim(),
+      speed: canonicalLengthFromInput(_speedController.text),
       str: int.tryParse(_strController.text.trim()) ?? 10,
       dex: int.tryParse(_dexController.text.trim()) ?? 10,
       con: int.tryParse(_conController.text.trim()) ?? 10,

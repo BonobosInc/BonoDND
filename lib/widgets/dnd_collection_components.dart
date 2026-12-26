@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:dnd/classes/weapon_property_codes.dart';
+import 'package:dnd/configs/units.dart' as unit_config;
 import 'package:dnd/theme/dnd_motion.dart';
 import 'package:dnd/theme/dnd_palette.dart';
 import 'package:dnd/widgets/dnd_components.dart';
@@ -46,11 +47,8 @@ String joinDndProperties(Iterable<String> properties) {
   return result.join(', ');
 }
 
-String? formatDndWeight(String? raw) {
-  final value = raw?.trim() ?? '';
-  if (value.isEmpty) return null;
-  return '$value lb';
-}
+String? formatDndWeight(String? raw, {unit_config.UnitSystem? units}) =>
+    unit_config.formatDndWeight(raw, units: units);
 
 String? formatDndValue(String? raw) {
   final value = raw?.trim() ?? '';

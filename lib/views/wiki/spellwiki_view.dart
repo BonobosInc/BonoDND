@@ -3,6 +3,7 @@ import 'package:dnd/widgets/dnd_components.dart';
 import 'package:dnd/widgets/dnd_icon.dart';
 import 'package:dnd/classes/wiki_catalog.dart';
 import 'package:dnd/classes/wiki_classes.dart';
+import 'package:dnd/configs/units.dart';
 import 'package:dnd/l10n/app_localizations.dart';
 import 'package:dnd/views/wiki/wiki_description_view.dart';
 import 'package:dnd/views/wiki/wiki_detail_layout.dart';
@@ -37,7 +38,7 @@ class SpellDetailPage extends StatelessWidget {
       if (spellData.time.trim().isNotEmpty)
         WikiFact(loc.castingtime, spellData.time.trim()),
       if (spellData.range.trim().isNotEmpty)
-        WikiFact(loc.range, spellData.range.trim()),
+        WikiFact(loc.range, formatDndLength(spellData.range)),
       if (spellData.components.trim().isNotEmpty)
         WikiFact(loc.components, spellData.components.trim()),
       if (spellData.duration.trim().isNotEmpty)

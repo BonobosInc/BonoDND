@@ -4,6 +4,7 @@ import 'package:dnd/l10n/app_localizations.dart';
 import 'package:dnd/configs/changelog.dart';
 import 'package:dnd/configs/version.dart';
 import 'package:dnd/configs/auto_updater.dart';
+import 'package:dnd/configs/units.dart';
 import 'package:dnd/views/appstatus.dart';
 import 'package:dnd/theme/dnd_motion.dart';
 import 'package:dnd/theme/dnd_palette.dart';
@@ -265,6 +266,88 @@ class _SettingsPageState extends State<SettingsPage> {
                                           appLocale.value = newLocale;
                                           await saveLocale(newLocale);
                                         }
+                                      },
+                                    ),
+                                  );
+                                },
+                              ),
+                            ],
+                          ),
+                        ),
+                        Divider(height: 1, color: p.divider),
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+                          child: Row(
+                            children: [
+                              _rowLeading(
+                                context,
+                                DndIcons.explore,
+                                p.accentOrange,
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Text(
+                                      localizations.units,
+                                      style: TextStyle(
+                                        fontFamily: 'Inter',
+                                        fontSize: 14.5,
+                                        fontWeight: FontWeight.w600,
+                                        color: p.textPrimary,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      localizations.unitsSubtitle,
+                                      style: TextStyle(
+                                        fontFamily: 'Inter',
+                                        fontSize: 12.5,
+                                        color: p.textSecondary,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              ValueListenableBuilder<UnitSystem>(
+                                valueListenable: appUnits,
+                                builder: (context, value, child) {
+                                  return DropdownButtonHideUnderline(
+                                    child: DndDropdownButton<UnitSystem>(
+                                      key: const ValueKey(
+                                        'settings-units-dropdown',
+                                      ),
+                                      value: value,
+                                      borderRadius: BorderRadius.circular(12),
+                                      dropdownColor: p.cardElevated,
+                                      icon: Icon(
+                                        Icons.keyboard_arrow_down_rounded,
+                                        color: p.gold,
+                                      ),
+                                      style: TextStyle(
+                                        fontFamily: 'Inter',
+                                        fontSize: 13.5,
+                                        fontWeight: FontWeight.w500,
+                                        color: p.textPrimary,
+                                      ),
+                                      items: [
+                                        DropdownMenuItem(
+                                          value: UnitSystem.imperial,
+                                          child: Text(
+                                            localizations.unitImperial,
+                                          ),
+                                        ),
+                                        DropdownMenuItem(
+                                          value: UnitSystem.metric,
+                                          child: Text(localizations.unitMetric),
+                                        ),
+                                      ],
+                                      onChanged: (UnitSystem? newUnits) async {
+                                        if (newUnits == null) return;
+                                        appUnits.value = newUnits;
+                                        await saveUnitsPreference(newUnits);
                                       },
                                     ),
                                   );
