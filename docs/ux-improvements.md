@@ -1,0 +1,386 @@
+# BonoDND — UX Audit & Implementation Roadmap
+
+> Status: living document. Checkboxes are updated in the same commit group that resolves an item.
+> Finding IDs are referenced in commit messages and in the status notes below.
+> Audit baseline: `e5f3e64` (master, app version 4.12.3).
+
+## Method, verification and limitations
+
+- **Scope:** full Flutter application — navigation and Home, character shell and sheet, inventory, weapons, spells, character creator, compendium/wiki and editors, notes/drawings/media, dice tray, LAN session host/client, Foundry views, settings, onboarding/What's New, updates, shared components, theme, localization and persistence.
+- **Method:** source-level audit of all views, widgets, theme tokens, localization files, relevant persistence code and tests. Contrast ratios calculated from the actual palette values.
+- **Baseline checks:** `flutter analyze --no-pub` clean; full `flutter test` suite passed (328 tests).
+- **Limitations:** no interactive click-through was performed for the original audit; real devices, LAN networking, Foundry, screen readers and file pickers were not exercised. Visual-overflow claims were inferred from widget constraints. Foundry VTT is currently unreachable (entry point commented out, feature flag unused).
+- **Verification protocol for every fix:**
+  - Regression test for logic/data behavior; widget/UI test where practical.
+  - `flutter analyze` and the full test suite before the commit group.
+  - Manual verification on the **Android `Pixel_9_Pro` emulator**; **Windows** is the second session peer and best-effort desktop check. Record device/AVD and what was checked in this document.
+  - **Visual changes:** capture before screenshots on the pre-change build and after screenshots on the same device/data/states, compare side-by-side/pixel-diff, classify intended vs unintended differences, fix regressions. Evidence stored under git-ignored `temp/ux-verification/<workstream>/<item-id>/`.
+  - **UX changes:** walk the complete flow on the emulator (entry → action → result → exit/re-enter), including cancel/back/error/empty/repeated-tap/failure paths.
+- **Foundry VTT:** explicitly out of scope; keep hidden, avoid regressions, revisit separately.
+
+## Locked planning decisions
+
+| Decision | Choice |
+|---|---|
+| Priority principle | Trust and safety first, ordered by blast radius |
+| Session feature | Keep visible, fix in place as Wave 1 P0; gating is fallback only |
+| Primary platform | Android phone (`Pixel_9_Pro` emulator); Windows best-effort/peer |
+| Schema / undo | Only targeted additive migrations where needed for data safety; general undo deferred to Wave 3 |
+| Foundry | Out of scope, stays hidden |
+| Delivery | Commits directly on `master` (current branch); ordered commit groups, no feature branches/PRs |
+| IDs | Finding ID in each commit message; doc checkboxes/status updated in the same commit group |
+| Release | Only after Wave 1 is complete; no changelog until release |
+| Verification gate | Tests + emulator/Windows manual checks + before/after screenshot comparison for visual changes |
+| New defects | Logged in this document under “Discovered during implementation”, severity-sorted |
+
+---
+
+## A. Executive Summary
+
+BonoDND has a strong visual and functional foundation: cohesive fantasy design language, clear character shell, thoughtful loading/empty/error states, import previews with backups, rich dice automation and reduced-motion support. The dominant problems are silent data loss/state corruption, unreliable session networking, hidden first-run creator, accessibility/localization gaps (including visibly corrupted German strings), and inconsistent error/destructive-action handling.
+
+**Strengths**
+- Strong, coherent dark/light visual system and shared components.
+- Responsive layouts and bottom-nav character shell.
+- Compendium import planner with preview, merge/replace explanation, conflict protection and automatic backups.
+- Provenance/version handling and detailed responsive reading layout in the compendium.
+- Rich dice engine with advantage/disadvantage, automation, history and reduced motion.
+- Transactional character creation and explicit dependent-choice invalidation dialogs.
+
+**Biggest weaknesses**
+- Data safety: wiki editor save erases hidden fields, premature attunement updates, unsaved forms dismissed by backdrop/back, note autosave race and load-failure overwrite, one-tap irreversible media deletion.
+- Sessions: failed join treated as success, orphaned host servers, ghost players, name-keyed combatants, turn drift, clients never told when the host ends.
+- First-run: guided creator unavailable without explanation when compendium is empty.
+- Accessibility/localization: failing contrast tokens, undersized targets, missing semantics, corrupted German strings, untranslated fragments.
+- Consistency: raw `AlertDialog`s vs branded dialogs, errors styled as success, no general undo.
+
+---
+
+## B. Critical & High-Priority Findings
+
+### Critical
+
+- [ ] **CR-1 · Compendium editors — Editing an existing entry silently erases data the editor does not expose**
+  - Where: `lib/views/wiki/wiki_editor/class_editor_view.dart:65-91,151-158`; `feat_editor_view.dart:43-64,75-88`; `creature_editor_view.dart:58-85,144-173`; `race_editor_view.dart:67-110,177-191`; `background_editor_view.dart:58-72,119-124`; `lib/classes/wiki_database_manager.dart:429-441,506-517,543-573,1429-1452`
+  - Problem: Saving replaces the whole row with an incomplete object rebuilt by the editor. Dropped fields include class armor/weapons/tools/wealth/creatorJson; feat modifiers/proficiency/creatorJson and non-simple modifier text; creature acText/hpText/spells/slots/environment and passive Perception (hardcoded 10); race/background creatorJson and non-simple ability text.
+  - Impact: Fixing a typo can erase structured mechanics and monster data invisibly.
+  - Recommendation: Preserve every field not exposed by the editor; update only changed columns; add preservation regression tests for each category.
+  - Benefit: Safe compendium editing and protection of imported/homebrew data.
+
+- [ ] **CR-2 · Session join — Failed join is treated as success**
+  - Where: `lib/views/session/session_view.dart:163-202`; `lib/classes/client.dart:97-118,16`
+  - Problem: Join handler has no error handling and unconditionally starts a dice session, closes the lobby and pushes `ClientPage`. Connection fields are set before status check; non-200 only debug-logs; `isConnected` becomes true without a websocket.
+  - Impact: Players land in an empty client session or get no feedback; Home routes to a dead client.
+  - Recommendation: Guarded HTTP + WebSocket flow; only mark connected after verified success; typed errors; inline error/retry in dialog; navigate only on success.
+  - Benefit: Reliable joining and actionable failures.
+
+- [ ] **CR-3 · Session hosting — Back navigation can orphan a running server**
+  - Where: `lib/views/session/host.dart:46-49,129-138`; `session_view.dart:62-69,77-80,431-443`; `lib/classes/server.dart:427-454`; `lib/views/profile_home_screen.dart:189-202`
+  - Problem: Only AppBar leading is guarded; `dispose` does not stop the server; Lobby back does not stop it; Lobby creates a new server instead of registering it in `SessionManager`; `_stopHosting` double-pops.
+  - Impact: Phantom sessions keep broadcasting; host cannot reopen; port 4040 stays bound; players are disconnected silently.
+  - Recommendation: Single `SessionManager` owner for server/client lifetime; every exit path confirms and stops server/discovery/dice session; `PopScope`; correct navigation; reopen existing session from Home.
+  - Benefit: Predictable hosting lifecycle and no phantom sessions.
+
+### High
+
+- [ ] **H-1 · Home/onboarding — Guided creator silently hidden on first run**
+  - Where: `lib/views/profile_home_screen.dart:240-258,1186-1200`; `lib/classes/wiki_parser.dart:32-39`
+  - Problem: Empty compendium makes New Character skip the creation-method sheet and open the blank name dialog with no explanation.
+  - Recommendation: Keep creation-method sheet; show creator option disabled with explanation and direct “Import compendium” action; enable after import.
+  - Benefit: First-run users discover the flagship flow.
+
+- [ ] **H-2 · Creator — Blocking errors styled as success**
+  - Where: `lib/views/character_creator/character_creator.dart:227-230,232-246,353-372`; `lib/widgets/dnd_feedback.dart:131-181`
+  - Problem: `_showValidationMessage` uses default success styling for blocking validation/save errors.
+  - Recommendation: Error styling + live-region inline errors.
+  - Benefit: Unambiguous feedback.
+
+- [ ] **H-3 · Creator — Ability method change silently rewrites HP**
+  - Where: `lib/classes/creator/character_draft.dart:1079-1085,1326-1367`; `character_creator.dart:1206-1215`
+  - Problem: `setAbilityMethod` always resets HP to median while invalidation only warns when CON modifier changes.
+  - Recommendation: Do not mutate HP in setter; invalidate HP explicitly when dependent and list it in confirmation.
+  - Benefit: No silent HP changes.
+
+- [ ] **H-4 · Creator navigation — Review → Edit strands the user**
+  - Where: `character_creator.dart:2776-2923,386-388,582-607`; `character_draft.dart:2665-2671,374-391`
+  - Problem: Review cannot be selected from overview and is rejected by `goToStep`; header counts Review as step 9 of 9 while overview lists 8.
+  - Recommendation: Include Review in overview once reached; persistent Back to Review; align counts.
+  - Benefit: Efficient correction loop.
+
+- [ ] **H-5 · Creator — Spells step can be unpassable dead end**
+  - Where: `character_draft.dart:2122-2220,2319-2323`; `character_creator.dart:3718-3727,3761-3766`
+  - Problem: No eligible spells → Choose disabled, quota still required, only “Select exactly N” shown.
+  - Recommendation: Explicit data-problem state with Change class / Skip override; normalized class matching.
+  - Benefit: Wizard always completable.
+
+- [ ] **H-6 · Equipment/weapons — Attunement count committed before Save**
+  - Where: `lib/views/bag_view.dart:1118-1157,242-256`; `lib/views/weapon_view.dart:817-855`
+  - Problem: Toggling attunement immediately persists count; Cancel leaves count changed; new item cancel leaves inflated count.
+  - Recommendation: Draft state; apply/recompute on successful save.
+  - Benefit: Correct attunement limits/counts.
+
+- [ ] **H-7 · All editors — Unsaved content discarded by backdrop/drag/back**
+  - Where: `lib/widgets/dnd_collection_components.dart:783-823`; `lib/widgets/dnd_overlays.dart:9-13`; item/weapon/spell/wiki/tracker editors
+  - Problem: No dirty-state guard on modal barriers, sheet drag, back navigation.
+  - Recommendation: Shared dirty-form guard with discard confirmation.
+  - Benefit: Long-form work is safe.
+
+- [ ] **H-8 · Character sheet — HP inputs can crash / silently fallback**
+  - Where: `lib/views/character/mainstats_view.dart:541-623,477-539`
+  - Problem: Invalid/empty silently falls back; negative Max HP reaches `clamp(0, negative)` and throws.
+  - Recommendation: Numeric formatters, inline validation, non-negative bounds, safe clamp.
+  - Benefit: Reliable HP tracking.
+
+- [ ] **H-9 · Compendium export — `<creator>` data dropped**
+  - Where: `lib/classes/wiki_xml_codec.dart:27-29,483-565`; `lib/classes/creator/creator_mechanics.dart:43-54`
+  - Problem: Export writers never emit creator payload read by import.
+  - Recommendation: Emit creator payload for class/race/background/feat; round-trip test.
+  - Benefit: Lossless backups/migration.
+
+- [ ] **H-10 · Class detail — Version switch shows previous edition features**
+  - Where: `lib/views/wiki/classes_view.dart:35-62,110-192,270-280`; `wiki_navigation.dart:161-196`
+  - Problem: `featuresByLevel` loaded only in initState; version switch updates classData but not features.
+  - Recommendation: Recompute on didUpdateWidget/identity change.
+  - Benefit: Correct rules reference.
+
+- [ ] **H-11 · Compendium edit flow — Stale/lost detail context**
+  - Where: `items_view.dart:83-90`; `spellwiki_view.dart:63-66`; `feat_view.dart:134-137`; `classes_view.dart:149-152`; `races_view.dart:121-124`; `background_view.dart:105-108`; `creatures_view.dart:1109-1112`; `wiki_navigation.dart:144-166`
+  - Problem: Item detail stays mounted stale; other details pop before edit so cancelling loses place.
+  - Recommendation: One flow: editor above mounted detail; refresh on save; return on cancel.
+  - Benefit: Predictable edit navigation.
+
+- [ ] **H-12 · Compendium navigation — Rows not keyboard-focusable/semantic buttons**
+  - Where: `wiki_shared.dart:551-552,631-638`; `theme/dnd_motion.dart:556-590`; `wiki_category_view.dart:1126-1165`; `wiki_search_view.dart:583-621`
+  - Problem: Open rows use bare `GestureDetector`; no focus, button semantics, or focus highlight.
+  - Recommendation: Focusable button trigger with Enter/Space activation and semantics.
+  - Benefit: Keyboard/screen-reader access to core browse/search.
+
+- [ ] **H-13 · Notes — Concurrent autosaves can duplicate new note**
+  - Where: `note_editor_view.dart:302-321,323-393,1188-1206`; `dnd_feedback.dart:20-37`; `profile_manager.dart:3318-3343`
+  - Problem: Debounce and Back saves can overlap with no in-flight lock; both insert while `_note` is null.
+  - Recommendation: Serialize/coalesce saves; assign ID once; guard Back while saving.
+  - Benefit: One note per draft.
+
+- [ ] **H-14 · Notes — Load failure silently erases media on Back**
+  - Where: `note_editor_view.dart:180-224,277-300,323-356,1188-1206`; `profile_manager.dart:3344-3382`
+  - Problem: Failed load falls back to text; Back saves, deleting blocks and unreferencing media.
+  - Recommendation: Explicit load-error state/Retry/read-only mode; never save over failed document.
+  - Benefit: Media survives transient errors.
+
+- [ ] **H-15 · Notes/drawings — Immediate irreversible destruction**
+  - Where: `note_editor_view.dart:703-704,1015-1056,1323-1343,1548-1645`; `note_drawing_editor_view.dart:170-176,251-289,787-800,1242-1258`; `character_notes_view.dart:179-202`
+  - Problem: Text blocks, unannotated images, every drawing and canvas clear are immediate; note delete confirmation omits media loss and has no undo.
+  - Recommendation: Confirmations for non-empty text/images/drawings/clear; explicit note-delete media counts and irreversibility (general undo deferred).
+  - Benefit: Fewer catastrophic accidental losses.
+
+- [ ] **H-16 · Dice tray — Roll lost on save failure; errors hidden**
+  - Where: `dice_tray_controller.dart:580-610,656-724`; `dice_tray.dart:14-147,268-288`; `app_en.arb:1415`
+  - Problem: Result exposed only after history save; failures discard result and mislabel all errors; snackbars target underlying Scaffold under modal tray.
+  - Recommendation: Show result immediately; “Not saved — Retry” without re-roll; distinct setup/validation errors; inline banner in tray.
+  - Benefit: Trustworthy rolls and visible errors.
+
+- [ ] **H-17 · Session start/discovery — No busy/error handling; discovery dead-end**
+  - Where: `session_view.dart:71-101,264-337`; `server.dart:48-58`; `client.dart:38-83`
+  - Problem: Bind failure crashes silently; discovery starts from build, loops forever, never expires stale sessions, no manual IP/refresh.
+  - Recommendation: Busy/disabled start + caught errors; guarded single listener; timeout empty state with troubleshooting/Retry/manual IP; expire stale sessions.
+  - Benefit: Session setup works on real networks.
+
+- [ ] **H-18 · Session identity — Ghost players, duplicates, wrong monster edits**
+  - Where: `client.dart:97-145`; `server.dart:82-96,212-251,327-425`; `host.dart:289-310,409-446,608-724`
+  - Problem: No websocket join identity; removal only on explicit POST; no host remove-player; combatants keyed by display name so duplicates collide; invalid numeric edits fallback silently.
+  - Recommendation: Stable combatant IDs; socket identity/disconnect handling; host remove player; disambiguate duplicates; inline numeric validation.
+  - Benefit: Correct combat with duplicates/disconnects.
+
+- [ ] **H-19 · Session turns — Host/client turn drift**
+  - Where: `host.dart:180-187,215,267-277`; `server.dart:360-397`; `client_view.dart:136`
+  - Problem: Host keeps local turn index, never receives server resets/clamps; reordering shifts turn.
+  - Recommendation: Server-owned turn by combatant ID broadcast to all; derive UI only from server state.
+  - Benefit: Everyone sees the same turn.
+
+- [ ] **H-20 · Session exit — Host end invisible to clients; inconsistent exits**
+  - Where: `client.dart:16,255-260`; `client_view.dart:51-145,200-258`; `server.dart:427-441`; `host.dart:51-60`
+  - Problem: Socket close only debug-prints; client stays stale/“connected”; client AppBar back bypasses quit; Quit has no confirmation; host stop bypasses SessionManager/dice session.
+  - Recommendation: Connection-state events; blocking ended/disconnected state with Back/Rejoin; unified confirmed quit; teardown via SessionManager.
+  - Benefit: Honest status and clean exits.
+
+- [ ] **H-21 · Theme — WCAG AA contrast failures**
+  - Where: `lib/theme/dnd_palette.dart:115-207`; `lib/widgets/dnd_components.dart:625-647`; `dnd_feedback.dart:74-87`
+  - Problem: Measured light: textMuted/surface 3.57, textMuted/background 3.97, success/surface 3.83, accentTeal 4.12, gold/surface 3.91, onGold/goldBright 3.27. Dark: error/card 3.57, error/cardElevated 3.23, success/card 4.22, textMuted/cardElevated 4.18.
+  - Recommendation: Retune tokens and button gradients to ≥4.5:1 text / ≥3:1 non-text; automated token contrast tests.
+  - Benefit: Readable UI for low vision/bright screens.
+
+- [ ] **H-22 · Accessibility — Undersized targets and unlabeled controls**
+  - Where: `character_creator.dart:3302-3353`; `character_view.dart:944-991`; `mainstats_view.dart:1667-1686`; `stats_view.dart:462-473,738-748,975-985`; `note_drawing_editor_view.dart:938-991,1382-1384`; `dice_tray.dart:1243-1285`; `host.dart:726-752,295-310`
+  - Problem: Quick-roll 32–38px, drawing tools 32–38px, dice steppers 34px, host HP 34px, chips ~30px; unlabeled HP ±/avatar/gestures/badges/cards.
+  - Recommendation: ≥44px targets (48dp where apt), accessible buttons, labels/tooltips, focusability.
+  - Benefit: Usable for motor-impaired, keyboard and screen-reader users.
+
+### Adjacent Medium items included in Wave 1
+
+- [ ] **M-2 · Clear Database reports success on failure; ambiguous scope** — `profile_home_screen.dart:430-460`; `profile_manager.dart:1724-1742`; DE/EN ARB. Propagate errors; exact count/scope; clarify Compendium untouched.
+- [ ] **M-13 · Compendium filters hidden horizontally & lack selected semantics** — `wiki_shared.dart:282-362`; `wiki_category_view.dart:502-560,704-793`; `wiki_search_view.dart:459-497`. Add selected/toggle semantics, ≥44px targets, overflow cue/“Filters” sheet.
+- [ ] **M-18 · Compendium deletion silent failure; Delete Wiki lacks backup** — `wiki_view.dart:218-249,302-326`; detail delete handlers. Await delete with feedback; automatic backup before Delete Wiki + confirmation text.
+- [ ] **M-19 · Wiki import/export misleading file/cancel behavior** — `wiki_view.dart:698-736,780-787,1205-1216`; `wiki_parser.dart:186-193`. Show filename/size/count; cancel no-op; align formats; friendly localized errors.
+- [ ] **M-20 · Wiki localization & terminology** — `background_view.dart:272-280`; `classes_view.dart:523-531`; `wiki_parser.dart:187-192`; `dnd_components.dart:1012-1017`; `wiki_shared.dart:91-92`; `creatures_view.dart:407-410`; `wiki_import.dart:431,475`. Localize hardcoded strings, unify feat terms, fix traits heading.
+- [ ] **M-23 · Drawing/annotation controls small & poor semantics** — `note_drawing_editor_view.dart:802-1014,1324-1410`; `note_editor_view.dart:1311-1322,1535-1546`. ≥44px targets, descriptive labeled swatches/sizes with selected state, labeled HSV sliders with values, drag-handle labels/keyboard reorder.
+- [ ] **M-25b · Session localization & lobby no-character dead-end** — `host.dart:218-219,254,304`; `client_view.dart:220,349,392`; `session_view.dart:112,132-171`; ARB. Localize hardcoded strings, fix “Initiative: : 12”, disable Join with Create-character CTA when no profiles, replace raw exceptions.
+- [ ] **M-27 · First-run locale ignores device language** — `main.dart:22,71-80`. Use supported system locale when no saved preference; fallback `de`.
+- [ ] **M-28 · German strings contain literal `?`** — `lib/l10n/app_de.arb:926-960,1057,1062,1236`; generated DE localizations. Fix 10 values; CI/test guard.
+- [ ] **M-29 · Dialog/feedback/autosave consistency** — raw `AlertDialog` usages (~35) vs shared `DndDialog`; confirmation styles; error styling; make autosave failure retryable.
+
+---
+
+## C. Medium & Low Findings (Wave 2/3 backlog)
+
+### Home, shell & navigation
+- [ ] **M-1 · Duplicated Home entry points; no active-session visibility; “BonoDND” vs “App status”** — `profile_home_screen.dart:834-845,886-908,1096-1134,1186-1200`; guard empty profiles in client branch.
+- [ ] **L-1 · Home minor copy/empty-state friction** — import cancel error; file picker accepts any type; search-empty no clear action; `Nice!` easter egg replaces feedback.
+
+### Character sheet
+- [ ] **M-3 · Level/XP/rest silent side effects** — level resets XP without warning; no post-rest summary/undo; 100ms HP repeat can overshoot.
+- [ ] **M-4 · Conditions/companions delete hidden behind long-press only** — add visible menu/delete in editor.
+- [ ] **L-2 · Avatar bare 40px GestureDetector; tiny/ambiguous roll buttons** — labeled button, larger targets, clear edit-vs-roll affordance.
+
+### Inventory, spells & weapons
+- [ ] **M-5 · Clearing a currency field is not saved** — treat empty as 0 or validate visibly.
+- [ ] **M-6 · Weapon/spell free text lacks validation; mixed units/language** — validate dice/numeric values; localize hints; settle unit strategy.
+- [ ] **M-6b · Delete no undo across entities** — generalized under Wave 3 undo; interim confirmations only where covered.
+
+### Creator
+- [ ] **M-7 · Level before class + silent clamp; Standard Array auto-STR + silent swaps**
+- [ ] **M-8 · Pickers don’t enforce required counts; flexible equipment ignores category**
+- [ ] **M-9 · Generic Origin/Review errors; checklist lacks checkbox semantics**
+- [ ] **M-10 · Drafts not persisted; exit only from step 1; back during save not guarded**
+- [ ] **M-11 · Field validation remote; point-buy `+` silent no-op; duplicate bonuses; pattern clears; fixed 460×420 dialog**
+- [ ] **M-12 · Race/Species terminology; untranslated model-built titles**
+- [ ] **L-3 · “Skip for now” duplicates Continue on empty optional step**
+
+### Compendium
+- [ ] **M-14 · Wiki editors lack busy/error/dirty guard; unlabeled save; wrong titles**
+- [ ] **M-15 · Little validation; trait dialogs silently refuse Save**
+- [ ] **M-16 · Search matching/snippets/spinner-flash/misleading empty states**
+- [ ] **M-17 · Spell editor free-text school/ritual → “No School”**
+- [ ] **L-4 · Picker selection affordance cramped/ambiguous**
+
+### Notes & media
+- [ ] **M-21 · Read-only shows dead edit controls; failed first-image Retry can never succeed; persistent save error traps editor**
+- [ ] **M-22 · Localized “Untitled” stored as title; footer overflow; two different “Notes” screens**
+
+### Dice
+- [ ] **M-24 · Results off-screen/not announced; history 200 cap and “All” clear scope misleading**
+- [ ] **M-25 · Saved upcast spell setup double-counts dice**
+
+### Settings / updates
+- [ ] **M-26 · Check for Updates silent/dead; uncancellable unverified download; Skip ambiguous; What’s New marks seen early and has dual dismiss**
+- [ ] **L-5 · Settings theme row not clickable (only switch)**
+
+### Typography
+- [ ] **M-30 · Micro-text and un-tokenized font sizes** — 69 uses <12px; 24 raw sizes; define semantic text styles.
+
+---
+
+## D. User Journey Analysis
+
+| Journey | Discoverability | Flow / next step | Feedback & completion | Main friction |
+|---|---|---|---|---|
+| First run → first character | New Character obvious; creator hidden | Empty compendium silently sends to blank dialog | Name validation good; no explanation | H-1, M-1, M-27 |
+| Guided creation | Clear step header/overview | Mostly linear; Review→Edit trap; spells dead-end | Mixed error styling; clear final save | H-2..H-5, M-7..M-12 |
+| Combat tracking | HP/AC prominent | Steppers easy; condition delete hidden | Animations good; no undo/summary | H-8, H-22, M-3, M-4 |
+| Inventory/weapons/spells | Add/search/filter clear | Understandable; attunement side effect; dismiss risk | Save snackbar; late validation errors | H-6, H-7, M-5, M-6 |
+| Compendium lookup/edit | Hub search/categories strong | Detail strong; version stale; search inconsistent | Spinner flashing; silent delete failure; editor data loss | CR-1, H-9..H-12, M-13..M-20 |
+| Notes/sketches | Notes under More; list strong | Rich editor; save errors trap; retry broken | Autosave indicator; destructive actions lack undo | H-13..H-15, M-21..M-23 |
+| Dice | More→Dice/quick-rolls | Rich automation; upcast bug; save failure loss | Rich reveal; hidden errors; no live announcement | H-16, M-24, M-25 |
+| Host/join session | Host/Join clear; Session tile generic | Discovery dead-end; failed join opens empty client; ghosts/duplicates; exits inconsistent | No host-ended state; start/join feedback missing | CR-2, CR-3, H-17..H-20 |
+| Backup/restore | Export in overflow; import in hero/overflow | Per-character archive/PDF works | Raw errors; no bulk backup; noisy cancel | M-2, M-19, L-1 |
+| Update app | Settings→Updates | Check often silent; download uncancellable | Up-to-date/failure indistinguishable | M-26 |
+
+**User-type lens**
+- First-time: appeal and simple Home, but flagship creator hidden, default locale may mismatch, duplicate CTAs, no onboarding.
+- Returning player: last-played pin, autosave, quick rolls good; data-loss/editor trust issues hurt.
+- Non-technical/rules-light: technical/generic messages, empty states imply search errors when data is absent, success icons on errors.
+- Power/desktop user: strong search/automation, but non-focusable compendium rows, tiny targets, no shortcuts/bulk backup.
+- Mobile user: solid nav/sheets; accidental dismissal, small targets, off-screen dice results, keyboard/large-text risks.
+- DM: excellent import preview/backup, but editing can strip data and Delete Wiki lacks backup.
+
+---
+
+## E. Consistency & Design System Issues
+
+1. Dialog/sheet conventions: branded `DndDialog` vs 35+ raw `AlertDialog`; confirmation labels vary (Yes/No, Delete/Cancel, Abort).
+2. Primary/secondary actions: `DndPrimaryButton` vs Material `FilledButton`; light gradient contrast failure.
+3. Feedback: green success styling for blocking errors; silent update checks; hidden modal snackbars; autosave failure not retryable.
+4. Destructive actions: inconsistent confirm-vs-one-tap; undo only for drawing strokes.
+5. Terminology: Wiki/Compendium; Feats/Talents/Merkmale; Race/Species/Volk/Rasse/Spezies; BonoDND/App status.
+6. Same-purpose components differ: picker row-tap vs checkbox; item editor preserves data while other wiki editors don’t; item detail returns stale while others pop; tracker delete in editor vs condition long-press.
+7. Localization completeness: corrupted German strings, hardcoded English/German, mixed units (ft/m/lb).
+8. Accessibility not encoded in tokens/components: failing contrast, targets, ad-hoc semantics.
+9. Typography: raw sizes, many <12px.
+10. Save behaviour: autosave vs modal Save both valid, but back/error/destructive-dismiss handling must be safe.
+
+---
+
+## F. Quick Wins (captured in waves)
+
+Fixed German strings, creator error styling, attunement draft state, dirty-form guards, HP validation, contrast tokens, touch targets/labels, visible condition/companion delete, session copy fixes, import filename/cancel fixes, first-run creator explanation, interim undo/confirmations, lobby no-profile CTA, dice result staging, read-only menu hides, `Nice!` cleanup.
+
+---
+
+## G. Bigger UX Improvements (Waves 2–3)
+
+1. Session state machine and reliable networking (stable IDs, verified join, disconnect detection, host remove, server-owned turn, teardown, manual IP fallback, host-ended state, Home active-session awareness).
+2. Safe compendium editing (preserve hidden fields, round-trip creator export, validation, dirty guards, change summary, backup before Delete Wiki).
+3. Undo/soft-delete infrastructure across entities.
+4. Serialized autosave pipeline and durable drafts (notes, creator, drawing).
+5. Onboarding/first-run flow (system locale, import prompt, intro).
+6. Accessible design-system pass (contrast tokens, text styles, target minimums, focus/semantics, live regions, assistive-tech testing).
+7. Standardized editing/picker patterns and structured inputs (dice notation, school dropdown, units).
+8. Bulk backup/restore.
+9. Large-text/device QA with golden/screenshot tests.
+10. Deterministic, interruptible updates.
+
+---
+
+## H. Implementation Roadmap
+
+### Wave 1 — Critical + High + listed adjacent Mediums
+> Release only after all Wave 1 commit groups are complete. No changelog/version bump until release.
+
+- [ ] **1.1 Compendium integrity** — CR-1, H-9, H-10, H-11, M-18
+- [ ] **1.2 Editor / autosave safety** — H-6, H-7, H-13, H-14
+- [ ] **1.3 Character / dice / destruction guards** — H-8, H-15, H-16, M-2
+- [ ] **1.4 Session connection & host lifecycle** — CR-2, CR-3, H-17
+- [ ] **1.5 Session combat identity, turns & exit** — H-18, H-19, H-20
+- [ ] **1.6 Creator reliability** — H-2, H-3, H-4, H-5
+- [ ] **1.7 Onboarding & localization** — H-1, M-27, M-28, M-25b, M-19, M-20
+- [ ] **1.8 Accessibility foundations** — H-21, H-22, H-12, M-13, M-23
+- [ ] **1.9 Component consistency** — M-29
+
+### Wave 2 — remaining Mediums/Lows
+1. Settings/updates reliability + Home IA — M-26, L-5, M-1, L-1
+2. Character sheet/inventory polish — M-3, M-4, M-5, M-6, L-2
+3. Creator polish — M-7–M-12, L-3
+4. Compendium polish — M-14–M-17, L-4
+5. Notes/dice polish — M-21–M-25
+6. Typography tokens — M-30
+
+### Wave 3 — structural
+1. Undo / soft-delete infrastructure
+2. Bulk backup/restore
+3. Accessibility certification + large-text/device test hardening
+4. Foundry VTT remediation as a separate project
+
+---
+
+## I. Verification Log
+
+> Each commit group records automated test results, manual emulator/Windows verification and screenshot comparison results here.
+
+| Workstream | Tests | Manual verification (Pixel_9_Pro / Windows) | Visual comparison | Commit(s) |
+|---|---|---|---|---|
+| 1.1 Compendium integrity | _pending_ | _pending_ | _pending_ | _pending_ |
+
+---
+
+## J. Discovered During Implementation
+
+_No items yet._
