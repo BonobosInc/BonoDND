@@ -456,44 +456,43 @@ class _WikiSearchPageState extends State<WikiSearchPage> {
                   ),
                 ),
                 Padding(
-                  padding: const EdgeInsets.only(top: 10),
-                  child: SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    child: Row(
-                      children: [
+                  padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+                  child: Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      WikiFilterChip(
+                        label: loc.allCategories,
+                        selected: _categoryFilter == null,
+                        showChevron: false,
+                        onTap: () {
+                          setState(() {
+                            _categoryFilter = null;
+                          });
+                          _runSearch();
+                        },
+                      ),
+                      for (final category in _availableCategories)
                         WikiFilterChip(
-                          label: loc.allCategories,
-                          selected: _categoryFilter == null,
+                          label: category.label(loc),
+                          selected: _categoryFilter == category,
                           showChevron: false,
                           onTap: () {
-                            setState(() => _categoryFilter = null);
+                            setState(() {
+                              _categoryFilter = category;
+                            });
                             _runSearch();
                           },
                         ),
-                        for (final category in _availableCategories) ...[
-                          const SizedBox(width: 8),
-                          WikiFilterChip(
-                            label: category.label(loc),
-                            selected: _categoryFilter == category,
-                            showChevron: false,
-                            onTap: () {
-                              setState(() => _categoryFilter = category);
-                              _runSearch();
-                            },
-                          ),
-                        ],
-                        const SizedBox(width: 8),
-                        WikiFilterChip(
-                          label: filterLabels.isEmpty
-                              ? loc.wikiSource
-                              : filterLabels.join(' · '),
-                          selected: filterLabels.isNotEmpty,
-                          icon: Icons.tune_rounded,
-                          onTap: _openProvenanceFilters,
-                        ),
-                      ],
-                    ),
+                      WikiFilterChip(
+                        label: filterLabels.isEmpty
+                            ? loc.wikiSource
+                            : filterLabels.join(' ? '),
+                        selected: filterLabels.isNotEmpty,
+                        icon: Icons.tune_rounded,
+                        onTap: _openProvenanceFilters,
+                      ),
+                    ],
                   ),
                 ),
                 Expanded(

@@ -1530,6 +1530,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get editHp => 'Edit hit points';
 
   @override
+  String get decreaseHp => 'Decrease HP';
+
+  @override
+  String get increaseHp => 'Increase HP (hold to repeat)';
+
+  @override
+  String get editProfileImage => 'Edit profile image';
+
+  @override
   String get editAc => 'Edit AC';
 
   @override
@@ -2490,6 +2499,18 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get noteDrawingPenSize => 'Pen size';
+
+  @override
+  String get noteDrawingHue => 'Hue';
+
+  @override
+  String get noteDrawingSaturation => 'Saturation';
+
+  @override
+  String get noteDrawingValue => 'Brightness';
+
+  @override
+  String get reorderNoteBlock => 'Reorder block';
 
   @override
   String get noteDrawingUndo => 'Undo';

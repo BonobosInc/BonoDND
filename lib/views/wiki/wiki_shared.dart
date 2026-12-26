@@ -304,56 +304,60 @@ class WikiFilterChip extends StatelessWidget {
             p.surfaceAlt,
           )
         : p.surfaceAlt;
-    return Material(
-      color: background,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(DndRadius.pill),
-        side: BorderSide(color: selected ? p.gold : p.border),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-          child: LayoutBuilder(
-            builder: (context, constraints) {
-              final labelWidget = Text(
-                label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontFamily: 'Inter',
-                  fontSize: 12.5,
-                  fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
-                  color: selected ? p.textPrimary : p.textSecondary,
-                ),
-              );
-              return Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  if (icon != null) ...[
-                    Icon(
-                      icon,
-                      size: 15,
-                      color: selected ? p.gold : p.textMuted,
-                    ),
-                    const SizedBox(width: 5),
+    return Semantics(
+      button: true,
+      selected: selected,
+      child: Material(
+        color: background,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(DndRadius.pill),
+          side: BorderSide(color: selected ? p.gold : p.border),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 13),
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final labelWidget = Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontFamily: 'Inter',
+                    fontSize: 12.5,
+                    fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+                    color: selected ? p.textPrimary : p.textSecondary,
+                  ),
+                );
+                return Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (icon != null) ...[
+                      Icon(
+                        icon,
+                        size: 15,
+                        color: selected ? p.gold : p.textMuted,
+                      ),
+                      const SizedBox(width: 5),
+                    ],
+                    if (constraints.hasBoundedWidth)
+                      Flexible(child: labelWidget)
+                    else
+                      labelWidget,
+                    if (showChevron) ...[
+                      const SizedBox(width: 2),
+                      Icon(
+                        Icons.expand_more_rounded,
+                        size: 16,
+                        color: selected ? p.gold : p.textMuted,
+                      ),
+                    ],
                   ],
-                  if (constraints.hasBoundedWidth)
-                    Flexible(child: labelWidget)
-                  else
-                    labelWidget,
-                  if (showChevron) ...[
-                    const SizedBox(width: 2),
-                    Icon(
-                      Icons.expand_more_rounded,
-                      size: 16,
-                      color: selected ? p.gold : p.textMuted,
-                    ),
-                  ],
-                ],
-              );
-            },
+                );
+              },
+            ),
           ),
         ),
       ),

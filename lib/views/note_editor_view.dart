@@ -1386,15 +1386,18 @@ class _NoteEditorPageState extends State<NoteEditorPage>
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                ReorderableDragStartListener(
-                  index: index,
-                  enabled: !_readOnly,
-                  child: Padding(
-                    padding: const EdgeInsets.all(8),
-                    child: Icon(
-                      Icons.drag_indicator_rounded,
-                      size: 18,
-                      color: p.textMuted,
+                Semantics(
+                  label: loc.reorderNoteBlock,
+                  child: ReorderableDragStartListener(
+                    index: index,
+                    enabled: !_readOnly,
+                    child: Padding(
+                      padding: const EdgeInsets.all(12),
+                      child: Icon(
+                        Icons.drag_indicator_rounded,
+                        size: 18,
+                        color: p.textMuted,
+                      ),
                     ),
                   ),
                 ),
@@ -1610,15 +1613,18 @@ class _NoteEditorPageState extends State<NoteEditorPage>
         children: [
           Row(
             children: [
-              ReorderableDragStartListener(
-                index: index,
-                enabled: !_readOnly,
-                child: Padding(
-                  padding: const EdgeInsets.all(6),
-                  child: Icon(
-                    Icons.drag_indicator_rounded,
-                    size: 18,
-                    color: p.textMuted,
+              Semantics(
+                label: loc.reorderNoteBlock,
+                child: ReorderableDragStartListener(
+                  index: index,
+                  enabled: !_readOnly,
+                  child: Padding(
+                    padding: const EdgeInsets.all(13),
+                    child: Icon(
+                      Icons.drag_indicator_rounded,
+                      size: 18,
+                      color: p.textMuted,
+                    ),
                   ),
                 ),
               ),

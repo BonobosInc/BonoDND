@@ -1152,6 +1152,7 @@ class MainStatsPageState extends State<MainStatsPage> {
     required IconData icon,
     required Color color,
     required VoidCallback onTap,
+    required String semanticLabel,
     Function(LongPressStartDetails)? onLongPressStart,
     Function(LongPressEndDetails)? onLongPressEnd,
   }) {
@@ -1159,20 +1160,26 @@ class MainStatsPageState extends State<MainStatsPage> {
     return GestureDetector(
       onLongPressStart: onLongPressStart,
       onLongPressEnd: onLongPressEnd,
-      child: IconButton(
-        style: IconButton.styleFrom(
-          backgroundColor: Color.alphaBlend(
-            color.withValues(alpha: p.isDark ? 0.16 : 0.12),
-            p.surface,
+      child: Semantics(
+        button: true,
+        label: semanticLabel,
+        child: ExcludeSemantics(
+          child: IconButton(
+            style: IconButton.styleFrom(
+              backgroundColor: Color.alphaBlend(
+                color.withValues(alpha: p.isDark ? 0.16 : 0.12),
+                p.surface,
+              ),
+              side: BorderSide(color: color.withValues(alpha: 0.4)),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(DndRadius.sm),
+              ),
+              minimumSize: const Size(44, 44),
+            ),
+            icon: Icon(icon, color: color),
+            onPressed: onTap,
           ),
-          side: BorderSide(color: color.withValues(alpha: 0.4)),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(DndRadius.sm),
-          ),
-          minimumSize: const Size(44, 44),
         ),
-        icon: Icon(icon, color: color),
-        onPressed: onTap,
       ),
     );
   }
@@ -1243,37 +1250,42 @@ class MainStatsPageState extends State<MainStatsPage> {
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
                 Expanded(
-                  child: GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onTap: _showEditHpDialog,
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      children: [
-                        DndAnimatedNumber(
-                          value: currentHP,
-                          pulse: true,
-                          style: TextStyle(
-                            fontFamily: 'Cinzel',
-                            fontSize: 34,
-                            fontWeight: FontWeight.w700,
-                            height: 1.05,
-                            color: p.textPrimary,
-                          ),
-                        ),
-                        Padding(
-                          padding: const EdgeInsets.only(left: 6, bottom: 3),
-                          child: DndAnimatedNumber(
-                            value: maxHP,
-                            formatter: (value) => '/ $value',
+                  child: Semantics(
+                    button: true,
+                    label: '${loc.hp} $currentHP / $maxHP',
+                    hint: loc.tapToEdit,
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(DndRadius.sm),
+                      onTap: _showEditHpDialog,
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          DndAnimatedNumber(
+                            value: currentHP,
+                            pulse: true,
                             style: TextStyle(
                               fontFamily: 'Cinzel',
-                              fontSize: 19,
-                              fontWeight: FontWeight.w600,
-                              color: p.textSecondary,
+                              fontSize: 34,
+                              fontWeight: FontWeight.w700,
+                              height: 1.05,
+                              color: p.textPrimary,
                             ),
                           ),
-                        ),
-                      ],
+                          Padding(
+                            padding: const EdgeInsets.only(left: 6, bottom: 3),
+                            child: DndAnimatedNumber(
+                              value: maxHP,
+                              formatter: (value) => '/ $value',
+                              style: TextStyle(
+                                fontFamily: 'Cinzel',
+                                fontSize: 19,
+                                fontWeight: FontWeight.w600,
+                                color: p.textSecondary,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ),
@@ -1282,6 +1294,7 @@ class MainStatsPageState extends State<MainStatsPage> {
                   icon: Icons.remove_rounded,
                   color: p.damage,
                   onTap: _decrementHP,
+                  semanticLabel: loc.decreaseHp,
                   onLongPressStart: (_) => _startDecrementing(),
                   onLongPressEnd: (_) => _stopTimer(),
                 ),
@@ -1291,22 +1304,28 @@ class MainStatsPageState extends State<MainStatsPage> {
                   icon: Icons.add_rounded,
                   color: p.health,
                   onTap: _incrementHP,
+                  semanticLabel: loc.increaseHp,
                   onLongPressStart: (_) => _startIncrementing(),
                   onLongPressEnd: (_) => _stopTimer(),
                 ),
               ],
             ),
             const SizedBox(height: 14),
-            GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: _showEditHpDialog,
-              child: DndHpBar(
-                current: currentHP,
-                max: maxHP,
-                height: 14,
-                borderRadius: 7,
-                tempHp: tempHP,
-                widthDuration: _hpBarWidthDuration(_characterHpWidthAnimated),
+            Semantics(
+              button: true,
+              label: '${loc.hp} $currentHP / $maxHP',
+              hint: loc.tapToEdit,
+              child: InkWell(
+                borderRadius: BorderRadius.circular(7),
+                onTap: _showEditHpDialog,
+                child: DndHpBar(
+                  current: currentHP,
+                  max: maxHP,
+                  height: 14,
+                  borderRadius: 7,
+                  tempHp: tempHP,
+                  widthDuration: _hpBarWidthDuration(_characterHpWidthAnimated),
+                ),
               ),
             ),
           ],
@@ -1607,6 +1626,7 @@ class MainStatsPageState extends State<MainStatsPage> {
                                   icon: Icons.remove_rounded,
                                   color: p.damage,
                                   onTap: () => _decrementCreatureHP(i),
+                                  semanticLabel: loc.decreaseHp,
                                   onLongPressStart: (_) =>
                                       _startDecrementingC(i),
                                   onLongPressEnd: (_) => _stopTimer(),
@@ -1617,6 +1637,7 @@ class MainStatsPageState extends State<MainStatsPage> {
                                   icon: Icons.add_rounded,
                                   color: p.health,
                                   onTap: () => _incrementCreatureHP(i),
+                                  semanticLabel: loc.increaseHp,
                                   onLongPressStart: (_) =>
                                       _startIncrementingC(i),
                                   onLongPressEnd: (_) => _stopTimer(),
@@ -1625,16 +1646,21 @@ class MainStatsPageState extends State<MainStatsPage> {
                             ),
                             const SizedBox(height: 10),
                             Builder(
-                              builder: (creatureContext) => GestureDetector(
-                                behavior: HitTestBehavior.opaque,
-                                onTap: () => _showEditCreatureHPDialog(i),
-                                child: DndHpBar(
-                                  current: creatures[i].currentHP,
-                                  max: creatures[i].maxHP,
-                                  height: 8,
-                                  borderRadius: 6,
-                                  widthDuration: _hpBarWidthDuration(
-                                    _creatureHpWidthAnimated,
+                              builder: (creatureContext) => Semantics(
+                                button: true,
+                                label: loc.editHpFor(creatures[i].name),
+                                hint: loc.tapToEdit,
+                                child: InkWell(
+                                  borderRadius: BorderRadius.circular(6),
+                                  onTap: () => _showEditCreatureHPDialog(i),
+                                  child: DndHpBar(
+                                    current: creatures[i].currentHP,
+                                    max: creatures[i].maxHP,
+                                    height: 8,
+                                    borderRadius: 6,
+                                    widthDuration: _hpBarWidthDuration(
+                                      _creatureHpWidthAnimated,
+                                    ),
                                   ),
                                 ),
                               ),
@@ -1760,8 +1786,8 @@ class MainStatsPageState extends State<MainStatsPage> {
                     tooltip: rollLabel ?? loc.rollQuickRoll(name),
                     visualDensity: VisualDensity.compact,
                     constraints: const BoxConstraints(
-                      minWidth: 32,
-                      minHeight: 32,
+                      minWidth: 44,
+                      minHeight: 44,
                     ),
                     padding: EdgeInsets.zero,
                     onPressed: onRoll,

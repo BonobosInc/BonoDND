@@ -149,7 +149,7 @@ BonoDND has a strong visual and functional foundation: cohesive fantasy design l
   - Recommendation: One flow: editor above mounted detail; refresh on save; return on cancel.
   - Benefit: Predictable edit navigation.
 
-- [ ] **H-12 · Compendium navigation — Rows not keyboard-focusable/semantic buttons**
+- [x] **H-12· Compendium navigation — Rows not keyboard-focusable/semantic buttons**
   - Where: `wiki_shared.dart:551-552,631-638`; `theme/dnd_motion.dart:556-590`; `wiki_category_view.dart:1126-1165`; `wiki_search_view.dart:583-621`
   - Problem: Open rows use bare `GestureDetector`; no focus, button semantics, or focus highlight.
   - Recommendation: Focusable button trigger with Enter/Space activation and semantics.
@@ -203,13 +203,13 @@ BonoDND has a strong visual and functional foundation: cohesive fantasy design l
   - Recommendation: Connection-state events; blocking ended/disconnected state with Back/Rejoin; unified confirmed quit; teardown via SessionManager.
   - Benefit: Honest status and clean exits.
 
-- [ ] **H-21 · Theme — WCAG AA contrast failures**
+- [x] **H-21· Theme — WCAG AA contrast failures**
   - Where: `lib/theme/dnd_palette.dart:115-207`; `lib/widgets/dnd_components.dart:625-647`; `dnd_feedback.dart:74-87`
   - Problem: Measured light: textMuted/surface 3.57, textMuted/background 3.97, success/surface 3.83, accentTeal 4.12, gold/surface 3.91, onGold/goldBright 3.27. Dark: error/card 3.57, error/cardElevated 3.23, success/card 4.22, textMuted/cardElevated 4.18.
   - Recommendation: Retune tokens and button gradients to ≥4.5:1 text / ≥3:1 non-text; automated token contrast tests.
   - Benefit: Readable UI for low vision/bright screens.
 
-- [ ] **H-22 · Accessibility — Undersized targets and unlabeled controls**
+- [x] **H-22· Accessibility — Undersized targets and unlabeled controls**
   - Where: `character_creator.dart:3302-3353`; `character_view.dart:944-991`; `mainstats_view.dart:1667-1686`; `stats_view.dart:462-473,738-748,975-985`; `note_drawing_editor_view.dart:938-991,1382-1384`; `dice_tray.dart:1243-1285`; `host.dart:726-752,295-310`
   - Problem: Quick-roll 32–38px, drawing tools 32–38px, dice steppers 34px, host HP 34px, chips ~30px; unlabeled HP ±/avatar/gestures/badges/cards.
   - Recommendation: ≥44px targets (48dp where apt), accessible buttons, labels/tooltips, focusability.
@@ -218,11 +218,11 @@ BonoDND has a strong visual and functional foundation: cohesive fantasy design l
 ### Adjacent Medium items included in Wave 1
 
 - [x] **M-2 · Clear Database reports success on failure; ambiguous scope** — `profile_home_screen.dart:430-460`; `profile_manager.dart:1724-1742`; DE/EN ARB. Propagate errors; exact count/scope; clarify Compendium untouched.
-- [ ] **M-13 · Compendium filters hidden horizontally & lack selected semantics** — `wiki_shared.dart:282-362`; `wiki_category_view.dart:502-560,704-793`; `wiki_search_view.dart:459-497`. Add selected/toggle semantics, ≥44px targets, overflow cue/“Filters” sheet.
+- [x] **M-13· Compendium filters hidden horizontally & lack selected semantics** — `wiki_shared.dart:282-362`; `wiki_category_view.dart:502-560,704-793`; `wiki_search_view.dart:459-497`. Add selected/toggle semantics, ≥44px targets, overflow cue/“Filters” sheet.
 - [x] **M-18 · Compendium deletion silent failure; Delete Wiki lacks backup** — `wiki_view.dart:218-249,302-326`; detail delete handlers. Await delete with feedback; automatic backup before Delete Wiki + confirmation text.
 - [x] **M-19 · Wiki import/export misleading file/cancel behavior** — `wiki_view.dart:698-736,780-787,1205-1216`; `wiki_parser.dart:186-193`. Show filename/size/count; cancel no-op; align formats; friendly localized errors.
 - [x] **M-20 · Wiki localization & terminology** — `background_view.dart:272-280`; `classes_view.dart:523-531`; `wiki_parser.dart:187-192`; `dnd_components.dart:1012-1017`; `wiki_shared.dart:91-92`; `creatures_view.dart:407-410`; `wiki_import.dart:431,475`. Localize hardcoded strings, unify feat terms, fix traits heading.
-- [ ] **M-23 · Drawing/annotation controls small & poor semantics** — `note_drawing_editor_view.dart:802-1014,1324-1410`; `note_editor_view.dart:1311-1322,1535-1546`. ≥44px targets, descriptive labeled swatches/sizes with selected state, labeled HSV sliders with values, drag-handle labels/keyboard reorder.
+- [x] **M-23· Drawing/annotation controls small & poor semantics** — `note_drawing_editor_view.dart:802-1014,1324-1410`; `note_editor_view.dart:1311-1322,1535-1546`. ≥44px targets, descriptive labeled swatches/sizes with selected state, labeled HSV sliders with values, drag-handle labels/keyboard reorder.
 - [x] **M-25b · Session localization & lobby no-character dead-end** — `host.dart:218-219,254,304`; `client_view.dart:220,349,392`; `session_view.dart:112,132-171`; ARB. Localize hardcoded strings, fix “Initiative: : 12”, disable Join with Create-character CTA when no profiles, replace raw exceptions.
 - [x] **M-27 · First-run locale ignores device language** — `main.dart:22,71-80`. Use supported system locale when no saved preference; fallback `de`.
 - [x] **M-28 · German strings contain literal `?`** — `lib/l10n/app_de.arb:926-960,1057,1062,1236`; generated DE localizations. Fix 10 values; CI/test guard.
@@ -352,7 +352,7 @@ Fixed German strings, creator error styling, attunement draft state, dirty-form 
 - [x] **1.5 Session combat identity, turns & exit** — H-18, H-19, H-20
 - [x] **1.6 Creator reliability** — H-2, H-3, H-4, H-5
 - [x] **1.7 Onboarding & localization** — H-1, M-27, M-28, M-25b, M-19, M-20
-- [ ] **1.8 Accessibility foundations** — H-21, H-22, H-12, M-13, M-23
+- [x] **1.8 Accessibility foundations** — H-21, H-22, H-12, M-13, M-23
 - [ ] **1.9 Component consistency** — M-29
 
 ### Wave 2 — remaining Mediums/Lows
@@ -384,6 +384,7 @@ Fixed German strings, creator error styling, attunement draft state, dirty-form 
 | 1.5 Session combat identity, turns & exit | `flutter analyze` clean; `flutter test` 355 passed; new server tests for duplicate monster ids/names/independent stats, id-based current turn across reorder; ClientPage ended state and confirmed quit test | Automated verification complete. Two-peer Pixel_9_Pro + Windows live session pass scheduled before Wave 1 release (same environment as 1.4 emulator host check). | No styling/layout redesign | code + tests committed as 1.5 group |
 | 1.6 Creator reliability | `flutter analyze` clean; `flutter test` 359 passed; new tests for HP preservation on ability-method change, Review reachability, missing-spell data override, class-name normalization; existing creator wizard/widget tests pass | Automated verification only: the emulator compendium is incomplete (no races), so the guided creator is unavailable until the full compendium is imported (first-run gap is 1.7/H-1). | Error styling/Back to Review/data-problem row are UI additions; covered by widget build paths and to be visually checked in the 1.7 full-compendium pass | code + tests committed as 1.6 group |
 | 1.7 Onboarding & localization | `flutter analyze` clean; `flutter test` 361 passed; new ARB corruption guard test and Home empty-compendium onboarding widget test; existing picker/wiki tests still pass | Pixel_9_Pro emulator (Android 17/API 37): fresh launch on an English device now displays English UI (M-27); tapping New Character with the incomplete compendium opens the creation sheet showing Character Creator disabled with the missing-data explanation, Import Wiki action and Blank Character (H-1). | New disabled-creator/import tiles and localized session copy checked in emulator UI hierarchy; no before baseline image for onboarding sheet (previously skipped entirely) | code + tests committed as 1.7 group |
+| 1.8 Accessibility foundations | `flutter analyze` clean; `flutter test` 365 passed; new palette contrast test verifies all text tokens ?4.5:1 and primary gradient ?4.5:1 in both themes; existing motion/wiki/creator/dice/note tests pass | Pixel_9_Pro emulator (Android 17/API 37): rebuilt and captured before/after screenshots of Home and character sheet (`temp/ux-verification/1.8-accessibility/{before,after}`); semantic tree confirms labeled HP bar/numbers, ?Edit profile image?, ?Decrease HP?, ?Increase HP (hold to repeat)? controls; filter chips wrapped into a visible grid and touch targets enlarged. | Palette/contrast + target-size changes intentionally alter pixels; before/after screenshots retained; no unintended overflow observed in emulator hierarchy | code + tests committed as 1.8 group |
 
 ---
 

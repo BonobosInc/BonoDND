@@ -554,11 +554,7 @@ class _DndOpenContainerState<T> extends State<DndOpenContainer<T>> {
     final p = DndPalette.of(context);
     final radius = BorderRadius.circular(widget.radius);
     if (DndMotion.reduceMotion(context)) {
-      return GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: _openWithoutMotion,
-        child: _MotionPressable(enabled: !_opening, child: widget.closedChild),
-      );
+      return _buildClosedTrigger(onTap: _openWithoutMotion);
     }
     return OpenContainer<T>(
       transitionDuration: DndMotion.containerTransform,
@@ -579,16 +575,26 @@ class _DndOpenContainerState<T> extends State<DndOpenContainer<T>> {
         widget.onClosed?.call(result);
       },
       closedBuilder: (context, openContainer) {
-        return GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTap: () => _open(openContainer),
+        return _buildClosedTrigger(onTap: () => _open(openContainer));
+      },
+      openBuilder: (context, closeContainer) => widget.openBuilder(context),
+    );
+  }
+
+  Widget _buildClosedTrigger({required VoidCallback onTap}) {
+    return Semantics(
+      button: true,
+      child: Material(
+        type: MaterialType.transparency,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(widget.radius),
+          onTap: _opening ? null : onTap,
           child: _MotionPressable(
             enabled: !_opening,
             child: widget.closedChild,
           ),
-        );
-      },
-      openBuilder: (context, closeContainer) => widget.openBuilder(context),
+        ),
+      ),
     );
   }
 }

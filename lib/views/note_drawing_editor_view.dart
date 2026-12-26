@@ -844,20 +844,24 @@ class _NoteDrawingEditorPageState extends State<NoteDrawingEditorPage>
                     Row(
                       children: [
                         SizedBox(
-                          width: 32,
+                          width: 118,
                           child: Text(
-                            'H',
+                            '${loc.noteDrawingHue} ${hsv.hue.round()}',
                             style: const TextStyle(fontFamily: 'Inter'),
                           ),
                         ),
                         Expanded(
-                          child: Slider(
-                            value: hsv.hue.clamp(0, 360).toDouble(),
-                            min: 0,
-                            max: 360,
-                            onChanged: (v) => setDialogState(() {
-                              hsv = hsv.withHue(v);
-                            }),
+                          child: Semantics(
+                            label: loc.noteDrawingHue,
+                            value: '${hsv.hue.round()}',
+                            child: Slider(
+                              value: hsv.hue.clamp(0, 360).toDouble(),
+                              min: 0,
+                              max: 360,
+                              onChanged: (v) => setDialogState(() {
+                                hsv = hsv.withHue(v);
+                              }),
+                            ),
                           ),
                         ),
                       ],
@@ -865,20 +869,24 @@ class _NoteDrawingEditorPageState extends State<NoteDrawingEditorPage>
                     Row(
                       children: [
                         SizedBox(
-                          width: 32,
+                          width: 118,
                           child: Text(
-                            'S',
+                            '${loc.noteDrawingSaturation} ${(hsv.saturation * 100).round()}%',
                             style: const TextStyle(fontFamily: 'Inter'),
                           ),
                         ),
                         Expanded(
-                          child: Slider(
-                            value: hsv.saturation.clamp(0, 1).toDouble(),
-                            min: 0,
-                            max: 1,
-                            onChanged: (v) => setDialogState(() {
-                              hsv = hsv.withSaturation(v);
-                            }),
+                          child: Semantics(
+                            label: loc.noteDrawingSaturation,
+                            value: '${(hsv.saturation * 100).round()}%',
+                            child: Slider(
+                              value: hsv.saturation.clamp(0, 1).toDouble(),
+                              min: 0,
+                              max: 1,
+                              onChanged: (v) => setDialogState(() {
+                                hsv = hsv.withSaturation(v);
+                              }),
+                            ),
                           ),
                         ),
                       ],
@@ -886,20 +894,24 @@ class _NoteDrawingEditorPageState extends State<NoteDrawingEditorPage>
                     Row(
                       children: [
                         SizedBox(
-                          width: 32,
+                          width: 118,
                           child: Text(
-                            'V',
+                            '${loc.noteDrawingValue} ${(hsv.value * 100).round()}%',
                             style: const TextStyle(fontFamily: 'Inter'),
                           ),
                         ),
                         Expanded(
-                          child: Slider(
-                            value: hsv.value.clamp(0.05, 1).toDouble(),
-                            min: 0.05,
-                            max: 1,
-                            onChanged: (v) => setDialogState(() {
-                              hsv = hsv.withValue(v);
-                            }),
+                          child: Semantics(
+                            label: loc.noteDrawingValue,
+                            value: '${(hsv.value * 100).round()}%',
+                            child: Slider(
+                              value: hsv.value.clamp(0.05, 1).toDouble(),
+                              min: 0.05,
+                              max: 1,
+                              onChanged: (v) => setDialogState(() {
+                                hsv = hsv.withValue(v);
+                              }),
+                            ),
                           ),
                         ),
                       ],
@@ -951,12 +963,17 @@ class _NoteDrawingEditorPageState extends State<NoteDrawingEditorPage>
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.all(9),
-            child: Icon(
-              icon,
-              size: 20,
-              color: selected ? p.gold : p.textSecondary,
+          child: Semantics(
+            button: true,
+            selected: selected,
+            label: tooltip,
+            child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: Icon(
+                icon,
+                size: 20,
+                color: selected ? p.gold : p.textSecondary,
+              ),
             ),
           ),
         ),
@@ -966,25 +983,37 @@ class _NoteDrawingEditorPageState extends State<NoteDrawingEditorPage>
 
   Widget _paletteSwatch(int color, {bool selected = false}) {
     final p = DndPalette.of(context);
+    final loc = AppLocalizations.of(context)!;
+    final hex = color
+        .toRadixString(16)
+        .padLeft(8, '0')
+        .substring(2)
+        .toUpperCase();
+    final label = '${loc.noteDrawingColor} #$hex';
     return Tooltip(
-      message: AppLocalizations.of(context)!.noteDrawingColor,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(999),
-        onTap: () {
-          setState(() {
-            _color = color;
-            _tool = _DrawingTool.pen;
-          });
-        },
-        child: Container(
-          width: 32,
-          height: 32,
-          decoration: BoxDecoration(
-            color: Color(color),
-            shape: BoxShape.circle,
-            border: Border.all(
-              color: selected ? p.gold : p.border,
-              width: selected ? 3 : 1,
+      message: label,
+      child: Semantics(
+        button: true,
+        selected: selected,
+        label: label,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(999),
+          onTap: () {
+            setState(() {
+              _color = color;
+              _tool = _DrawingTool.pen;
+            });
+          },
+          child: Container(
+            width: 44,
+            height: 44,
+            decoration: BoxDecoration(
+              color: Color(color),
+              shape: BoxShape.circle,
+              border: Border.all(
+                color: selected ? p.gold : p.border,
+                width: selected ? 3 : 1,
+              ),
             ),
           ),
         ),
@@ -997,30 +1026,38 @@ class _NoteDrawingEditorPageState extends State<NoteDrawingEditorPage>
     const visualSizes = [5.0, 9.0, 14.0, 20.0];
     final index = _penSizes.indexOf(factor);
     final dotSize = visualSizes[index.clamp(0, visualSizes.length - 1)];
+    final loc = AppLocalizations.of(context)!;
+    final label =
+        '${loc.noteDrawingPenSize} ${index.clamp(0, visualSizes.length - 1) + 1}/${visualSizes.length}';
     return Tooltip(
-      message: AppLocalizations.of(context)!.noteDrawingPenSize,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(DndRadius.md),
-        onTap: () => setState(() => _strokeWidth = factor),
-        child: Container(
-          width: 38,
-          height: 38,
-          decoration: BoxDecoration(
-            color: selected
-                ? p.gold.withValues(alpha: p.isDark ? 0.2 : 0.14)
-                : p.surfaceAlt,
-            borderRadius: BorderRadius.circular(DndRadius.md),
-            border: Border.all(color: selected ? p.gold : p.border),
-          ),
-          child: Center(
-            child: Container(
-              width: dotSize,
-              height: dotSize,
-              decoration: BoxDecoration(
-                color: _tool == _DrawingTool.eraser
-                    ? p.textSecondary
-                    : Color(_color),
-                shape: BoxShape.circle,
+      message: label,
+      child: Semantics(
+        button: true,
+        selected: selected,
+        label: label,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(DndRadius.md),
+          onTap: () => setState(() => _strokeWidth = factor),
+          child: Container(
+            width: 44,
+            height: 44,
+            decoration: BoxDecoration(
+              color: selected
+                  ? p.gold.withValues(alpha: p.isDark ? 0.2 : 0.14)
+                  : p.surfaceAlt,
+              borderRadius: BorderRadius.circular(DndRadius.md),
+              border: Border.all(color: selected ? p.gold : p.border),
+            ),
+            child: Center(
+              child: Container(
+                width: dotSize,
+                height: dotSize,
+                decoration: BoxDecoration(
+                  color: _tool == _DrawingTool.eraser
+                      ? p.textSecondary
+                      : Color(_color),
+                  shape: BoxShape.circle,
+                ),
               ),
             ),
           ),
@@ -1379,7 +1416,7 @@ class _NoteDrawingEditorPageState extends State<NoteDrawingEditorPage>
                         ),
                         const SizedBox(height: 8),
                         SizedBox(
-                          height: 36,
+                          height: 44,
                           child: ListView(
                             scrollDirection: Axis.horizontal,
                             children: [
@@ -1394,32 +1431,36 @@ class _NoteDrawingEditorPageState extends State<NoteDrawingEditorPage>
                               ],
                               Tooltip(
                                 message: loc.noteDrawingCustomColor,
-                                child: InkWell(
-                                  borderRadius: BorderRadius.circular(999),
-                                  onTap: _pickCustomColor,
-                                  child: Container(
-                                    width: 32,
-                                    height: 32,
-                                    decoration: BoxDecoration(
-                                      shape: BoxShape.circle,
-                                      border: Border.all(color: p.border),
-                                      gradient: const SweepGradient(
-                                        colors: [
-                                          Colors.red,
-                                          Colors.orange,
-                                          Colors.yellow,
-                                          Colors.green,
-                                          Colors.cyan,
-                                          Colors.blue,
-                                          Colors.purple,
-                                          Colors.red,
-                                        ],
+                                child: Semantics(
+                                  button: true,
+                                  label: loc.noteDrawingCustomColor,
+                                  child: InkWell(
+                                    borderRadius: BorderRadius.circular(999),
+                                    onTap: _pickCustomColor,
+                                    child: Container(
+                                      width: 44,
+                                      height: 44,
+                                      decoration: BoxDecoration(
+                                        shape: BoxShape.circle,
+                                        border: Border.all(color: p.border),
+                                        gradient: const SweepGradient(
+                                          colors: [
+                                            Colors.red,
+                                            Colors.orange,
+                                            Colors.yellow,
+                                            Colors.green,
+                                            Colors.cyan,
+                                            Colors.blue,
+                                            Colors.purple,
+                                            Colors.red,
+                                          ],
+                                        ),
                                       ),
-                                    ),
-                                    child: const Icon(
-                                      Icons.colorize_rounded,
-                                      size: 15,
-                                      color: Colors.white,
+                                      child: const Icon(
+                                        Icons.colorize_rounded,
+                                        size: 15,
+                                        color: Colors.white,
+                                      ),
                                     ),
                                   ),
                                 ),

@@ -464,8 +464,8 @@ class StatsPageState extends State<StatsPage> {
                       .rollQuickRoll(statName),
                   visualDensity: VisualDensity.compact,
                   constraints: const BoxConstraints(
-                    minWidth: 34,
-                    minHeight: 34,
+                    minWidth: 44,
+                    minHeight: 44,
                   ),
                   padding: EdgeInsets.zero,
                   onPressed: () => _rollAbility(field, statName),
@@ -738,8 +738,8 @@ class StatsPageState extends State<StatsPage> {
                     tooltip: loc.rollQuickRoll(statName),
                     visualDensity: VisualDensity.compact,
                     constraints: const BoxConstraints(
-                      minWidth: 38,
-                      minHeight: 38,
+                      minWidth: 44,
+                      minHeight: 44,
                     ),
                     padding: EdgeInsets.zero,
                     onPressed: () => _rollSave(field, statName),
@@ -978,7 +978,7 @@ class StatsPageState extends State<StatsPage> {
           IconButton(
             tooltip: loc.rollQuickRoll(skillName),
             visualDensity: VisualDensity.compact,
-            constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
+            constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
             padding: EdgeInsets.zero,
             onPressed: () => _rollSkill(field, skillName),
             icon: DndIcon(DndIcons.roll, size: 17, color: p.gold),

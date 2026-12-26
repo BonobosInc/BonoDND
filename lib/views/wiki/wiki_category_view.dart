@@ -1005,19 +1005,8 @@ class _WikiCategoryPageState extends State<WikiCategoryPage> {
                 ),
                 if (chips.isNotEmpty)
                   Padding(
-                    padding: const EdgeInsets.only(top: 10),
-                    child: SingleChildScrollView(
-                      scrollDirection: Axis.horizontal,
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
-                      child: Row(
-                        children: [
-                          for (var i = 0; i < chips.length; i++) ...[
-                            if (i > 0) const SizedBox(width: 8),
-                            chips[i],
-                          ],
-                        ],
-                      ),
-                    ),
+                    padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+                    child: Wrap(spacing: 8, runSpacing: 8, children: chips),
                   ),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),

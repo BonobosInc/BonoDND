@@ -2981,6 +2981,24 @@ abstract class AppLocalizations {
   /// **'Trefferpunkte bearbeiten'**
   String get editHp;
 
+  /// No description provided for @decreaseHp.
+  ///
+  /// In de, this message translates to:
+  /// **'HP verringern'**
+  String get decreaseHp;
+
+  /// No description provided for @increaseHp.
+  ///
+  /// In de, this message translates to:
+  /// **'HP erhöhen (gedrückt halten)'**
+  String get increaseHp;
+
+  /// No description provided for @editProfileImage.
+  ///
+  /// In de, this message translates to:
+  /// **'Profilbild bearbeiten'**
+  String get editProfileImage;
+
   /// No description provided for @editAc.
   ///
   /// In de, this message translates to:
@@ -4816,6 +4834,30 @@ abstract class AppLocalizations {
   /// In de, this message translates to:
   /// **'Stiftgröße'**
   String get noteDrawingPenSize;
+
+  /// No description provided for @noteDrawingHue.
+  ///
+  /// In de, this message translates to:
+  /// **'Farbton'**
+  String get noteDrawingHue;
+
+  /// No description provided for @noteDrawingSaturation.
+  ///
+  /// In de, this message translates to:
+  /// **'Sättigung'**
+  String get noteDrawingSaturation;
+
+  /// No description provided for @noteDrawingValue.
+  ///
+  /// In de, this message translates to:
+  /// **'Helligkeit'**
+  String get noteDrawingValue;
+
+  /// No description provided for @reorderNoteBlock.
+  ///
+  /// In de, this message translates to:
+  /// **'Block verschieben'**
+  String get reorderNoteBlock;
 
   /// No description provided for @noteDrawingUndo.
   ///

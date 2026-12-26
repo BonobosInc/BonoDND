@@ -1541,6 +1541,15 @@ class AppLocalizationsDe extends AppLocalizations {
   String get editHp => 'Trefferpunkte bearbeiten';
 
   @override
+  String get decreaseHp => 'HP verringern';
+
+  @override
+  String get increaseHp => 'HP erhöhen (gedrückt halten)';
+
+  @override
+  String get editProfileImage => 'Profilbild bearbeiten';
+
+  @override
   String get editAc => 'AC bearbeiten';
 
   @override
@@ -2509,6 +2518,18 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get noteDrawingPenSize => 'Stiftgröße';
+
+  @override
+  String get noteDrawingHue => 'Farbton';
+
+  @override
+  String get noteDrawingSaturation => 'Sättigung';
+
+  @override
+  String get noteDrawingValue => 'Helligkeit';
+
+  @override
+  String get reorderNoteBlock => 'Block verschieben';
 
   @override
   String get noteDrawingUndo => 'Rückgängig';

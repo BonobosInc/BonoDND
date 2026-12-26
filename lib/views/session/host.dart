@@ -352,25 +352,34 @@ class _HostPageState extends State<HostPage> {
                                             onPressed: () =>
                                                 _confirmRemovePlayer(player),
                                           ),
-                                        GestureDetector(
-                                          onTap: combatantId == null
-                                              ? null
-                                              : () {
-                                                  _showInitiativeDialog(
-                                                    combatantId,
-                                                    player['name']
-                                                            ?.toString() ??
-                                                        '',
-                                                    currentInitiative,
-                                                  );
-                                                },
-                                          child: DndBadge(
-                                            label:
-                                                '${loc.initiativeLabel}$currentInitiative',
-                                            iconAsset: DndIcons.initiative,
-                                            color: isCurrentTurn
-                                                ? p.gold
-                                                : p.textSecondary,
+                                        Semantics(
+                                          button: true,
+                                          label:
+                                              '${loc.initiative} $currentInitiative',
+                                          hint: loc.tapToEdit,
+                                          child: InkWell(
+                                            borderRadius: BorderRadius.circular(
+                                              DndRadius.pill,
+                                            ),
+                                            onTap: combatantId == null
+                                                ? null
+                                                : () {
+                                                    _showInitiativeDialog(
+                                                      combatantId,
+                                                      player['name']
+                                                              ?.toString() ??
+                                                          '',
+                                                      currentInitiative,
+                                                    );
+                                                  },
+                                            child: DndBadge(
+                                              label:
+                                                  '${loc.initiativeLabel}$currentInitiative',
+                                              iconAsset: DndIcons.initiative,
+                                              color: isCurrentTurn
+                                                  ? p.gold
+                                                  : p.textSecondary,
+                                            ),
                                           ),
                                         ),
                                       ],
@@ -843,22 +852,27 @@ class _HostPageState extends State<HostPage> {
     required void Function(LongPressEndDetails) onLongPressEnd,
   }) {
     final p = DndPalette.of(context);
-    return GestureDetector(
-      onTap: onPressed,
-      onLongPressStart: onLongPressStart,
-      onLongPressEnd: onLongPressEnd,
-      child: Container(
-        width: 34,
-        height: 34,
-        decoration: BoxDecoration(
-          color: p.surfaceAlt,
-          borderRadius: BorderRadius.circular(DndRadius.sm),
-          border: Border.all(color: p.border),
-        ),
-        child: Icon(
-          icon,
-          color: icon == Icons.add_rounded ? p.health : p.damage,
-          size: 18,
+    final loc = AppLocalizations.of(context)!;
+    return Semantics(
+      button: true,
+      label: icon == Icons.add_rounded ? loc.increaseHp : loc.decreaseHp,
+      child: GestureDetector(
+        onTap: onPressed,
+        onLongPressStart: onLongPressStart,
+        onLongPressEnd: onLongPressEnd,
+        child: Container(
+          width: 44,
+          height: 44,
+          decoration: BoxDecoration(
+            color: p.surfaceAlt,
+            borderRadius: BorderRadius.circular(DndRadius.sm),
+            border: Border.all(color: p.border),
+          ),
+          child: Icon(
+            icon,
+            color: icon == Icons.add_rounded ? p.health : p.damage,
+            size: 18,
+          ),
         ),
       ),
     );

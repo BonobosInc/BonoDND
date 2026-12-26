@@ -3321,54 +3321,58 @@ class _ManualChecklistCard extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           for (final item in items) ...[
-            InkWell(
-              key: ValueKey('manual-check-${item.id}'),
-              borderRadius: BorderRadius.circular(8),
-              onTap: () => onChanged(item.id, !(checked[item.id] == true)),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 6),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Icon(
-                      checked[item.id] == true
-                          ? Icons.check_box_rounded
-                          : Icons.check_box_outline_blank_rounded,
-                      size: 21,
-                      color: checked[item.id] == true
-                          ? p.accentTeal
-                          : p.textMuted,
-                    ),
-                    const SizedBox(width: 9),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            item.title,
-                            style: const TextStyle(
-                              fontFamily: 'Inter',
-                              fontSize: 13.5,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                          if (item.description.trim().isNotEmpty)
-                            Padding(
-                              padding: const EdgeInsets.only(top: 2),
-                              child: Text(
-                                item.description,
-                                style: TextStyle(
-                                  fontFamily: 'Inter',
-                                  fontSize: 12,
-                                  height: 1.35,
-                                  color: p.textSecondary,
-                                ),
+            Semantics(
+              button: true,
+              checked: checked[item.id] == true,
+              child: InkWell(
+                key: ValueKey('manual-check-${item.id}'),
+                borderRadius: BorderRadius.circular(8),
+                onTap: () => onChanged(item.id, !(checked[item.id] == true)),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 12),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Icon(
+                        checked[item.id] == true
+                            ? Icons.check_box_rounded
+                            : Icons.check_box_outline_blank_rounded,
+                        size: 21,
+                        color: checked[item.id] == true
+                            ? p.accentTeal
+                            : p.textMuted,
+                      ),
+                      const SizedBox(width: 9),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              item.title,
+                              style: const TextStyle(
+                                fontFamily: 'Inter',
+                                fontSize: 13.5,
+                                fontWeight: FontWeight.w600,
                               ),
                             ),
-                        ],
+                            if (item.description.trim().isNotEmpty)
+                              Padding(
+                                padding: const EdgeInsets.only(top: 2),
+                                child: Text(
+                                  item.description,
+                                  style: TextStyle(
+                                    fontFamily: 'Inter',
+                                    fontSize: 12,
+                                    height: 1.35,
+                                    color: p.textSecondary,
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ),

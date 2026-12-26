@@ -1319,8 +1319,8 @@ class DicePoolSelector extends StatelessWidget {
                           tooltip: '-1 ${type.notation}',
                           visualDensity: VisualDensity.compact,
                           constraints: const BoxConstraints(
-                            minWidth: 34,
-                            minHeight: 34,
+                            minWidth: 44,
+                            minHeight: 44,
                           ),
                           padding: EdgeInsets.zero,
                           onPressed: onRemove == null
@@ -1345,8 +1345,8 @@ class DicePoolSelector extends StatelessWidget {
                           tooltip: '+1 ${type.notation}',
                           visualDensity: VisualDensity.compact,
                           constraints: const BoxConstraints(
-                            minWidth: 34,
-                            minHeight: 34,
+                            minWidth: 44,
+                            minHeight: 44,
                           ),
                           padding: EdgeInsets.zero,
                           onPressed: onAdd == null || totalDice >= 100

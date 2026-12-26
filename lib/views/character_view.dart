@@ -943,47 +943,54 @@ class CharacterViewState extends State<CharacterView> {
 
   Widget _buildAvatar(BuildContext context) {
     final p = DndPalette.of(context);
+    final loc = AppLocalizations.of(context)!;
     const fallback = AssetImage('assets/images/default.png');
-    return Builder(
-      builder: (avatarContext) => GestureDetector(
-        onTap: () => _showProfileImageDialog(context),
-        child: Container(
-          width: 40,
-          height: 40,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            border: Border.all(
-              color: p.gold.withValues(alpha: 0.65),
-              width: 1.4,
-            ),
-            boxShadow: [
-              BoxShadow(
-                color: p.gold.withValues(alpha: p.isDark ? 0.18 : 0.12),
-                blurRadius: 10,
-                spreadRadius: 1,
+    return Tooltip(
+      message: loc.editProfileImage,
+      child: Semantics(
+        button: true,
+        label: loc.editProfileImage,
+        child: InkWell(
+          customBorder: const CircleBorder(),
+          onTap: () => _showProfileImageDialog(context),
+          child: Container(
+            width: 44,
+            height: 44,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              border: Border.all(
+                color: p.gold.withValues(alpha: 0.65),
+                width: 1.4,
               ),
-            ],
-          ),
-          child: ClipOval(
-            child: _profileImagePath is AssetImage
-                ? Image(
-                    image: _profileImagePath as AssetImage,
-                    width: 40,
-                    height: 40,
-                    fit: BoxFit.cover,
-                  )
-                : Image.file(
-                    _profileImagePath as File,
-                    width: 40,
-                    height: 40,
-                    fit: BoxFit.cover,
-                    errorBuilder: (_, _, _) => Image(
-                      image: fallback,
-                      width: 40,
-                      height: 40,
+              boxShadow: [
+                BoxShadow(
+                  color: p.gold.withValues(alpha: p.isDark ? 0.18 : 0.12),
+                  blurRadius: 10,
+                  spreadRadius: 1,
+                ),
+              ],
+            ),
+            child: ClipOval(
+              child: _profileImagePath is AssetImage
+                  ? Image(
+                      image: _profileImagePath as AssetImage,
+                      width: 44,
+                      height: 44,
                       fit: BoxFit.cover,
+                    )
+                  : Image.file(
+                      _profileImagePath as File,
+                      width: 44,
+                      height: 44,
+                      fit: BoxFit.cover,
+                      errorBuilder: (_, _, _) => Image(
+                        image: fallback,
+                        width: 44,
+                        height: 44,
+                        fit: BoxFit.cover,
+                      ),
                     ),
-                  ),
+            ),
           ),
         ),
       ),
