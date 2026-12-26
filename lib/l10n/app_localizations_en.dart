@@ -1351,6 +1351,43 @@ class AppLocalizationsEn extends AppLocalizations {
   String get searchingForSessions => 'Searching for sessions...';
 
   @override
+  String get hostStartFailed =>
+      'Could not start hosting. The port may already be in use.';
+
+  @override
+  String get joinConnectionFailed =>
+      'Could not connect to the session. Check the address, port and network.';
+
+  @override
+  String get joinRejected => 'The host rejected the connection.';
+
+  @override
+  String get discoveryFailed =>
+      'Could not search for sessions on this network.';
+
+  @override
+  String get discoveryEmptyTitle => 'No sessions found';
+
+  @override
+  String get discoveryEmptyMessage =>
+      'Make sure the host is on the same network and hosting, then try again or connect by IP.';
+
+  @override
+  String get connectByIp => 'Connect by IP';
+
+  @override
+  String get ipAddressLabel => 'IP address';
+
+  @override
+  String get portLabel => 'Port';
+
+  @override
+  String get invalidAddress => 'Enter a valid IP address and port.';
+
+  @override
+  String get connectingToSession => 'Connecting...';
+
+  @override
   String get unknownSession => 'Unknown Session';
 
   @override

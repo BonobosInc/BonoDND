@@ -1,13 +1,24 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+
 import 'package:dnd/classes/profile_manager.dart';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
+class SessionJoinException implements Exception {
+  final String code;
+
+  const SessionJoinException(this.code);
+
+  @override
+  String toString() => 'SessionJoinException($code)';
+}
+
 class DnDClient {
   final String multicastGroup = '239.255.255.250';
   final int multicastPort = 4210;
+  final Map<String, DateTime> _discoveredAt = {};
 
   String? connectedIp;
   int? connectedPort;
@@ -37,23 +48,23 @@ class DnDClient {
 
   Future<void> listenForServers() async {
     // Don't start listening if already connected
-    if (isConnected) {
-      if (kDebugMode) {
-        print('⚠️ Already connected to a session, not listening for servers.');
-      }
-      return;
-    }
-
-    _multicastSocket = await RawDatagramSocket.bind(
+    if (isConnected) return;
+    stopListeningForServers();
+    final socket = await RawDatagramSocket.bind(
       InternetAddress.anyIPv4,
       multicastPort,
       reuseAddress: true,
     );
-    _multicastSocket!.joinMulticast(InternetAddress(multicastGroup));
+    _multicastSocket = socket;
+    try {
+      socket.joinMulticast(InternetAddress(multicastGroup));
+    } catch (_) {
+      socket.close();
+      _multicastSocket = null;
+      rethrow;
+    }
 
-    if (kDebugMode) print('🎧 Listening for DM broadcasts...');
-
-    _multicastSubscription = _multicastSocket!.listen((RawSocketEvent e) async {
+    _multicastSubscription = socket.listen((RawSocketEvent e) async {
       if (e == RawSocketEvent.read) {
         final datagram = _multicastSocket?.receive();
         if (datagram == null) return;
@@ -65,203 +76,216 @@ class DnDClient {
           if (json['type'] == 'server_announce') {
             final key = '${json['ip']}:${json['port']}';
             discoveredSessions[key] = json;
-            _printDiscoveredSessions();
+            _discoveredAt[key] = DateTime.now();
           }
         } catch (err) {
-          if (kDebugMode) print('⚠️ Invalid multicast packet: $err');
+          if (kDebugMode) print('Invalid multicast packet: $err');
         }
       }
     });
   }
 
-  void stopListeningForServers() {
-    _multicastSubscription?.cancel();
-    _multicastSubscription = null;
-    _multicastSocket?.close();
-    _multicastSocket = null;
-    if (kDebugMode) print('🔇 Stopped listening for DM broadcasts.');
+  void pruneStaleSessions({Duration maxAge = const Duration(seconds: 12)}) {
+    final cutoff = DateTime.now().subtract(maxAge);
+    discoveredSessions.removeWhere((key, _) {
+      final seen = _discoveredAt[key];
+      return seen == null || seen.isBefore(cutoff);
+    });
+    _discoveredAt.removeWhere((key, _) => !discoveredSessions.containsKey(key));
   }
 
-  void _printDiscoveredSessions() {
-    if (kDebugMode) print('📜 Discovered sessions:');
-    for (var entry in discoveredSessions.entries) {
-      final s = entry.value;
-      if (kDebugMode) {
-        print(' - ${s['sessionName']} '
-            '(${s['players']}/${s['maxPlayers']}) '
-            '[${s['ip']}:${s['port']}]');
-      }
+  void stopListeningForServers() {
+    final subscription = _multicastSubscription;
+    _multicastSubscription = null;
+    if (subscription != null) {
+      unawaited(subscription.cancel());
     }
+    _multicastSocket?.close();
+    _multicastSocket = null;
   }
 
   Future<void> joinSession(String ip, int port, Character player) async {
     final uri = Uri.parse('http://$ip:$port/join');
-    final res = await http.post(
-      uri,
-      body: jsonEncode({'name': player.name}),
-      headers: {'Content-Type': 'application/json'},
-    );
-
+    http.Response res;
+    try {
+      res = await http
+          .post(
+            uri,
+            body: jsonEncode({'name': player.name}),
+            headers: {'Content-Type': 'application/json'},
+          )
+          .timeout(const Duration(seconds: 8));
+    } catch (_) {
+      throw const SessionJoinException('connection');
+    }
+    if (res.statusCode != 200) {
+      throw const SessionJoinException('rejected');
+    }
+    try {
+      await connectToWebSocket(ip, port);
+    } catch (_) {
+      try {
+        await http
+            .post(
+              Uri.parse('http://$ip:$port/disconnect'),
+              body: jsonEncode({'name': player.name}),
+            )
+            .timeout(const Duration(seconds: 3));
+      } catch (_) {}
+      _socket = null;
+      throw const SessionJoinException('connection');
+    }
     connectedIp = ip;
     connectedPort = port;
     playerName = player.name;
-    sessionName =
-        discoveredSessions['$ip:$port']?['sessionName'] ?? 'Unknown Session';
-
-    if (res.statusCode == 200) {
-      if (kDebugMode) print('✅ Joined session: ${res.body}');
-      stopListeningForServers(); // Stop polling for servers once connected
-      await connectToWebSocket(ip, port);
-    } else {
-      if (kDebugMode) print('❌ Failed to join session');
-    }
+    sessionName = discoveredSessions['$ip:$port']?['sessionName'] ?? ip;
+    stopListeningForServers();
   }
 
   Future<void> connectToWebSocket(String ip, int port) async {
     final uri = Uri.parse('ws://$ip:$port/ws');
 
-    try {
-      _socket = await WebSocket.connect(uri.toString());
-      if (kDebugMode) print('🔗 Connected to $ip:$port WebSocket');
+    _socket = await WebSocket.connect(uri.toString())
+        .timeout(const Duration(seconds: 8));
+    if (kDebugMode) print('🔗 Connected to $ip:$port WebSocket');
 
-      _socket!.listen(
-        (message) {
-          try {
-            final data = jsonDecode(message);
-            if (!_messageController.isClosed) {
-              _messageController.add(data);
-            }
-
-            switch (data['type']) {
-              case 'welcome':
-                if (data['players'] is List) {
-                  players
-                    ..clear()
-                    ..addAll(List<String>.from(
-                      data['players'].map((p) => p['name']),
-                    ));
-                  if (!_playerListController.isClosed) {
-                    _playerListController.add(List.from(players));
-                  }
-
-                  playersData
-                    ..clear()
-                    ..addAll(List<Map<String, dynamic>>.from(data['players']));
-                }
-                if (data['monsters'] is List) {
-                  monstersData
-                    ..clear()
-                    ..addAll(List<Map<String, dynamic>>.from(data['monsters']));
-                }
-                if (data['settings'] != null) {
-                  sessionSettings = data['settings'];
-                }
-                if (kDebugMode) {
-                  print('👋 Session: ${data['settings']?['sessionName']}');
-                  print('Players: $players');
-                }
-                break;
-
-              case 'player_joined':
-                if (data['players'] is List) {
-                  players
-                    ..clear()
-                    ..addAll(List<String>.from(
-                      data['players'].map((p) => p['name']),
-                    ));
-                  if (!_playerListController.isClosed) {
-                    _playerListController.add(List.from(players));
-                  }
-
-                  playersData
-                    ..clear()
-                    ..addAll(List<Map<String, dynamic>>.from(data['players']));
-                }
-                if (data['monsters'] is List) {
-                  monstersData
-                    ..clear()
-                    ..addAll(List<Map<String, dynamic>>.from(data['monsters']));
-                }
-                if (kDebugMode) print('🎲 Player joined: $players');
-                break;
-
-              case 'player_left':
-                if (data['players'] is List) {
-                  players
-                    ..clear()
-                    ..addAll(List<String>.from(
-                      data['players'].map((p) => p['name']),
-                    ));
-                  if (!_playerListController.isClosed) {
-                    _playerListController.add(List.from(players));
-                  }
-
-                  playersData
-                    ..clear()
-                    ..addAll(List<Map<String, dynamic>>.from(data['players']));
-                }
-                if (data['monsters'] is List) {
-                  monstersData
-                    ..clear()
-                    ..addAll(List<Map<String, dynamic>>.from(data['monsters']));
-                }
-                if (kDebugMode) print('🚪 Player left: $players');
-                break;
-
-              case 'initiative_updated':
-              case 'combatants_updated':
-                if (data['players'] is List) {
-                  players
-                    ..clear()
-                    ..addAll(List<String>.from(
-                      data['players'].map((p) => p['name']),
-                    ));
-                  if (!_playerListController.isClosed) {
-                    _playerListController.add(List.from(players));
-                  }
-
-                  playersData
-                    ..clear()
-                    ..addAll(List<Map<String, dynamic>>.from(data['players']));
-                }
-                if (data['monsters'] is List) {
-                  monstersData
-                    ..clear()
-                    ..addAll(List<Map<String, dynamic>>.from(data['monsters']));
-                }
-                if (kDebugMode) print('🎲 Initiative/combatants updated');
-                break;
-
-              case 'settings_updated':
-                if (data['settings'] != null) {
-                  sessionSettings = data['settings'];
-                  if (kDebugMode) {
-                    print('⚙️ Settings updated in client');
-                    print(
-                        '  - showPlayerHP: ${sessionSettings?['showPlayerHP']}');
-                    print(
-                        '  - showPlayerAC: ${sessionSettings?['showPlayerAC']}');
-                  }
-                }
-                break;
-
-              default:
-                if (kDebugMode) print('📩 Unknown WS message: $data');
-            }
-          } catch (err) {
-            if (kDebugMode) print('⚠️ Invalid WS message: $err');
+    _socket!.listen(
+      (message) {
+        try {
+          final data = jsonDecode(message);
+          if (!_messageController.isClosed) {
+            _messageController.add(data);
           }
-        },
-        onDone: () {
-          if (kDebugMode) print('🔌 WebSocket closed.');
-        },
-        onError: (err) {
-          if (kDebugMode) print('❗ WebSocket error: $err');
-        },
-      );
-    } catch (err) {
-      if (kDebugMode) print('❌ Failed to connect WebSocket: $err');
-    }
+
+          switch (data['type']) {
+            case 'welcome':
+              if (data['players'] is List) {
+                players
+                  ..clear()
+                  ..addAll(
+                    List<String>.from(data['players'].map((p) => p['name'])),
+                  );
+                if (!_playerListController.isClosed) {
+                  _playerListController.add(List.from(players));
+                }
+
+                playersData
+                  ..clear()
+                  ..addAll(List<Map<String, dynamic>>.from(data['players']));
+              }
+              if (data['monsters'] is List) {
+                monstersData
+                  ..clear()
+                  ..addAll(List<Map<String, dynamic>>.from(data['monsters']));
+              }
+              if (data['settings'] != null) {
+                sessionSettings = data['settings'];
+              }
+              if (kDebugMode) {
+                print('👋 Session: ${data['settings']?['sessionName']}');
+                print('Players: $players');
+              }
+              break;
+
+            case 'player_joined':
+              if (data['players'] is List) {
+                players
+                  ..clear()
+                  ..addAll(
+                    List<String>.from(data['players'].map((p) => p['name'])),
+                  );
+                if (!_playerListController.isClosed) {
+                  _playerListController.add(List.from(players));
+                }
+
+                playersData
+                  ..clear()
+                  ..addAll(List<Map<String, dynamic>>.from(data['players']));
+              }
+              if (data['monsters'] is List) {
+                monstersData
+                  ..clear()
+                  ..addAll(List<Map<String, dynamic>>.from(data['monsters']));
+              }
+              if (kDebugMode) print('🎲 Player joined: $players');
+              break;
+
+            case 'player_left':
+              if (data['players'] is List) {
+                players
+                  ..clear()
+                  ..addAll(
+                    List<String>.from(data['players'].map((p) => p['name'])),
+                  );
+                if (!_playerListController.isClosed) {
+                  _playerListController.add(List.from(players));
+                }
+
+                playersData
+                  ..clear()
+                  ..addAll(List<Map<String, dynamic>>.from(data['players']));
+              }
+              if (data['monsters'] is List) {
+                monstersData
+                  ..clear()
+                  ..addAll(List<Map<String, dynamic>>.from(data['monsters']));
+              }
+              if (kDebugMode) print('🚪 Player left: $players');
+              break;
+
+            case 'initiative_updated':
+            case 'combatants_updated':
+              if (data['players'] is List) {
+                players
+                  ..clear()
+                  ..addAll(
+                    List<String>.from(data['players'].map((p) => p['name'])),
+                  );
+                if (!_playerListController.isClosed) {
+                  _playerListController.add(List.from(players));
+                }
+
+                playersData
+                  ..clear()
+                  ..addAll(List<Map<String, dynamic>>.from(data['players']));
+              }
+              if (data['monsters'] is List) {
+                monstersData
+                  ..clear()
+                  ..addAll(List<Map<String, dynamic>>.from(data['monsters']));
+              }
+              if (kDebugMode) print('🎲 Initiative/combatants updated');
+              break;
+
+            case 'settings_updated':
+              if (data['settings'] != null) {
+                sessionSettings = data['settings'];
+                if (kDebugMode) {
+                  print('⚙️ Settings updated in client');
+                  print(
+                    '  - showPlayerHP: ${sessionSettings?['showPlayerHP']}',
+                  );
+                  print(
+                    '  - showPlayerAC: ${sessionSettings?['showPlayerAC']}',
+                  );
+                }
+              }
+              break;
+
+            default:
+              if (kDebugMode) print('📩 Unknown WS message: $data');
+          }
+        } catch (err) {
+          if (kDebugMode) print('⚠️ Invalid WS message: $err');
+        }
+      },
+      onDone: () {
+        if (kDebugMode) print('🔌 WebSocket closed.');
+      },
+      onError: (err) {
+        if (kDebugMode) print('❗ WebSocket error: $err');
+      },
+    );
   }
 
   // i need a function to get data from the /allstats endpoint
@@ -295,12 +319,13 @@ class DnDClient {
     }
 
     final uri = Uri.parse('http://$connectedIp:$connectedPort/stats');
-    final body = {
-      'name': playerName,
-      ...stats,
-    };
+    final body = {'name': playerName, ...stats};
 
-    if (kDebugMode) print('📤 Sending stats for $playerName: HP=${stats['HP']}, AC=${stats['AC']}');
+    if (kDebugMode) {
+      print(
+        '📤 Sending stats for $playerName: HP=${stats['HP']}, AC=${stats['AC']}',
+      );
+    }
 
     try {
       final res = await http.post(

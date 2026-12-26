@@ -33,6 +33,12 @@ class SessionManager {
     return _server!;
   }
 
+  /// Makes [server] the single active server owned by this manager.
+  DnDMulticastServer adoptServer(DnDMulticastServer server) {
+    _server = server;
+    return server;
+  }
+
   DnDClient getOrCreateClient() {
     _client ??= DnDClient();
     return _client!;

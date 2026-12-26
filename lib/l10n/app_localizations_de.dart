@@ -1361,6 +1361,44 @@ class AppLocalizationsDe extends AppLocalizations {
   String get searchingForSessions => 'Suche nach Sitzungen...';
 
   @override
+  String get hostStartFailed =>
+      'Hosting konnte nicht gestartet werden. Möglicherweise wird der Port bereits verwendet.';
+
+  @override
+  String get joinConnectionFailed =>
+      'Verbindung zur Sitzung fehlgeschlagen. Prüfe Adresse, Port und Netzwerk.';
+
+  @override
+  String get joinRejected => 'Der Host hat die Verbindung abgelehnt.';
+
+  @override
+  String get discoveryFailed =>
+      'Die Suche nach Sitzungen im Netzwerk ist fehlgeschlagen.';
+
+  @override
+  String get discoveryEmptyTitle => 'Keine Sitzungen gefunden';
+
+  @override
+  String get discoveryEmptyMessage =>
+      'Stelle sicher, dass der Host im selben Netzwerk ist und hostet, und versuche es erneut oder verbinde per IP.';
+
+  @override
+  String get connectByIp => 'Per IP verbinden';
+
+  @override
+  String get ipAddressLabel => 'IP-Adresse';
+
+  @override
+  String get portLabel => 'Port';
+
+  @override
+  String get invalidAddress =>
+      'Gib eine gültige IP-Adresse und einen Port ein.';
+
+  @override
+  String get connectingToSession => 'Verbinde...';
+
+  @override
   String get unknownSession => 'Unbekannte Sitzung';
 
   @override

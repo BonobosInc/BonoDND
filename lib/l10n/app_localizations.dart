@@ -2657,6 +2657,72 @@ abstract class AppLocalizations {
   /// **'Suche nach Sitzungen...'**
   String get searchingForSessions;
 
+  /// No description provided for @hostStartFailed.
+  ///
+  /// In de, this message translates to:
+  /// **'Hosting konnte nicht gestartet werden. Möglicherweise wird der Port bereits verwendet.'**
+  String get hostStartFailed;
+
+  /// No description provided for @joinConnectionFailed.
+  ///
+  /// In de, this message translates to:
+  /// **'Verbindung zur Sitzung fehlgeschlagen. Prüfe Adresse, Port und Netzwerk.'**
+  String get joinConnectionFailed;
+
+  /// No description provided for @joinRejected.
+  ///
+  /// In de, this message translates to:
+  /// **'Der Host hat die Verbindung abgelehnt.'**
+  String get joinRejected;
+
+  /// No description provided for @discoveryFailed.
+  ///
+  /// In de, this message translates to:
+  /// **'Die Suche nach Sitzungen im Netzwerk ist fehlgeschlagen.'**
+  String get discoveryFailed;
+
+  /// No description provided for @discoveryEmptyTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Keine Sitzungen gefunden'**
+  String get discoveryEmptyTitle;
+
+  /// No description provided for @discoveryEmptyMessage.
+  ///
+  /// In de, this message translates to:
+  /// **'Stelle sicher, dass der Host im selben Netzwerk ist und hostet, und versuche es erneut oder verbinde per IP.'**
+  String get discoveryEmptyMessage;
+
+  /// No description provided for @connectByIp.
+  ///
+  /// In de, this message translates to:
+  /// **'Per IP verbinden'**
+  String get connectByIp;
+
+  /// No description provided for @ipAddressLabel.
+  ///
+  /// In de, this message translates to:
+  /// **'IP-Adresse'**
+  String get ipAddressLabel;
+
+  /// No description provided for @portLabel.
+  ///
+  /// In de, this message translates to:
+  /// **'Port'**
+  String get portLabel;
+
+  /// No description provided for @invalidAddress.
+  ///
+  /// In de, this message translates to:
+  /// **'Gib eine gültige IP-Adresse und einen Port ein.'**
+  String get invalidAddress;
+
+  /// No description provided for @connectingToSession.
+  ///
+  /// In de, this message translates to:
+  /// **'Verbinde...'**
+  String get connectingToSession;
+
   /// No description provided for @unknownSession.
   ///
   /// In de, this message translates to:

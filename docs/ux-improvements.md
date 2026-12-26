@@ -67,14 +67,14 @@ BonoDND has a strong visual and functional foundation: cohesive fantasy design l
   - Recommendation: Preserve every field not exposed by the editor; update only changed columns; add preservation regression tests for each category.
   - Benefit: Safe compendium editing and protection of imported/homebrew data.
 
-- [ ] **CR-2 · Session join — Failed join is treated as success**
+- [x] **CR-2 · Session join — Failed join is treated as success**
   - Where: `lib/views/session/session_view.dart:163-202`; `lib/classes/client.dart:97-118,16`
   - Problem: Join handler has no error handling and unconditionally starts a dice session, closes the lobby and pushes `ClientPage`. Connection fields are set before status check; non-200 only debug-logs; `isConnected` becomes true without a websocket.
   - Impact: Players land in an empty client session or get no feedback; Home routes to a dead client.
   - Recommendation: Guarded HTTP + WebSocket flow; only mark connected after verified success; typed errors; inline error/retry in dialog; navigate only on success.
   - Benefit: Reliable joining and actionable failures.
 
-- [ ] **CR-3 · Session hosting — Back navigation can orphan a running server**
+- [x] **CR-3 · Session hosting — Back navigation can orphan a running server**
   - Where: `lib/views/session/host.dart:46-49,129-138`; `session_view.dart:62-69,77-80,431-443`; `lib/classes/server.dart:427-454`; `lib/views/profile_home_screen.dart:189-202`
   - Problem: Only AppBar leading is guarded; `dispose` does not stop the server; Lobby back does not stop it; Lobby creates a new server instead of registering it in `SessionManager`; `_stopHosting` double-pops.
   - Impact: Phantom sessions keep broadcasting; host cannot reopen; port 4040 stays bound; players are disconnected silently.
@@ -179,7 +179,7 @@ BonoDND has a strong visual and functional foundation: cohesive fantasy design l
   - Recommendation: Show result immediately; “Not saved — Retry” without re-roll; distinct setup/validation errors; inline banner in tray.
   - Benefit: Trustworthy rolls and visible errors.
 
-- [ ] **H-17 · Session start/discovery — No busy/error handling; discovery dead-end**
+- [x] **H-17 · Session start/discovery — No busy/error handling; discovery dead-end**
   - Where: `session_view.dart:71-101,264-337`; `server.dart:48-58`; `client.dart:38-83`
   - Problem: Bind failure crashes silently; discovery starts from build, loops forever, never expires stale sessions, no manual IP/refresh.
   - Recommendation: Busy/disabled start + caught errors; guarded single listener; timeout empty state with troubleshooting/Retry/manual IP; expire stale sessions.
@@ -348,7 +348,7 @@ Fixed German strings, creator error styling, attunement draft state, dirty-form 
 - [x] **1.1 Compendium integrity** — CR-1, H-9, H-10, H-11, M-18
 - [x] **1.2 Editor / autosave safety** — H-6, H-7, H-13, H-14
 - [x] **1.3 Character / dice / destruction guards** — H-8, H-15, H-16, M-2
-- [ ] **1.4 Session connection & host lifecycle** — CR-2, CR-3, H-17
+- [x] **1.4 Session connection & host lifecycle** — CR-2, CR-3, H-17
 - [ ] **1.5 Session combat identity, turns & exit** — H-18, H-19, H-20
 - [ ] **1.6 Creator reliability** — H-2, H-3, H-4, H-5
 - [ ] **1.7 Onboarding & localization** — H-1, M-27, M-28, M-25b, M-19, M-20
@@ -380,6 +380,7 @@ Fixed German strings, creator error styling, attunement draft state, dirty-form 
 | 1.1 Compendium integrity | `flutter analyze` clean; `flutter test` 341 passed; new editor-preservation, XML-roundtrip, class-version, edit-flow and delete-flow tests | Pixel_9_Pro emulator (Android 17/API 37): imported `wiki.xml`; class edit cancel returned to unchanged detail; class save updated detail in place with modified badge; entry delete returned to list with ?Gel?scht? snackbar | No styling/layout changes; screenshots `temp/ux-verification/1.1-compendium-integrity/home.png` and `after_class_delete.png` | code + tests committed as 1.1 group |
 | 1.2 Editor / autosave safety | `flutter analyze` clean; `flutter test` 345 passed; new tests for draft attunement cancel/clean close, wiki unsaved discard, concurrent note saves, load-failure media protection | Pixel_9_Pro: spell editor edit ? back shows discard confirmation; Keep editing stays, Discard returns to unchanged detail; item editor toggle attunement ? Close shows discard, Discard returns to Equipment without saving; clean wiki edit returns without prompt | Confirm dialog screenshot `temp/ux-verification/1.2-editor-autosave/after_discard.png` (no unintended UI changes) | code + tests committed as 1.2 group |
 | 1.3 Character / dice / destruction guards | `flutter analyze` clean; `flutter test` 349 passed; new tests for HP validation/no-crash, failed dice save + retry without reroll, text-block/note-media/drawing-clear confirmations | Pixel_9_Pro emulator (Android 17/API 37): HP dialog accepted empty max HP only after showing inline German validation error; no exception; Cancel returned to character sheet. Dice/note confirmations verified by widget tests. | No styling/layout changes; validation state checked on emulator; screenshot `temp/ux-verification/1.3-character-guards/after_hp_cancel.png` | code + tests committed as 1.3 group |
+| 1.4 Session connection & host lifecycle | `flutter analyze` clean; `flutter test` 352 passed; new lobby tests for bind failure/error, HostPage back ? confirm ? manager stop, manual connect failed join keeping dialog open with error and no profile mutation/connection | Pixel_9_Pro emulator (Android 17/API 37): Started hosting from Lobby ? Host page showed IP:4040; system back opened stop confirmation; confirming returned Home and port 4040 was closed (`port_free`). Join Game showed searching then ?Keine Sitzungen gefunden? with Retry and ?Per IP verbinden?; manual IP dialog validated and opened character selection. Full failed-join UI assertion covered by widget test. | Additive states (timeout/empty/manual connect) verified on emulator via UI hierarchy; no baseline image captured | code + tests committed as 1.4 group |
 
 ---
 

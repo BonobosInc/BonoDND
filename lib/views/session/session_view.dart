@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:dnd/classes/profile_manager.dart';
 import 'package:dnd/classes/session_manager.dart';
@@ -14,6 +15,7 @@ import 'package:dnd/l10n/app_localizations.dart';
 // import 'package:dnd/configs/feature_flags.dart';
 import 'package:dnd/theme/dnd_palette.dart';
 import 'package:dnd/widgets/dnd_components.dart';
+import 'package:dnd/widgets/dnd_feedback.dart';
 import 'package:dnd/widgets/dnd_icon.dart';
 
 // ignore: must_be_immutable
@@ -41,11 +43,15 @@ class _LobbyPageState extends State<LobbyPage> {
   bool isHosting = false;
   bool isPlayer = false;
   bool serverRunning = false;
+  bool _startingHost = false;
   bool _isListeningForServers = false;
+  bool _discoveryFailed = false;
+  bool _discoveryTimedOut = false;
 
   final TextEditingController _sessionNameController = TextEditingController();
 
   Timer? _uiRefreshTimer;
+  Timer? _discoveryTimer;
 
   @override
   void initState() {
@@ -55,61 +61,147 @@ class _LobbyPageState extends State<LobbyPage> {
 
   void _refreshUi() {
     _uiRefreshTimer = Timer.periodic(const Duration(seconds: 2), (_) {
-      if (mounted) setState(() {});
+      if (!mounted) return;
+      if (isPlayer) widget._client?.pruneStaleSessions();
+      setState(() {});
     });
+  }
+
+  void _stopDiscovery() {
+    _discoveryTimer?.cancel();
+    _discoveryTimer = null;
+    if (_isListeningForServers) {
+      widget._client?.stopListeningForServers();
+      _isListeningForServers = false;
+    }
   }
 
   @override
   void dispose() {
     _uiRefreshTimer?.cancel();
-    if (_isListeningForServers) {
-      widget._client?.stopListeningForServers();
+    _discoveryTimer?.cancel();
+    _stopDiscovery();
+    if (SessionManager().isHosting) {
+      unawaited(SessionManager().stopServer());
     }
     super.dispose();
   }
 
+  Future<void> _enterPlayerMode() async {
+    setState(() {
+      isPlayer = true;
+      isHosting = false;
+      _discoveryFailed = false;
+      _discoveryTimedOut = false;
+    });
+    await _startDiscovery();
+  }
+
+  Future<void> _startDiscovery() async {
+    _stopDiscovery();
+    widget._client ??= DnDClient();
+    widget._client!.discoveredSessions.clear();
+    setState(() {
+      _discoveryFailed = false;
+      _discoveryTimedOut = false;
+    });
+    try {
+      await widget._client!.listenForServers();
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _discoveryFailed = true);
+      return;
+    }
+    if (!mounted) {
+      widget._client?.stopListeningForServers();
+      return;
+    }
+    _isListeningForServers = true;
+    _discoveryTimer?.cancel();
+    _discoveryTimer = Timer(const Duration(seconds: 10), () {
+      if (!mounted) return;
+      widget._client?.pruneStaleSessions();
+      setState(() => _discoveryTimedOut = true);
+    });
+  }
+
+  void _backToModeSelection() {
+    _stopDiscovery();
+    setState(() {
+      isHosting = false;
+      isPlayer = false;
+      _discoveryFailed = false;
+      _discoveryTimedOut = false;
+    });
+  }
+
   Future<void> _startServer() async {
+    if (_startingHost || serverRunning) return;
     final loc = AppLocalizations.of(context)!;
     final name = _sessionNameController.text.trim().isEmpty
         ? loc.unnamedSession
         : _sessionNameController.text.trim();
-
-    widget._server = DnDMulticastServer();
-    widget._server?.name = name;
-    await widget._server!.start();
-    SessionManager().beginDiceSession(name);
-    if (!mounted) return;
-
-    setState(() => serverRunning = true);
-
-    ScaffoldMessenger.of(context)
-        .showSnackBar(SnackBar(content: Text(loc.hostingSessionMessage(name))));
-
-    if (mounted) {
+    setState(() => _startingHost = true);
+    try {
+      final manager = SessionManager();
+      final server = manager.adoptServer(
+        widget._server ?? DnDMulticastServer(),
+      );
+      server.name = name;
+      await server.start();
+      widget._server = server;
+      if (!mounted) {
+        await manager.stopServer();
+        return;
+      }
+      manager.beginDiceSession(name);
+      setState(() {
+        serverRunning = true;
+        _startingHost = false;
+      });
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(loc.hostingSessionMessage(name))));
       Navigator.push(
         context,
         MaterialPageRoute(
           builder: (_) => HostPage(
-            server: widget._server!,
+            server: server,
             sessionName: name,
             wikiParser: widget.wikiParser,
             profileManager: widget.profileManager,
           ),
         ),
       );
+    } catch (_) {
+      SessionManager().clearServer();
+      if (!mounted) return;
+      setState(() => _startingHost = false);
+      showDndErrorSnackBar(context, loc.hostStartFailed);
     }
   }
 
-  void _promptJoinServer(String ip, int port) async {
-    if (widget._client?.isConnected == true &&
-        widget._client?.connectedIp == ip &&
-        widget._client?.connectedPort == port) {
+  Future<void> _promptManualConnect() async {
+    final result = await showDndDialog<(String, int)>(
+      context: context,
+      builder: (_) => const _ManualConnectDialog(),
+    );
+    if (result != null && mounted) {
+      await _promptJoinServer(result.$1, result.$2);
+    }
+  }
+
+  Future<void> _promptJoinServer(String ip, int port) async {
+    final client = widget._client ??= DnDClient();
+    if (client.isConnected &&
+        client.connectedIp == ip &&
+        client.connectedPort == port) {
       Navigator.push(
         context,
         MaterialPageRoute(
           builder: (_) => ClientPage(
-            client: widget._client!,
-            playerName: widget._client!.playerName ?? 'Unknown Player',
+            client: client,
+            playerName: client.playerName ?? 'Unknown Player',
             isFromLobby: false,
             profileManager: widget.profileManager,
           ),
@@ -119,18 +211,73 @@ class _LobbyPageState extends State<LobbyPage> {
     }
 
     Character? selectedCharacter;
+    bool joining = false;
+    String? joinError;
 
-    showDndDialog(
+    await showDndDialog<void>(
       context: context,
+      barrierDismissible: false,
       builder: (dialogContext) {
-        final loc = AppLocalizations.of(dialogContext)!;
         return StatefulBuilder(
           builder: (context, setDialogState) {
+            Future<void> submit() async {
+              if (joining) return;
+              final loc = AppLocalizations.of(context)!;
+              if (selectedCharacter == null) {
+                setDialogState(() => joinError = loc.pleaseSelectCharacter);
+                return;
+              }
+              setDialogState(() {
+                joining = true;
+                joinError = null;
+              });
+              try {
+                await client.joinSession(ip, port, selectedCharacter!);
+                await widget.profileManager.selectProfile(selectedCharacter!);
+              } on SessionJoinException catch (e) {
+                if (!dialogContext.mounted) return;
+                setDialogState(() {
+                  joining = false;
+                  joinError = e.code == 'rejected'
+                      ? loc.joinRejected
+                      : loc.joinConnectionFailed;
+                });
+                return;
+              } catch (_) {
+                if (!dialogContext.mounted) return;
+                setDialogState(() {
+                  joining = false;
+                  joinError = loc.joinConnectionFailed;
+                });
+                return;
+              }
+              if (!dialogContext.mounted) return;
+              SessionManager().beginDiceSession(client.sessionName ?? ip);
+              Navigator.of(dialogContext).pop();
+              if (!mounted) return;
+              Navigator.of(this.context).pop();
+              Navigator.of(this.context).push(
+                MaterialPageRoute(
+                  builder: (_) => ClientPage(
+                    client: client,
+                    playerName: selectedCharacter!.name,
+                    isFromLobby: false,
+                    profileManager: widget.profileManager,
+                  ),
+                ),
+              );
+            }
+
+            final loc = AppLocalizations.of(dialogContext)!;
             return DndDialog(
               title: loc.chooseCharacter,
               iconAsset: DndIcons.character,
-              content: widget.profiles == null || widget.profiles!.isEmpty
-                  ? Text(
+              content: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (widget.profiles == null || widget.profiles!.isEmpty)
+                    Text(
                       loc.noCharactersFound,
                       style: TextStyle(
                         fontFamily: 'Inter',
@@ -138,7 +285,8 @@ class _LobbyPageState extends State<LobbyPage> {
                         color: DndPalette.of(context).textSecondary,
                       ),
                     )
-                  : DndDropdownButtonFormField<Character>(
+                  else
+                    DndDropdownButtonFormField<Character>(
                       dropdownColor: DndPalette.of(context).cardElevated,
                       initialValue: selectedCharacter,
                       items: widget.profiles!
@@ -149,56 +297,52 @@ class _LobbyPageState extends State<LobbyPage> {
                             ),
                           )
                           .toList(),
-                      onChanged: (value) =>
-                          setDialogState(() => selectedCharacter = value),
+                      onChanged: joining
+                          ? null
+                          : (value) => setDialogState(() {
+                              selectedCharacter = value;
+                              joinError = null;
+                            }),
                       decoration: InputDecoration(
                         labelText: loc.selectYourCharacter,
                       ),
                     ),
+                  if (joinError != null) ...[
+                    const SizedBox(height: 12),
+                    Text(
+                      joinError!,
+                      style: TextStyle(
+                        fontFamily: 'Inter',
+                        fontSize: 12.5,
+                        color: DndPalette.of(context).error,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
               actions: [
                 TextButton(
-                  onPressed: () => Navigator.of(context).pop(),
+                  onPressed: joining
+                      ? null
+                      : () => Navigator.of(dialogContext).pop(),
                   child: Text(loc.cancel),
                 ),
                 FilledButton(
-                  onPressed: () async {
-                    final loc = AppLocalizations.of(context)!;
-                    if (selectedCharacter == null) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(content: Text(loc.pleaseSelectCharacter)),
-                      );
-                      return;
-                    }
-
-                    await widget.profileManager.selectProfile(
-                      selectedCharacter!,
-                    );
-                    await widget._client!.joinSession(
-                      ip,
-                      port,
-                      selectedCharacter!,
-                    );
-                    SessionManager().beginDiceSession(
-                      widget._client!.sessionName ?? ip,
-                    );
-
-                    if (!mounted) return;
-                    if (context.mounted) {
-                      Navigator.of(context).pop(); // Close the dialog
-                    }
-                    Navigator.of(this.context).pop(); // Pop the lobby screen
-                    Navigator.of(this.context).push(
-                      MaterialPageRoute(
-                        builder: (_) => ClientPage(
-                          client: widget._client!,
-                          playerName: selectedCharacter!.name,
-                          isFromLobby: false,
-                          profileManager: widget.profileManager,
-                        ),
-                      ),
-                    );
-                  },
-                  child: Text(loc.join),
+                  onPressed: joining ? null : submit,
+                  child: joining
+                      ? Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            SizedBox(
+                              width: 16,
+                              height: 16,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            ),
+                            const SizedBox(width: 8),
+                            Text(loc.connectingToSession),
+                          ],
+                        )
+                      : Text(loc.join),
                 ),
               ],
             );
@@ -265,23 +409,26 @@ class _LobbyPageState extends State<LobbyPage> {
                 label: serverRunning ? loc.serverRunning : loc.startHosting,
                 iconAsset: DndIcons.dungeonMaster,
                 expand: true,
-                onPressed: () async {
-                  if (serverRunning && widget._server != null) {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => HostPage(
-                          server: widget._server!,
-                          sessionName: widget._server!.name,
-                          wikiParser: widget.wikiParser,
-                          profileManager: widget.profileManager,
-                        ),
-                      ),
-                    );
-                  } else {
-                    await _startServer();
-                  }
-                },
+                isLoading: _startingHost,
+                onPressed: _startingHost
+                    ? null
+                    : () async {
+                        if (serverRunning && widget._server != null) {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => HostPage(
+                                server: widget._server!,
+                                sessionName: widget._server!.name,
+                                wikiParser: widget.wikiParser,
+                                profileManager: widget.profileManager,
+                              ),
+                            ),
+                          );
+                        } else {
+                          await _startServer();
+                        }
+                      },
               ),
             ],
           ),
@@ -293,46 +440,68 @@ class _LobbyPageState extends State<LobbyPage> {
   Widget _buildPlayerView() {
     final loc = AppLocalizations.of(context)!;
     final p = DndPalette.of(context);
-    if (widget._client == null) {
-      widget._client = DnDClient();
-    }
+    widget._client ??= DnDClient();
+    final client = widget._client!;
+    client.pruneStaleSessions();
+    final sessions = client.discoveredSessions.values.toList();
 
-    // Only start listening once
-    if (!_isListeningForServers) {
-      widget._client!.listenForServers();
-      _isListeningForServers = true;
+    final Widget content;
+    if (sessions.isEmpty) {
+      if (_discoveryFailed) {
+        content = DndEmptyState(
+          iconAsset: DndIcons.hazard,
+          title: loc.discoveryFailed,
+          message: loc.discoveryEmptyMessage,
+          actionLabel: loc.retry,
+          onAction: _startDiscovery,
+        );
+      } else if (_discoveryTimedOut) {
+        content = DndEmptyState(
+          iconAsset: DndIcons.party,
+          title: loc.discoveryEmptyTitle,
+          message: loc.discoveryEmptyMessage,
+          actionLabel: loc.retry,
+          onAction: _startDiscovery,
+        );
+      } else {
+        content = DndLoadingState(message: loc.searchingForSessions);
+      }
+    } else {
+      content = ListView.builder(
+        itemCount: sessions.length,
+        itemBuilder: (context, index) {
+          final s = sessions[index];
+          return Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 600),
+              child: Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: DndActionTile(
+                  title: s['sessionName'] ?? loc.unknownSession,
+                  subtitle: '${s['ip']}:${s['port']}',
+                  iconAsset: DndIcons.party,
+                  accentColor: p.sessionJoin,
+                  onTap: () => _promptJoinServer(s['ip'], s['port']),
+                ),
+              ),
+            ),
+          );
+        },
+      );
     }
-
-    final sessions = widget._client?.discoveredSessions.values.toList() ?? [];
 
     return Column(
       children: [
         const SizedBox(height: 10),
-        Expanded(
-          child: sessions.isEmpty
-              ? DndLoadingState(message: loc.searchingForSessions)
-              : ListView.builder(
-                  itemCount: sessions.length,
-                  itemBuilder: (context, index) {
-                    final s = sessions[index];
-                    return Center(
-                      child: ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 600),
-                        child: Padding(
-                          padding: const EdgeInsets.only(bottom: 10),
-                          child: DndActionTile(
-                            title: s['sessionName'] ?? loc.unknownSession,
-                            subtitle: '${s['ip']}:${s['port']}',
-                            iconAsset: DndIcons.party,
-                            accentColor: p.sessionJoin,
-                            onTap: () => _promptJoinServer(s['ip'], s['port']),
-                          ),
-                        ),
-                      ),
-                    );
-                  },
-                ),
+        Expanded(child: content),
+        const SizedBox(height: 10),
+        DndSecondaryButton(
+          label: loc.connectByIp,
+          iconAsset: DndIcons.explore,
+          expand: true,
+          onPressed: _promptManualConnect,
         ),
+        const SizedBox(height: 10),
       ],
     );
   }
@@ -390,7 +559,7 @@ class _LobbyPageState extends State<LobbyPage> {
                   horizontal: 16,
                   vertical: 16,
                 ),
-                onTap: () => setState(() => isPlayer = true),
+                onTap: _enterPlayerMode,
               ),
               // Foundry VTT entry point disabled for now.
               // if (kEnableFoundryVtt) ...[
@@ -431,16 +600,7 @@ class _LobbyPageState extends State<LobbyPage> {
         leading: (isHosting || isPlayer)
             ? IconButton(
                 icon: Icon(Icons.arrow_back_rounded, color: p.gold),
-                onPressed: () {
-                  if (isPlayer && _isListeningForServers) {
-                    widget._client?.stopListeningForServers();
-                    _isListeningForServers = false;
-                  }
-                  setState(() {
-                    isHosting = false;
-                    isPlayer = false;
-                  });
-                },
+                onPressed: _backToModeSelection,
               )
             : null,
       ),
@@ -455,6 +615,82 @@ class _LobbyPageState extends State<LobbyPage> {
               : _buildModeSelection(),
         ),
       ),
+    );
+  }
+}
+
+class _ManualConnectDialog extends StatefulWidget {
+  const _ManualConnectDialog();
+
+  @override
+  State<_ManualConnectDialog> createState() => _ManualConnectDialogState();
+}
+
+class _ManualConnectDialogState extends State<_ManualConnectDialog> {
+  final _ipController = TextEditingController();
+  final _portController = TextEditingController(text: '4040');
+  String? _error;
+
+  @override
+  void dispose() {
+    _ipController.dispose();
+    _portController.dispose();
+    super.dispose();
+  }
+
+  void _submit() {
+    final loc = AppLocalizations.of(context)!;
+    final ip = _ipController.text.trim();
+    final port = int.tryParse(_portController.text.trim());
+    if (InternetAddress.tryParse(ip) == null ||
+        port == null ||
+        port < 1 ||
+        port > 65535) {
+      setState(() => _error = loc.invalidAddress);
+      return;
+    }
+    Navigator.of(context).pop((ip, port));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final loc = AppLocalizations.of(context)!;
+    return DndDialog(
+      title: loc.connectByIp,
+      iconAsset: DndIcons.party,
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          TextField(
+            autofocus: true,
+            controller: _ipController,
+            keyboardType: TextInputType.url,
+            textInputAction: TextInputAction.next,
+            decoration: InputDecoration(
+              labelText: loc.ipAddressLabel,
+              hintText: '192.168.1.10',
+            ),
+          ),
+          const SizedBox(height: 10),
+          TextField(
+            controller: _portController,
+            keyboardType: TextInputType.number,
+            textInputAction: TextInputAction.done,
+            onSubmitted: (_) => _submit(),
+            decoration: InputDecoration(
+              labelText: loc.portLabel,
+              errorText: _error,
+            ),
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(loc.cancel),
+        ),
+        FilledButton(onPressed: _submit, child: Text(loc.connectByIp)),
+      ],
     );
   }
 }
