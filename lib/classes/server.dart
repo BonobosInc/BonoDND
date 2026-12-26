@@ -437,6 +437,7 @@ class DnDMulticastServer {
   }
 
   void _broadcastCombatants() {
+    if (_playerStreamController.isClosed) return;
     _ensureCurrentTurn();
     final sorted = _sortedCombatants();
     _playerStreamController.add(_annotated(sorted));

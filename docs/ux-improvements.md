@@ -33,6 +33,31 @@
 | Verification gate | Tests + emulator/Windows manual checks + before/after screenshot comparison for visual changes |
 | New defects | Logged in this document under “Discovered during implementation”, severity-sorted |
 
+
+## Wave 2 -- locked planning decisions
+
+- **Release policy:** one combined Wave 1 + Wave 2 release only after all Wave 2 themes are complete. Version stays **4.13.0** during Wave 2; bump to **4.14.0**, add the consolidated changelog entry and prepare build/tag only when the user explicitly instructs.
+- **Start:** verification-debt pass closes Wave 1 gaps first, then theme work proceeds in the locked order.
+- **Scope:** all six themes and every remaining Medium/Low, plus residual cleanup from Wave 1.
+- **Protocol:** unchanged -- direct commits on `master`, finding IDs in commit messages, `docs/ux-improvements.md` updated per commit group, analyze + full tests, Pixel_9_Pro emulator + Windows checks, before/after screenshots for every visual workstream.
+- **Theme 1 (Settings/updates + Home):** hide Updates on unsupported platforms; harden Android sideload check with busy/result states, cancellable timeout downloads, verification against published `SHA256SUMS`, and per-version "Not now" suppression. Home keeps only Compendium/Session/Settings quick actions and only App status + Clear Database in overflow, plus live active-session state on the Session tile.
+- **Theme 2 (Character/inventory):** feedback/summary only, no new undo (Wave 3). Metric setting in Appearance defaults to Imperial; display + input conversion for structured fields; canonical imperial storage; free-text compendium descriptions untouched.
+- **Theme 3 (Creator):** class-aware Standard Array default with visible swap notice; picker count/category enforcement; no draft persistence (in-memory only) but explicit Close/Exit with discard confirmation at every step; validation fixes; Species/Spezies + Merkmal terminology.
+- **Theme 4 (Compendium):** shared editor shell/titles/busy/error handling, validation, search consistency, localized School dropdown + Ritual switch, picker affordance and residual label cleanup.
+- **Theme 5 (Notes/dice):** read-only/retry/save-exit fixes; legacy Notes page renamed to Feats & Details; roll announcements/auto-scroll; explicit global history clear with true counts + load older pagination; saved upcast setup fix.
+- **Theme 6 (Typography):** semantic text tokens; migrate all text below 12px and shared components; leave larger raw sizes unless already touched.
+
+### Wave 2 workstreams
+
+- [x] **2.0 Verification debt** -- live session integration, full-compendium creator walkthrough on emulator, missing baseline acknowledgement
+- [ ] **2.1 Settings / updates reliability + Home IA** -- M-26, L-5, M-1, L-1
+- [ ] **2.2 Character sheet / inventory polish** -- M-3, M-4, M-5, M-6, L-2
+- [ ] **2.3 Creator polish** -- M-7, M-8, M-9, M-10, M-11, M-12, L-3
+- [ ] **2.4 Compendium polish** -- M-14, M-15, M-16, M-17, L-4, residual M-20 labels
+- [ ] **2.5 Notes / dice polish** -- M-21, M-22, M-23, M-24, M-25
+- [ ] **2.6 Typography tokens** -- M-30
+- [ ] **2.7 Combined release prep** -- deferred until explicitly requested: bump to 4.14.0 + consolidated changelog + build/tag on user instruction
+
 ---
 
 ## A. Executive Summary
@@ -386,9 +411,10 @@ Fixed German strings, creator error styling, attunement draft state, dirty-form 
 | 1.7 Onboarding & localization | `flutter analyze` clean; `flutter test` 361 passed; new ARB corruption guard test and Home empty-compendium onboarding widget test; existing picker/wiki tests still pass | Pixel_9_Pro emulator (Android 17/API 37): fresh launch on an English device now displays English UI (M-27); tapping New Character with the incomplete compendium opens the creation sheet showing Character Creator disabled with the missing-data explanation, Import Wiki action and Blank Character (H-1). | New disabled-creator/import tiles and localized session copy checked in emulator UI hierarchy; no before baseline image for onboarding sheet (previously skipped entirely) | code + tests committed as 1.7 group |
 | 1.8 Accessibility foundations | `flutter analyze` clean; `flutter test` 365 passed; new palette contrast test verifies all text tokens >= 4.5:1 and primary gradient >= 4.5:1 in both themes; existing motion/wiki/creator/dice/note tests pass | Pixel_9_Pro emulator (Android 17/API 37): rebuilt and captured before/after screenshots of Home and character sheet (`temp/ux-verification/1.8-accessibility/{before,after}`); semantic tree confirms labeled HP bar/numbers, "Edit profile image", "Decrease HP", "Increase HP (hold to repeat)" controls; filter chips wrapped into a visible grid and touch targets enlarged. | Palette/contrast + target-size changes intentionally alter pixels; before/after screenshots retained; no unintended overflow observed in emulator hierarchy | code + tests committed as 1.8 group |
 | 1.9 Component consistency | `flutter analyze` clean; `flutter test` 365 passed; all existing dialog-dependent widget tests pass after converting raw AlertDialogs to shared DndDialog/confirm patterns | Pixel_9_Pro emulator (Android 17/API 37): opened HP dialog after conversion; shared DndDialog header, icon, close control and Cancel/Save actions render correctly. | Wider dialog visual change (new branded headers/close buttons) verified in emulator hierarchy and screenshot `temp/ux-verification/1.9-component-consistency/hp_dialog_after.png`; pre-change dialog screenshot not captured before conversion | code + tests committed as 1.9 group |
+| 2.0 Verification debt | `flutter analyze` clean; new real host/client network integration test passes (join, player identity, duplicate monster ids, server-owned turn, host stop -> client disconnected event, failed join exception) | Pixel_9_Pro emulator: imported full compendium (`wikicopy.xml`, 6802 entries) via Import Wiki -> preview showed file/size/entry counts and completed; Home New Character sheet now shows Character Creator enabled with no import tile; creator opened at Step 1 of 8. Live two-peer Windows GUI session not run manually; real network integration test + emulator host check cover protocol. | Missing pre-change baselines for Wave 1 dialog/onboarding/session additions accepted as documented limitation; Wave 2 visual baselines will be captured before each visual workstream | integration test + server stop guard fix committed in 2.0 |
 
 ---
 
 ## J. Discovered During Implementation
 
-_No items yet._
+- **D-01 (fixed in 2.0, High):** `DnDMulticastServer.stop()` closed `_playerStreamController` before late WebSocket `onDone` callbacks fired, causing `Bad state: Cannot add new events after calling close` on host stop. `_broadcastCombatants()` now exits when the controller is closed; covered by the real host/client integration test.
