@@ -528,6 +528,22 @@
     "discoveryEmptyTitle": "Keine Sitzungen gefunden",
     "discoveryEmptyMessage": "Stelle sicher, dass der Host im selben Netzwerk ist und hostet, und versuche es erneut oder verbinde per IP.",
     "connectByIp": "Per IP verbinden",
+    "removePlayer": "Spieler entfernen",
+    "removePlayerConfirm": "{name} aus der Initiativliste entfernen?",
+    "sessionEndedTitle": "Sitzung beendet",
+    "sessionEndedMessage": "Die Verbindung zum Host wurde getrennt.",
+    "backToHome": "Zurück zur Startseite",
+    "rejoin": "Erneut beitreten",
+    "quitSessionConfirm": "Sitzung verlassen?",
+    "quitSessionConfirmMessage": "Du verlässt die Sitzung und teilst deine Charakterwerte nicht mehr.",
+    "combatantNameRequired": "Gib einen Namen ein.",
+    "invalidNumber": "Gib eine gültige Zahl ein.",
+    "acInvalid": "Gib eine Rüstungsklasse von 0 oder mehr ein.",
+    "@removePlayerConfirm": {
+        "placeholders": {
+            "name": {"type": "String"}
+        }
+    },
     "ipAddressLabel": "IP-Adresse",
     "portLabel": "Port",
     "invalidAddress": "Gib eine gültige IP-Adresse und einen Port ein.",

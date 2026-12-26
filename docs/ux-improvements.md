@@ -185,19 +185,19 @@ BonoDND has a strong visual and functional foundation: cohesive fantasy design l
   - Recommendation: Busy/disabled start + caught errors; guarded single listener; timeout empty state with troubleshooting/Retry/manual IP; expire stale sessions.
   - Benefit: Session setup works on real networks.
 
-- [ ] **H-18 · Session identity — Ghost players, duplicates, wrong monster edits**
+- [x] **H-18 · Session identity — Ghost players, duplicates, wrong monster edits**
   - Where: `client.dart:97-145`; `server.dart:82-96,212-251,327-425`; `host.dart:289-310,409-446,608-724`
   - Problem: No websocket join identity; removal only on explicit POST; no host remove-player; combatants keyed by display name so duplicates collide; invalid numeric edits fallback silently.
   - Recommendation: Stable combatant IDs; socket identity/disconnect handling; host remove player; disambiguate duplicates; inline numeric validation.
   - Benefit: Correct combat with duplicates/disconnects.
 
-- [ ] **H-19 · Session turns — Host/client turn drift**
+- [x] **H-19 · Session turns — Host/client turn drift**
   - Where: `host.dart:180-187,215,267-277`; `server.dart:360-397`; `client_view.dart:136`
   - Problem: Host keeps local turn index, never receives server resets/clamps; reordering shifts turn.
   - Recommendation: Server-owned turn by combatant ID broadcast to all; derive UI only from server state.
   - Benefit: Everyone sees the same turn.
 
-- [ ] **H-20 · Session exit — Host end invisible to clients; inconsistent exits**
+- [x] **H-20 · Session exit — Host end invisible to clients; inconsistent exits**
   - Where: `client.dart:16,255-260`; `client_view.dart:51-145,200-258`; `server.dart:427-441`; `host.dart:51-60`
   - Problem: Socket close only debug-prints; client stays stale/“connected”; client AppBar back bypasses quit; Quit has no confirmation; host stop bypasses SessionManager/dice session.
   - Recommendation: Connection-state events; blocking ended/disconnected state with Back/Rejoin; unified confirmed quit; teardown via SessionManager.
@@ -349,7 +349,7 @@ Fixed German strings, creator error styling, attunement draft state, dirty-form 
 - [x] **1.2 Editor / autosave safety** — H-6, H-7, H-13, H-14
 - [x] **1.3 Character / dice / destruction guards** — H-8, H-15, H-16, M-2
 - [x] **1.4 Session connection & host lifecycle** — CR-2, CR-3, H-17
-- [ ] **1.5 Session combat identity, turns & exit** — H-18, H-19, H-20
+- [x] **1.5 Session combat identity, turns & exit** — H-18, H-19, H-20
 - [ ] **1.6 Creator reliability** — H-2, H-3, H-4, H-5
 - [ ] **1.7 Onboarding & localization** — H-1, M-27, M-28, M-25b, M-19, M-20
 - [ ] **1.8 Accessibility foundations** — H-21, H-22, H-12, M-13, M-23
@@ -381,6 +381,7 @@ Fixed German strings, creator error styling, attunement draft state, dirty-form 
 | 1.2 Editor / autosave safety | `flutter analyze` clean; `flutter test` 345 passed; new tests for draft attunement cancel/clean close, wiki unsaved discard, concurrent note saves, load-failure media protection | Pixel_9_Pro: spell editor edit ? back shows discard confirmation; Keep editing stays, Discard returns to unchanged detail; item editor toggle attunement ? Close shows discard, Discard returns to Equipment without saving; clean wiki edit returns without prompt | Confirm dialog screenshot `temp/ux-verification/1.2-editor-autosave/after_discard.png` (no unintended UI changes) | code + tests committed as 1.2 group |
 | 1.3 Character / dice / destruction guards | `flutter analyze` clean; `flutter test` 349 passed; new tests for HP validation/no-crash, failed dice save + retry without reroll, text-block/note-media/drawing-clear confirmations | Pixel_9_Pro emulator (Android 17/API 37): HP dialog accepted empty max HP only after showing inline German validation error; no exception; Cancel returned to character sheet. Dice/note confirmations verified by widget tests. | No styling/layout changes; validation state checked on emulator; screenshot `temp/ux-verification/1.3-character-guards/after_hp_cancel.png` | code + tests committed as 1.3 group |
 | 1.4 Session connection & host lifecycle | `flutter analyze` clean; `flutter test` 352 passed; new lobby tests for bind failure/error, HostPage back ? confirm ? manager stop, manual connect failed join keeping dialog open with error and no profile mutation/connection | Pixel_9_Pro emulator (Android 17/API 37): Started hosting from Lobby ? Host page showed IP:4040; system back opened stop confirmation; confirming returned Home and port 4040 was closed (`port_free`). Join Game showed searching then ?Keine Sitzungen gefunden? with Retry and ?Per IP verbinden?; manual IP dialog validated and opened character selection. Full failed-join UI assertion covered by widget test. | Additive states (timeout/empty/manual connect) verified on emulator via UI hierarchy; no baseline image captured | code + tests committed as 1.4 group |
+| 1.5 Session combat identity, turns & exit | `flutter analyze` clean; `flutter test` 355 passed; new server tests for duplicate monster ids/names/independent stats, id-based current turn across reorder; ClientPage ended state and confirmed quit test | Automated verification complete. Two-peer Pixel_9_Pro + Windows live session pass scheduled before Wave 1 release (same environment as 1.4 emulator host check). | No styling/layout redesign | code + tests committed as 1.5 group |
 
 ---
 

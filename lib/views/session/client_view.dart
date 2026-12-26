@@ -6,6 +6,7 @@ import 'package:dnd/l10n/app_localizations.dart';
 import 'package:dnd/theme/dnd_motion.dart';
 import 'package:dnd/theme/dnd_palette.dart';
 import 'package:dnd/widgets/dnd_components.dart';
+import 'package:dnd/widgets/dnd_feedback.dart';
 import 'package:dnd/widgets/dnd_icon.dart';
 import 'package:dnd/classes/session_manager.dart';
 import 'package:dnd/classes/profile_manager.dart';
@@ -31,19 +32,33 @@ class ClientPage extends StatefulWidget {
 
 class _ClientPageState extends State<ClientPage> {
   late StreamSubscription _messageSub;
+  late StreamSubscription _disconnectedSub;
   List<Map<String, dynamic>> _players = [];
   int _currentTurnIndex = 0;
   int? _playerHP;
   int? _playerMaxHP;
   int? _playerTempHP;
   int? _playerAC;
+  bool _sessionEnded = false;
+  bool _rejoining = false;
+  String? _sessionIp;
+  int? _sessionPort;
+  late String _sessionName;
 
   @override
   void initState() {
     super.initState();
+    _sessionIp = widget.client.connectedIp;
+    _sessionPort = widget.client.connectedPort;
+    _sessionName = widget.client.sessionName ?? widget.playerName;
 
     // Initialize with data already stored in the client
     _players = [...widget.client.playersData, ...widget.client.monstersData];
+
+    _disconnectedSub = widget.client.disconnected.listen((_) {
+      if (!mounted) return;
+      setState(() => _sessionEnded = true);
+    });
 
     // Load and send player stats from database
     _loadAndSendStats();
@@ -200,7 +215,7 @@ class _ClientPageState extends State<ClientPage> {
   @override
   void dispose() {
     _messageSub.cancel();
-    // Don't disconnect here - disconnection is handled at app level in main.dart
+    _disconnectedSub.cancel();
     super.dispose();
   }
 
@@ -212,211 +227,337 @@ class _ClientPageState extends State<ClientPage> {
     }
   }
 
+  Future<void> _confirmQuit() async {
+    if (_sessionEnded) {
+      goBacktoHomescreen();
+      return;
+    }
+    final loc = AppLocalizations.of(context)!;
+    final confirmed = await showDndConfirmDialog(
+      context,
+      title: loc.quitSessionConfirm,
+      message: loc.quitSessionConfirmMessage,
+      confirmLabel: loc.quitSession,
+      cancelLabel: loc.cancel,
+      iconAsset: DndIcons.hazard,
+      destructive: true,
+    );
+    if (confirmed != true || !mounted) return;
+    await _leaveSession();
+  }
+
+  Future<void> _leaveSession() async {
+    await SessionManager().stopClient();
+    if (!mounted) return;
+    goBacktoHomescreen();
+  }
+
+  Future<void> _rejoin() async {
+    final ip = _sessionIp;
+    final port = _sessionPort;
+    if (ip == null || port == null || _rejoining) return;
+    final loc = AppLocalizations.of(context)!;
+    final profiles = widget.profileManager.profiles;
+    if (profiles.isEmpty) {
+      showDndErrorSnackBar(context, loc.noCharactersFound);
+      return;
+    }
+    final character = profiles.firstWhere(
+      (profile) => profile.name == widget.playerName,
+      orElse: () => profiles.first,
+    );
+    setState(() => _rejoining = true);
+    try {
+      await widget.client.joinSession(ip, port, character);
+      if (!mounted) return;
+      SessionManager().beginDiceSession(widget.client.sessionName ?? ip);
+      setState(() {
+        _rejoining = false;
+        _sessionEnded = false;
+        _sessionName = widget.client.sessionName ?? _sessionName;
+      });
+    } on SessionJoinException {
+      if (!mounted) return;
+      setState(() => _rejoining = false);
+      showDndErrorSnackBar(context, loc.joinConnectionFailed);
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _rejoining = false);
+      showDndErrorSnackBar(context, loc.joinConnectionFailed);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final loc = AppLocalizations.of(context)!;
     final p = DndPalette.of(context);
-    return Scaffold(
-      appBar: DndAppBar(
-        title: loc.sessionTitle(widget.client.sessionName ?? loc.loading),
-        iconAsset: DndIcons.party,
-        actions: [
-          IconButton(
-            tooltip: loc.rollOpenTray,
-            icon: DndIcon(DndIcons.roll, size: 20, color: p.gold),
-            onPressed: () => openManualDiceTray(
-              context,
-              storage: widget.profileManager,
-              characterId: widget.profileManager.selectedID,
-              characterName: widget.profileManager.selectedProfile,
-            ),
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) return;
+        _confirmQuit();
+      },
+      child: Scaffold(
+        appBar: DndAppBar(
+          title: loc.sessionTitle(_sessionName),
+          iconAsset: DndIcons.party,
+          leading: IconButton(
+            tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+            icon: Icon(Icons.arrow_back_rounded, color: p.gold),
+            onPressed: _confirmQuit,
           ),
-          PopupMenuButton<String>(
-            popUpAnimationStyle: DndMotion.menuAnimationStyle(context),
-            icon: Icon(Icons.more_vert_rounded, color: p.gold),
-            onSelected: (value) async {
-              if (value == 'quit') {
-                await SessionManager().stopClient();
-                if (!mounted) return;
-                goBacktoHomescreen();
-              }
-            },
-            itemBuilder: (context) => [
-              PopupMenuItem(
-                value: 'quit',
-                child: Row(
-                  children: [
-                    DndIcon(DndIcons.close, size: 17, color: p.error),
-                    const SizedBox(width: 10),
-                    Text(loc.quitSession, style: TextStyle(color: p.error)),
-                  ],
-                ),
+          actions: [
+            IconButton(
+              tooltip: loc.rollOpenTray,
+              icon: DndIcon(DndIcons.roll, size: 20, color: p.gold),
+              onPressed: () => openManualDiceTray(
+                context,
+                storage: widget.profileManager,
+                characterId: widget.profileManager.selectedID,
+                characterName: widget.profileManager.selectedProfile,
               ),
-            ],
-          ),
-        ],
-      ),
-      body: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 18, 16, 16),
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 900),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                DndSectionHeader(
-                  title: loc.playersAndInitiative,
-                  iconAsset: DndIcons.initiative,
-                  trailing: DndBadge(
-                    label: '${_players.length}',
-                    iconAsset: DndIcons.party,
+            ),
+            PopupMenuButton<String>(
+              popUpAnimationStyle: DndMotion.menuAnimationStyle(context),
+              icon: Icon(Icons.more_vert_rounded, color: p.gold),
+              onSelected: (value) async {
+                if (value == 'quit') {
+                  await _confirmQuit();
+                }
+              },
+              itemBuilder: (context) => [
+                PopupMenuItem(
+                  value: 'quit',
+                  child: Row(
+                    children: [
+                      DndIcon(DndIcons.close, size: 17, color: p.error),
+                      const SizedBox(width: 10),
+                      Text(loc.quitSession, style: TextStyle(color: p.error)),
+                    ],
                   ),
-                ),
-                const SizedBox(height: 14),
-                Expanded(
-                  child: _players.isEmpty
-                      ? DndEmptyState(
-                          iconAsset: DndIcons.party,
-                          title: loc.playersAndInitiative,
-                          message: loc.noPlayersConnected,
-                        )
-                      : ListView.builder(
-                          itemCount: _players.length,
-                          itemBuilder: (context, index) {
-                            final player = _players[index];
-                            final initiative = player['initiative'] ?? 0;
-                            final isCurrentPlayer =
-                                player['name'] == widget.playerName;
-                            final isCurrentTurn = index == _currentTurnIndex;
-                            final isMonster = player['isMonster'] == true;
-                            return Padding(
-                              padding: const EdgeInsets.only(bottom: 10),
-                              child: DndCard(
-                                padding: const EdgeInsets.all(12),
-                                accentColor: isCurrentTurn
-                                    ? p.gold
-                                    : (isCurrentPlayer ? p.accentTeal : null),
-                                child: Row(
-                                  children: [
-                                    Container(
-                                      width: 42,
-                                      height: 42,
-                                      alignment: Alignment.center,
-                                      decoration: BoxDecoration(
-                                        color: isCurrentTurn
-                                            ? p.gold.withValues(alpha: 0.18)
-                                            : p.surfaceAlt,
-                                        shape: BoxShape.circle,
-                                        border: Border.all(
-                                          color: isCurrentTurn
-                                              ? p.gold
-                                              : p.border,
-                                        ),
-                                      ),
-                                      child: Text(
-                                        initiative.toString(),
-                                        style: TextStyle(
-                                          fontFamily: 'Cinzel',
-                                          fontSize: 17,
-                                          fontWeight: FontWeight.w700,
-                                          color: isCurrentTurn
-                                              ? p.gold
-                                              : p.textPrimary,
-                                        ),
-                                      ),
-                                    ),
-                                    const SizedBox(width: 12),
-                                    Expanded(
-                                      child: Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        mainAxisSize: MainAxisSize.min,
-                                        children: [
-                                          Row(
-                                            children: [
-                                              DndIcon(
-                                                isMonster
-                                                    ? DndIcons.monster
-                                                    : DndIcons.person,
-                                                size: 15,
-                                                color: isMonster
-                                                    ? p.damage
-                                                    : p.health,
-                                              ),
-                                              const SizedBox(width: 6),
-                                              Flexible(
-                                                child: Text(
-                                                  player['name'] ?? 'Unknown',
-                                                  maxLines: 1,
-                                                  overflow:
-                                                      TextOverflow.ellipsis,
-                                                  style: TextStyle(
-                                                    fontFamily: 'Inter',
-                                                    fontSize: 14,
-                                                    fontWeight: isCurrentPlayer
-                                                        ? FontWeight.w700
-                                                        : FontWeight.w500,
-                                                    color: p.textPrimary,
-                                                  ),
-                                                ),
-                                              ),
-                                            ],
-                                          ),
-                                          const SizedBox(height: 3),
-                                          Text(
-                                            isCurrentPlayer
-                                                ? loc.you
-                                                : isMonster
-                                                ? loc.monsterNpc
-                                                : loc.player,
-                                            style: TextStyle(
-                                              fontFamily: 'Inter',
-                                              fontSize: 12,
-                                              color: p.textSecondary,
-                                            ),
-                                          ),
-                                          if (isCurrentTurn)
-                                            Padding(
-                                              padding: const EdgeInsets.only(
-                                                top: 6,
-                                              ),
-                                              child: DndBadge(
-                                                label: loc.currentTurn,
-                                                iconAsset: DndIcons.star,
-                                                color: p.gold,
-                                              ),
-                                            ),
-                                          if (isCurrentPlayer) ...[
-                                            const SizedBox(height: 3),
-                                            Text(
-                                              'HP: ${player['HP'] ?? _playerHP ?? '?'}${player['maxHP'] != null || _playerMaxHP != null ? '/${player['maxHP'] ?? _playerMaxHP}' : ''}${(player['tempHP'] ?? _playerTempHP ?? 0) > 0 ? ' (+${player['tempHP'] ?? _playerTempHP})' : ''} | AC: ${player['AC'] ?? _playerAC ?? '?'}',
-                                              style: TextStyle(
-                                                fontFamily: 'Inter',
-                                                fontSize: 11.5,
-                                                color: p.textMuted,
-                                              ),
-                                            ),
-                                          ],
-                                        ],
-                                      ),
-                                    ),
-                                    const SizedBox(width: 8),
-                                    DndBadge(
-                                      label: '$initiative',
-                                      iconAsset: DndIcons.initiative,
-                                      color: isCurrentTurn
-                                          ? p.gold
-                                          : p.textSecondary,
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            );
-                          },
-                        ),
                 ),
               ],
             ),
+          ],
+        ),
+        body: _sessionEnded
+            ? _buildSessionEnded(loc)
+            : Padding(
+                padding: const EdgeInsets.fromLTRB(16, 18, 16, 16),
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 900),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        DndSectionHeader(
+                          title: loc.playersAndInitiative,
+                          iconAsset: DndIcons.initiative,
+                          trailing: DndBadge(
+                            label: '${_players.length}',
+                            iconAsset: DndIcons.party,
+                          ),
+                        ),
+                        const SizedBox(height: 14),
+                        Expanded(
+                          child: _players.isEmpty
+                              ? DndEmptyState(
+                                  iconAsset: DndIcons.party,
+                                  title: loc.playersAndInitiative,
+                                  message: loc.noPlayersConnected,
+                                )
+                              : ListView.builder(
+                                  itemCount: _players.length,
+                                  itemBuilder: (context, index) {
+                                    final player = _players[index];
+                                    final initiative =
+                                        player['initiative'] ?? 0;
+                                    final isCurrentPlayer =
+                                        player['name'] == widget.playerName;
+                                    final isCurrentTurn =
+                                        player['isCurrentTurn'] == true ||
+                                        (player['isCurrentTurn'] == null &&
+                                            index == _currentTurnIndex);
+                                    final isMonster =
+                                        player['isMonster'] == true;
+                                    return Padding(
+                                      padding: const EdgeInsets.only(
+                                        bottom: 10,
+                                      ),
+                                      child: DndCard(
+                                        padding: const EdgeInsets.all(12),
+                                        accentColor: isCurrentTurn
+                                            ? p.gold
+                                            : (isCurrentPlayer
+                                                  ? p.accentTeal
+                                                  : null),
+                                        child: Row(
+                                          children: [
+                                            Container(
+                                              width: 42,
+                                              height: 42,
+                                              alignment: Alignment.center,
+                                              decoration: BoxDecoration(
+                                                color: isCurrentTurn
+                                                    ? p.gold.withValues(
+                                                        alpha: 0.18,
+                                                      )
+                                                    : p.surfaceAlt,
+                                                shape: BoxShape.circle,
+                                                border: Border.all(
+                                                  color: isCurrentTurn
+                                                      ? p.gold
+                                                      : p.border,
+                                                ),
+                                              ),
+                                              child: Text(
+                                                initiative.toString(),
+                                                style: TextStyle(
+                                                  fontFamily: 'Cinzel',
+                                                  fontSize: 17,
+                                                  fontWeight: FontWeight.w700,
+                                                  color: isCurrentTurn
+                                                      ? p.gold
+                                                      : p.textPrimary,
+                                                ),
+                                              ),
+                                            ),
+                                            const SizedBox(width: 12),
+                                            Expanded(
+                                              child: Column(
+                                                crossAxisAlignment:
+                                                    CrossAxisAlignment.start,
+                                                mainAxisSize: MainAxisSize.min,
+                                                children: [
+                                                  Row(
+                                                    children: [
+                                                      DndIcon(
+                                                        isMonster
+                                                            ? DndIcons.monster
+                                                            : DndIcons.person,
+                                                        size: 15,
+                                                        color: isMonster
+                                                            ? p.damage
+                                                            : p.health,
+                                                      ),
+                                                      const SizedBox(width: 6),
+                                                      Flexible(
+                                                        child: Text(
+                                                          player['name'] ??
+                                                              'Unknown',
+                                                          maxLines: 1,
+                                                          overflow: TextOverflow
+                                                              .ellipsis,
+                                                          style: TextStyle(
+                                                            fontFamily: 'Inter',
+                                                            fontSize: 14,
+                                                            fontWeight:
+                                                                isCurrentPlayer
+                                                                ? FontWeight
+                                                                      .w700
+                                                                : FontWeight
+                                                                      .w500,
+                                                            color:
+                                                                p.textPrimary,
+                                                          ),
+                                                        ),
+                                                      ),
+                                                    ],
+                                                  ),
+                                                  const SizedBox(height: 3),
+                                                  Text(
+                                                    isCurrentPlayer
+                                                        ? loc.you
+                                                        : isMonster
+                                                        ? loc.monsterNpc
+                                                        : loc.player,
+                                                    style: TextStyle(
+                                                      fontFamily: 'Inter',
+                                                      fontSize: 12,
+                                                      color: p.textSecondary,
+                                                    ),
+                                                  ),
+                                                  if (isCurrentTurn)
+                                                    Padding(
+                                                      padding:
+                                                          const EdgeInsets.only(
+                                                            top: 6,
+                                                          ),
+                                                      child: DndBadge(
+                                                        label: loc.currentTurn,
+                                                        iconAsset:
+                                                            DndIcons.star,
+                                                        color: p.gold,
+                                                      ),
+                                                    ),
+                                                  if (isCurrentPlayer) ...[
+                                                    const SizedBox(height: 3),
+                                                    Text(
+                                                      'HP: ${player['HP'] ?? _playerHP ?? '?'}${player['maxHP'] != null || _playerMaxHP != null ? '/${player['maxHP'] ?? _playerMaxHP}' : ''}${(player['tempHP'] ?? _playerTempHP ?? 0) > 0 ? ' (+${player['tempHP'] ?? _playerTempHP})' : ''} | AC: ${player['AC'] ?? _playerAC ?? '?'}',
+                                                      style: TextStyle(
+                                                        fontFamily: 'Inter',
+                                                        fontSize: 11.5,
+                                                        color: p.textMuted,
+                                                      ),
+                                                    ),
+                                                  ],
+                                                ],
+                                              ),
+                                            ),
+                                            const SizedBox(width: 8),
+                                            DndBadge(
+                                              label: '$initiative',
+                                              iconAsset: DndIcons.initiative,
+                                              color: isCurrentTurn
+                                                  ? p.gold
+                                                  : p.textSecondary,
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    );
+                                  },
+                                ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+      ),
+    );
+  }
+
+  Widget _buildSessionEnded(AppLocalizations loc) {
+    return Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 460),
+        child: Padding(
+          padding: const EdgeInsets.all(20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              DndEmptyState(
+                iconAsset: DndIcons.hazard,
+                title: loc.sessionEndedTitle,
+                message: loc.sessionEndedMessage,
+                actionLabel: loc.backToHome,
+                onAction: goBacktoHomescreen,
+                secondaryActionLabel: loc.rejoin,
+                onSecondaryAction: _rejoining ? null : _rejoin,
+              ),
+              if (_rejoining) ...[
+                const SizedBox(height: 12),
+                Text(
+                  loc.connectingToSession,
+                  style: TextStyle(
+                    fontFamily: 'Inter',
+                    fontSize: 12.5,
+                    color: DndPalette.of(context).textSecondary,
+                  ),
+                ),
+              ],
+            ],
           ),
         ),
       ),

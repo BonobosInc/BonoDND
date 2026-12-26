@@ -18,6 +18,68 @@ class DnDMulticastServer {
   };
 
   int _currentTurnIndex = 0;
+  int _nextCombatantId = 1;
+  String? _currentTurnId;
+
+  String _newCombatantId() => 'c${_nextCombatantId++}';
+
+  String _uniqueCombatantName(String base, {String? exceptId}) {
+    final candidate = base.trim().isEmpty ? 'Combatant' : base.trim();
+    bool taken(String name) => [
+      ..._players,
+      ..._monsters,
+    ].any((c) => c['id'] != exceptId && c['name'] == name);
+    if (!taken(candidate)) return candidate;
+    var suffix = 2;
+    while (taken('$candidate ($suffix)')) {
+      suffix++;
+    }
+    return '$candidate ($suffix)';
+  }
+
+  List<Map<String, dynamic>> _sortedCombatants() {
+    final all = <Map<String, dynamic>>[..._players, ..._monsters];
+    all.sort((a, b) {
+      final aInit = (a['initiative'] ?? 0) as num;
+      final bInit = (b['initiative'] ?? 0) as num;
+      final cmp = bInit.compareTo(aInit);
+      if (cmp != 0) return cmp;
+      return (a['id']?.toString() ?? '').compareTo(b['id']?.toString() ?? '');
+    });
+    return all;
+  }
+
+  void _ensureCurrentTurn() {
+    final sorted = _sortedCombatants();
+    if (sorted.isEmpty) {
+      _currentTurnId = null;
+      _currentTurnIndex = 0;
+      return;
+    }
+    final index = sorted.indexWhere((c) => c['id'] == _currentTurnId);
+    if (index == -1) {
+      _currentTurnId = sorted.first['id'] as String?;
+    }
+    _currentTurnIndex = sorted.indexWhere((c) => c['id'] == _currentTurnId);
+    if (_currentTurnIndex < 0) _currentTurnIndex = 0;
+  }
+
+  List<Map<String, dynamic>> _annotated(List<Map<String, dynamic>> list) {
+    return [
+      for (final c in list) {...c, 'isCurrentTurn': c['id'] == _currentTurnId},
+    ];
+  }
+
+  Map<String, dynamic> _combatantsMessage(String type) {
+    _ensureCurrentTurn();
+    return {
+      'type': type,
+      'players': _annotated(_players),
+      'monsters': _annotated(_monsters),
+      'currentTurnIndex': _currentTurnIndex,
+      'currentTurnId': _currentTurnId,
+    };
+  }
 
   bool get serverStarted => _server != null;
   Map<String, dynamic> get sessionSettings => _sessionSettings;
@@ -80,10 +142,13 @@ class DnDMulticastServer {
         final data = jsonDecode(body);
 
         // Check if player already exists (rejoining)
-        final existingPlayerIndex = _players.indexWhere((p) => p['name'] == data['name']);
+        final existingPlayerIndex = _players.indexWhere(
+          (p) => p['name'] == data['name'],
+        );
         if (existingPlayerIndex == -1) {
           // New player
           _players.add({
+            'id': _newCombatantId(),
             'name': data['name'],
             'joinedAt': DateTime.now().toIso8601String(),
             'initiative': 0,
@@ -135,10 +200,9 @@ class DnDMulticastServer {
         req.response
           ..statusCode = HttpStatus.ok
           ..headers.contentType = ContentType.json
-          ..write(jsonEncode({
-            'players': _players,
-            'settings': _sessionSettings,
-          }))
+          ..write(
+            jsonEncode({'players': _players, 'settings': _sessionSettings}),
+          )
           ..close();
       } else if (req.method == 'POST' && req.uri.path == '/stats') {
         final body = await utf8.decoder.bind(req).join();
@@ -162,7 +226,8 @@ class DnDMulticastServer {
 
           if (kDebugMode) {
             print(
-              '📊 Stats updated for: $playerName (HP: ${data['HP']}/${data['maxHP']} (+${data['tempHP']}), AC: ${data['AC']})');
+              '📊 Stats updated for: $playerName (HP: ${data['HP']}/${data['maxHP']} (+${data['tempHP']}), AC: ${data['AC']})',
+            );
           }
         } else {
           if (kDebugMode) {
@@ -217,53 +282,53 @@ class DnDMulticastServer {
 
     String? playerName;
 
-    socket.listen((message) {
-      final data = jsonDecode(message);
-      if (kDebugMode) {
-        print('📩 From client: $data');
-      }
-
-      // Track which player this socket belongs to
-      if (data['type'] == 'join' && data['name'] != null) {
-        playerName = data['name'];
-      }
-    }, onDone: () {
-      _connectedClients.remove(socket);
-      if (kDebugMode) {
-        print('❌ Client disconnected');
-      }
-
-      // Remove the player from the session if we know their name
-      if (playerName != null) {
-        _players.removeWhere((p) => p['name'] == playerName);
+    socket.listen(
+      (message) {
+        final data = jsonDecode(message);
         if (kDebugMode) {
-          print('👋 Player $playerName removed from session');
+          print('📩 From client: $data');
         }
-        _broadcastCombatants();
-        _broadcastToClients({
-          'type': 'player_left',
-          'name': playerName,
-          'players': _players,
-          'monsters': _monsters,
-          'currentTurnIndex': _currentTurnIndex,
-        });
-      }
-    });
 
-    socket.add(jsonEncode({
-      'type': 'welcome',
-      'players': _players,
-      'monsters': _monsters,
-      'currentTurnIndex': _currentTurnIndex,
-      'settings': _sessionSettings,
-    }));
+        // Track which player this socket belongs to
+        if (data['type'] == 'join' && data['name'] != null) {
+          playerName = data['name'];
+        }
+      },
+      onDone: () {
+        _connectedClients.remove(socket);
+        if (kDebugMode) {
+          print('❌ Client disconnected');
+        }
+
+        // Remove the player from the session if we know their name
+        if (playerName != null) {
+          _players.removeWhere((p) => p['name'] == playerName);
+          if (kDebugMode) {
+            print('👋 Player $playerName removed from session');
+          }
+          _broadcastCombatants();
+          _broadcastToClients({
+            ..._combatantsMessage('player_left'),
+            'name': playerName,
+          });
+        }
+      },
+    );
+
+    socket.add(
+      jsonEncode({
+        ..._combatantsMessage('welcome'),
+        'settings': _sessionSettings,
+      }),
+    );
   }
 
   void _broadcastToClients(Map<String, dynamic> data) {
     final jsonData = jsonEncode(data);
     if (kDebugMode) {
       print(
-        '📡 [Server] Broadcasting ${data['type']} to ${_connectedClients.length} clients');
+        '📡 [Server] Broadcasting ${data['type']} to ${_connectedClients.length} clients',
+      );
     }
     if (kDebugMode) {
       print('📡 [Server] Message: $jsonData');
@@ -307,7 +372,9 @@ class DnDMulticastServer {
 
   Future<String> _getLocalIp() async {
     final interfaces = await NetworkInterface.list(
-        type: InternetAddressType.IPv4, includeLoopback: false);
+      type: InternetAddressType.IPv4,
+      includeLoopback: false,
+    );
     for (final iface in interfaces) {
       for (final addr in iface.addresses) {
         if (!addr.isLoopback) return addr.address;
@@ -317,111 +384,119 @@ class DnDMulticastServer {
   }
 
   void addMonster(Map<String, dynamic> monster) {
-    _monsters.add(monster);
-    _broadcastCombatants();
-    if (kDebugMode) {
-      print('👾 Monster added: ${monster['name']}');
-    }
-  }
-
-  void removeMonster(String monsterName) {
-    _monsters.removeWhere((m) => m['name'] == monsterName);
+    final id = monster['id']?.toString() ?? _newCombatantId();
+    final baseName = (monster['name'] ?? 'Monster').toString();
+    _monsters.add({
+      ...monster,
+      'id': id,
+      'name': _uniqueCombatantName(baseName, exceptId: id),
+    });
     _broadcastCombatants();
   }
 
-  void updateMonsterStats(String monsterName, {int? hp, int? maxHp, int? ac}) {
-    final monsterIndex = _monsters.indexWhere((m) => m['name'] == monsterName);
-    if (monsterIndex != -1) {
-      // Create a new map to trigger stream updates
-      _monsters[monsterIndex] = {
-        ..._monsters[monsterIndex],
-        'hp': ?hp,
-        'maxHp': ?maxHp,
-        'ac': ?ac,
-      };
-      _broadcastCombatants();
-      if (kDebugMode) {
-        print('📊 Monster stats updated for: $monsterName (HP: ${_monsters[monsterIndex]['hp']}/${_monsters[monsterIndex]['maxHp']}, AC: ${_monsters[monsterIndex]['ac']})');
-      }
-    }
+  void removeMonsterById(String id) {
+    final before = _monsters.length;
+    _monsters.removeWhere((m) => m['id'] == id);
+    if (_monsters.length != before) _broadcastCombatants();
   }
 
-  void updateMonsterName(String oldName, String newName) {
-    final monsterIndex = _monsters.indexWhere((m) => m['name'] == oldName);
-    if (monsterIndex != -1) {
-      _monsters[monsterIndex]['name'] = newName;
-      _broadcastCombatants();
-      if (kDebugMode) {
-        print('📝 Monster name updated: $oldName -> $newName');
-      }
-    }
+  void removePlayerById(String id) {
+    final before = _players.length;
+    _players.removeWhere((p) => p['id'] == id);
+    if (_players.length != before) _broadcastCombatants();
+  }
+
+  void updateMonsterStatsById(String id, {int? hp, int? maxHp, int? ac}) {
+    final index = _monsters.indexWhere((m) => m['id'] == id);
+    if (index == -1) return;
+    _monsters[index] = {
+      ..._monsters[index],
+      'hp': ?hp,
+      'maxHp': ?maxHp,
+      'ac': ?ac,
+    };
+    _broadcastCombatants();
+  }
+
+  void updateMonsterNameById(String id, String newName) {
+    final index = _monsters.indexWhere((m) => m['id'] == id);
+    if (index == -1) return;
+    final unique = _uniqueCombatantName(newName, exceptId: id);
+    _monsters[index] = {..._monsters[index], 'name': unique};
+    _broadcastCombatants();
   }
 
   void nextTurn() {
-    final totalCombatants = _players.length + _monsters.length;
-    if (totalCombatants > 0) {
-      _currentTurnIndex = (_currentTurnIndex + 1) % totalCombatants;
-      _broadcastCombatants();
-      if (kDebugMode) {
-        print('➡️ Turn advanced to index: $_currentTurnIndex');
-      }
-    }
+    final sorted = _sortedCombatants();
+    if (sorted.isEmpty) return;
+    _ensureCurrentTurn();
+    final index = sorted.indexWhere((c) => c['id'] == _currentTurnId);
+    final next = sorted[((index < 0 ? 0 : index) + 1) % sorted.length];
+    _currentTurnId = next['id'] as String?;
+    _broadcastCombatants();
   }
 
   void _broadcastCombatants() {
-    // Combine and sort by initiative (highest to lowest)
-    final allCombatants = [..._players, ..._monsters];
-    allCombatants.sort((a, b) {
-      final aInit = a['initiative'] ?? 0;
-      final bInit = b['initiative'] ?? 0;
-      return bInit.compareTo(aInit); // Descending order
-    });
-
-    // Ensure turn index is valid
-    if (_currentTurnIndex >= allCombatants.length) {
-      _currentTurnIndex = 0;
-    }
-
-    if (kDebugMode) {
-      print(
-        '📊 Broadcasting combatants: ${_players.length} players, ${_monsters.length} monsters');
-    }
-
-    _playerStreamController.add(allCombatants);
-    _broadcastToClients({
-      'type': 'combatants_updated',
-      'players': _players,
-      'monsters': _monsters,
-      'currentTurnIndex': _currentTurnIndex,
-    });
+    _ensureCurrentTurn();
+    final sorted = _sortedCombatants();
+    _playerStreamController.add(_annotated(sorted));
+    _broadcastToClients(_combatantsMessage('combatants_updated'));
   }
 
-  Future<void> updateInitiative(String name, int initiative) async {
-    // Try to find in players first
-    final playerIndex = _players.indexWhere((p) => p['name'] == name);
+  void _updateInitiativeForId(String id, int initiative) {
+    final playerIndex = _players.indexWhere((p) => p['id'] == id);
     if (playerIndex != -1) {
-      _players[playerIndex]['initiative'] = initiative;
+      _players[playerIndex] = {
+        ..._players[playerIndex],
+        'initiative': initiative,
+      };
       _broadcastCombatants();
-      if (kDebugMode) {
-        print('🎲 Initiative updated for player $name: $initiative');
-      }
       return;
     }
-
-    // Try to find in monsters
-    final monsterIndex = _monsters.indexWhere((m) => m['name'] == name);
+    final monsterIndex = _monsters.indexWhere((m) => m['id'] == id);
     if (monsterIndex != -1) {
-      _monsters[monsterIndex]['initiative'] = initiative;
+      _monsters[monsterIndex] = {
+        ..._monsters[monsterIndex],
+        'initiative': initiative,
+      };
       _broadcastCombatants();
-      if (kDebugMode) {
-        print('🎲 Initiative updated for monster $name: $initiative');
-      }
-      return;
     }
+  }
 
-    if (kDebugMode) {
-      print('⚠️ Combatant $name not found for initiative update');
+  Future<void> updateInitiativeById(String id, int initiative) async {
+    _updateInitiativeForId(id, initiative);
+  }
+
+  // Name-based wrappers remain for HTTP endpoints and older callers.
+  Future<void> updateInitiative(String name, int initiative) async {
+    final id = [..._players, ..._monsters].firstWhere(
+      (c) => c['name'] == name,
+      orElse: () => const <String, dynamic>{},
+    )['id'];
+    if (id != null) await updateInitiativeById(id.toString(), initiative);
+  }
+
+  void removeMonster(String monsterName) {
+    for (final m in List<Map<String, dynamic>>.from(_monsters)) {
+      if (m['name'] == monsterName) removeMonsterById(m['id'] as String);
     }
+  }
+
+  void updateMonsterStats(String monsterName, {int? hp, int? maxHp, int? ac}) {
+    final match = _monsters.where((m) => m['name'] == monsterName);
+    if (match.isEmpty) return;
+    updateMonsterStatsById(
+      match.first['id'] as String,
+      hp: hp,
+      maxHp: maxHp,
+      ac: ac,
+    );
+  }
+
+  void updateMonsterName(String oldName, String newName) {
+    final match = _monsters.where((m) => m['name'] == oldName);
+    if (match.isEmpty) return;
+    updateMonsterNameById(match.first['id'] as String, newName);
   }
 
   Future<void> stop() async {

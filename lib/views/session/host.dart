@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:dnd/configs/colours.dart';
 import 'package:dnd/classes/server.dart';
@@ -37,9 +38,8 @@ class HostPage extends StatefulWidget {
 
 class _HostPageState extends State<HostPage> {
   bool _stopping = false;
-  int _currentTurnIndex = 0;
   Timer? _hpAdjustmentTimer;
-  String? _adjustingMonsterName;
+  String? _adjustingMonsterId;
   int? _adjustingMonsterHP;
   int _adjustmentAmount = 0;
 
@@ -88,44 +88,78 @@ class _HostPageState extends State<HostPage> {
     );
   }
 
-  void _showInitiativeDialog(String playerName, int currentInitiative) {
+  Future<void> _showInitiativeDialog(
+    String combatantId,
+    String displayName,
+    int currentInitiative,
+  ) async {
     final loc = AppLocalizations.of(context)!;
-    final TextEditingController controller = TextEditingController(
+    final controller = TextEditingController(
       text: currentInitiative.toString(),
     );
-
-    showDndDialog(
+    String? error;
+    final value = await showDndDialog<int>(
       context: context,
-      builder: (context) {
-        return AlertDialog(
-          title: Text(loc.setInitiativeFor(playerName)),
-          content: TextField(
-            controller: controller,
-            keyboardType: TextInputType.number,
-            decoration: InputDecoration(
-              labelText: loc.initiative,
-              border: OutlineInputBorder(),
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, setDialogState) {
+          void submit() {
+            final parsed = int.tryParse(controller.text.trim());
+            if (parsed == null || parsed < -99 || parsed > 99) {
+              setDialogState(() => error = loc.invalidNumber);
+              return;
+            }
+            Navigator.of(dialogContext).pop(parsed);
+          }
+
+          return AlertDialog(
+            title: Text(loc.setInitiativeFor(displayName)),
+            content: TextField(
+              controller: controller,
+              keyboardType: const TextInputType.numberWithOptions(signed: true),
+              inputFormatters: [
+                FilteringTextInputFormatter.allow(RegExp(r'^-?\d{0,2}')),
+              ],
+              decoration: InputDecoration(
+                labelText: loc.initiative,
+                errorText: error,
+                border: const OutlineInputBorder(),
+              ),
+              autofocus: true,
+              onSubmitted: (_) => submit(),
             ),
-            autofocus: true,
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(),
-              child: Text(loc.cancel),
-            ),
-            TextButton(
-              onPressed: () {
-                final value =
-                    int.tryParse(controller.text) ?? currentInitiative;
-                widget.server.updateInitiative(playerName, value);
-                Navigator.of(context).pop();
-              },
-              child: Text(loc.save),
-            ),
-          ],
-        );
-      },
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(dialogContext).pop(),
+                child: Text(loc.cancel),
+              ),
+              TextButton(onPressed: submit, child: Text(loc.save)),
+            ],
+          );
+        },
+      ),
     );
+    if (value != null) {
+      await widget.server.updateInitiativeById(combatantId, value);
+    }
+  }
+
+  Future<void> _confirmRemovePlayer(Map<String, dynamic> player) async {
+    final loc = AppLocalizations.of(context)!;
+    final id = player['id'] as String?;
+    final name = player['name']?.toString() ?? '';
+    if (id == null) return;
+    final confirmed = await showDndConfirmDialog(
+      context,
+      title: loc.removePlayer,
+      message: loc.removePlayerConfirm(name),
+      confirmLabel: loc.removePlayer,
+      cancelLabel: loc.cancel,
+      iconAsset: DndIcons.person,
+      destructive: true,
+    );
+    if (confirmed == true) {
+      widget.server.removePlayerById(id);
+    }
   }
 
   @override
@@ -189,14 +223,7 @@ class _HostPageState extends State<HostPage> {
                                 : loc.noPlayersConnected,
                             child: FilledButton.icon(
                               onPressed: totalCombatants > 0
-                                  ? () {
-                                      widget.server.nextTurn();
-                                      setState(() {
-                                        _currentTurnIndex =
-                                            (_currentTurnIndex + 1) %
-                                            totalCombatants;
-                                      });
-                                    }
+                                  ? widget.server.nextTurn
                                   : null,
                               icon: const Icon(
                                 Icons.skip_next_rounded,
@@ -226,8 +253,10 @@ class _HostPageState extends State<HostPage> {
                           itemCount: players.length,
                           itemBuilder: (context, index) {
                             final player = players[index];
+                            final combatantId = player['id'] as String?;
                             final currentInitiative = player['initiative'] ?? 0;
-                            final isCurrentTurn = index == _currentTurnIndex;
+                            final isCurrentTurn =
+                                player['isCurrentTurn'] == true;
                             final isMonster = player['isMonster'] == true;
                             final hpText = isMonster
                                 ? 'HP: ${player['hp']}/${player['maxHp']} | AC: ${player['ac']}'
@@ -298,7 +327,7 @@ class _HostPageState extends State<HostPage> {
                                             ],
                                           ),
                                         ),
-                                        if (isMonster)
+                                        if (isMonster && combatantId != null)
                                           IconButton(
                                             icon: Icon(
                                               Icons.close_rounded,
@@ -307,18 +336,34 @@ class _HostPageState extends State<HostPage> {
                                             ),
                                             tooltip: loc.delete,
                                             onPressed: () {
-                                              widget.server.removeMonster(
-                                                player['name'],
+                                              widget.server.removeMonsterById(
+                                                combatantId,
                                               );
                                             },
                                           ),
+                                        if (!isMonster && combatantId != null)
+                                          IconButton(
+                                            icon: Icon(
+                                              Icons.person_remove_outlined,
+                                              color: p.textSecondary,
+                                              size: 18,
+                                            ),
+                                            tooltip: loc.removePlayer,
+                                            onPressed: () =>
+                                                _confirmRemovePlayer(player),
+                                          ),
                                         GestureDetector(
-                                          onTap: () {
-                                            _showInitiativeDialog(
-                                              player['name'],
-                                              currentInitiative,
-                                            );
-                                          },
+                                          onTap: combatantId == null
+                                              ? null
+                                              : () {
+                                                  _showInitiativeDialog(
+                                                    combatantId,
+                                                    player['name']
+                                                            ?.toString() ??
+                                                        '',
+                                                    currentInitiative,
+                                                  );
+                                                },
                                           child: DndBadge(
                                             label:
                                                 '${loc.initiativeLabel}: $currentInitiative',
@@ -346,14 +391,14 @@ class _HostPageState extends State<HostPage> {
                                           _buildHPButton(
                                             icon: Icons.remove_rounded,
                                             onPressed: () => _adjustMonsterHP(
-                                              player['name'],
+                                              combatantId ?? '',
                                               player['hp'],
                                               player['maxHp'],
                                               -1,
                                             ),
                                             onLongPressStart: (_) =>
                                                 _startContinuousHPAdjustment(
-                                                  player['name'],
+                                                  combatantId ?? '',
                                                   player['hp'],
                                                   player['maxHp'],
                                                   -1,
@@ -365,14 +410,14 @@ class _HostPageState extends State<HostPage> {
                                           _buildHPButton(
                                             icon: Icons.add_rounded,
                                             onPressed: () => _adjustMonsterHP(
-                                              player['name'],
+                                              combatantId ?? '',
                                               player['hp'],
                                               player['maxHp'],
                                               1,
                                             ),
                                             onLongPressStart: (_) =>
                                                 _startContinuousHPAdjustment(
-                                                  player['name'],
+                                                  combatantId ?? '',
                                                   player['hp'],
                                                   player['maxHp'],
                                                   1,
@@ -602,145 +647,192 @@ class _HostPageState extends State<HostPage> {
   }
 
   void _editMonsterName(Map<String, dynamic> monster) {
+    final id = monster['id'] as String?;
+    if (id == null) return;
     final loc = AppLocalizations.of(context)!;
-    final TextEditingController nameController = TextEditingController(
-      text: monster['name'],
+    final nameController = TextEditingController(
+      text: monster['name']?.toString() ?? '',
     );
+    String? error;
 
     showDndDialog(
       context: context,
-      builder: (context) {
-        return AlertDialog(
-          title: Text(loc.editNameFor(monster['name'])),
-          content: TextField(
-            controller: nameController,
-            decoration: InputDecoration(
-              labelText: loc.name,
-              border: OutlineInputBorder(),
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, setDialogState) {
+          void submit() {
+            final newName = nameController.text.trim();
+            if (newName.isEmpty) {
+              setDialogState(() => error = loc.combatantNameRequired);
+              return;
+            }
+            widget.server.updateMonsterNameById(id, newName);
+            Navigator.of(dialogContext).pop();
+          }
+
+          return AlertDialog(
+            title: Text(loc.editNameFor(monster['name'])),
+            content: TextField(
+              controller: nameController,
+              autofocus: true,
+              decoration: InputDecoration(
+                labelText: loc.name,
+                errorText: error,
+                border: const OutlineInputBorder(),
+              ),
+              onSubmitted: (_) => submit(),
             ),
-            autofocus: true,
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: Text(loc.cancel),
-            ),
-            TextButton(
-              onPressed: () {
-                final newName = nameController.text.trim();
-                if (newName.isNotEmpty && newName != monster['name']) {
-                  widget.server.updateMonsterName(monster['name'], newName);
-                  Navigator.pop(context);
-                  setState(() {});
-                } else {
-                  Navigator.pop(context);
-                }
-              },
-              child: Text(loc.save),
-            ),
-          ],
-        );
-      },
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(dialogContext).pop(),
+                child: Text(loc.cancel),
+              ),
+              TextButton(onPressed: submit, child: Text(loc.save)),
+            ],
+          );
+        },
+      ),
     );
   }
 
   void _editMonsterHP(Map<String, dynamic> monster) {
+    final id = monster['id'] as String?;
+    if (id == null) return;
     final loc = AppLocalizations.of(context)!;
-    final TextEditingController hpController = TextEditingController(
-      text: monster['hp'].toString(),
-    );
-    final TextEditingController maxHpController = TextEditingController(
+    final hpController = TextEditingController(text: monster['hp'].toString());
+    final maxHpController = TextEditingController(
       text: monster['maxHp'].toString(),
     );
+    final digits = FilteringTextInputFormatter.digitsOnly;
+    String? hpError;
+    String? maxError;
 
     showDndDialog(
       context: context,
-      builder: (context) {
-        return AlertDialog(
-          title: Text(loc.editHpFor(monster['name'])),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextField(
-                controller: hpController,
-                keyboardType: TextInputType.number,
-                decoration: InputDecoration(
-                  labelText: loc.currenthp,
-                  border: OutlineInputBorder(),
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, setDialogState) {
+          void submit() {
+            final maxHp = int.tryParse(maxHpController.text.trim());
+            final hp = int.tryParse(hpController.text.trim());
+            if (maxHp == null || maxHp < 0) {
+              setDialogState(() {
+                maxError = loc.hpMaxInvalid;
+                hpError = null;
+              });
+              return;
+            }
+            if (hp == null || hp < 0 || hp > maxHp) {
+              setDialogState(() {
+                hpError = loc.hpValueInvalid;
+                maxError = null;
+              });
+              return;
+            }
+            widget.server.updateMonsterStatsById(id, hp: hp, maxHp: maxHp);
+            Navigator.of(dialogContext).pop();
+          }
+
+          return AlertDialog(
+            title: Text(loc.editHpFor(monster['name'])),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextField(
+                  controller: maxHpController,
+                  keyboardType: TextInputType.number,
+                  inputFormatters: [digits],
+                  onChanged: (_) {
+                    if (maxError != null || hpError != null) {
+                      setDialogState(() {
+                        maxError = null;
+                        hpError = null;
+                      });
+                    }
+                  },
+                  decoration: InputDecoration(
+                    labelText: loc.maxhp,
+                    errorText: maxError,
+                    border: const OutlineInputBorder(),
+                  ),
                 ),
-              ),
-              const SizedBox(height: 16),
-              TextField(
-                controller: maxHpController,
-                keyboardType: TextInputType.number,
-                decoration: InputDecoration(
-                  labelText: loc.maxhp,
-                  border: OutlineInputBorder(),
+                const SizedBox(height: 16),
+                TextField(
+                  controller: hpController,
+                  keyboardType: TextInputType.number,
+                  inputFormatters: [digits],
+                  onChanged: (_) {
+                    if (hpError != null) {
+                      setDialogState(() => hpError = null);
+                    }
+                  },
+                  decoration: InputDecoration(
+                    labelText: loc.currenthp,
+                    errorText: hpError,
+                    border: const OutlineInputBorder(),
+                  ),
                 ),
+              ],
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(dialogContext).pop(),
+                child: Text(loc.cancel),
               ),
+              TextButton(onPressed: submit, child: Text(loc.save)),
             ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: Text(loc.cancel),
-            ),
-            TextButton(
-              onPressed: () {
-                final hp = int.tryParse(hpController.text) ?? monster['hp'];
-                final maxHp =
-                    int.tryParse(maxHpController.text) ?? monster['maxHp'];
-                widget.server.updateMonsterStats(
-                  monster['name'],
-                  hp: hp,
-                  maxHp: maxHp,
-                );
-                Navigator.pop(context);
-              },
-              child: Text(loc.save),
-            ),
-          ],
-        );
-      },
+          );
+        },
+      ),
     );
   }
 
   void _editMonsterAC(Map<String, dynamic> monster) {
+    final id = monster['id'] as String?;
+    if (id == null) return;
     final loc = AppLocalizations.of(context)!;
-    final TextEditingController acController = TextEditingController(
-      text: monster['ac'].toString(),
-    );
+    final acController = TextEditingController(text: monster['ac'].toString());
+    String? error;
 
     showDndDialog(
       context: context,
-      builder: (context) {
-        return AlertDialog(
-          title: Text(loc.editAcFor(monster['name'])),
-          content: TextField(
-            controller: acController,
-            keyboardType: TextInputType.number,
-            decoration: InputDecoration(
-              labelText: loc.armorClass,
-              border: OutlineInputBorder(),
-            ),
-            autofocus: true,
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: Text(loc.cancel),
-            ),
-            TextButton(
-              onPressed: () {
-                final ac = int.tryParse(acController.text) ?? monster['ac'];
-                widget.server.updateMonsterStats(monster['name'], ac: ac);
-                Navigator.pop(context);
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, setDialogState) {
+          void submit() {
+            final ac = int.tryParse(acController.text.trim());
+            if (ac == null || ac < 0) {
+              setDialogState(() => error = loc.acInvalid);
+              return;
+            }
+            widget.server.updateMonsterStatsById(id, ac: ac);
+            Navigator.of(dialogContext).pop();
+          }
+
+          return AlertDialog(
+            title: Text(loc.editAcFor(monster['name'])),
+            content: TextField(
+              controller: acController,
+              keyboardType: TextInputType.number,
+              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+              autofocus: true,
+              onChanged: (_) {
+                if (error != null) setDialogState(() => error = null);
               },
-              child: Text(loc.save),
+              onSubmitted: (_) => submit(),
+              decoration: InputDecoration(
+                labelText: loc.armorClass,
+                errorText: error,
+                border: const OutlineInputBorder(),
+              ),
             ),
-          ],
-        );
-      },
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(dialogContext).pop(),
+                child: Text(loc.cancel),
+              ),
+              TextButton(onPressed: submit, child: Text(loc.save)),
+            ],
+          );
+        },
+      ),
     );
   }
 
@@ -773,40 +865,35 @@ class _HostPageState extends State<HostPage> {
   }
 
   void _adjustMonsterHP(
-    String monsterName,
+    String monsterId,
     int currentHP,
     int maxHP,
     int adjustment,
   ) {
+    if (monsterId.isEmpty) return;
     final newHP = (currentHP + adjustment).clamp(0, maxHP);
-    widget.server.updateMonsterStats(monsterName, hp: newHP);
+    widget.server.updateMonsterStatsById(monsterId, hp: newHP);
   }
 
   void _startContinuousHPAdjustment(
-    String monsterName,
+    String monsterId,
     int currentHP,
     int maxHP,
     int adjustment,
   ) {
-    _adjustingMonsterName = monsterName;
+    if (monsterId.isEmpty) return;
+    _adjustingMonsterId = monsterId;
     _adjustingMonsterHP = currentHP;
     _adjustmentAmount = adjustment;
 
-    // Initial adjustment
-    _adjustMonsterHP(monsterName, currentHP, maxHP, adjustment);
+    _adjustMonsterHP(monsterId, currentHP, maxHP, adjustment);
 
-    // Start continuous adjustment after a delay
     _hpAdjustmentTimer = Timer.periodic(const Duration(milliseconds: 100), (
       timer,
     ) {
       if (_adjustingMonsterHP != null) {
         _adjustingMonsterHP = _adjustingMonsterHP! + _adjustmentAmount;
-        _adjustMonsterHP(
-          _adjustingMonsterName!,
-          _adjustingMonsterHP!,
-          maxHP,
-          0,
-        );
+        _adjustMonsterHP(_adjustingMonsterId!, _adjustingMonsterHP!, maxHP, 0);
       }
     });
   }
@@ -814,7 +901,7 @@ class _HostPageState extends State<HostPage> {
   void _stopContinuousHPAdjustment() {
     _hpAdjustmentTimer?.cancel();
     _hpAdjustmentTimer = null;
-    _adjustingMonsterName = null;
+    _adjustingMonsterId = null;
     _adjustingMonsterHP = null;
     _adjustmentAmount = 0;
   }

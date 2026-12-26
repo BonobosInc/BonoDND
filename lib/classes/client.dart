@@ -36,6 +36,12 @@ class DnDClient {
 
   Stream<Map<String, dynamic>> get messages => _messageController.stream;
 
+  final StreamController<void> _disconnectedController =
+      StreamController<void>.broadcast();
+
+  /// Fires when an established session connection is lost or the host stops.
+  Stream<void> get disconnected => _disconnectedController.stream;
+
   final List<String> players = [];
   final List<Map<String, dynamic>> playersData = [];
   final List<Map<String, dynamic>> monstersData = [];
@@ -122,7 +128,7 @@ class DnDClient {
       throw const SessionJoinException('rejected');
     }
     try {
-      await connectToWebSocket(ip, port);
+      await connectToWebSocket(ip, port, playerName: player.name);
     } catch (_) {
       try {
         await http
@@ -142,14 +148,22 @@ class DnDClient {
     stopListeningForServers();
   }
 
-  Future<void> connectToWebSocket(String ip, int port) async {
+  Future<void> connectToWebSocket(
+    String ip,
+    int port, {
+    String? playerName,
+  }) async {
     final uri = Uri.parse('ws://$ip:$port/ws');
 
-    _socket = await WebSocket.connect(uri.toString())
+    final socket = await WebSocket.connect(uri.toString())
         .timeout(const Duration(seconds: 8));
-    if (kDebugMode) print('🔗 Connected to $ip:$port WebSocket');
+    _socket = socket;
+    if (playerName != null) {
+      socket.add(jsonEncode({'type': 'join', 'name': playerName}));
+    }
+    if (kDebugMode) print('WS Connected to $ip:$port');
 
-    _socket!.listen(
+    socket.listen(
       (message) {
         try {
           final data = jsonDecode(message);
@@ -279,13 +293,31 @@ class DnDClient {
           if (kDebugMode) print('⚠️ Invalid WS message: $err');
         }
       },
-      onDone: () {
-        if (kDebugMode) print('🔌 WebSocket closed.');
-      },
+      onDone: _handleSocketClosed,
       onError: (err) {
-        if (kDebugMode) print('❗ WebSocket error: $err');
+        if (kDebugMode) print('WebSocket error: $err');
+        _handleSocketClosed();
       },
     );
+  }
+
+  void _handleSocketClosed() {
+    final wasConnected = isConnected;
+    _socket = null;
+    connectedIp = null;
+    connectedPort = null;
+    playerName = null;
+    sessionName = null;
+    players.clear();
+    playersData.clear();
+    monstersData.clear();
+    sessionSettings = null;
+    if (!_playerListController.isClosed) {
+      _playerListController.add(List.from(players));
+    }
+    if (wasConnected && !_disconnectedController.isClosed) {
+      _disconnectedController.add(null);
+    }
   }
 
   // i need a function to get data from the /allstats endpoint

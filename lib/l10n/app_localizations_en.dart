@@ -1376,6 +1376,42 @@ class AppLocalizationsEn extends AppLocalizations {
   String get connectByIp => 'Connect by IP';
 
   @override
+  String get removePlayer => 'Remove Player';
+
+  @override
+  String removePlayerConfirm(String name) {
+    return 'Remove $name from the initiative list?';
+  }
+
+  @override
+  String get sessionEndedTitle => 'Session ended';
+
+  @override
+  String get sessionEndedMessage => 'The connection to the host was lost.';
+
+  @override
+  String get backToHome => 'Back to Home';
+
+  @override
+  String get rejoin => 'Rejoin';
+
+  @override
+  String get quitSessionConfirm => 'Quit session?';
+
+  @override
+  String get quitSessionConfirmMessage =>
+      'You will leave the session and stop sharing your character stats.';
+
+  @override
+  String get combatantNameRequired => 'Enter a name.';
+
+  @override
+  String get invalidNumber => 'Enter a valid number.';
+
+  @override
+  String get acInvalid => 'Enter an armor class of 0 or greater.';
+
+  @override
   String get ipAddressLabel => 'IP address';
 
   @override
@@ -2084,9 +2120,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get notesSubtitle => 'Character notes, quests & reminders';
-
-  @override
-  String get backToHome => 'Back to Home';
 
   @override
   String get profileDetailsTab => 'Details';

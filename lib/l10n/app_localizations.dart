@@ -2699,6 +2699,72 @@ abstract class AppLocalizations {
   /// **'Per IP verbinden'**
   String get connectByIp;
 
+  /// No description provided for @removePlayer.
+  ///
+  /// In de, this message translates to:
+  /// **'Spieler entfernen'**
+  String get removePlayer;
+
+  /// No description provided for @removePlayerConfirm.
+  ///
+  /// In de, this message translates to:
+  /// **'{name} aus der Initiativliste entfernen?'**
+  String removePlayerConfirm(String name);
+
+  /// No description provided for @sessionEndedTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Sitzung beendet'**
+  String get sessionEndedTitle;
+
+  /// No description provided for @sessionEndedMessage.
+  ///
+  /// In de, this message translates to:
+  /// **'Die Verbindung zum Host wurde getrennt.'**
+  String get sessionEndedMessage;
+
+  /// No description provided for @backToHome.
+  ///
+  /// In de, this message translates to:
+  /// **'Zurück zur Startseite'**
+  String get backToHome;
+
+  /// No description provided for @rejoin.
+  ///
+  /// In de, this message translates to:
+  /// **'Erneut beitreten'**
+  String get rejoin;
+
+  /// No description provided for @quitSessionConfirm.
+  ///
+  /// In de, this message translates to:
+  /// **'Sitzung verlassen?'**
+  String get quitSessionConfirm;
+
+  /// No description provided for @quitSessionConfirmMessage.
+  ///
+  /// In de, this message translates to:
+  /// **'Du verlässt die Sitzung und teilst deine Charakterwerte nicht mehr.'**
+  String get quitSessionConfirmMessage;
+
+  /// No description provided for @combatantNameRequired.
+  ///
+  /// In de, this message translates to:
+  /// **'Gib einen Namen ein.'**
+  String get combatantNameRequired;
+
+  /// No description provided for @invalidNumber.
+  ///
+  /// In de, this message translates to:
+  /// **'Gib eine gültige Zahl ein.'**
+  String get invalidNumber;
+
+  /// No description provided for @acInvalid.
+  ///
+  /// In de, this message translates to:
+  /// **'Gib eine Rüstungsklasse von 0 oder mehr ein.'**
+  String get acInvalid;
+
   /// No description provided for @ipAddressLabel.
   ///
   /// In de, this message translates to:
@@ -4042,12 +4108,6 @@ abstract class AppLocalizations {
   /// In de, this message translates to:
   /// **'Charakternotizen, Quests & Erinnerungen'**
   String get notesSubtitle;
-
-  /// No description provided for @backToHome.
-  ///
-  /// In de, this message translates to:
-  /// **'Zurück zur Startseite'**
-  String get backToHome;
 
   /// No description provided for @profileDetailsTab.
   ///

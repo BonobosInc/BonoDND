@@ -1386,6 +1386,42 @@ class AppLocalizationsDe extends AppLocalizations {
   String get connectByIp => 'Per IP verbinden';
 
   @override
+  String get removePlayer => 'Spieler entfernen';
+
+  @override
+  String removePlayerConfirm(String name) {
+    return '$name aus der Initiativliste entfernen?';
+  }
+
+  @override
+  String get sessionEndedTitle => 'Sitzung beendet';
+
+  @override
+  String get sessionEndedMessage => 'Die Verbindung zum Host wurde getrennt.';
+
+  @override
+  String get backToHome => 'Zurück zur Startseite';
+
+  @override
+  String get rejoin => 'Erneut beitreten';
+
+  @override
+  String get quitSessionConfirm => 'Sitzung verlassen?';
+
+  @override
+  String get quitSessionConfirmMessage =>
+      'Du verlässt die Sitzung und teilst deine Charakterwerte nicht mehr.';
+
+  @override
+  String get combatantNameRequired => 'Gib einen Namen ein.';
+
+  @override
+  String get invalidNumber => 'Gib eine gültige Zahl ein.';
+
+  @override
+  String get acInvalid => 'Gib eine Rüstungsklasse von 0 oder mehr ein.';
+
+  @override
   String get ipAddressLabel => 'IP-Adresse';
 
   @override
@@ -2101,9 +2137,6 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get notesSubtitle => 'Charakternotizen, Quests & Erinnerungen';
-
-  @override
-  String get backToHome => 'Zurück zur Startseite';
 
   @override
   String get profileDetailsTab => 'Details';
