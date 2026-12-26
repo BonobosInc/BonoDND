@@ -5,6 +5,8 @@ import 'package:dnd/classes/wiki_classes.dart';
 import 'package:dnd/l10n/app_localizations.dart';
 import 'package:dnd/configs/colours.dart';
 
+import 'package:dnd/widgets/dnd_unsaved_guard.dart';
+
 class AddCreaturePage extends StatefulWidget {
   final Future<void> Function(Creature) onSave;
   final Creature? existingCreature;
@@ -46,6 +48,17 @@ class AddCreaturePageState extends State<AddCreaturePage> {
   final List<Trait> _traits = [];
   final List<CAction> _actions = [];
   final List<Legendary> _legendaryActions = [];
+  late final List<TextEditingController> _dirtyControllers;
+  late final List<String> _initialValues;
+  bool _edited = false;
+
+  bool get _isDirty {
+    if (_edited) return true;
+    for (var i = 0; i < _dirtyControllers.length; i++) {
+      if (_dirtyControllers[i].text != _initialValues[i]) return true;
+    }
+    return false;
+  }
 
   @override
   void initState() {
@@ -53,6 +66,31 @@ class AddCreaturePageState extends State<AddCreaturePage> {
     if (widget.existingCreature != null) {
       _loadExistingCreature();
     }
+    _dirtyControllers = [
+      _nameController,
+      _sizeController,
+      _typeController,
+      _alignmentController,
+      _acController,
+      _hpController,
+      _speedController,
+      _strController,
+      _dexController,
+      _conController,
+      _intController,
+      _wisController,
+      _chaController,
+      _savesController,
+      _skillsController,
+      _resistancesController,
+      _vulnerabilitiesController,
+      _immunitiesController,
+      _conditionImmunitiesController,
+      _sensesController,
+      _languagesController,
+      _crController,
+    ];
+    _initialValues = _dirtyControllers.map((c) => c.text).toList();
   }
 
   void _loadExistingCreature() {
@@ -117,6 +155,7 @@ class AddCreaturePageState extends State<AddCreaturePage> {
       builder: (context) => TraitDialog(),
     );
     if (trait != null) {
+      _edited = true;
       setState(() => _traits.add(trait));
     }
   }
@@ -127,6 +166,7 @@ class AddCreaturePageState extends State<AddCreaturePage> {
       builder: (context) => ActionDialog(),
     );
     if (action != null) {
+      _edited = true;
       setState(() => _actions.add(action));
     }
   }
@@ -137,6 +177,7 @@ class AddCreaturePageState extends State<AddCreaturePage> {
       builder: (context) => LegendaryDialog(),
     );
     if (legendary != null) {
+      _edited = true;
       setState(() => _legendaryActions.add(legendary));
     }
   }
@@ -188,431 +229,436 @@ class AddCreaturePageState extends State<AddCreaturePage> {
   @override
   Widget build(BuildContext context) {
     final loc = AppLocalizations.of(context)!;
-    return Scaffold(
-      appBar: DndAppBar(
-        title: loc.addMonster,
-        iconAsset: DndIcons.monster,
-        actions: [IconButton(icon: Icon(Icons.save), onPressed: _saveCreature)],
-      ),
-      body: SingleChildScrollView(
-        padding: EdgeInsets.all(16.0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Card(
-              elevation: 4,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
-              color: AppColors.cardColor,
-              child: Padding(
-                padding: const EdgeInsets.all(16.0),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      loc.basicInfo,
-                      style: TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold,
-                        color: AppColors.textColorLight,
+    return DndUnsavedGuard(
+      isDirty: () => _isDirty,
+      child: Scaffold(
+        appBar: DndAppBar(
+          title: loc.addMonster,
+          iconAsset: DndIcons.monster,
+          actions: [
+            IconButton(icon: Icon(Icons.save), onPressed: _saveCreature),
+          ],
+        ),
+        body: SingleChildScrollView(
+          padding: EdgeInsets.all(16.0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Card(
+                elevation: 4,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                color: AppColors.cardColor,
+                child: Padding(
+                  padding: const EdgeInsets.all(16.0),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        loc.basicInfo,
+                        style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold,
+                          color: AppColors.textColorLight,
+                        ),
                       ),
-                    ),
-                    SizedBox(height: 12),
-                    TextField(
-                      controller: _nameController,
-                      decoration: InputDecoration(
-                        labelText: loc.name,
-                        border: OutlineInputBorder(),
-                        filled: true,
-                        fillColor: AppColors.primaryColor,
+                      SizedBox(height: 12),
+                      TextField(
+                        controller: _nameController,
+                        decoration: InputDecoration(
+                          labelText: loc.name,
+                          border: OutlineInputBorder(),
+                          filled: true,
+                          fillColor: AppColors.primaryColor,
+                        ),
                       ),
-                    ),
-                    SizedBox(height: 12),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: TextField(
-                            controller: _sizeController,
-                            decoration: InputDecoration(
-                              labelText: loc.size,
-                              border: OutlineInputBorder(),
-                              filled: true,
-                              fillColor: AppColors.primaryColor,
+                      SizedBox(height: 12),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: TextField(
+                              controller: _sizeController,
+                              decoration: InputDecoration(
+                                labelText: loc.size,
+                                border: OutlineInputBorder(),
+                                filled: true,
+                                fillColor: AppColors.primaryColor,
+                              ),
                             ),
                           ),
-                        ),
-                        SizedBox(width: 12),
-                        Expanded(
-                          child: TextField(
-                            controller: _typeController,
-                            decoration: InputDecoration(
-                              labelText: loc.type,
-                              border: OutlineInputBorder(),
-                              filled: true,
-                              fillColor: AppColors.primaryColor,
+                          SizedBox(width: 12),
+                          Expanded(
+                            child: TextField(
+                              controller: _typeController,
+                              decoration: InputDecoration(
+                                labelText: loc.type,
+                                border: OutlineInputBorder(),
+                                filled: true,
+                                fillColor: AppColors.primaryColor,
+                              ),
                             ),
                           ),
-                        ),
-                      ],
-                    ),
-                    SizedBox(height: 12),
-                    TextField(
-                      controller: _alignmentController,
-                      decoration: InputDecoration(
-                        labelText: loc.alignment,
-                        border: OutlineInputBorder(),
-                        filled: true,
-                        fillColor: AppColors.primaryColor,
+                        ],
                       ),
-                    ),
-                  ],
+                      SizedBox(height: 12),
+                      TextField(
+                        controller: _alignmentController,
+                        decoration: InputDecoration(
+                          labelText: loc.alignment,
+                          border: OutlineInputBorder(),
+                          filled: true,
+                          fillColor: AppColors.primaryColor,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
-            ),
-            SizedBox(height: 16),
-            Card(
-              elevation: 4,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
-              color: AppColors.cardColor,
-              child: Padding(
-                padding: const EdgeInsets.all(16.0),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      loc.combatStats,
-                      style: TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold,
-                        color: AppColors.textColorLight,
+              SizedBox(height: 16),
+              Card(
+                elevation: 4,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                color: AppColors.cardColor,
+                child: Padding(
+                  padding: const EdgeInsets.all(16.0),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        loc.combatStats,
+                        style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold,
+                          color: AppColors.textColorLight,
+                        ),
                       ),
-                    ),
-                    SizedBox(height: 12),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: TextField(
-                            controller: _acController,
-                            decoration: InputDecoration(
-                              labelText: loc.ac,
-                              border: OutlineInputBorder(),
-                              filled: true,
-                              fillColor: AppColors.primaryColor,
-                            ),
-                            keyboardType: TextInputType.number,
-                          ),
-                        ),
-                        SizedBox(width: 12),
-                        Expanded(
-                          child: TextField(
-                            controller: _hpController,
-                            decoration: InputDecoration(
-                              labelText: loc.hp,
-                              border: OutlineInputBorder(),
-                              filled: true,
-                              fillColor: AppColors.primaryColor,
-                            ),
-                            keyboardType: TextInputType.number,
-                          ),
-                        ),
-                        SizedBox(width: 12),
-                        Expanded(
-                          child: TextField(
-                            controller: _crController,
-                            decoration: InputDecoration(
-                              labelText: loc.cr,
-                              border: OutlineInputBorder(),
-                              filled: true,
-                              fillColor: AppColors.primaryColor,
+                      SizedBox(height: 12),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: TextField(
+                              controller: _acController,
+                              decoration: InputDecoration(
+                                labelText: loc.ac,
+                                border: OutlineInputBorder(),
+                                filled: true,
+                                fillColor: AppColors.primaryColor,
+                              ),
+                              keyboardType: TextInputType.number,
                             ),
                           ),
-                        ),
-                      ],
-                    ),
-                    SizedBox(height: 12),
-                    TextField(
-                      controller: _speedController,
-                      decoration: InputDecoration(
-                        labelText: loc.speed,
-                        border: OutlineInputBorder(),
-                        filled: true,
-                        fillColor: AppColors.primaryColor,
+                          SizedBox(width: 12),
+                          Expanded(
+                            child: TextField(
+                              controller: _hpController,
+                              decoration: InputDecoration(
+                                labelText: loc.hp,
+                                border: OutlineInputBorder(),
+                                filled: true,
+                                fillColor: AppColors.primaryColor,
+                              ),
+                              keyboardType: TextInputType.number,
+                            ),
+                          ),
+                          SizedBox(width: 12),
+                          Expanded(
+                            child: TextField(
+                              controller: _crController,
+                              decoration: InputDecoration(
+                                labelText: loc.cr,
+                                border: OutlineInputBorder(),
+                                filled: true,
+                                fillColor: AppColors.primaryColor,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
-                    ),
-                  ],
+                      SizedBox(height: 12),
+                      TextField(
+                        controller: _speedController,
+                        decoration: InputDecoration(
+                          labelText: loc.speed,
+                          border: OutlineInputBorder(),
+                          filled: true,
+                          fillColor: AppColors.primaryColor,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
-            ),
-            SizedBox(height: 16),
-            Card(
-              elevation: 4,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
-              color: AppColors.cardColor,
-              child: Padding(
-                padding: const EdgeInsets.all(16.0),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      loc.abilityScores,
-                      style: TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold,
-                        color: AppColors.textColorLight,
+              SizedBox(height: 16),
+              Card(
+                elevation: 4,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                color: AppColors.cardColor,
+                child: Padding(
+                  padding: const EdgeInsets.all(16.0),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        loc.abilityScores,
+                        style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold,
+                          color: AppColors.textColorLight,
+                        ),
                       ),
-                    ),
-                    SizedBox(height: 12),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: TextField(
-                            controller: _strController,
-                            decoration: InputDecoration(
-                              labelText: loc.str,
-                              border: OutlineInputBorder(),
-                              filled: true,
-                              fillColor: AppColors.primaryColor,
+                      SizedBox(height: 12),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: TextField(
+                              controller: _strController,
+                              decoration: InputDecoration(
+                                labelText: loc.str,
+                                border: OutlineInputBorder(),
+                                filled: true,
+                                fillColor: AppColors.primaryColor,
+                              ),
+                              keyboardType: TextInputType.number,
                             ),
-                            keyboardType: TextInputType.number,
                           ),
-                        ),
-                        SizedBox(width: 8),
-                        Expanded(
-                          child: TextField(
-                            controller: _dexController,
-                            decoration: InputDecoration(
-                              labelText: loc.dex,
-                              border: OutlineInputBorder(),
-                              filled: true,
-                              fillColor: AppColors.primaryColor,
+                          SizedBox(width: 8),
+                          Expanded(
+                            child: TextField(
+                              controller: _dexController,
+                              decoration: InputDecoration(
+                                labelText: loc.dex,
+                                border: OutlineInputBorder(),
+                                filled: true,
+                                fillColor: AppColors.primaryColor,
+                              ),
+                              keyboardType: TextInputType.number,
                             ),
-                            keyboardType: TextInputType.number,
                           ),
-                        ),
-                        SizedBox(width: 8),
-                        Expanded(
-                          child: TextField(
-                            controller: _conController,
-                            decoration: InputDecoration(
-                              labelText: loc.con,
-                              border: OutlineInputBorder(),
-                              filled: true,
-                              fillColor: AppColors.primaryColor,
+                          SizedBox(width: 8),
+                          Expanded(
+                            child: TextField(
+                              controller: _conController,
+                              decoration: InputDecoration(
+                                labelText: loc.con,
+                                border: OutlineInputBorder(),
+                                filled: true,
+                                fillColor: AppColors.primaryColor,
+                              ),
+                              keyboardType: TextInputType.number,
                             ),
-                            keyboardType: TextInputType.number,
                           ),
-                        ),
-                      ],
-                    ),
-                    SizedBox(height: 12),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: TextField(
-                            controller: _intController,
-                            decoration: InputDecoration(
-                              labelText: loc.int,
-                              border: OutlineInputBorder(),
-                              filled: true,
-                              fillColor: AppColors.primaryColor,
+                        ],
+                      ),
+                      SizedBox(height: 12),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: TextField(
+                              controller: _intController,
+                              decoration: InputDecoration(
+                                labelText: loc.int,
+                                border: OutlineInputBorder(),
+                                filled: true,
+                                fillColor: AppColors.primaryColor,
+                              ),
+                              keyboardType: TextInputType.number,
                             ),
-                            keyboardType: TextInputType.number,
                           ),
-                        ),
-                        SizedBox(width: 8),
-                        Expanded(
-                          child: TextField(
-                            controller: _wisController,
-                            decoration: InputDecoration(
-                              labelText: loc.wis,
-                              border: OutlineInputBorder(),
-                              filled: true,
-                              fillColor: AppColors.primaryColor,
+                          SizedBox(width: 8),
+                          Expanded(
+                            child: TextField(
+                              controller: _wisController,
+                              decoration: InputDecoration(
+                                labelText: loc.wis,
+                                border: OutlineInputBorder(),
+                                filled: true,
+                                fillColor: AppColors.primaryColor,
+                              ),
+                              keyboardType: TextInputType.number,
                             ),
-                            keyboardType: TextInputType.number,
                           ),
-                        ),
-                        SizedBox(width: 8),
-                        Expanded(
-                          child: TextField(
-                            controller: _chaController,
-                            decoration: InputDecoration(
-                              labelText: loc.cha,
-                              border: OutlineInputBorder(),
-                              filled: true,
-                              fillColor: AppColors.primaryColor,
+                          SizedBox(width: 8),
+                          Expanded(
+                            child: TextField(
+                              controller: _chaController,
+                              decoration: InputDecoration(
+                                labelText: loc.cha,
+                                border: OutlineInputBorder(),
+                                filled: true,
+                                fillColor: AppColors.primaryColor,
+                              ),
+                              keyboardType: TextInputType.number,
                             ),
-                            keyboardType: TextInputType.number,
                           ),
-                        ),
-                      ],
-                    ),
-                  ],
+                        ],
+                      ),
+                    ],
+                  ),
                 ),
               ),
-            ),
-            SizedBox(height: 16),
-            Card(
-              elevation: 4,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
-              color: AppColors.cardColor,
-              child: Padding(
-                padding: const EdgeInsets.all(16.0),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      loc.otherStats,
-                      style: TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold,
-                        color: AppColors.textColorLight,
+              SizedBox(height: 16),
+              Card(
+                elevation: 4,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                color: AppColors.cardColor,
+                child: Padding(
+                  padding: const EdgeInsets.all(16.0),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        loc.otherStats,
+                        style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold,
+                          color: AppColors.textColorLight,
+                        ),
                       ),
-                    ),
-                    SizedBox(height: 12),
-                    TextField(
-                      controller: _savesController,
-                      decoration: InputDecoration(
-                        labelText: loc.savesOptional,
-                        border: OutlineInputBorder(),
-                        filled: true,
-                        fillColor: AppColors.primaryColor,
+                      SizedBox(height: 12),
+                      TextField(
+                        controller: _savesController,
+                        decoration: InputDecoration(
+                          labelText: loc.savesOptional,
+                          border: OutlineInputBorder(),
+                          filled: true,
+                          fillColor: AppColors.primaryColor,
+                        ),
                       ),
-                    ),
-                    SizedBox(height: 12),
-                    TextField(
-                      controller: _skillsController,
-                      decoration: InputDecoration(
-                        labelText: loc.skillsOptional,
-                        border: OutlineInputBorder(),
-                        filled: true,
-                        fillColor: AppColors.primaryColor,
+                      SizedBox(height: 12),
+                      TextField(
+                        controller: _skillsController,
+                        decoration: InputDecoration(
+                          labelText: loc.skillsOptional,
+                          border: OutlineInputBorder(),
+                          filled: true,
+                          fillColor: AppColors.primaryColor,
+                        ),
                       ),
-                    ),
-                    SizedBox(height: 12),
-                    TextField(
-                      controller: _resistancesController,
-                      decoration: InputDecoration(
-                        labelText: loc.resistancesOptional,
-                        border: OutlineInputBorder(),
-                        filled: true,
-                        fillColor: AppColors.primaryColor,
+                      SizedBox(height: 12),
+                      TextField(
+                        controller: _resistancesController,
+                        decoration: InputDecoration(
+                          labelText: loc.resistancesOptional,
+                          border: OutlineInputBorder(),
+                          filled: true,
+                          fillColor: AppColors.primaryColor,
+                        ),
                       ),
-                    ),
-                    SizedBox(height: 12),
-                    TextField(
-                      controller: _vulnerabilitiesController,
-                      decoration: InputDecoration(
-                        labelText: loc.vulnerabilitiesOptional,
-                        border: OutlineInputBorder(),
-                        filled: true,
-                        fillColor: AppColors.primaryColor,
+                      SizedBox(height: 12),
+                      TextField(
+                        controller: _vulnerabilitiesController,
+                        decoration: InputDecoration(
+                          labelText: loc.vulnerabilitiesOptional,
+                          border: OutlineInputBorder(),
+                          filled: true,
+                          fillColor: AppColors.primaryColor,
+                        ),
                       ),
-                    ),
-                    SizedBox(height: 12),
-                    TextField(
-                      controller: _immunitiesController,
-                      decoration: InputDecoration(
-                        labelText: loc.immunitiesOptional,
-                        border: OutlineInputBorder(),
-                        filled: true,
-                        fillColor: AppColors.primaryColor,
+                      SizedBox(height: 12),
+                      TextField(
+                        controller: _immunitiesController,
+                        decoration: InputDecoration(
+                          labelText: loc.immunitiesOptional,
+                          border: OutlineInputBorder(),
+                          filled: true,
+                          fillColor: AppColors.primaryColor,
+                        ),
                       ),
-                    ),
-                    SizedBox(height: 12),
-                    TextField(
-                      controller: _conditionImmunitiesController,
-                      decoration: InputDecoration(
-                        labelText: loc.conditionImmunitiesOptional,
-                        border: OutlineInputBorder(),
-                        filled: true,
-                        fillColor: AppColors.primaryColor,
+                      SizedBox(height: 12),
+                      TextField(
+                        controller: _conditionImmunitiesController,
+                        decoration: InputDecoration(
+                          labelText: loc.conditionImmunitiesOptional,
+                          border: OutlineInputBorder(),
+                          filled: true,
+                          fillColor: AppColors.primaryColor,
+                        ),
                       ),
-                    ),
-                    SizedBox(height: 12),
-                    TextField(
-                      controller: _sensesController,
-                      decoration: InputDecoration(
-                        labelText: loc.sensesOptional,
-                        border: OutlineInputBorder(),
-                        filled: true,
-                        fillColor: AppColors.primaryColor,
+                      SizedBox(height: 12),
+                      TextField(
+                        controller: _sensesController,
+                        decoration: InputDecoration(
+                          labelText: loc.sensesOptional,
+                          border: OutlineInputBorder(),
+                          filled: true,
+                          fillColor: AppColors.primaryColor,
+                        ),
                       ),
-                    ),
-                    SizedBox(height: 12),
-                    TextField(
-                      controller: _languagesController,
-                      decoration: InputDecoration(
-                        labelText: loc.languagesOptional,
-                        border: OutlineInputBorder(),
-                        filled: true,
-                        fillColor: AppColors.primaryColor,
+                      SizedBox(height: 12),
+                      TextField(
+                        controller: _languagesController,
+                        decoration: InputDecoration(
+                          labelText: loc.languagesOptional,
+                          border: OutlineInputBorder(),
+                          filled: true,
+                          fillColor: AppColors.primaryColor,
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
-            ),
-            SizedBox(height: 16),
-            _buildListSection(loc.traits, _traits.length, _addTrait, () {
-              return _traits
-                  .map(
-                    (t) => ListTile(
-                      title: Text(t.name),
-                      subtitle: Text(t.description, maxLines: 2),
-                      trailing: IconButton(
-                        icon: Icon(Icons.delete),
-                        onPressed: () => setState(() => _traits.remove(t)),
-                      ),
-                    ),
-                  )
-                  .toList();
-            }, loc),
-            SizedBox(height: 20),
-            _buildListSection(loc.actions, _actions.length, _addAction, () {
-              return _actions
-                  .map(
-                    (a) => ListTile(
-                      title: Text(a.name),
-                      subtitle: Text(a.description, maxLines: 2),
-                      trailing: IconButton(
-                        icon: Icon(Icons.delete),
-                        onPressed: () => setState(() => _actions.remove(a)),
-                      ),
-                    ),
-                  )
-                  .toList();
-            }, loc),
-            SizedBox(height: 20),
-            _buildListSection(
-              loc.legendaryActions,
-              _legendaryActions.length,
-              _addLegendaryAction,
-              () {
-                return _legendaryActions
+              SizedBox(height: 16),
+              _buildListSection(loc.traits, _traits.length, _addTrait, () {
+                return _traits
                     .map(
-                      (l) => ListTile(
-                        title: Text(l.name),
-                        subtitle: Text(l.description, maxLines: 2),
+                      (t) => ListTile(
+                        title: Text(t.name),
+                        subtitle: Text(t.description, maxLines: 2),
                         trailing: IconButton(
                           icon: Icon(Icons.delete),
-                          onPressed: () =>
-                              setState(() => _legendaryActions.remove(l)),
+                          onPressed: () => setState(() => _traits.remove(t)),
                         ),
                       ),
                     )
                     .toList();
-              },
-              loc,
-            ),
-          ],
+              }, loc),
+              SizedBox(height: 20),
+              _buildListSection(loc.actions, _actions.length, _addAction, () {
+                return _actions
+                    .map(
+                      (a) => ListTile(
+                        title: Text(a.name),
+                        subtitle: Text(a.description, maxLines: 2),
+                        trailing: IconButton(
+                          icon: Icon(Icons.delete),
+                          onPressed: () => setState(() => _actions.remove(a)),
+                        ),
+                      ),
+                    )
+                    .toList();
+              }, loc),
+              SizedBox(height: 20),
+              _buildListSection(
+                loc.legendaryActions,
+                _legendaryActions.length,
+                _addLegendaryAction,
+                () {
+                  return _legendaryActions
+                      .map(
+                        (l) => ListTile(
+                          title: Text(l.name),
+                          subtitle: Text(l.description, maxLines: 2),
+                          trailing: IconButton(
+                            icon: Icon(Icons.delete),
+                            onPressed: () =>
+                                setState(() => _legendaryActions.remove(l)),
+                          ),
+                        ),
+                      )
+                      .toList();
+                },
+                loc,
+              ),
+            ],
+          ),
         ),
       ),
     );

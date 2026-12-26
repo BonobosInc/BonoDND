@@ -209,6 +209,48 @@ abstract class AppLocalizations {
   /// **'Abbrechen'**
   String get abort;
 
+  /// No description provided for @noteLoadFailedTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Notiz konnte nicht geladen werden'**
+  String get noteLoadFailedTitle;
+
+  /// No description provided for @noteLoadFailedMessage.
+  ///
+  /// In de, this message translates to:
+  /// **'Deine Notiz wurde nicht ver?ndert. Versuche es erneut oder ?ffne sie schreibgesch?tzt, ohne zu speichern.'**
+  String get noteLoadFailedMessage;
+
+  /// No description provided for @noteLoadReadOnly.
+  ///
+  /// In de, this message translates to:
+  /// **'Schreibgesch?tzt fortsetzen'**
+  String get noteLoadReadOnly;
+
+  /// No description provided for @discardChangesTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'?nderungen verwerfen?'**
+  String get discardChangesTitle;
+
+  /// No description provided for @discardChangesMessage.
+  ///
+  /// In de, this message translates to:
+  /// **'Deine nicht gespeicherten ?nderungen gehen verloren.'**
+  String get discardChangesMessage;
+
+  /// No description provided for @discard.
+  ///
+  /// In de, this message translates to:
+  /// **'Verwerfen'**
+  String get discard;
+
+  /// No description provided for @keepEditing.
+  ///
+  /// In de, this message translates to:
+  /// **'Weiter bearbeiten'**
+  String get keepEditing;
+
   /// No description provided for @save.
   ///
   /// In de, this message translates to:

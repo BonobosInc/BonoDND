@@ -67,6 +67,29 @@ class AppLocalizationsDe extends AppLocalizations {
   String get abort => 'Abbrechen';
 
   @override
+  String get noteLoadFailedTitle => 'Notiz konnte nicht geladen werden';
+
+  @override
+  String get noteLoadFailedMessage =>
+      'Deine Notiz wurde nicht ver?ndert. Versuche es erneut oder ?ffne sie schreibgesch?tzt, ohne zu speichern.';
+
+  @override
+  String get noteLoadReadOnly => 'Schreibgesch?tzt fortsetzen';
+
+  @override
+  String get discardChangesTitle => '?nderungen verwerfen?';
+
+  @override
+  String get discardChangesMessage =>
+      'Deine nicht gespeicherten ?nderungen gehen verloren.';
+
+  @override
+  String get discard => 'Verwerfen';
+
+  @override
+  String get keepEditing => 'Weiter bearbeiten';
+
+  @override
   String get save => 'Speichern';
 
   @override

@@ -19,6 +19,7 @@ import 'package:dnd/theme/dnd_palette.dart';
 import 'package:dnd/widgets/dnd_collection_components.dart';
 import 'package:dnd/widgets/dnd_components.dart';
 import 'package:dnd/widgets/dnd_feedback.dart';
+import 'package:dnd/widgets/dnd_unsaved_guard.dart';
 import 'package:dnd/widgets/dnd_icon.dart';
 import 'package:dnd/widgets/dnd_stepper_button.dart';
 
@@ -234,6 +235,7 @@ class SpellManagementPageState extends State<SpellManagementPage> {
         );
     final saved = await showDndSheet<bool>(
       context,
+      dismissible: false,
       builder: (sheetContext, isWide) => _SpellEditorSheet(
         isWide: isWide,
         spell: initial,
@@ -1526,7 +1528,17 @@ class _SpellEditorSheetState extends State<_SpellEditorSheet> {
   late String _status;
   bool _submitting = false;
   bool _initializedDescription = false;
+  late final Map<TextEditingController, String> _initialTexts;
+  late final int _initialLevel;
+  late final String _initialStatus;
   String? _nameError;
+
+  bool get _isDirty {
+    for (final entry in _initialTexts.entries) {
+      if (entry.key.text != entry.value) return true;
+    }
+    return _level != _initialLevel || _status != _initialStatus;
+  }
 
   @override
   void initState() {
@@ -1554,6 +1566,14 @@ class _SpellEditorSheetState extends State<_SpellEditorSheet> {
     if (loc != null && _descriptionController.text == loc.nodescription) {
       _descriptionController.clear();
     }
+    _initialTexts = {
+      _nameController: _nameController.text,
+      _descriptionController: _descriptionController.text,
+      _reachController: _reachController.text,
+      _durationController: _durationController.text,
+    };
+    _initialLevel = _level;
+    _initialStatus = _status;
   }
 
   @override
@@ -1601,124 +1621,135 @@ class _SpellEditorSheetState extends State<_SpellEditorSheet> {
   Widget build(BuildContext context) {
     final loc = AppLocalizations.of(context)!;
     final p = DndPalette.of(context);
-    return DndSheetFrame(
-      isWide: widget.isWide,
-      title: widget.isNew ? loc.addSpell : loc.editSpell,
-      subtitle: widget.isNew ? null : widget.spell.name,
-      iconAsset: DndIcons.spell,
-      iconColor: p.accentPurple,
-      body: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          DndSheetSection(
-            title: loc.spell,
-            iconAsset: DndIcons.spell,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                DndLabeledTextField(
-                  key: const ValueKey('spell-name-field'),
-                  label: loc.spellname,
-                  controller: _nameController,
-                  autofocus: widget.isNew,
-                  textInputAction: TextInputAction.next,
-                  errorText: _nameError,
-                ),
-                const SizedBox(height: 12),
-                DndResponsiveFieldWrap(
-                  minColumnWidth: 380,
-                  children: [
-                    DndLabeledDropdown<int>(
-                      label: loc.level,
-                      value: _level,
-                      items: [
-                        for (var level = 0; level <= 9; level++)
-                          DropdownMenuItem<int>(
-                            value: level,
-                            child: Text(
-                              level == 0 ? loc.cantrip : '${loc.level} $level',
+    return DndUnsavedGuard(
+      isDirty: () => _isDirty,
+      child: DndSheetFrame(
+        isWide: widget.isWide,
+        title: widget.isNew ? loc.addSpell : loc.editSpell,
+        subtitle: widget.isNew ? null : widget.spell.name,
+        iconAsset: DndIcons.spell,
+        iconColor: p.accentPurple,
+        body: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            DndSheetSection(
+              title: loc.spell,
+              iconAsset: DndIcons.spell,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  DndLabeledTextField(
+                    key: const ValueKey('spell-name-field'),
+                    label: loc.spellname,
+                    controller: _nameController,
+                    autofocus: widget.isNew,
+                    textInputAction: TextInputAction.next,
+                    errorText: _nameError,
+                  ),
+                  const SizedBox(height: 12),
+                  DndResponsiveFieldWrap(
+                    minColumnWidth: 380,
+                    children: [
+                      DndLabeledDropdown<int>(
+                        label: loc.level,
+                        value: _level,
+                        items: [
+                          for (var level = 0; level <= 9; level++)
+                            DropdownMenuItem<int>(
+                              value: level,
+                              child: Text(
+                                level == 0
+                                    ? loc.cantrip
+                                    : '${loc.level} $level',
+                              ),
                             ),
+                        ],
+                        onChanged: (value) {
+                          if (value != null) {
+                            setState(() => _level = value);
+                          }
+                        },
+                      ),
+                      DndLabeledDropdown<String>(
+                        label: loc.status,
+                        value: _status,
+                        items: [
+                          DropdownMenuItem<String>(
+                            value: Defines.spellPrep,
+                            child: Text(loc.preparedSpell),
                           ),
-                      ],
-                      onChanged: (value) {
-                        if (value != null) setState(() => _level = value);
-                      },
-                    ),
-                    DndLabeledDropdown<String>(
-                      label: loc.status,
-                      value: _status,
-                      items: [
-                        DropdownMenuItem<String>(
-                          value: Defines.spellPrep,
-                          child: Text(loc.preparedSpell),
-                        ),
-                        DropdownMenuItem<String>(
-                          value: Defines.spellKnown,
-                          child: Text(loc.knownSpell),
-                        ),
-                      ],
-                      onChanged: (value) {
-                        if (value != null) setState(() => _status = value);
-                      },
-                    ),
-                  ],
-                ),
-              ],
+                          DropdownMenuItem<String>(
+                            value: Defines.spellKnown,
+                            child: Text(loc.knownSpell),
+                          ),
+                        ],
+                        onChanged: (value) {
+                          if (value != null) {
+                            setState(() => _status = value);
+                          }
+                        },
+                      ),
+                    ],
+                  ),
+                ],
+              ),
             ),
+            DndSheetSection(
+              title: loc.wikiDetails,
+              iconAsset: DndIcons.book,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  DndResponsiveFieldWrap(
+                    minColumnWidth: 380,
+                    children: [
+                      DndLabeledTextField(
+                        key: const ValueKey('spell-reach-field'),
+                        label: loc.reach,
+                        controller: _reachController,
+                        hintText: '60 ft',
+                        textInputAction: TextInputAction.next,
+                      ),
+                      DndLabeledTextField(
+                        key: const ValueKey('spell-duration-field'),
+                        label: loc.duration,
+                        controller: _durationController,
+                        hintText: 'Instantaneous',
+                        textInputAction: TextInputAction.next,
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  DndLabeledTextField(
+                    key: const ValueKey('spell-description-field'),
+                    label: loc.description,
+                    controller: _descriptionController,
+                    maxLines: 5,
+                    minLines: 4,
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: _submitting
+                ? null
+                : () => closeDndEditor(context, () => _isDirty),
+            child: Text(loc.abort),
           ),
-          DndSheetSection(
-            title: loc.wikiDetails,
-            iconAsset: DndIcons.book,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                DndResponsiveFieldWrap(
-                  minColumnWidth: 380,
-                  children: [
-                    DndLabeledTextField(
-                      key: const ValueKey('spell-reach-field'),
-                      label: loc.reach,
-                      controller: _reachController,
-                      hintText: '60 ft',
-                      textInputAction: TextInputAction.next,
-                    ),
-                    DndLabeledTextField(
-                      key: const ValueKey('spell-duration-field'),
-                      label: loc.duration,
-                      controller: _durationController,
-                      hintText: 'Instantaneous',
-                      textInputAction: TextInputAction.next,
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                DndLabeledTextField(
-                  key: const ValueKey('spell-description-field'),
-                  label: loc.description,
-                  controller: _descriptionController,
-                  maxLines: 5,
-                  minLines: 4,
-                ),
-              ],
-            ),
+          FilledButton(
+            onPressed: _submitting ? null : _save,
+            child: _submitting
+                ? DndCircularProgressIndicator(
+                    size: DndSpinnerSize.compact,
+                    color: p.onGold,
+                  )
+                : Text(loc.save),
           ),
         ],
       ),
-      actions: [
-        TextButton(
-          onPressed: _submitting ? null : () => Navigator.of(context).pop(),
-          child: Text(loc.abort),
-        ),
-        FilledButton(
-          onPressed: _submitting ? null : _save,
-          child: _submitting
-              ? DndCircularProgressIndicator(
-                  size: DndSpinnerSize.compact,
-                  color: p.onGold,
-                )
-              : Text(loc.save),
-        ),
-      ],
     );
   }
 }

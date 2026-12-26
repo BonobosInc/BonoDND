@@ -1550,5 +1550,57 @@ void main() {
       expect(find.text('Alle Gegenstände'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
+
+    testWidgets(
+      'attunement stays draft until save and dirty editor asks before closing',
+      (tester) async {
+        tester.view.physicalSize = const Size(430, 900);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.reset);
+
+        final manager = _UiManager();
+        manager.seedItem(name: 'Ring of Protection', attunement: 0);
+        await tester.pumpWidget(
+          _testApp(BagPage(profileManager: manager, wikiParser: _UiParser())),
+        );
+        await tester.pumpAndSettle();
+
+        // Open details, then the editor, toggle attunement and cancel.
+        await tester.tap(find.text('Ring of Protection'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.widgetWithText(TextButton, 'Edit'));
+        await tester.pumpAndSettle();
+        final checkbox = find.byKey(const ValueKey('item-attunement-field'));
+        await tester.ensureVisible(checkbox);
+        await tester.pumpAndSettle();
+        await tester.tap(checkbox);
+        await tester.pump();
+        expect(manager.stats[Defines.statAttunmentCount], 0);
+
+        await tester.tap(find.byTooltip('Close'));
+        await tester.pumpAndSettle();
+        expect(find.text('Discard changes?'), findsOneWidget);
+        await tester.tap(find.text('Discard'));
+        await tester.pumpAndSettle();
+
+        expect(manager.stats[Defines.statAttunmentCount], 0);
+        expect(
+          manager.itemRows.firstWhere(
+            (row) => row['itemname'] == 'Ring of Protection',
+          )['attunement'],
+          0,
+        );
+
+        // A clean editor closes without a confirmation prompt.
+        await tester.tap(find.text('Ring of Protection'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.widgetWithText(TextButton, 'Edit'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byTooltip('Close'));
+        await tester.pumpAndSettle();
+        expect(find.text('Discard changes?'), findsNothing);
+        expect(find.text('Edit Item'), findsNothing);
+      },
+    );
   });
 }

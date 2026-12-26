@@ -5,6 +5,8 @@ import 'package:dnd/classes/wiki_classes.dart';
 import 'package:dnd/l10n/app_localizations.dart';
 import 'package:dnd/configs/colours.dart';
 
+import 'package:dnd/widgets/dnd_unsaved_guard.dart';
+
 class AddItemPage extends StatefulWidget {
   final Future<void> Function(ItemData) onSave;
   final ItemData? existingItem;
@@ -58,6 +60,16 @@ class AddItemPageState extends State<AddItemPage> {
     _weightController.text = item.weight;
     _valueController.text = item.value;
     _textController.text = item.text;
+  }
+
+  bool get _isDirty {
+    final e = widget.existingItem;
+    return _nameController.text != (e?.name ?? '') ||
+        _weightController.text != (e?.weight ?? '') ||
+        _valueController.text != (e?.value ?? '') ||
+        _textController.text != (e?.text ?? '') ||
+        _selectedTypeCode !=
+            (e == null ? null : (e.type.isNotEmpty ? e.type : null));
   }
 
   @override
@@ -150,120 +162,123 @@ class AddItemPageState extends State<AddItemPage> {
     final loc = AppLocalizations.of(context)!;
     final isEditing = widget.existingItem != null;
 
-    return Scaffold(
-      appBar: DndAppBar(
-        title: isEditing ? loc.edititem : loc.additem,
-        iconAsset: DndIcons.loot,
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.save),
-            onPressed: _saveItem,
-            tooltip: loc.save,
-          ),
-        ],
-      ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16.0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Card(
-              color: AppColors.cardColor,
-              elevation: 4,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Padding(
-                padding: const EdgeInsets.all(16.0),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      loc.itemdetails,
-                      style: TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold,
-                        color: AppColors.textColorLight,
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                    TextField(
-                      controller: _nameController,
-                      decoration: InputDecoration(
-                        labelText: '${loc.name} *',
-                        border: const OutlineInputBorder(),
-                        filled: true,
-                        fillColor: AppColors.primaryColor,
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    DndDropdownButtonFormField<String>(
-                      // ignore: deprecated_member_use
-                      value: _selectedTypeCode,
-                      decoration: InputDecoration(
-                        labelText: loc.type,
-                        border: const OutlineInputBorder(),
-                        filled: true,
-                        fillColor: AppColors.primaryColor,
-                      ),
-                      items: typeNames.entries.map((entry) {
-                        return DropdownMenuItem<String>(
-                          value: entry.key,
-                          child: Text(_getLocalizedTypeName(loc, entry.key)),
-                        );
-                      }).toList(),
-                      onChanged: (value) {
-                        setState(() {
-                          _selectedTypeCode = value;
-                        });
-                      },
-                    ),
-                    const SizedBox(height: 12),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: TextField(
-                            controller: _weightController,
-                            decoration: InputDecoration(
-                              labelText: loc.weight,
-                              border: const OutlineInputBorder(),
-                              filled: true,
-                              fillColor: AppColors.primaryColor,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: TextField(
-                            controller: _valueController,
-                            decoration: InputDecoration(
-                              labelText: '${loc.value} (gp)',
-                              border: const OutlineInputBorder(),
-                              filled: true,
-                              fillColor: AppColors.primaryColor,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 12),
-                    TextField(
-                      controller: _textController,
-                      decoration: InputDecoration(
-                        labelText: loc.description,
-                        border: const OutlineInputBorder(),
-                        filled: true,
-                        fillColor: AppColors.primaryColor,
-                        alignLabelWithHint: true,
-                      ),
-                      maxLines: 10,
-                      minLines: 5,
-                    ),
-                  ],
-                ),
-              ),
+    return DndUnsavedGuard(
+      isDirty: () => _isDirty,
+      child: Scaffold(
+        appBar: DndAppBar(
+          title: isEditing ? loc.edititem : loc.additem,
+          iconAsset: DndIcons.loot,
+          actions: [
+            IconButton(
+              icon: const Icon(Icons.save),
+              onPressed: _saveItem,
+              tooltip: loc.save,
             ),
           ],
+        ),
+        body: SingleChildScrollView(
+          padding: const EdgeInsets.all(16.0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Card(
+                color: AppColors.cardColor,
+                elevation: 4,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.all(16.0),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        loc.itemdetails,
+                        style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold,
+                          color: AppColors.textColorLight,
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      TextField(
+                        controller: _nameController,
+                        decoration: InputDecoration(
+                          labelText: '${loc.name} *',
+                          border: const OutlineInputBorder(),
+                          filled: true,
+                          fillColor: AppColors.primaryColor,
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      DndDropdownButtonFormField<String>(
+                        // ignore: deprecated_member_use
+                        value: _selectedTypeCode,
+                        decoration: InputDecoration(
+                          labelText: loc.type,
+                          border: const OutlineInputBorder(),
+                          filled: true,
+                          fillColor: AppColors.primaryColor,
+                        ),
+                        items: typeNames.entries.map((entry) {
+                          return DropdownMenuItem<String>(
+                            value: entry.key,
+                            child: Text(_getLocalizedTypeName(loc, entry.key)),
+                          );
+                        }).toList(),
+                        onChanged: (value) {
+                          setState(() {
+                            _selectedTypeCode = value;
+                          });
+                        },
+                      ),
+                      const SizedBox(height: 12),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: TextField(
+                              controller: _weightController,
+                              decoration: InputDecoration(
+                                labelText: loc.weight,
+                                border: const OutlineInputBorder(),
+                                filled: true,
+                                fillColor: AppColors.primaryColor,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: TextField(
+                              controller: _valueController,
+                              decoration: InputDecoration(
+                                labelText: '${loc.value} (gp)',
+                                border: const OutlineInputBorder(),
+                                filled: true,
+                                fillColor: AppColors.primaryColor,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+                      TextField(
+                        controller: _textController,
+                        decoration: InputDecoration(
+                          labelText: loc.description,
+                          border: const OutlineInputBorder(),
+                          filled: true,
+                          fillColor: AppColors.primaryColor,
+                          alignLabelWithHint: true,
+                        ),
+                        maxLines: 10,
+                        minLines: 5,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

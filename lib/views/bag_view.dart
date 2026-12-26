@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:dnd/classes/character_data_source.dart';
@@ -15,6 +13,7 @@ import 'package:dnd/widgets/dnd_collection_components.dart';
 import 'package:dnd/widgets/dnd_components.dart';
 import 'package:dnd/widgets/dnd_icon.dart';
 import 'package:dnd/widgets/dnd_feedback.dart';
+import 'package:dnd/widgets/dnd_unsaved_guard.dart';
 
 const String _allItemTypesFilter = '\u0000all';
 
@@ -241,6 +240,7 @@ class BagPageState extends State<BagPage> {
         );
     final saved = await showDndSheet<bool>(
       context,
+      dismissible: false,
       builder: (sheetContext, isWide) => _ItemEditorSheet(
         isWide: isWide,
         item: initial,
@@ -1053,10 +1053,22 @@ class _ItemEditorSheetState extends State<_ItemEditorSheet> {
   String? _selectedType;
   late int _amount;
   late bool _attuned;
-  late int _attunementCount;
+  late bool _originallyAttuned;
   bool _submitting = false;
   bool _initializedDescription = false;
+  late final Map<TextEditingController, String> _initialTexts;
+  late final String? _initialType;
+  late final int _initialAmount;
   String? _nameError;
+
+  bool get _isDirty {
+    for (final entry in _initialTexts.entries) {
+      if (entry.key.text != entry.value) return true;
+    }
+    return _selectedType != _initialType ||
+        _amount != _initialAmount ||
+        _attuned != _originallyAttuned;
+  }
 
   @override
   void initState() {
@@ -1082,7 +1094,7 @@ class _ItemEditorSheetState extends State<_ItemEditorSheet> {
     _amount = item.amount ?? 1;
     if (_amount < 1) _amount = 1;
     _attuned = (item.attunement ?? 0) != 0;
-    _attunementCount = widget.attunementCount;
+    _originallyAttuned = _attuned;
     _nameController.addListener(() {
       if (mounted && _nameError != null) setState(() => _nameError = null);
     });
@@ -1097,6 +1109,16 @@ class _ItemEditorSheetState extends State<_ItemEditorSheet> {
     if (loc != null && _descriptionController.text == loc.nodescription) {
       _descriptionController.clear();
     }
+    // Snapshot after placeholder cleanup so focus/selection changes alone
+    // never count as edits.
+    _initialTexts = {
+      _nameController: _nameController.text,
+      _descriptionController: _descriptionController.text,
+      _weightController: _weightController.text,
+      _valueController: _valueController.text,
+    };
+    _initialType = _selectedType;
+    _initialAmount = _amount;
   }
 
   @override
@@ -1117,7 +1139,13 @@ class _ItemEditorSheetState extends State<_ItemEditorSheet> {
 
   void _handleAttunementChanged(bool? value) {
     final isNowChecked = value == true;
-    if (!_attuned && isNowChecked && _attunementCount >= 3) {
+    if (_attuned == isNowChecked) return;
+
+    // Attunement is draft state until Save. Check the projected saved count
+    // without persisting anything while the user is still editing.
+    final delta = isNowChecked ? 1 : -1;
+    final projectedCount = widget.attunementCount + delta;
+    if (isNowChecked && !_originallyAttuned && projectedCount > 3) {
       final loc = AppLocalizations.of(context)!;
       final p = DndPalette.of(context);
       showDndDialog(
@@ -1144,16 +1172,7 @@ class _ItemEditorSheetState extends State<_ItemEditorSheet> {
       );
       return;
     }
-    if (_attuned == isNowChecked) return;
-    setState(() {
-      _attuned = isNowChecked;
-      if (isNowChecked) {
-        _attunementCount++;
-      } else if (_attunementCount > 0) {
-        _attunementCount--;
-      }
-    });
-    unawaited(widget.onUpdateAttunementCount(_attunementCount));
+    setState(() => _attuned = isNowChecked);
   }
 
   Future<void> _save() async {
@@ -1179,6 +1198,17 @@ class _ItemEditorSheetState extends State<_ItemEditorSheet> {
     );
     try {
       await widget.onSubmit(updated);
+      if (_attuned != _originallyAttuned) {
+        final newCount = (widget.attunementCount + (_attuned ? 1 : -1)).clamp(
+          0,
+          9999,
+        );
+        try {
+          await widget.onUpdateAttunementCount(newCount);
+        } catch (_) {
+          if (mounted) showDndErrorSnackBar(context, loc.operationFailed);
+        }
+      }
       if (!mounted) return;
       Navigator.of(context).pop(true);
     } catch (_) {
@@ -1201,143 +1231,148 @@ class _ItemEditorSheetState extends State<_ItemEditorSheet> {
         ? _selectedType!
         : typeNames.first;
 
-    return DndSheetFrame(
-      isWide: widget.isWide,
-      title: widget.isNew ? loc.additem : loc.edititem,
-      subtitle: widget.isNew ? null : widget.item.name,
-      iconAsset: _itemIconForType(selected),
-      body: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          DndSheetSection(
-            title: loc.item,
-            iconAsset: _itemIconForType(selected),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                DndLabeledTextField(
-                  key: const ValueKey('item-name-field'),
-                  label: loc.name,
-                  controller: _nameController,
-                  autofocus: widget.isNew,
-                  textInputAction: TextInputAction.next,
-                  errorText: _nameError,
-                ),
-                const SizedBox(height: 12),
-                DndResponsiveFieldWrap(
-                  minColumnWidth: 380,
-                  children: [
-                    DndLabeledDropdown<String>(
-                      key: const ValueKey('item-type-field'),
-                      label: loc.type,
-                      value: selected,
-                      items: [
-                        for (final name in typeNames)
-                          DropdownMenuItem<String>(
-                            value: name,
-                            child: Text(_displayCategoryName(name, loc)),
-                          ),
-                      ],
-                      onChanged: (value) {
-                        if (value != null) {
-                          setState(() => _selectedType = value);
-                        }
-                      },
-                    ),
-                    _buildAmountField(loc, p),
-                  ],
-                ),
-              ],
+    return DndUnsavedGuard(
+      isDirty: () => _isDirty,
+      child: DndSheetFrame(
+        isWide: widget.isWide,
+        title: widget.isNew ? loc.additem : loc.edititem,
+        subtitle: widget.isNew ? null : widget.item.name,
+        iconAsset: _itemIconForType(selected),
+        body: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            DndSheetSection(
+              title: loc.item,
+              iconAsset: _itemIconForType(selected),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  DndLabeledTextField(
+                    key: const ValueKey('item-name-field'),
+                    label: loc.name,
+                    controller: _nameController,
+                    autofocus: widget.isNew,
+                    textInputAction: TextInputAction.next,
+                    errorText: _nameError,
+                  ),
+                  const SizedBox(height: 12),
+                  DndResponsiveFieldWrap(
+                    minColumnWidth: 380,
+                    children: [
+                      DndLabeledDropdown<String>(
+                        key: const ValueKey('item-type-field'),
+                        label: loc.type,
+                        value: selected,
+                        items: [
+                          for (final name in typeNames)
+                            DropdownMenuItem<String>(
+                              value: name,
+                              child: Text(_displayCategoryName(name, loc)),
+                            ),
+                        ],
+                        onChanged: (value) {
+                          if (value != null) {
+                            setState(() => _selectedType = value);
+                          }
+                        },
+                      ),
+                      _buildAmountField(loc, p),
+                    ],
+                  ),
+                ],
+              ),
             ),
-          ),
-          DndSheetSection(
-            title: loc.wikiDetails,
-            iconAsset: DndIcons.pack,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                DndResponsiveFieldWrap(
-                  minColumnWidth: 380,
-                  children: [
-                    DndLabeledTextField(
-                      key: const ValueKey('item-weight-field'),
-                      label: '${loc.weight} (lb)',
-                      controller: _weightController,
-                      hintText: '3',
-                      keyboardType: const TextInputType.numberWithOptions(
-                        decimal: true,
-                      ),
-                      textInputAction: TextInputAction.next,
-                    ),
-                    DndLabeledTextField(
-                      key: const ValueKey('item-value-field'),
-                      label: '${loc.value} (gp)',
-                      controller: _valueController,
-                      hintText: '15',
-                      keyboardType: const TextInputType.numberWithOptions(
-                        decimal: true,
-                      ),
-                      textInputAction: TextInputAction.next,
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                InkWell(
-                  borderRadius: BorderRadius.circular(DndRadius.sm),
-                  onTap: () => _handleAttunementChanged(!_attuned),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 4),
-                    child: Row(
-                      children: [
-                        Checkbox(
-                          key: const ValueKey('item-attunement-field'),
-                          value: _attuned,
-                          onChanged: _handleAttunementChanged,
+            DndSheetSection(
+              title: loc.wikiDetails,
+              iconAsset: DndIcons.pack,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  DndResponsiveFieldWrap(
+                    minColumnWidth: 380,
+                    children: [
+                      DndLabeledTextField(
+                        key: const ValueKey('item-weight-field'),
+                        label: '${loc.weight} (lb)',
+                        controller: _weightController,
+                        hintText: '3',
+                        keyboardType: const TextInputType.numberWithOptions(
+                          decimal: true,
                         ),
-                        const SizedBox(width: 4),
-                        Expanded(
-                          child: Text(
-                            loc.attunement,
-                            style: TextStyle(
-                              fontFamily: 'Inter',
-                              fontSize: 14,
-                              fontWeight: FontWeight.w500,
-                              color: p.textPrimary,
+                        textInputAction: TextInputAction.next,
+                      ),
+                      DndLabeledTextField(
+                        key: const ValueKey('item-value-field'),
+                        label: '${loc.value} (gp)',
+                        controller: _valueController,
+                        hintText: '15',
+                        keyboardType: const TextInputType.numberWithOptions(
+                          decimal: true,
+                        ),
+                        textInputAction: TextInputAction.next,
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  InkWell(
+                    borderRadius: BorderRadius.circular(DndRadius.sm),
+                    onTap: () => _handleAttunementChanged(!_attuned),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 4),
+                      child: Row(
+                        children: [
+                          Checkbox(
+                            key: const ValueKey('item-attunement-field'),
+                            value: _attuned,
+                            onChanged: _handleAttunementChanged,
+                          ),
+                          const SizedBox(width: 4),
+                          Expanded(
+                            child: Text(
+                              loc.attunement,
+                              style: TextStyle(
+                                fontFamily: 'Inter',
+                                fontSize: 14,
+                                fontWeight: FontWeight.w500,
+                                color: p.textPrimary,
+                              ),
                             ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
-                ),
-                const SizedBox(height: 10),
-                DndLabeledTextField(
-                  key: const ValueKey('item-description-field'),
-                  label: loc.description,
-                  controller: _descriptionController,
-                  maxLines: 4,
-                  minLines: 3,
-                ),
-              ],
+                  const SizedBox(height: 10),
+                  DndLabeledTextField(
+                    key: const ValueKey('item-description-field'),
+                    label: loc.description,
+                    controller: _descriptionController,
+                    maxLines: 4,
+                    minLines: 3,
+                  ),
+                ],
+              ),
             ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: _submitting
+                ? null
+                : () => closeDndEditor(context, () => _isDirty),
+            child: Text(loc.abort),
+          ),
+          FilledButton(
+            onPressed: _submitting ? null : _save,
+            child: _submitting
+                ? DndCircularProgressIndicator(
+                    size: DndSpinnerSize.compact,
+                    color: p.onGold,
+                  )
+                : Text(loc.save),
           ),
         ],
       ),
-      actions: [
-        TextButton(
-          onPressed: _submitting ? null : () => Navigator.of(context).pop(),
-          child: Text(loc.abort),
-        ),
-        FilledButton(
-          onPressed: _submitting ? null : _save,
-          child: _submitting
-              ? DndCircularProgressIndicator(
-                  size: DndSpinnerSize.compact,
-                  color: p.onGold,
-                )
-              : Text(loc.save),
-        ),
-      ],
     );
   }
 

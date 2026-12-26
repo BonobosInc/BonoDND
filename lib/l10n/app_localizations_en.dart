@@ -67,6 +67,28 @@ class AppLocalizationsEn extends AppLocalizations {
   String get abort => 'Cancel';
 
   @override
+  String get noteLoadFailedTitle => 'Couldn\'t load this note';
+
+  @override
+  String get noteLoadFailedMessage =>
+      'Your note was not changed. Retry loading it, or continue in read-only recovery without saving.';
+
+  @override
+  String get noteLoadReadOnly => 'Continue read-only';
+
+  @override
+  String get discardChangesTitle => 'Discard changes?';
+
+  @override
+  String get discardChangesMessage => 'Your unsaved changes will be lost.';
+
+  @override
+  String get discard => 'Discard';
+
+  @override
+  String get keepEditing => 'Keep editing';
+
+  @override
   String get save => 'Save';
 
   @override

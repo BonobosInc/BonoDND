@@ -783,11 +783,13 @@ class DndOverflowMenu<T> extends StatelessWidget {
 Future<T?> showDndSheet<T>(
   BuildContext context, {
   required Widget Function(BuildContext context, bool isWide) builder,
+  bool dismissible = true,
 }) {
   final isWide = MediaQuery.sizeOf(context).width >= 700;
   if (isWide) {
     return showDndDialog<T>(
       context: context,
+      barrierDismissible: dismissible,
       builder: (dialogContext) => Dialog(
         backgroundColor: Colors.transparent,
         elevation: 0,
@@ -804,6 +806,8 @@ Future<T?> showDndSheet<T>(
     sheetAnimationStyle: DndMotion.sheetAnimationStyle(context),
     isScrollControlled: true,
     useSafeArea: true,
+    isDismissible: dismissible,
+    enableDrag: dismissible,
     backgroundColor: Colors.transparent,
     elevation: 0,
     showDragHandle: false,

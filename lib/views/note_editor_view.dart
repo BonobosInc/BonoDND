@@ -12,6 +12,7 @@ import 'package:dnd/theme/dnd_palette.dart';
 import 'package:dnd/views/note_drawing_editor_view.dart';
 import 'package:dnd/widgets/dnd_components.dart';
 import 'package:dnd/widgets/dnd_feedback.dart';
+import 'package:dnd/widgets/dnd_icon.dart';
 import 'package:dnd/widgets/note_drawing_view.dart';
 import 'package:dnd/widgets/note_image_view.dart';
 import 'package:file_picker/file_picker.dart';
@@ -128,6 +129,10 @@ class _NoteEditorPageState extends State<NoteEditorPage>
   bool _dirty = false;
   bool _popping = false;
   bool _loadingDocument = false;
+  bool _documentLoaded = true;
+  bool _documentLoadFailed = false;
+  bool _documentRecoveryReadOnly = false;
+  Future<bool>? _saveQueue;
   bool _noteCreatedForMedia = false;
   int _generation = 0;
   String? _category;
@@ -136,7 +141,8 @@ class _NoteEditorPageState extends State<NoteEditorPage>
   String? _activeTextKey;
   int _activeTextOffset = 0;
 
-  bool get _readOnly => widget.profileManager.isReadOnly;
+  bool get _readOnly =>
+      widget.profileManager.isReadOnly || _documentRecoveryReadOnly;
 
   @override
   void initState() {
@@ -149,6 +155,7 @@ class _NoteEditorPageState extends State<NoteEditorPage>
     _pinned = widget.note?.pinned ?? false;
     if (widget.note != null) {
       _loadingDocument = true;
+      _documentLoaded = false;
       _loadNoteDocument();
     } else {
       _blocks.add(_newTextBlock(''));
@@ -213,14 +220,45 @@ class _NoteEditorPageState extends State<NoteEditorPage>
           ..clear()
           ..addAll(entries);
         _loadingDocument = false;
+        _documentLoaded = true;
+        _documentLoadFailed = false;
       });
     } catch (_) {
       if (!mounted) return;
+      // Never synthesize a plain-text document from a failed load: the next
+      // save would replace all media blocks with that fallback.
       setState(() {
-        _blocks.add(_newTextBlock(note.content));
         _loadingDocument = false;
+        _documentLoaded = false;
+        _documentLoadFailed = true;
       });
     }
+  }
+
+  void _retryLoadDocument() {
+    if (_loadingDocument) return;
+    setState(() {
+      _loadingDocument = true;
+      _documentLoadFailed = false;
+      _documentRecoveryReadOnly = false;
+    });
+    _loadNoteDocument();
+  }
+
+  void _continueDocumentReadOnly() {
+    final note = widget.note;
+    if (note == null) return;
+    setState(() {
+      for (final block in _blocks) {
+        block.dispose();
+      }
+      _blocks
+        ..clear()
+        ..add(_newTextBlock(note.content));
+      _loadingDocument = false;
+      _documentLoadFailed = false;
+      _documentRecoveryReadOnly = true;
+    });
   }
 
   String _nextKey() => 'block_${_nextBlockKey++}';
@@ -320,11 +358,30 @@ class _NoteEditorPageState extends State<NoteEditorPage>
     if (mounted) setState(() {});
   }
 
-  Future<bool> _saveNow({bool forceCreate = false}) async {
+  Future<bool> _saveNow({bool forceCreate = false}) {
+    // Serialize saves so the debounce timer and Back can never insert the
+    // same new note twice. Each call waits for the previous save to finish.
+    final previous = _saveQueue;
+    final next = () async {
+      if (previous != null) {
+        await previous;
+      }
+      return _performSave(forceCreate: forceCreate);
+    }();
+    _saveQueue = next;
+    next.whenComplete(() {
+      if (identical(_saveQueue, next)) _saveQueue = null;
+    });
+    return next;
+  }
+
+  Future<bool> _performSave({bool forceCreate = false}) async {
     _debounce?.cancel();
     _debounce = null;
     if (_deleted || _readOnly) return true;
-    if (_loadingDocument) return true;
+    if (_loadingDocument || !_documentLoaded || _documentLoadFailed) {
+      return true;
+    }
 
     final loc = AppLocalizations.of(context)!;
     final rawTitle = _titleController.text;
@@ -1797,7 +1854,7 @@ class _NoteEditorPageState extends State<NoteEditorPage>
                     child: TextField(
                       key: const ValueKey('note-title-field'),
                       controller: _titleController,
-                      enabled: !_readOnly,
+                      enabled: !_readOnly && !_documentLoadFailed,
                       onChanged: (_) => _onChanged(),
                       textInputAction: TextInputAction.next,
                       style: Theme.of(context).textTheme.titleLarge,
@@ -1832,7 +1889,7 @@ class _NoteEditorPageState extends State<NoteEditorPage>
                         ),
                       ),
                       items: items,
-                      onChanged: _readOnly
+                      onChanged: _readOnly || _documentLoadFailed
                           ? null
                           : (value) {
                               setState(() {
@@ -1848,6 +1905,50 @@ class _NoteEditorPageState extends State<NoteEditorPage>
                   Expanded(
                     child: _loadingDocument
                         ? const DndLoadingState()
+                        : _documentLoadFailed
+                        ? Center(
+                            child: Padding(
+                              padding: const EdgeInsets.all(24),
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  DndIconBadge(
+                                    asset: DndIcons.hazard,
+                                    size: 64,
+                                    iconSize: 32,
+                                    color: p.error,
+                                  ),
+                                  const SizedBox(height: 16),
+                                  Text(
+                                    loc.noteLoadFailedTitle,
+                                    textAlign: TextAlign.center,
+                                    style: Theme.of(context).textTheme.titleLarge,
+                                  ),
+                                  const SizedBox(height: 8),
+                                  Text(
+                                    loc.noteLoadFailedMessage,
+                                    textAlign: TextAlign.center,
+                                    style: TextStyle(
+                                      fontFamily: 'Inter',
+                                      fontSize: 13.5,
+                                      height: 1.45,
+                                      color: p.textSecondary,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 18),
+                                  DndPrimaryButton(
+                                    label: loc.retry,
+                                    onPressed: _retryLoadDocument,
+                                  ),
+                                  const SizedBox(height: 10),
+                                  TextButton(
+                                    onPressed: _continueDocumentReadOnly,
+                                    child: Text(loc.noteLoadReadOnly),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          )
                         : ReorderableListView.builder(
                             padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
                             buildDefaultDragHandles: false,
@@ -1878,7 +1979,8 @@ class _NoteEditorPageState extends State<NoteEditorPage>
                             },
                           ),
                   ),
-                  _buildActionBar(context, loc, p),
+                  if (!_loadingDocument && !_documentLoadFailed)
+                    _buildActionBar(context, loc, p),
                 ],
               ),
             ),

@@ -113,13 +113,13 @@ BonoDND has a strong visual and functional foundation: cohesive fantasy design l
   - Recommendation: Explicit data-problem state with Change class / Skip override; normalized class matching.
   - Benefit: Wizard always completable.
 
-- [ ] **H-6 · Equipment/weapons — Attunement count committed before Save**
+- [x] **H-6 · Equipment/weapons — Attunement count committed before Save**
   - Where: `lib/views/bag_view.dart:1118-1157,242-256`; `lib/views/weapon_view.dart:817-855`
   - Problem: Toggling attunement immediately persists count; Cancel leaves count changed; new item cancel leaves inflated count.
   - Recommendation: Draft state; apply/recompute on successful save.
   - Benefit: Correct attunement limits/counts.
 
-- [ ] **H-7 · All editors — Unsaved content discarded by backdrop/drag/back**
+- [x] **H-7 · All editors — Unsaved content discarded by backdrop/drag/back**
   - Where: `lib/widgets/dnd_collection_components.dart:783-823`; `lib/widgets/dnd_overlays.dart:9-13`; item/weapon/spell/wiki/tracker editors
   - Problem: No dirty-state guard on modal barriers, sheet drag, back navigation.
   - Recommendation: Shared dirty-form guard with discard confirmation.
@@ -155,13 +155,13 @@ BonoDND has a strong visual and functional foundation: cohesive fantasy design l
   - Recommendation: Focusable button trigger with Enter/Space activation and semantics.
   - Benefit: Keyboard/screen-reader access to core browse/search.
 
-- [ ] **H-13 · Notes — Concurrent autosaves can duplicate new note**
+- [x] **H-13 · Notes — Concurrent autosaves can duplicate new note**
   - Where: `note_editor_view.dart:302-321,323-393,1188-1206`; `dnd_feedback.dart:20-37`; `profile_manager.dart:3318-3343`
   - Problem: Debounce and Back saves can overlap with no in-flight lock; both insert while `_note` is null.
   - Recommendation: Serialize/coalesce saves; assign ID once; guard Back while saving.
   - Benefit: One note per draft.
 
-- [ ] **H-14 · Notes — Load failure silently erases media on Back**
+- [x] **H-14 · Notes — Load failure silently erases media on Back**
   - Where: `note_editor_view.dart:180-224,277-300,323-356,1188-1206`; `profile_manager.dart:3344-3382`
   - Problem: Failed load falls back to text; Back saves, deleting blocks and unreferencing media.
   - Recommendation: Explicit load-error state/Retry/read-only mode; never save over failed document.
@@ -346,7 +346,7 @@ Fixed German strings, creator error styling, attunement draft state, dirty-form 
 > Release only after all Wave 1 commit groups are complete. No changelog/version bump until release.
 
 - [x] **1.1 Compendium integrity** — CR-1, H-9, H-10, H-11, M-18
-- [ ] **1.2 Editor / autosave safety** — H-6, H-7, H-13, H-14
+- [x] **1.2 Editor / autosave safety** — H-6, H-7, H-13, H-14
 - [ ] **1.3 Character / dice / destruction guards** — H-8, H-15, H-16, M-2
 - [ ] **1.4 Session connection & host lifecycle** — CR-2, CR-3, H-17
 - [ ] **1.5 Session combat identity, turns & exit** — H-18, H-19, H-20
@@ -378,6 +378,7 @@ Fixed German strings, creator error styling, attunement draft state, dirty-form 
 | Workstream | Tests | Manual verification (Pixel_9_Pro / Windows) | Visual comparison | Commit(s) |
 |---|---|---|---|---|
 | 1.1 Compendium integrity | `flutter analyze` clean; `flutter test` 341 passed; new editor-preservation, XML-roundtrip, class-version, edit-flow and delete-flow tests | Pixel_9_Pro emulator (Android 17/API 37): imported `wiki.xml`; class edit cancel returned to unchanged detail; class save updated detail in place with modified badge; entry delete returned to list with ?Gel?scht? snackbar | No styling/layout changes; screenshots `temp/ux-verification/1.1-compendium-integrity/home.png` and `after_class_delete.png` | code + tests committed as 1.1 group |
+| 1.2 Editor / autosave safety | `flutter analyze` clean; `flutter test` 345 passed; new tests for draft attunement cancel/clean close, wiki unsaved discard, concurrent note saves, load-failure media protection | Pixel_9_Pro: spell editor edit ? back shows discard confirmation; Keep editing stays, Discard returns to unchanged detail; item editor toggle attunement ? Close shows discard, Discard returns to Equipment without saving; clean wiki edit returns without prompt | Confirm dialog screenshot `temp/ux-verification/1.2-editor-autosave/after_discard.png` (no unintended UI changes) | code + tests committed as 1.2 group |
 
 ---
 

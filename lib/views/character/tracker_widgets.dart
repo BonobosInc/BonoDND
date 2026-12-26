@@ -6,6 +6,7 @@ import 'package:dnd/theme/dnd_palette.dart';
 import 'package:dnd/widgets/dnd_components.dart';
 import 'package:dnd/widgets/dnd_icon.dart';
 import 'package:dnd/widgets/dnd_stepper_button.dart';
+import 'package:dnd/widgets/dnd_unsaved_guard.dart';
 
 class TrackerEditorResult {
   final String name;
@@ -40,6 +41,7 @@ Future<TrackerEditorResult?> showTrackerEditorDialog(
 }) {
   return showDndDialog<TrackerEditorResult>(
     context: context,
+    barrierDismissible: false,
     builder: (_) => _TrackerEditorDialog(
       initialName: initialName,
       initialValue: initialValue,
@@ -275,7 +277,14 @@ class _TrackerEditorDialogState extends State<_TrackerEditorDialog> {
   late int _value;
   late int _max;
   late String _type;
+  late final String _initialType;
   bool _nameTouched = false;
+
+  bool get _isDirty =>
+      _nameController.text != widget.initialName ||
+      _value != widget.initialValue ||
+      _max != widget.initialMax ||
+      _type != _initialType;
 
   @override
   void initState() {
@@ -286,6 +295,7 @@ class _TrackerEditorDialogState extends State<_TrackerEditorDialog> {
     _type = ['never', 'long', 'short'].contains(widget.initialType)
         ? widget.initialType
         : 'never';
+    _initialType = _type;
   }
 
   @override
@@ -355,155 +365,161 @@ class _TrackerEditorDialogState extends State<_TrackerEditorDialog> {
         : null;
     final canIncrementCurrent = _max <= 0 || _value < _max;
 
-    return AlertDialog(
-      titlePadding: const EdgeInsets.fromLTRB(24, 18, 20, 0),
-      contentPadding: const EdgeInsets.fromLTRB(24, 16, 24, 8),
-      actionsPadding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
-      title: Row(
-        children: [
-          Expanded(
-            child: Text(widget.isEditing ? loc.edittracker : loc.addtracker),
-          ),
-          if (widget.isEditing)
-            IconButton(
-              key: const ValueKey('tracker-delete-button'),
-              onPressed: _confirmDelete,
-              tooltip: loc.deletetracker,
-              style: IconButton.styleFrom(
-                foregroundColor: p.error,
-                backgroundColor: p.error.withValues(alpha: 0.08),
-                hoverColor: p.error.withValues(alpha: 0.12),
-                highlightColor: p.error.withValues(alpha: 0.18),
-                focusColor: p.error.withValues(alpha: 0.12),
-                side: BorderSide(color: p.error.withValues(alpha: 0.28)),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(DndRadius.sm),
-                ),
-                minimumSize: const Size(44, 44),
-              ),
-              icon: Icon(
-                Icons.delete_outline_rounded,
-                size: 20,
-                color: p.error,
-              ),
+    return DndUnsavedGuard(
+      isDirty: () => _isDirty,
+      child: AlertDialog(
+        titlePadding: const EdgeInsets.fromLTRB(24, 18, 20, 0),
+        contentPadding: const EdgeInsets.fromLTRB(24, 16, 24, 8),
+        actionsPadding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+        title: Row(
+          children: [
+            Expanded(
+              child: Text(widget.isEditing ? loc.edittracker : loc.addtracker),
             ),
-        ],
-      ),
-      content: SizedBox(
-        width: 340,
-        child: DndDropdownBounds(
-          child: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                TextField(
-                  key: const ValueKey('tracker-name-field'),
-                  controller: _nameController,
-                  textInputAction: TextInputAction.next,
-                  onChanged: (_) {
-                    setState(() => _nameTouched = true);
-                  },
-                  decoration: InputDecoration(
-                    labelText: loc.trackername,
-                    errorText: nameError,
+            if (widget.isEditing)
+              IconButton(
+                key: const ValueKey('tracker-delete-button'),
+                onPressed: _confirmDelete,
+                tooltip: loc.deletetracker,
+                style: IconButton.styleFrom(
+                  foregroundColor: p.error,
+                  backgroundColor: p.error.withValues(alpha: 0.08),
+                  hoverColor: p.error.withValues(alpha: 0.12),
+                  highlightColor: p.error.withValues(alpha: 0.18),
+                  focusColor: p.error.withValues(alpha: 0.12),
+                  side: BorderSide(color: p.error.withValues(alpha: 0.28)),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(DndRadius.sm),
                   ),
+                  minimumSize: const Size(44, 44),
                 ),
-                const SizedBox(height: 14),
-                DndDropdownButtonFormField<String>(
-                  key: const ValueKey('tracker-reset-dropdown'),
-                  initialValue: _type,
-                  isExpanded: true,
-                  dropdownColor: p.cardElevated,
-                  borderRadius: BorderRadius.circular(DndRadius.md),
-                  itemHeight: 48,
-                  items: [
-                    DropdownMenuItem(value: 'never', child: Text(loc.never)),
-                    DropdownMenuItem(value: 'long', child: Text(loc.longrest)),
-                    DropdownMenuItem(
-                      value: 'short',
-                      child: Text(loc.shortrest),
+                icon: Icon(
+                  Icons.delete_outline_rounded,
+                  size: 20,
+                  color: p.error,
+                ),
+              ),
+          ],
+        ),
+        content: SizedBox(
+          width: 340,
+          child: DndDropdownBounds(
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  TextField(
+                    key: const ValueKey('tracker-name-field'),
+                    controller: _nameController,
+                    textInputAction: TextInputAction.next,
+                    onChanged: (_) {
+                      setState(() => _nameTouched = true);
+                    },
+                    decoration: InputDecoration(
+                      labelText: loc.trackername,
+                      errorText: nameError,
                     ),
-                  ],
-                  decoration: InputDecoration(labelText: loc.reset),
-                  onChanged: (value) {
-                    if (value != null) {
-                      setState(() => _type = value);
-                    }
-                  },
-                ),
-                const SizedBox(height: 18),
-                Divider(height: 1, color: p.divider),
-                const SizedBox(height: 16),
-                _TrackerValueRow(
-                  key: const ValueKey('tracker-current-row'),
-                  label: loc.currentvalue,
-                  value: _value,
-                  decrementTooltip: loc.decreaseTrackerValue,
-                  incrementTooltip: canIncrementCurrent
-                      ? loc.increaseTrackerValue
-                      : loc.trackerValueAtMaximum,
-                  onDecrement: _value > 0 ? () => _stepCurrent(-1) : null,
-                  onIncrement: canIncrementCurrent
-                      ? () => _stepCurrent(1)
-                      : null,
-                ),
-                if (_isOverMax)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 8),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Padding(
-                          padding: const EdgeInsets.only(top: 1),
-                          child: Icon(
-                            Icons.warning_amber_rounded,
-                            size: 14,
-                            color: p.warning,
-                          ),
-                        ),
-                        const SizedBox(width: 6),
-                        Expanded(
-                          child: Text(
-                            loc.trackerValueExceedsMaximum,
-                            style: TextStyle(
-                              fontFamily: 'Inter',
-                              fontSize: 11.5,
-                              height: 1.3,
-                              fontWeight: FontWeight.w500,
+                  ),
+                  const SizedBox(height: 14),
+                  DndDropdownButtonFormField<String>(
+                    key: const ValueKey('tracker-reset-dropdown'),
+                    initialValue: _type,
+                    isExpanded: true,
+                    dropdownColor: p.cardElevated,
+                    borderRadius: BorderRadius.circular(DndRadius.md),
+                    itemHeight: 48,
+                    items: [
+                      DropdownMenuItem(value: 'never', child: Text(loc.never)),
+                      DropdownMenuItem(
+                        value: 'long',
+                        child: Text(loc.longrest),
+                      ),
+                      DropdownMenuItem(
+                        value: 'short',
+                        child: Text(loc.shortrest),
+                      ),
+                    ],
+                    decoration: InputDecoration(labelText: loc.reset),
+                    onChanged: (value) {
+                      if (value != null) {
+                        setState(() => _type = value);
+                      }
+                    },
+                  ),
+                  const SizedBox(height: 18),
+                  Divider(height: 1, color: p.divider),
+                  const SizedBox(height: 16),
+                  _TrackerValueRow(
+                    key: const ValueKey('tracker-current-row'),
+                    label: loc.currentvalue,
+                    value: _value,
+                    decrementTooltip: loc.decreaseTrackerValue,
+                    incrementTooltip: canIncrementCurrent
+                        ? loc.increaseTrackerValue
+                        : loc.trackerValueAtMaximum,
+                    onDecrement: _value > 0 ? () => _stepCurrent(-1) : null,
+                    onIncrement: canIncrementCurrent
+                        ? () => _stepCurrent(1)
+                        : null,
+                  ),
+                  if (_isOverMax)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 8),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Padding(
+                            padding: const EdgeInsets.only(top: 1),
+                            child: Icon(
+                              Icons.warning_amber_rounded,
+                              size: 14,
                               color: p.warning,
                             ),
                           ),
-                        ),
-                      ],
+                          const SizedBox(width: 6),
+                          Expanded(
+                            child: Text(
+                              loc.trackerValueExceedsMaximum,
+                              style: TextStyle(
+                                fontFamily: 'Inter',
+                                fontSize: 11.5,
+                                height: 1.3,
+                                fontWeight: FontWeight.w500,
+                                color: p.warning,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
+                  const SizedBox(height: 12),
+                  _TrackerValueRow(
+                    key: const ValueKey('tracker-max-row'),
+                    label: loc.maximumvalue,
+                    value: _max,
+                    decrementTooltip: loc.decreaseTrackerValue,
+                    incrementTooltip: loc.increaseTrackerValue,
+                    onDecrement: _max > 0 ? () => _stepMax(-1) : null,
+                    onIncrement: () => _stepMax(1),
                   ),
-                const SizedBox(height: 12),
-                _TrackerValueRow(
-                  key: const ValueKey('tracker-max-row'),
-                  label: loc.maximumvalue,
-                  value: _max,
-                  decrementTooltip: loc.decreaseTrackerValue,
-                  incrementTooltip: loc.increaseTrackerValue,
-                  onDecrement: _max > 0 ? () => _stepMax(-1) : null,
-                  onIncrement: () => _stepMax(1),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),
+        actions: [
+          TextButton(
+            onPressed: () => closeDndEditor(context, () => _isDirty),
+            child: Text(loc.abort),
+          ),
+          FilledButton(
+            key: const ValueKey('tracker-save-button'),
+            onPressed: _nameIsEmpty ? null : _save,
+            child: Text(loc.save),
+          ),
+        ],
       ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: Text(loc.abort),
-        ),
-        FilledButton(
-          key: const ValueKey('tracker-save-button'),
-          onPressed: _nameIsEmpty ? null : _save,
-          child: Text(loc.save),
-        ),
-      ],
     );
   }
 }

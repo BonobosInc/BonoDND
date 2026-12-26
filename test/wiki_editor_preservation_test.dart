@@ -30,9 +30,9 @@ Future<void> _openEditor(WidgetTester tester, Widget editor) async {
         builder: (context) => Scaffold(
           body: Center(
             child: ElevatedButton(
-              onPressed: () => Navigator.of(context).push(
-                MaterialPageRoute(builder: (_) => editor),
-              ),
+              onPressed: () =>
+                  Navigator.of(context)
+                      .push(MaterialPageRoute(builder: (_) => editor)),
               child: const Text('open'),
             ),
           ),
@@ -65,13 +65,19 @@ void main() {
       wealth: '4d4x10',
       creatorJson: '{"schema":1,"hitDie":6}',
       autolevels: [
-        Autolevel(level: '1', slots: Slots(slots: List.filled(10, 0))),
+        Autolevel(
+          level: '1',
+          slots: Slots(slots: List.filled(10, 0)),
+        ),
       ],
     );
     ClassData? saved;
     await _openEditor(
       tester,
-      AddClassPage(existingClass: existing, onSave: (value) async => saved = value),
+      AddClassPage(
+        existingClass: existing,
+        onSave: (value) async => saved = value,
+      ),
     );
     await _save(tester);
 
@@ -99,7 +105,10 @@ void main() {
     RaceData? saved;
     await _openEditor(
       tester,
-      AddRacePage(existingRace: existing, onSave: (value) async => saved = value),
+      AddRacePage(
+        existingRace: existing,
+        onSave: (value) async => saved = value,
+      ),
     );
     await _save(tester);
 
@@ -126,7 +135,10 @@ void main() {
     FeatData? saved;
     await _openEditor(
       tester,
-      AddFeatPage(existingFeat: existing, onSave: (value) async => saved = value),
+      AddFeatPage(
+        existingFeat: existing,
+        onSave: (value) async => saved = value,
+      ),
     );
     await _save(tester);
 
@@ -221,7 +233,10 @@ void main() {
     SpellData? saved;
     await _openEditor(
       tester,
-      AddSpellPage(existingSpell: existing, onSave: (value) async => saved = value),
+      AddSpellPage(
+        existingSpell: existing,
+        onSave: (value) async => saved = value,
+      ),
     );
     await _save(tester);
 
@@ -252,7 +267,10 @@ void main() {
     ItemData? saved;
     await _openEditor(
       tester,
-      AddItemPage(existingItem: existing, onSave: (value) async => saved = value),
+      AddItemPage(
+        existingItem: existing,
+        onSave: (value) async => saved = value,
+      ),
     );
     await _save(tester);
 
@@ -262,6 +280,37 @@ void main() {
     expect(saved!.magic, 'Legendary');
     expect(saved!.detail, 'Requires attunement');
     expect(saved!.automation, '{"version":1}');
+  });
+
+  testWidgets('wiki editors confirm before discarding unsaved edits', (
+    tester,
+  ) async {
+    final existing = ClassData(
+      name: 'Magus',
+      hd: '6',
+      proficiency: '',
+      spellAbility: '',
+      numSkills: '',
+      autolevels: const [],
+    );
+    await _openEditor(
+      tester,
+      AddClassPage(existingClass: existing, onSave: (_) async {}),
+    );
+    await tester.enterText(find.byType(TextField).first, 'Changed name');
+
+    await tester.tap(find.byTooltip('Back'));
+    await tester.pumpAndSettle();
+    expect(find.text('Discard changes?'), findsOneWidget);
+    await tester.tap(find.text('Keep editing'));
+    await tester.pumpAndSettle();
+    expect(find.byType(AddClassPage), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Back'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Discard'));
+    await tester.pumpAndSettle();
+    expect(find.byType(AddClassPage), findsNothing);
   });
 
   test('XML export round-trips creator payloads for every entry type', () {
@@ -299,17 +348,16 @@ void main() {
         ),
       ],
       'feats': [
-        FeatData(
-          name: 'Observant',
-          text: 'Text',
-          creatorJson: creator,
-        ),
+        FeatData(name: 'Observant', text: 'Text', creatorJson: creator),
       ],
     };
 
     final xml = buildWikiCompendiumXml(entries);
     final parsed = parseCompendiumXml(xml);
-    expect((parsed.entries['classes']!.single as ClassData).creatorJson, creator);
+    expect(
+      (parsed.entries['classes']!.single as ClassData).creatorJson,
+      creator,
+    );
     expect((parsed.entries['races']!.single as RaceData).creatorJson, creator);
     expect(
       (parsed.entries['backgrounds']!.single as BackgroundData).creatorJson,

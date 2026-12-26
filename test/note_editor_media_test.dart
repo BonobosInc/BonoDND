@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
@@ -29,6 +30,9 @@ class _FakeNoteManager extends ProfileManager {
   final Set<int> deletedNotes = {};
   int nextNoteId = 1;
   int nextAttachmentId = 1;
+  bool failLoadDocument = false;
+  int saveNoteDocumentCalls = 0;
+  Completer<void>? saveGate;
 
   _FakeNoteManager(this.mediaRoot);
 
@@ -54,6 +58,9 @@ class _FakeNoteManager extends ProfileManager {
 
   @override
   Future<NoteDocument> loadNoteDocument(CharacterNote note) async {
+    if (failLoadDocument) {
+      throw StateError('simulated load failure');
+    }
     final id = note.id;
     if (id == null) return NoteDocument.legacy(note.content);
     final doc = documents[id];
@@ -74,6 +81,9 @@ class _FakeNoteManager extends ProfileManager {
     DateTime? updatedAt,
     required List<NoteBlock> blocks,
   }) async {
+    saveNoteDocumentCalls++;
+    final gate = saveGate;
+    if (gate != null) await gate.future;
     final now = updatedAt ?? DateTime.now().toUtc();
     final id = noteId ?? nextNoteId++;
     final created = createdAt ?? notesMap[id]?.createdAt ?? now;
@@ -1229,5 +1239,78 @@ void main() {
       document: const NoteDrawingDocument(canvasWidth: 100, canvasHeight: 100),
     );
     expect(result.document.isEmpty, isTrue);
+  });
+
+  testWidgets('concurrent debounce and back saves create one new note', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(420, 900);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    final tempDir = Directory.systemTemp.createTempSync('dnd_note_race');
+    addTearDown(() {
+      try {
+        tempDir.deleteSync(recursive: true);
+      } catch (_) {}
+    });
+    final manager = _FakeNoteManager(p.join(tempDir.path, 'media'));
+    final gate = Completer<void>();
+    manager.saveGate = gate;
+
+    await tester.pumpWidget(_app(NoteEditorPage(profileManager: manager)));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(
+      find.byKey(const ValueKey('note-title-field')),
+      'Slow note',
+    );
+    await tester.pump(const Duration(milliseconds: 600));
+    // First debounced save is now blocked on the storage gate.
+    expect(manager.saveNoteDocumentCalls, 1);
+    await tester.tap(find.byTooltip('Back'));
+    await tester.pump();
+    gate.complete();
+    await tester.pumpAndSettle();
+
+    expect(manager.notesMap, hasLength(1));
+    expect(manager.notesMap.values.single.title, 'Slow note');
+  });
+
+  testWidgets('load failure does not overwrite media blocks on back', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(420, 900);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    final tempDir = Directory.systemTemp.createTempSync('dnd_note_loadfail');
+    addTearDown(() {
+      try {
+        tempDir.deleteSync(recursive: true);
+      } catch (_) {}
+    });
+    final manager = _FakeNoteManager(p.join(tempDir.path, 'media'));
+    Directory(manager.mediaRoot).createSync(recursive: true);
+    final seeded = await _seedImageNote(manager, imageBytes: _pngBytes());
+    final originalBlocks = manager.documents[1]!.blocks.length;
+    final savesBefore = manager.saveNoteDocumentCalls;
+    manager.failLoadDocument = true;
+
+    await tester.pumpWidget(
+      _app(NoteEditorPage(profileManager: manager, note: seeded.note)),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text("Couldn't load this note"), findsOneWidget);
+    expect(manager.saveNoteDocumentCalls, savesBefore);
+
+    await tester.tap(find.text('Continue read-only'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('note-title-field')), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Back'));
+    await tester.pumpAndSettle();
+    expect(manager.saveNoteDocumentCalls, savesBefore);
+    expect(manager.documents[1]!.blocks, hasLength(originalBlocks));
+    expect(manager.documents[1]!.blocks.single.kind, NoteBlockKind.image);
   });
 }

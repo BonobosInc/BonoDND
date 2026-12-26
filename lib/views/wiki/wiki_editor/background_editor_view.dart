@@ -6,6 +6,8 @@ import 'package:dnd/classes/wiki_classes.dart';
 import 'package:dnd/l10n/app_localizations.dart';
 import 'package:dnd/views/wiki/wiki_editor/race_editor_view.dart';
 
+import 'package:dnd/widgets/dnd_unsaved_guard.dart';
+
 class AddBackgroundPage extends StatefulWidget {
   final Future<void> Function(BackgroundData) onSave;
   final BackgroundData? existingBackground;
@@ -46,6 +48,15 @@ class AddBackgroundPageState extends State<AddBackgroundPage> {
     'Survival',
   ];
   Set<String> _selectedProficiencies = {};
+  bool _edited = false;
+
+  bool get _isDirty {
+    final e = widget.existingBackground;
+    return _edited ||
+        _nameController.text != (e?.name ?? '') ||
+        _proficiencyController.text != (e?.proficiency ?? '') ||
+        _selectedProficiencies.join(', ') != (e?.proficiency ?? '');
+  }
 
   @override
   void initState() {
@@ -87,6 +98,7 @@ class AddBackgroundPageState extends State<AddBackgroundPage> {
     );
 
     if (updatedTrait != null) {
+      _edited = true;
       setState(() {
         if (trait != null) {
           final index = _traits.indexOf(trait);
@@ -110,6 +122,7 @@ class AddBackgroundPageState extends State<AddBackgroundPage> {
     );
 
     if (selected != null) {
+      _edited = true;
       setState(() {
         _selectedProficiencies = selected;
       });
@@ -134,169 +147,174 @@ class AddBackgroundPageState extends State<AddBackgroundPage> {
   @override
   Widget build(BuildContext context) {
     final loc = AppLocalizations.of(context)!;
-    return Scaffold(
-      appBar: DndAppBar(
-        title: loc.addBackground,
-        iconAsset: DndIcons.book,
-        actions: [
-          IconButton(icon: Icon(Icons.save), onPressed: _saveBackground),
-        ],
-      ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16.0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Card(
-              color: AppColors.cardColor,
-              elevation: 4,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Padding(
-                padding: const EdgeInsets.all(16.0),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      loc.backgrounds,
-                      style: TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold,
-                        color: AppColors.textColorLight,
+    return DndUnsavedGuard(
+      isDirty: () => _isDirty,
+      child: Scaffold(
+        appBar: DndAppBar(
+          title: loc.addBackground,
+          iconAsset: DndIcons.book,
+          actions: [
+            IconButton(icon: Icon(Icons.save), onPressed: _saveBackground),
+          ],
+        ),
+        body: SingleChildScrollView(
+          padding: const EdgeInsets.all(16.0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Card(
+                color: AppColors.cardColor,
+                elevation: 4,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.all(16.0),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        loc.backgrounds,
+                        style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold,
+                          color: AppColors.textColorLight,
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 16),
-                    TextField(
-                      controller: _nameController,
-                      decoration: InputDecoration(
-                        labelText: loc.name,
-                        border: const OutlineInputBorder(),
-                        filled: true,
-                        fillColor: AppColors.primaryColor,
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    InkWell(
-                      onTap: () => _showProficiencySelector(),
-                      child: InputDecorator(
+                      const SizedBox(height: 16),
+                      TextField(
+                        controller: _nameController,
                         decoration: InputDecoration(
-                          labelText: loc.abilities,
+                          labelText: loc.name,
                           border: const OutlineInputBorder(),
                           filled: true,
                           fillColor: AppColors.primaryColor,
                         ),
-                        child: Text(
-                          _selectedProficiencies.isEmpty
-                              ? 'Select proficiencies...'
-                              : _selectedProficiencies.join(', '),
-                          style: TextStyle(
-                            color: _selectedProficiencies.isEmpty
-                                ? AppColors.textColorDark
-                                : AppColors.textColorLight,
+                      ),
+                      const SizedBox(height: 12),
+                      InkWell(
+                        onTap: () => _showProficiencySelector(),
+                        child: InputDecorator(
+                          decoration: InputDecoration(
+                            labelText: loc.abilities,
+                            border: const OutlineInputBorder(),
+                            filled: true,
+                            fillColor: AppColors.primaryColor,
+                          ),
+                          child: Text(
+                            _selectedProficiencies.isEmpty
+                                ? 'Select proficiencies...'
+                                : _selectedProficiencies.join(', '),
+                            style: TextStyle(
+                              color: _selectedProficiencies.isEmpty
+                                  ? AppColors.textColorDark
+                                  : AppColors.textColorLight,
+                            ),
                           ),
                         ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
-            ),
-            const SizedBox(height: 20),
-            Card(
-              color: AppColors.cardColor,
-              elevation: 4,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Padding(
-                padding: const EdgeInsets.all(16.0),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text(
-                          loc.traits,
-                          style: TextStyle(
-                            fontSize: 18,
-                            fontWeight: FontWeight.bold,
-                            color: AppColors.textColorLight,
-                          ),
-                        ),
-                        ElevatedButton.icon(
-                          onPressed: () => _editTrait(),
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: AppColors.accentTeal,
-                            foregroundColor: Colors.white,
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 16,
-                              vertical: 12,
-                            ),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(8),
+              const SizedBox(height: 20),
+              Card(
+                color: AppColors.cardColor,
+                elevation: 4,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.all(16.0),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text(
+                            loc.traits,
+                            style: TextStyle(
+                              fontSize: 18,
+                              fontWeight: FontWeight.bold,
+                              color: AppColors.textColorLight,
                             ),
                           ),
-                          icon: const Icon(Icons.add, size: 20),
-                          label: Text(loc.addTrait),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 12),
-                    ListView.builder(
-                      shrinkWrap: true,
-                      physics: const NeverScrollableScrollPhysics(),
-                      itemCount: _traits.length,
-                      itemBuilder: (context, index) {
-                        final trait = _traits[index];
-                        return Card(
-                          color: AppColors.cardColor,
-                          elevation: 4.0,
-                          margin: const EdgeInsets.symmetric(
-                            vertical: 8.0,
-                            horizontal: 0,
-                          ),
-                          child: ListTile(
-                            title: Text(
-                              trait.name,
-                              style: TextStyle(color: AppColors.textColorLight),
+                          ElevatedButton.icon(
+                            onPressed: () => _editTrait(),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: AppColors.accentTeal,
+                              foregroundColor: Colors.white,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 16,
+                                vertical: 12,
+                              ),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(8),
+                              ),
                             ),
-                            subtitle: Text(
-                              trait.description,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                color: AppColors.textColorLight.withValues(
-                                  alpha: 0.7,
+                            icon: const Icon(Icons.add, size: 20),
+                            label: Text(loc.addTrait),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+                      ListView.builder(
+                        shrinkWrap: true,
+                        physics: const NeverScrollableScrollPhysics(),
+                        itemCount: _traits.length,
+                        itemBuilder: (context, index) {
+                          final trait = _traits[index];
+                          return Card(
+                            color: AppColors.cardColor,
+                            elevation: 4.0,
+                            margin: const EdgeInsets.symmetric(
+                              vertical: 8.0,
+                              horizontal: 0,
+                            ),
+                            child: ListTile(
+                              title: Text(
+                                trait.name,
+                                style: TextStyle(
+                                  color: AppColors.textColorLight,
                                 ),
                               ),
-                            ),
-                            onTap: () => _editTrait(trait: trait),
-                            trailing: IconButton(
-                              icon: Icon(
-                                Icons.delete,
-                                color: AppColors.textColorDark,
+                              subtitle: Text(
+                                trait.description,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  color: AppColors.textColorLight.withValues(
+                                    alpha: 0.7,
+                                  ),
+                                ),
                               ),
-                              onPressed: () {
-                                setState(() {
-                                  _traits.remove(trait);
-                                });
-                              },
+                              onTap: () => _editTrait(trait: trait),
+                              trailing: IconButton(
+                                icon: Icon(
+                                  Icons.delete,
+                                  color: AppColors.textColorDark,
+                                ),
+                                onPressed: () {
+                                  setState(() {
+                                    _traits.remove(trait);
+                                  });
+                                },
+                              ),
+                              tileColor: AppColors.cardColor,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(12.0),
+                              ),
                             ),
-                            tileColor: AppColors.cardColor,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(12.0),
-                            ),
-                          ),
-                        );
-                      },
-                    ),
-                  ],
+                          );
+                        },
+                      ),
+                    ],
+                  ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

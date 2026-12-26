@@ -5,6 +5,8 @@ import 'package:dnd/classes/wiki_classes.dart';
 import 'package:dnd/l10n/app_localizations.dart';
 import 'package:dnd/configs/colours.dart';
 
+import 'package:dnd/widgets/dnd_unsaved_guard.dart';
+
 class AddFeatPage extends StatefulWidget {
   final Future<void> Function(FeatData) onSave;
   final FeatData? existingFeat;
@@ -32,6 +34,14 @@ class AddFeatPageState extends State<AddFeatPage> {
   String? _selectedAbility;
   int _modifierValue = 1;
   bool _modifierEdited = false;
+
+  bool get _isDirty {
+    final e = widget.existingFeat;
+    return _modifierEdited ||
+        _nameController.text != (e?.name ?? '') ||
+        _prerequisiteController.text != (e?.prerequisite ?? '') ||
+        _textController.text != (e?.text ?? '');
+  }
 
   @override
   void initState() {
@@ -106,136 +116,139 @@ class AddFeatPageState extends State<AddFeatPage> {
   @override
   Widget build(BuildContext context) {
     final loc = AppLocalizations.of(context)!;
-    return Scaffold(
-      appBar: DndAppBar(
-        title: loc.addTalent,
-        iconAsset: DndIcons.book,
-        actions: [IconButton(icon: Icon(Icons.save), onPressed: _saveFeat)],
-      ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16.0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Card(
-              color: AppColors.cardColor,
-              elevation: 4,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Padding(
-                padding: const EdgeInsets.all(16.0),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      loc.name,
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.bold,
-                        color: AppColors.textColorLight,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    TextField(
-                      controller: _nameController,
-                      decoration: InputDecoration(
-                        labelText: loc.name,
-                        border: const OutlineInputBorder(),
-                        filled: true,
-                        fillColor: AppColors.primaryColor,
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                    TextField(
-                      controller: _prerequisiteController,
-                      decoration: InputDecoration(
-                        labelText: '${loc.requirement} (optional)',
-                        border: const OutlineInputBorder(),
-                        filled: true,
-                        fillColor: AppColors.primaryColor,
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                    TextField(
-                      controller: _textController,
-                      decoration: InputDecoration(
-                        labelText: loc.description,
-                        border: const OutlineInputBorder(),
-                        filled: true,
-                        fillColor: AppColors.primaryColor,
-                      ),
-                      maxLines: 8,
-                    ),
-                    const SizedBox(height: 16),
-                    Text(
-                      '${loc.modifier} (optional)',
-                      style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.bold,
-                        color: AppColors.textColorLight,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Row(
-                      children: [
-                        Expanded(
-                          flex: 2,
-                          child: DndDropdownButtonFormField<String>(
-                            // ignore: deprecated_member_use
-                            value: _selectedAbility,
-                            decoration: InputDecoration(
-                              labelText: 'Ability',
-                              border: const OutlineInputBorder(),
-                              filled: true,
-                              fillColor: AppColors.primaryColor,
-                            ),
-                            items: _abilities.map((ability) {
-                              return DropdownMenuItem(
-                                value: ability,
-                                child: Text(ability),
-                              );
-                            }).toList(),
-                            onChanged: (value) {
-                              setState(() {
-                                _selectedAbility = value;
-                                _modifierEdited = true;
-                              });
-                            },
-                          ),
+    return DndUnsavedGuard(
+      isDirty: () => _isDirty,
+      child: Scaffold(
+        appBar: DndAppBar(
+          title: loc.addTalent,
+          iconAsset: DndIcons.book,
+          actions: [IconButton(icon: Icon(Icons.save), onPressed: _saveFeat)],
+        ),
+        body: SingleChildScrollView(
+          padding: const EdgeInsets.all(16.0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Card(
+                color: AppColors.cardColor,
+                elevation: 4,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.all(16.0),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        loc.name,
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.bold,
+                          color: AppColors.textColorLight,
                         ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: DndDropdownButtonFormField<int>(
-                            // ignore: deprecated_member_use
-                            value: _modifierValue,
-                            decoration: InputDecoration(
-                              labelText: 'Value',
-                              border: const OutlineInputBorder(),
-                              filled: true,
-                              fillColor: AppColors.primaryColor,
-                            ),
-                            items: [1, 2].map((value) {
-                              return DropdownMenuItem(
-                                value: value,
-                                child: Text('+$value'),
-                              );
-                            }).toList(),
-                            onChanged: (value) {
-                              setState(() {
-                                _modifierValue = value ?? 1;
-                                _modifierEdited = true;
-                              });
-                            },
-                          ),
+                      ),
+                      const SizedBox(height: 8),
+                      TextField(
+                        controller: _nameController,
+                        decoration: InputDecoration(
+                          labelText: loc.name,
+                          border: const OutlineInputBorder(),
+                          filled: true,
+                          fillColor: AppColors.primaryColor,
                         ),
-                      ],
-                    ),
-                  ],
+                      ),
+                      const SizedBox(height: 16),
+                      TextField(
+                        controller: _prerequisiteController,
+                        decoration: InputDecoration(
+                          labelText: '${loc.requirement} (optional)',
+                          border: const OutlineInputBorder(),
+                          filled: true,
+                          fillColor: AppColors.primaryColor,
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      TextField(
+                        controller: _textController,
+                        decoration: InputDecoration(
+                          labelText: loc.description,
+                          border: const OutlineInputBorder(),
+                          filled: true,
+                          fillColor: AppColors.primaryColor,
+                        ),
+                        maxLines: 8,
+                      ),
+                      const SizedBox(height: 16),
+                      Text(
+                        '${loc.modifier} (optional)',
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.bold,
+                          color: AppColors.textColorLight,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Row(
+                        children: [
+                          Expanded(
+                            flex: 2,
+                            child: DndDropdownButtonFormField<String>(
+                              // ignore: deprecated_member_use
+                              value: _selectedAbility,
+                              decoration: InputDecoration(
+                                labelText: 'Ability',
+                                border: const OutlineInputBorder(),
+                                filled: true,
+                                fillColor: AppColors.primaryColor,
+                              ),
+                              items: _abilities.map((ability) {
+                                return DropdownMenuItem(
+                                  value: ability,
+                                  child: Text(ability),
+                                );
+                              }).toList(),
+                              onChanged: (value) {
+                                setState(() {
+                                  _selectedAbility = value;
+                                  _modifierEdited = true;
+                                });
+                              },
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: DndDropdownButtonFormField<int>(
+                              // ignore: deprecated_member_use
+                              value: _modifierValue,
+                              decoration: InputDecoration(
+                                labelText: 'Value',
+                                border: const OutlineInputBorder(),
+                                filled: true,
+                                fillColor: AppColors.primaryColor,
+                              ),
+                              items: [1, 2].map((value) {
+                                return DropdownMenuItem(
+                                  value: value,
+                                  child: Text('+$value'),
+                                );
+                              }).toList(),
+                              onChanged: (value) {
+                                setState(() {
+                                  _modifierValue = value ?? 1;
+                                  _modifierEdited = true;
+                                });
+                              },
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

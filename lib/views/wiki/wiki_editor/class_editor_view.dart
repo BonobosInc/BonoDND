@@ -5,6 +5,8 @@ import 'package:dnd/widgets/dnd_icon.dart';
 import 'package:dnd/classes/wiki_classes.dart';
 import 'package:dnd/l10n/app_localizations.dart';
 
+import 'package:dnd/widgets/dnd_unsaved_guard.dart';
+
 class AddClassPage extends StatefulWidget {
   final Future<void> Function(ClassData) onSave;
   final ClassData? existingClass;
@@ -53,6 +55,17 @@ class AddClassPageState extends State<AddClassPage> {
     'Survival',
   ];
   Set<String> _selectedProficiencies = {};
+  bool _edited = false;
+
+  bool get _isDirty {
+    final e = widget.existingClass;
+    return _edited ||
+        _nameController.text != (e?.name ?? '') ||
+        _hdController.text != (e?.hd ?? '') ||
+        _selectedProficiencies.join(', ') != (e?.proficiency ?? '') ||
+        _spellAbilityController.text != (e?.spellAbility ?? '') ||
+        _numSkillsController.text != (e?.numSkills ?? '');
+  }
 
   @override
   void initState() {
@@ -103,6 +116,7 @@ class AddClassPageState extends State<AddClassPage> {
     );
 
     if (updatedLevel != null) {
+      _edited = true;
       setState(() {
         _featuresByLevel[level] = updatedLevel['features'];
         _slotsByLevel[level] = updatedLevel['slots'];
@@ -121,6 +135,7 @@ class AddClassPageState extends State<AddClassPage> {
     );
 
     if (selected != null) {
+      _edited = true;
       setState(() {
         _selectedProficiencies = selected;
       });
@@ -215,130 +230,133 @@ class AddClassPageState extends State<AddClassPage> {
   @override
   Widget build(BuildContext context) {
     final loc = AppLocalizations.of(context)!;
-    return Scaffold(
-      appBar: DndAppBar(
-        title: loc.addClass,
-        iconAsset: DndIcons.spellbook,
-        actions: [IconButton(icon: Icon(Icons.save), onPressed: _saveClass)],
-      ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16.0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Card(
-              color: AppColors.cardColor,
-              elevation: 4,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Padding(
-                padding: const EdgeInsets.all(16.0),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      loc.classesKey,
-                      style: TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold,
-                        color: AppColors.textColorLight,
+    return DndUnsavedGuard(
+      isDirty: () => _isDirty,
+      child: Scaffold(
+        appBar: DndAppBar(
+          title: loc.addClass,
+          iconAsset: DndIcons.spellbook,
+          actions: [IconButton(icon: Icon(Icons.save), onPressed: _saveClass)],
+        ),
+        body: SingleChildScrollView(
+          padding: const EdgeInsets.all(16.0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Card(
+                color: AppColors.cardColor,
+                elevation: 4,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.all(16.0),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        loc.classesKey,
+                        style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold,
+                          color: AppColors.textColorLight,
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 16),
-                    TextField(
-                      controller: _nameController,
-                      decoration: InputDecoration(
-                        labelText: loc.name,
-                        border: const OutlineInputBorder(),
-                        filled: true,
-                        fillColor: AppColors.primaryColor,
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: TextField(
-                            controller: _hdController,
-                            decoration: InputDecoration(
-                              labelText: 'HD',
-                              border: const OutlineInputBorder(),
-                              filled: true,
-                              fillColor: AppColors.primaryColor,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: TextField(
-                            controller: _spellAbilityController,
-                            decoration: InputDecoration(
-                              labelText: 'Spell Ability',
-                              hintText: 'e.g., Charisma, Intelligence',
-                              border: const OutlineInputBorder(),
-                              filled: true,
-                              fillColor: AppColors.primaryColor,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 12),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: TextField(
-                            controller: _numSkillsController,
-                            decoration: InputDecoration(
-                              labelText: loc.numskills,
-                              border: const OutlineInputBorder(),
-                              filled: true,
-                              fillColor: AppColors.primaryColor,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 12),
-                    InkWell(
-                      onTap: () => _showProficiencySelector(),
-                      child: InputDecorator(
+                      const SizedBox(height: 16),
+                      TextField(
+                        controller: _nameController,
                         decoration: InputDecoration(
-                          labelText: loc.abilities,
+                          labelText: loc.name,
                           border: const OutlineInputBorder(),
                           filled: true,
                           fillColor: AppColors.primaryColor,
                         ),
-                        child: Text(
-                          _selectedProficiencies.isEmpty
-                              ? 'Select saving throws and skills...'
-                              : _selectedProficiencies.join(', '),
-                          style: TextStyle(
-                            color: _selectedProficiencies.isEmpty
-                                ? AppColors.textColorDark
-                                : AppColors.textColorLight,
+                      ),
+                      const SizedBox(height: 12),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: TextField(
+                              controller: _hdController,
+                              decoration: InputDecoration(
+                                labelText: 'HD',
+                                border: const OutlineInputBorder(),
+                                filled: true,
+                                fillColor: AppColors.primaryColor,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: TextField(
+                              controller: _spellAbilityController,
+                              decoration: InputDecoration(
+                                labelText: 'Spell Ability',
+                                hintText: 'e.g., Charisma, Intelligence',
+                                border: const OutlineInputBorder(),
+                                filled: true,
+                                fillColor: AppColors.primaryColor,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: TextField(
+                              controller: _numSkillsController,
+                              decoration: InputDecoration(
+                                labelText: loc.numskills,
+                                border: const OutlineInputBorder(),
+                                filled: true,
+                                fillColor: AppColors.primaryColor,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+                      InkWell(
+                        onTap: () => _showProficiencySelector(),
+                        child: InputDecorator(
+                          decoration: InputDecoration(
+                            labelText: loc.abilities,
+                            border: const OutlineInputBorder(),
+                            filled: true,
+                            fillColor: AppColors.primaryColor,
+                          ),
+                          child: Text(
+                            _selectedProficiencies.isEmpty
+                                ? 'Select saving throws and skills...'
+                                : _selectedProficiencies.join(', '),
+                            style: TextStyle(
+                              color: _selectedProficiencies.isEmpty
+                                  ? AppColors.textColorDark
+                                  : AppColors.textColorLight,
+                            ),
                           ),
                         ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
-            ),
-            const SizedBox(height: 20),
-            Text(
-              '${loc.level}s',
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.bold,
-                color: AppColors.textColorLight,
+              const SizedBox(height: 20),
+              Text(
+                '${loc.level}s',
+                style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
+                  color: AppColors.textColorLight,
+                ),
               ),
-            ),
-            const SizedBox(height: 12),
-            _buildLevels(),
-            const SizedBox(height: 20),
-          ],
+              const SizedBox(height: 12),
+              _buildLevels(),
+              const SizedBox(height: 20),
+            ],
+          ),
         ),
       ),
     );
