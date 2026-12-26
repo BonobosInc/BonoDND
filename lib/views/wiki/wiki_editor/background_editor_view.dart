@@ -121,12 +121,14 @@ class AddBackgroundPageState extends State<AddBackgroundPage> {
       name: _nameController.text.trim(),
       proficiency: _selectedProficiencies.join(', '),
       traits: _traits,
+      // Preserve data this editor does not expose.
+      creatorJson: widget.existingBackground?.creatorJson,
     );
 
     await widget.onSave(backgroundData);
 
     if (!mounted) return;
-    Navigator.pop(context);
+    Navigator.pop(context, backgroundData);
   }
 
   @override

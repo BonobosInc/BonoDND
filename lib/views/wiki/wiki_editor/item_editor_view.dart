@@ -100,7 +100,7 @@ class AddItemPageState extends State<AddItemPage> {
     await widget.onSave(item);
 
     if (mounted) {
-      Navigator.pop(context);
+      Navigator.pop(context, item);
     }
   }
 

@@ -17,8 +17,8 @@ class WikiEntryCallbacks {
   final bool importFeat;
   final WikiCatalog? catalog;
   final WikiPickerSession? picker;
-  final void Function(dynamic entry)? onEdit;
-  final Future<void> Function(WikiCategory category, dynamic entry)? onDelete;
+  final Future<dynamic> Function(dynamic entry)? onEdit;
+  final Future<bool> Function(WikiCategory category, dynamic entry)? onDelete;
 
   const WikiEntryCallbacks({
     this.importFeat = false,

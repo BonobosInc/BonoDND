@@ -15,8 +15,8 @@ import 'package:dnd/views/wiki/wiki_detail_shared.dart';
 class ClassDetailPage extends StatefulWidget {
   final ClassData classData;
   final bool importFeat;
-  final Function(ClassData)? onEdit;
-  final Function(String)? onDelete;
+  final Future<dynamic> Function(ClassData)? onEdit;
+  final Future<bool> Function(String)? onDelete;
 
   const ClassDetailPage({
     super.key,
@@ -38,6 +38,15 @@ class ClassDetailPageState extends State<ClassDetailPage> {
   void initState() {
     super.initState();
     _fetchFeatures();
+  }
+
+  @override
+  void didUpdateWidget(covariant ClassDetailPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!identical(oldWidget.classData, widget.classData)) {
+      selectedFeatures.clear();
+      _fetchFeatures();
+    }
   }
 
   void _fetchFeatures() {
@@ -146,10 +155,7 @@ class ClassDetailPageState extends State<ClassDetailPage> {
                   IconButton(
                     icon: const Icon(Icons.edit),
                     tooltip: loc.edit,
-                    onPressed: () {
-                      Navigator.of(context).pop();
-                      widget.onEdit!(cls);
-                    },
+                    onPressed: () => runWikiEdit(context, widget.onEdit, cls),
                   ),
                 if (widget.onDelete != null)
                   IconButton(
@@ -165,10 +171,8 @@ class ClassDetailPageState extends State<ClassDetailPage> {
                         iconAsset: DndIcons.close,
                         destructive: true,
                       );
-                      if (confirmed == true) {
-                        if (!context.mounted) return;
-                        Navigator.of(context).pop();
-                        widget.onDelete!(cls.name);
+                      if (confirmed == true && context.mounted) {
+                        await runWikiDelete(context, widget.onDelete, cls.name);
                       }
                     },
                   ),

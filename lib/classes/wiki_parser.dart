@@ -102,9 +102,15 @@ class WikiParser {
     return '${appSupportDir.path}/wiki.xml';
   }
 
-  Future<void> deleteXml() async {
+  Future<String> createBackup({String reason = ''}) =>
+      _dbManager.createBackup(reason: reason);
+
+  /// Clears the compendium after creating a backup. Returns the backup path.
+  Future<String> deleteXml() async {
+    final backupPath = await _dbManager.createBackup(reason: 'deleteXml');
     await _dbManager.clearDatabase();
     await _dbManager.database;
+    return backupPath;
   }
 
   // -------------------------------------------------------------------------
@@ -236,7 +242,7 @@ class WikiParser {
   Future<void> deleteEntryById(String category, int id) =>
       _dbManager.deleteEntryById(category, id);
 
-  Future<void> updateEntryById(String category, int id, dynamic data) =>
+  Future<int> updateEntryById(String category, int id, dynamic data) =>
       _dbManager.updateEntryById(category, id, data);
 
   // Legacy name-based wrappers kept for compatibility.

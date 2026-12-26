@@ -188,6 +188,7 @@
     "importwiki": "Import Wiki",
     "exportwiki": "Export Wiki",
     "deletewiki": "Delete Wiki",
+    "wikiDeleteConfirmMessage": "All Compendium entries, including custom entries, will be deleted. A backup is created automatically beforehand.",
     "noresultfound": "No results found",
     "allspells": "All Spells",
     "allmonster": "All Monsters",

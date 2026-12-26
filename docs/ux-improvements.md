@@ -60,7 +60,7 @@ BonoDND has a strong visual and functional foundation: cohesive fantasy design l
 
 ### Critical
 
-- [ ] **CR-1 · Compendium editors — Editing an existing entry silently erases data the editor does not expose**
+- [x] **CR-1 · Compendium editors — Editing an existing entry silently erases data the editor does not expose**
   - Where: `lib/views/wiki/wiki_editor/class_editor_view.dart:65-91,151-158`; `feat_editor_view.dart:43-64,75-88`; `creature_editor_view.dart:58-85,144-173`; `race_editor_view.dart:67-110,177-191`; `background_editor_view.dart:58-72,119-124`; `lib/classes/wiki_database_manager.dart:429-441,506-517,543-573,1429-1452`
   - Problem: Saving replaces the whole row with an incomplete object rebuilt by the editor. Dropped fields include class armor/weapons/tools/wealth/creatorJson; feat modifiers/proficiency/creatorJson and non-simple modifier text; creature acText/hpText/spells/slots/environment and passive Perception (hardcoded 10); race/background creatorJson and non-simple ability text.
   - Impact: Fixing a typo can erase structured mechanics and monster data invisibly.
@@ -131,19 +131,19 @@ BonoDND has a strong visual and functional foundation: cohesive fantasy design l
   - Recommendation: Numeric formatters, inline validation, non-negative bounds, safe clamp.
   - Benefit: Reliable HP tracking.
 
-- [ ] **H-9 · Compendium export — `<creator>` data dropped**
+- [x] **H-9 · Compendium export — `<creator>` data dropped**
   - Where: `lib/classes/wiki_xml_codec.dart:27-29,483-565`; `lib/classes/creator/creator_mechanics.dart:43-54`
   - Problem: Export writers never emit creator payload read by import.
   - Recommendation: Emit creator payload for class/race/background/feat; round-trip test.
   - Benefit: Lossless backups/migration.
 
-- [ ] **H-10 · Class detail — Version switch shows previous edition features**
+- [x] **H-10 · Class detail — Version switch shows previous edition features**
   - Where: `lib/views/wiki/classes_view.dart:35-62,110-192,270-280`; `wiki_navigation.dart:161-196`
   - Problem: `featuresByLevel` loaded only in initState; version switch updates classData but not features.
   - Recommendation: Recompute on didUpdateWidget/identity change.
   - Benefit: Correct rules reference.
 
-- [ ] **H-11 · Compendium edit flow — Stale/lost detail context**
+- [x] **H-11 · Compendium edit flow — Stale/lost detail context**
   - Where: `items_view.dart:83-90`; `spellwiki_view.dart:63-66`; `feat_view.dart:134-137`; `classes_view.dart:149-152`; `races_view.dart:121-124`; `background_view.dart:105-108`; `creatures_view.dart:1109-1112`; `wiki_navigation.dart:144-166`
   - Problem: Item detail stays mounted stale; other details pop before edit so cancelling loses place.
   - Recommendation: One flow: editor above mounted detail; refresh on save; return on cancel.
@@ -219,7 +219,7 @@ BonoDND has a strong visual and functional foundation: cohesive fantasy design l
 
 - [ ] **M-2 · Clear Database reports success on failure; ambiguous scope** — `profile_home_screen.dart:430-460`; `profile_manager.dart:1724-1742`; DE/EN ARB. Propagate errors; exact count/scope; clarify Compendium untouched.
 - [ ] **M-13 · Compendium filters hidden horizontally & lack selected semantics** — `wiki_shared.dart:282-362`; `wiki_category_view.dart:502-560,704-793`; `wiki_search_view.dart:459-497`. Add selected/toggle semantics, ≥44px targets, overflow cue/“Filters” sheet.
-- [ ] **M-18 · Compendium deletion silent failure; Delete Wiki lacks backup** — `wiki_view.dart:218-249,302-326`; detail delete handlers. Await delete with feedback; automatic backup before Delete Wiki + confirmation text.
+- [x] **M-18 · Compendium deletion silent failure; Delete Wiki lacks backup** — `wiki_view.dart:218-249,302-326`; detail delete handlers. Await delete with feedback; automatic backup before Delete Wiki + confirmation text.
 - [ ] **M-19 · Wiki import/export misleading file/cancel behavior** — `wiki_view.dart:698-736,780-787,1205-1216`; `wiki_parser.dart:186-193`. Show filename/size/count; cancel no-op; align formats; friendly localized errors.
 - [ ] **M-20 · Wiki localization & terminology** — `background_view.dart:272-280`; `classes_view.dart:523-531`; `wiki_parser.dart:187-192`; `dnd_components.dart:1012-1017`; `wiki_shared.dart:91-92`; `creatures_view.dart:407-410`; `wiki_import.dart:431,475`. Localize hardcoded strings, unify feat terms, fix traits heading.
 - [ ] **M-23 · Drawing/annotation controls small & poor semantics** — `note_drawing_editor_view.dart:802-1014,1324-1410`; `note_editor_view.dart:1311-1322,1535-1546`. ≥44px targets, descriptive labeled swatches/sizes with selected state, labeled HSV sliders with values, drag-handle labels/keyboard reorder.
@@ -345,7 +345,7 @@ Fixed German strings, creator error styling, attunement draft state, dirty-form 
 ### Wave 1 — Critical + High + listed adjacent Mediums
 > Release only after all Wave 1 commit groups are complete. No changelog/version bump until release.
 
-- [ ] **1.1 Compendium integrity** — CR-1, H-9, H-10, H-11, M-18
+- [x] **1.1 Compendium integrity** — CR-1, H-9, H-10, H-11, M-18
 - [ ] **1.2 Editor / autosave safety** — H-6, H-7, H-13, H-14
 - [ ] **1.3 Character / dice / destruction guards** — H-8, H-15, H-16, M-2
 - [ ] **1.4 Session connection & host lifecycle** — CR-2, CR-3, H-17
@@ -377,7 +377,7 @@ Fixed German strings, creator error styling, attunement draft state, dirty-form 
 
 | Workstream | Tests | Manual verification (Pixel_9_Pro / Windows) | Visual comparison | Commit(s) |
 |---|---|---|---|---|
-| 1.1 Compendium integrity | _pending_ | _pending_ | _pending_ | _pending_ |
+| 1.1 Compendium integrity | `flutter analyze` clean; `flutter test` 341 passed; new editor-preservation, XML-roundtrip, class-version, edit-flow and delete-flow tests | Pixel_9_Pro emulator (Android 17/API 37): imported `wiki.xml`; class edit cancel returned to unchanged detail; class save updated detail in place with modified badge; entry delete returned to list with ?Gel?scht? snackbar | No styling/layout changes; screenshots `temp/ux-verification/1.1-compendium-integrity/home.png` and `after_class_delete.png` | code + tests committed as 1.1 group |
 
 ---
 

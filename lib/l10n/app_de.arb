@@ -188,6 +188,7 @@
     "importwiki": "Wiki importieren",
     "exportwiki": "Wiki exportieren",
     "deletewiki": "Wiki löschen",
+    "wikiDeleteConfirmMessage": "Alle Kompendium-Einträge inklusive eigener Einträge werden gelöscht. Vorher wird automatisch eine Sicherung erstellt.",
     "noresultfound": "Keine Ergebnisse gefunden",
     "allspells": "Alle Zauber",
     "allmonster": "Alle Monster",

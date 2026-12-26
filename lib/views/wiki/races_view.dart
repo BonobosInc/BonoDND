@@ -32,8 +32,8 @@ String _raceSizeLabel(String raw) {
 class RaceDetailPage extends StatefulWidget {
   final RaceData raceData;
   final bool importFeat;
-  final Function(RaceData)? onEdit;
-  final Function(String)? onDelete;
+  final Future<dynamic> Function(RaceData)? onEdit;
+  final Future<bool> Function(String)? onDelete;
 
   const RaceDetailPage({
     super.key,
@@ -118,10 +118,7 @@ class RaceDetailPageState extends State<RaceDetailPage> {
                   IconButton(
                     icon: const Icon(Icons.edit),
                     tooltip: loc.edit,
-                    onPressed: () {
-                      Navigator.of(context).pop();
-                      widget.onEdit!(race);
-                    },
+                    onPressed: () => runWikiEdit(context, widget.onEdit, race),
                   ),
                 if (widget.onDelete != null)
                   IconButton(
@@ -137,10 +134,8 @@ class RaceDetailPageState extends State<RaceDetailPage> {
                         iconAsset: DndIcons.close,
                         destructive: true,
                       );
-                      if (confirmed == true) {
-                        if (!context.mounted) return;
-                        Navigator.of(context).pop();
-                        widget.onDelete!(race.name);
+                      if (confirmed == true && context.mounted) {
+                        await runWikiDelete(context, widget.onDelete, race.name);
                       }
                     },
                   ),

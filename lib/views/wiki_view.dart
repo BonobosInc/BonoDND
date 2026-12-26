@@ -197,54 +197,78 @@ class WikiPageState extends State<WikiPage> {
     onDelete: widget.importFeat ? null : _deleteEntry,
   );
 
-  void _handleEdit(dynamic entry) {
+  Future<dynamic> _handleEdit(dynamic entry) async {
     if (entry is ClassData) {
-      _editClass(entry);
+      return _editClass(entry);
     } else if (entry is RaceData) {
-      _editRace(entry);
+      return _editRace(entry);
     } else if (entry is BackgroundData) {
-      _editBackground(entry);
+      return _editBackground(entry);
     } else if (entry is FeatData) {
-      _editFeat(entry);
+      return _editFeat(entry);
     } else if (entry is SpellData) {
-      _editSpell(entry);
+      return _editSpell(entry);
     } else if (entry is Creature) {
-      _editCreature(entry);
+      return _editCreature(entry);
     } else if (entry is ItemData) {
-      _editItem(entry);
+      return _editItem(entry);
     }
+    return null;
   }
 
-  Future<void> _deleteEntry(WikiCategory category, dynamic entry) async {
-    final id = wikiEntryId(entry);
-    if (id != null) {
-      await widget.wikiParser.deleteEntryById(category.name, id);
+  Future<bool> _deleteEntry(WikiCategory category, dynamic entry) async {
+    final loc = AppLocalizations.of(context)!;
+    try {
+      final id = wikiEntryId(entry);
+      if (id != null) {
+        await widget.wikiParser.deleteEntryById(category.name, id);
+      } else {
+        final name = wikiEntryName(entry);
+        switch (category) {
+          case WikiCategory.classes:
+            await _deleteFromXml(name, widget.wikiParser.deleteClassFromXml);
+            break;
+          case WikiCategory.races:
+            await _deleteFromXml(name, widget.wikiParser.deleteRaceFromXml);
+            break;
+          case WikiCategory.backgrounds:
+            await _deleteFromXml(
+              name,
+              widget.wikiParser.deleteBackgroundFromXml,
+            );
+            break;
+          case WikiCategory.feats:
+            await _deleteFromXml(name, widget.wikiParser.deleteFeatFromXml);
+            break;
+          case WikiCategory.spells:
+            await _deleteFromXml(name, widget.wikiParser.deleteSpellFromXml);
+            break;
+          case WikiCategory.creatures:
+            await _deleteFromXml(
+              name,
+              widget.wikiParser.deleteCreatureFromXml,
+            );
+            break;
+          case WikiCategory.items:
+            await _deleteFromXml(name, widget.wikiParser.deleteItemFromXml);
+            break;
+        }
+      }
       _catalog.invalidate();
-      return;
-    }
-    final name = wikiEntryName(entry);
-    switch (category) {
-      case WikiCategory.classes:
-        await _deleteFromXml(name, widget.wikiParser.deleteClassFromXml);
-        return;
-      case WikiCategory.races:
-        await _deleteFromXml(name, widget.wikiParser.deleteRaceFromXml);
-        return;
-      case WikiCategory.backgrounds:
-        await _deleteFromXml(name, widget.wikiParser.deleteBackgroundFromXml);
-        return;
-      case WikiCategory.feats:
-        await _deleteFromXml(name, widget.wikiParser.deleteFeatFromXml);
-        return;
-      case WikiCategory.spells:
-        await _deleteFromXml(name, widget.wikiParser.deleteSpellFromXml);
-        return;
-      case WikiCategory.creatures:
-        await _deleteFromXml(name, widget.wikiParser.deleteCreatureFromXml);
-        return;
-      case WikiCategory.items:
-        await _deleteFromXml(name, widget.wikiParser.deleteItemFromXml);
-        return;
+      if (mounted) showDndSnackBar(context, loc.deleted);
+      return true;
+    } catch (_) {
+      if (mounted) {
+        showDndErrorSnackBar(
+          context,
+          loc.operationFailed,
+          actionLabel: loc.retry,
+          onAction: () {
+            unawaited(_deleteEntry(category, entry));
+          },
+        );
+      }
+      return false;
     }
   }
 
@@ -304,7 +328,7 @@ class WikiPageState extends State<WikiPage> {
     final confirmed = await showDndConfirmDialog(
       context,
       title: loc.deletewiki,
-      message: loc.confirmItemDelete(loc.compendium),
+      message: loc.wikiDeleteConfirmMessage,
       confirmLabel: loc.delete,
       cancelLabel: loc.abort,
       iconAsset: DndIcons.close,
@@ -312,16 +336,28 @@ class WikiPageState extends State<WikiPage> {
     );
     if (confirmed != true || !mounted) return;
     try {
-      await widget.wikiParser.deleteXml();
+      final backupPath = await widget.wikiParser.deleteXml();
       _catalog.invalidate();
       try {
         await _userState.reconcileWithCatalog(_catalog, pruneMissing: true);
       } catch (_) {}
       if (mounted) {
-        showDndSnackBar(context, loc.deleted);
+        final message = backupPath.isEmpty
+            ? loc.deleted
+            : '${loc.deleted}\n${loc.wikiImportBackup(backupPath)}';
+        showDndSnackBar(context, message);
       }
     } catch (_) {
-      if (mounted) showDndErrorSnackBar(context, loc.operationFailed);
+      if (mounted) {
+        showDndErrorSnackBar(
+          context,
+          loc.operationFailed,
+          actionLabel: loc.retry,
+          onAction: () {
+            unawaited(_deleteXml());
+          },
+        );
+      }
     }
   }
 
@@ -350,7 +386,7 @@ class WikiPageState extends State<WikiPage> {
     _catalog.invalidate();
   }
 
-  Future<void> _updateEntryById<T>(
+  Future<int?> _updateEntryById<T>(
     WikiCategory category,
     dynamic original,
     T updated,
@@ -358,11 +394,34 @@ class WikiPageState extends State<WikiPage> {
   ) async {
     final id = wikiEntryId(original);
     if (id != null) {
-      await widget.wikiParser.updateEntryById(category.name, id, updated);
+      final newId = await widget.wikiParser.updateEntryById(
+        category.name,
+        id,
+        updated,
+      );
       _catalog.invalidate();
+      return newId;
     } else {
       await _updateInXml(wikiEntryName(original), updated, fallback);
+      return null;
     }
+  }
+
+  Future<dynamic> _freshEntry(
+    WikiCategory category,
+    int? id,
+    dynamic fallback,
+  ) async {
+    if (id == null) return fallback;
+    try {
+      final entries = await _catalog.entries(category);
+      for (final entry in entries) {
+        if (wikiEntryId(entry) == id) return entry;
+      }
+    } catch (_) {
+      // Fall back to the editor's saved data if the refresh fails.
+    }
+    return fallback;
   }
 
   Future<void> _addclass() async {
@@ -456,14 +515,15 @@ class WikiPageState extends State<WikiPage> {
     );
   }
 
-  Future<void> _editClass(ClassData classData) async {
-    await Navigator.push(
+  Future<dynamic> _editClass(ClassData classData) async {
+    int? savedId;
+    final edited = await Navigator.push<ClassData>(
       context,
       MaterialPageRoute(
         builder: (context) => AddClassPage(
           existingClass: classData,
           onSave: (updatedClass) async {
-            await _updateEntryById(
+            savedId = await _updateEntryById(
               WikiCategory.classes,
               classData,
               updatedClass,
@@ -473,16 +533,19 @@ class WikiPageState extends State<WikiPage> {
         ),
       ),
     );
+    if (edited == null) return null;
+    return _freshEntry(WikiCategory.classes, savedId, edited);
   }
 
-  Future<void> _editRace(RaceData raceData) async {
-    await Navigator.push(
+  Future<dynamic> _editRace(RaceData raceData) async {
+    int? savedId;
+    final edited = await Navigator.push<RaceData>(
       context,
       MaterialPageRoute(
         builder: (context) => AddRacePage(
           existingRace: raceData,
           onSave: (updatedRace) async {
-            await _updateEntryById(
+            savedId = await _updateEntryById(
               WikiCategory.races,
               raceData,
               updatedRace,
@@ -492,16 +555,19 @@ class WikiPageState extends State<WikiPage> {
         ),
       ),
     );
+    if (edited == null) return null;
+    return _freshEntry(WikiCategory.races, savedId, edited);
   }
 
-  Future<void> _editBackground(BackgroundData backgroundData) async {
-    await Navigator.push(
+  Future<dynamic> _editBackground(BackgroundData backgroundData) async {
+    int? savedId;
+    final edited = await Navigator.push<BackgroundData>(
       context,
       MaterialPageRoute(
         builder: (context) => AddBackgroundPage(
           existingBackground: backgroundData,
           onSave: (updatedBackground) async {
-            await _updateEntryById(
+            savedId = await _updateEntryById(
               WikiCategory.backgrounds,
               backgroundData,
               updatedBackground,
@@ -511,16 +577,19 @@ class WikiPageState extends State<WikiPage> {
         ),
       ),
     );
+    if (edited == null) return null;
+    return _freshEntry(WikiCategory.backgrounds, savedId, edited);
   }
 
-  Future<void> _editFeat(FeatData featData) async {
-    await Navigator.push(
+  Future<dynamic> _editFeat(FeatData featData) async {
+    int? savedId;
+    final edited = await Navigator.push<FeatData>(
       context,
       MaterialPageRoute(
         builder: (context) => AddFeatPage(
           existingFeat: featData,
           onSave: (updatedFeat) async {
-            await _updateEntryById(
+            savedId = await _updateEntryById(
               WikiCategory.feats,
               featData,
               updatedFeat,
@@ -530,16 +599,19 @@ class WikiPageState extends State<WikiPage> {
         ),
       ),
     );
+    if (edited == null) return null;
+    return _freshEntry(WikiCategory.feats, savedId, edited);
   }
 
-  Future<void> _editSpell(SpellData spellData) async {
-    await Navigator.push(
+  Future<dynamic> _editSpell(SpellData spellData) async {
+    int? savedId;
+    final edited = await Navigator.push<SpellData>(
       context,
       MaterialPageRoute(
         builder: (context) => AddSpellPage(
           existingSpell: spellData,
           onSave: (updatedSpell) async {
-            await _updateEntryById(
+            savedId = await _updateEntryById(
               WikiCategory.spells,
               spellData,
               updatedSpell,
@@ -549,16 +621,19 @@ class WikiPageState extends State<WikiPage> {
         ),
       ),
     );
+    if (edited == null) return null;
+    return _freshEntry(WikiCategory.spells, savedId, edited);
   }
 
-  Future<void> _editCreature(Creature creature) async {
-    await Navigator.push(
+  Future<dynamic> _editCreature(Creature creature) async {
+    int? savedId;
+    final edited = await Navigator.push<Creature>(
       context,
       MaterialPageRoute(
         builder: (context) => AddCreaturePage(
           existingCreature: creature,
           onSave: (updatedCreature) async {
-            await _updateEntryById(
+            savedId = await _updateEntryById(
               WikiCategory.creatures,
               creature,
               updatedCreature,
@@ -568,16 +643,19 @@ class WikiPageState extends State<WikiPage> {
         ),
       ),
     );
+    if (edited == null) return null;
+    return _freshEntry(WikiCategory.creatures, savedId, edited);
   }
 
-  Future<void> _editItem(ItemData item) async {
-    await Navigator.push(
+  Future<dynamic> _editItem(ItemData item) async {
+    int? savedId;
+    final edited = await Navigator.push<ItemData>(
       context,
       MaterialPageRoute(
         builder: (context) => AddItemPage(
           existingItem: item,
           onSave: (updatedItem) async {
-            await _updateEntryById(
+            savedId = await _updateEntryById(
               WikiCategory.items,
               item,
               updatedItem,
@@ -587,6 +665,8 @@ class WikiPageState extends State<WikiPage> {
         ),
       ),
     );
+    if (edited == null) return null;
+    return _freshEntry(WikiCategory.items, savedId, edited);
   }
 
   void _showAddMenu() {

@@ -13,8 +13,8 @@ import 'package:dnd/views/wiki/wiki_detail_shared.dart';
 class BackgroundDetailPage extends StatefulWidget {
   final BackgroundData backgroundData;
   final bool importFeat;
-  final Function(BackgroundData)? onEdit;
-  final Function(String)? onDelete;
+  final Future<dynamic> Function(BackgroundData)? onEdit;
+  final Future<bool> Function(String)? onDelete;
 
   const BackgroundDetailPage({
     super.key,
@@ -102,10 +102,7 @@ class BackgroundDetailPageState extends State<BackgroundDetailPage> {
                   IconButton(
                     icon: const Icon(Icons.edit),
                     tooltip: loc.edit,
-                    onPressed: () {
-                      Navigator.of(context).pop();
-                      widget.onEdit!(bg);
-                    },
+                    onPressed: () => runWikiEdit(context, widget.onEdit, bg),
                   ),
                 if (widget.onDelete != null)
                   IconButton(
@@ -121,10 +118,8 @@ class BackgroundDetailPageState extends State<BackgroundDetailPage> {
                         iconAsset: DndIcons.close,
                         destructive: true,
                       );
-                      if (confirmed == true) {
-                        if (!context.mounted) return;
-                        Navigator.of(context).pop();
-                        widget.onDelete!(bg.name);
+                      if (confirmed == true && context.mounted) {
+                        await runWikiDelete(context, widget.onDelete, bg.name);
                       }
                     },
                   ),

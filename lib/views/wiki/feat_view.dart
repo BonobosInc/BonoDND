@@ -13,8 +13,8 @@ import 'package:dnd/views/wiki/wiki_detail_shared.dart';
 class FeatDetailPage extends StatefulWidget {
   final FeatData featData;
   final bool importFeat;
-  final Function(FeatData)? onEdit;
-  final Function(String)? onDelete;
+  final Future<dynamic> Function(FeatData)? onEdit;
+  final Future<bool> Function(String)? onDelete;
 
   const FeatDetailPage({
     super.key,
@@ -131,10 +131,7 @@ class FeatDetailPageState extends State<FeatDetailPage> {
                   IconButton(
                     icon: const Icon(Icons.edit),
                     tooltip: loc.edit,
-                    onPressed: () {
-                      Navigator.of(context).pop();
-                      widget.onEdit!(feat);
-                    },
+                    onPressed: () => runWikiEdit(context, widget.onEdit, feat),
                   ),
                 if (widget.onDelete != null)
                   IconButton(
@@ -150,10 +147,8 @@ class FeatDetailPageState extends State<FeatDetailPage> {
                         iconAsset: DndIcons.close,
                         destructive: true,
                       );
-                      if (confirmed == true) {
-                        if (!context.mounted) return;
-                        Navigator.of(context).pop();
-                        widget.onDelete!(feat.name);
+                      if (confirmed == true && context.mounted) {
+                        await runWikiDelete(context, widget.onDelete, feat.name);
                       }
                     },
                   ),

@@ -55,6 +55,7 @@ class AddRacePageState extends State<AddRacePage> {
     {'full': 'Charisma', 'abbr': 'Cha'},
   ];
   Map<String, int> _abilityModifiers = {};
+  bool _abilityModifiersEdited = false;
 
   @override
   void initState() {
@@ -170,6 +171,7 @@ class AddRacePageState extends State<AddRacePage> {
     if (modifiers != null) {
       setState(() {
         _abilityModifiers = modifiers;
+        _abilityModifiersEdited = true;
       });
     }
   }
@@ -179,21 +181,27 @@ class AddRacePageState extends State<AddRacePage> {
     final abilityString = _abilityModifiers.entries
         .map((e) => '${e.key} ${e.value}')
         .join(', ');
+    final existing = widget.existingRace;
 
     final raceData = RaceData(
       name: _nameController.text.trim(),
       size: _sizeController.text.trim(),
       speed: int.tryParse(_speedController.text.trim()) ?? 30,
-      ability: abilityString,
+      // Preserve non-simple ability text unless the user changed modifiers.
+      ability: !_abilityModifiersEdited && existing != null
+          ? existing.ability
+          : abilityString,
       proficiency: _selectedProficiencies.join(', '),
       spellAbility: _spellAbilityController.text.trim(),
       traits: _traits,
+      // Preserve data this editor does not expose.
+      creatorJson: existing?.creatorJson,
     );
 
     await widget.onSave(raceData);
 
     if (!mounted) return;
-    Navigator.pop(context);
+    Navigator.pop(context, raceData);
   }
 
   @override

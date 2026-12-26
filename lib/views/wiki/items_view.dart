@@ -12,8 +12,8 @@ import 'package:dnd/views/wiki/wiki_shared.dart';
 
 class ItemDetailPage extends StatelessWidget {
   final ItemData item;
-  final Function(ItemData)? onEdit;
-  final Function(String)? onDelete;
+  final Future<dynamic> Function(ItemData)? onEdit;
+  final Future<bool> Function(String)? onDelete;
 
   const ItemDetailPage({
     super.key,
@@ -84,9 +84,7 @@ class ItemDetailPage extends StatelessWidget {
             IconButton(
               icon: const Icon(Icons.edit),
               tooltip: loc.edit,
-              onPressed: () async {
-                onEdit!(item);
-              },
+              onPressed: () => runWikiEdit(context, onEdit, item),
             ),
           if (onDelete != null)
             IconButton(
@@ -103,8 +101,7 @@ class ItemDetailPage extends StatelessWidget {
                   destructive: true,
                 );
                 if (confirm == true && context.mounted) {
-                  onDelete!(item.name);
-                  Navigator.pop(context);
+                  await runWikiDelete(context, onDelete, item.name);
                 }
               },
             ),

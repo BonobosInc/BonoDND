@@ -962,8 +962,8 @@ class CreatureDetailPage extends StatelessWidget {
   final Creature creature;
   final bool importCreature;
   final bool statsMenu;
-  final Function(Creature)? onEdit;
-  final Function(String)? onDelete;
+  final Future<dynamic> Function(Creature)? onEdit;
+  final Future<bool> Function(String)? onDelete;
 
   const CreatureDetailPage({
     super.key,
@@ -1106,10 +1106,7 @@ class CreatureDetailPage extends StatelessWidget {
               IconButton(
                 icon: const Icon(Icons.edit),
                 tooltip: loc.edit,
-                onPressed: () {
-                  Navigator.of(context).pop();
-                  onEdit!(creature);
-                },
+                onPressed: () => runWikiEdit(context, onEdit, creature),
               ),
             if (onDelete != null)
               IconButton(
@@ -1125,10 +1122,8 @@ class CreatureDetailPage extends StatelessWidget {
                     iconAsset: DndIcons.close,
                     destructive: true,
                   );
-                  if (confirmed == true) {
-                    if (!context.mounted) return;
-                    Navigator.of(context).pop();
-                    onDelete!(creature.name);
+                  if (confirmed == true && context.mounted) {
+                    await runWikiDelete(context, onDelete, creature.name);
                   }
                 },
               ),

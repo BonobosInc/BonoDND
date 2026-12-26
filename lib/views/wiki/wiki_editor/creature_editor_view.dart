@@ -142,6 +142,7 @@ class AddCreaturePageState extends State<AddCreaturePage> {
   }
 
   Future<void> _saveCreature() async {
+    final existing = widget.existingCreature;
     final creature = Creature(
       name: _nameController.text.trim(),
       size: _sizeController.text.trim(),
@@ -164,9 +165,15 @@ class AddCreaturePageState extends State<AddCreaturePage> {
       immunities: _immunitiesController.text.trim(),
       conditionImmunities: _conditionImmunitiesController.text.trim(),
       senses: _sensesController.text.trim(),
-      passivePerception: 10,
+      // Preserve data this editor does not expose.
+      passivePerception: existing?.passivePerception ?? 10,
       languages: _languagesController.text.trim(),
       cr: _crController.text.trim(),
+      acText: existing?.acText ?? '',
+      hpText: existing?.hpText ?? '',
+      spells: existing?.spells ?? '',
+      slots: existing?.slots ?? '',
+      environment: existing?.environment ?? '',
       traits: _traits,
       actions: _actions,
       legendaryActions: _legendaryActions,
@@ -175,7 +182,7 @@ class AddCreaturePageState extends State<AddCreaturePage> {
     await widget.onSave(creature);
 
     if (!mounted) return;
-    Navigator.pop(context);
+    Navigator.pop(context, creature);
   }
 
   @override

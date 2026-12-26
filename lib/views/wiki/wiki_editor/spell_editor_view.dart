@@ -98,7 +98,7 @@ class AddSpellPageState extends State<AddSpellPage> {
     await widget.onSave(spellData);
 
     if (!mounted) return;
-    Navigator.pop(context);
+    Navigator.pop(context, spellData);
   }
 
   @override

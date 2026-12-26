@@ -49,6 +49,33 @@ class WikiDetailScope extends InheritedWidget {
   }
 }
 
+/// Opens an editor without closing the detail page and applies the updated
+/// entry when the editor saves. Cancelling leaves the current detail intact.
+Future<void> runWikiEdit<T>(
+  BuildContext context,
+  Future<dynamic> Function(T)? onEdit,
+  T entry,
+) async {
+  if (onEdit == null) return;
+  final updated = await onEdit(entry);
+  if (!context.mounted || updated == null) return;
+  WikiDetailScope.maybeOf(context)?.onSwitchEntry?.call(updated);
+}
+
+/// Runs a detail-page delete and closes the detail only when deletion actually
+/// succeeded, so failures remain visible and retryable.
+Future<void> runWikiDelete(
+  BuildContext context,
+  Future<bool> Function(String)? onDelete,
+  String name,
+) async {
+  if (onDelete == null) return;
+  final deleted = await onDelete(name);
+  if (deleted && context.mounted) {
+    Navigator.of(context).pop();
+  }
+}
+
 /// Bottom action bar for picker detail pages. Returns null outside pickers or
 /// when the entry is not eligible for the active picker (for example a linked
 /// non-weapon item opened from a weapon detail page).

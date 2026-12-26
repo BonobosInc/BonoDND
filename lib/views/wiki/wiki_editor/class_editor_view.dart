@@ -148,6 +148,7 @@ class AddClassPageState extends State<AddClassPage> {
       }
     }
 
+    final existing = widget.existingClass;
     final classData = ClassData(
       name: _nameController.text,
       hd: _hdController.text,
@@ -155,12 +156,18 @@ class AddClassPageState extends State<AddClassPage> {
       spellAbility: _spellAbilityController.text,
       numSkills: _numSkillsController.text,
       autolevels: autolevels,
+      // Preserve fields this editor does not expose.
+      armor: existing?.armor ?? '',
+      weapons: existing?.weapons ?? '',
+      tools: existing?.tools ?? '',
+      wealth: existing?.wealth ?? '',
+      creatorJson: existing?.creatorJson,
     );
 
     await widget.onSave(classData);
 
     if (!mounted) return;
-    Navigator.pop(context);
+    Navigator.pop(context, classData);
   }
 
   Widget _buildLevels() {

@@ -532,6 +532,10 @@ class AppLocalizationsDe extends AppLocalizations {
   String get deletewiki => 'Wiki löschen';
 
   @override
+  String get wikiDeleteConfirmMessage =>
+      'Alle Kompendium-Einträge inklusive eigener Einträge werden gelöscht. Vorher wird automatisch eine Sicherung erstellt.';
+
+  @override
   String get noresultfound => 'Keine Ergebnisse gefunden';
 
   @override

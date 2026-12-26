@@ -11,8 +11,8 @@ import 'package:dnd/views/wiki/wiki_shared.dart';
 
 class SpellDetailPage extends StatelessWidget {
   final SpellData spellData;
-  final Function(SpellData)? onEdit;
-  final Function(String)? onDelete;
+  final Future<dynamic> Function(SpellData)? onEdit;
+  final Future<bool> Function(String)? onDelete;
 
   const SpellDetailPage({
     super.key,
@@ -60,10 +60,7 @@ class SpellDetailPage extends StatelessWidget {
                   IconButton(
                     icon: const Icon(Icons.edit),
                     tooltip: loc.edit,
-                    onPressed: () {
-                      Navigator.of(context).pop();
-                      onEdit!(spellData);
-                    },
+                    onPressed: () => runWikiEdit(context, onEdit, spellData),
                   ),
                 if (onDelete != null)
                   IconButton(
@@ -79,10 +76,8 @@ class SpellDetailPage extends StatelessWidget {
                         iconAsset: DndIcons.close,
                         destructive: true,
                       );
-                      if (confirmed == true) {
-                        if (!context.mounted) return;
-                        Navigator.of(context).pop();
-                        onDelete!(spellData.name);
+                      if (confirmed == true && context.mounted) {
+                        await runWikiDelete(context, onDelete, spellData.name);
                       }
                     },
                   ),

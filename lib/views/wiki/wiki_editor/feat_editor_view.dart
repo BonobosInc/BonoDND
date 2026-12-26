@@ -31,6 +31,7 @@ class AddFeatPageState extends State<AddFeatPage> {
   ];
   String? _selectedAbility;
   int _modifierValue = 1;
+  bool _modifierEdited = false;
 
   @override
   void initState() {
@@ -73,9 +74,15 @@ class AddFeatPageState extends State<AddFeatPage> {
   }
 
   Future<void> _saveFeat() async {
+    final existing = widget.existingFeat;
     String? modifier;
-    if (_selectedAbility != null) {
-      modifier = '$_selectedAbility +$_modifierValue';
+    if (_modifierEdited) {
+      if (_selectedAbility != null) {
+        modifier = '$_selectedAbility +$_modifierValue';
+      }
+    } else {
+      // Preserve non-standard or structured modifier data untouched.
+      modifier = existing?.modifier;
     }
 
     final featData = FeatData(
@@ -85,12 +92,15 @@ class AddFeatPageState extends State<AddFeatPage> {
           : _prerequisiteController.text.trim(),
       text: _textController.text.trim(),
       modifier: modifier,
+      proficiency: existing?.proficiency ?? '',
+      modifiers: existing?.modifiers ?? const [],
+      creatorJson: existing?.creatorJson,
     );
 
     await widget.onSave(featData);
 
     if (!mounted) return;
-    Navigator.pop(context);
+    Navigator.pop(context, featData);
   }
 
   @override
@@ -189,6 +199,7 @@ class AddFeatPageState extends State<AddFeatPage> {
                             onChanged: (value) {
                               setState(() {
                                 _selectedAbility = value;
+                                _modifierEdited = true;
                               });
                             },
                           ),
@@ -213,6 +224,7 @@ class AddFeatPageState extends State<AddFeatPage> {
                             onChanged: (value) {
                               setState(() {
                                 _modifierValue = value ?? 1;
+                                _modifierEdited = true;
                               });
                             },
                           ),

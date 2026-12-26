@@ -1115,6 +1115,12 @@ abstract class AppLocalizations {
   /// **'Wiki löschen'**
   String get deletewiki;
 
+  /// No description provided for @wikiDeleteConfirmMessage.
+  ///
+  /// In de, this message translates to:
+  /// **'Alle Kompendium-Einträge inklusive eigener Einträge werden gelöscht. Vorher wird automatisch eine Sicherung erstellt.'**
+  String get wikiDeleteConfirmMessage;
+
   /// No description provided for @noresultfound.
   ///
   /// In de, this message translates to:

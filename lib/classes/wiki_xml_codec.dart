@@ -516,6 +516,7 @@ void _writeClass(xml.XmlBuilder builder, ClassData data) {
           },
         );
       }
+      _writeCreator(builder, data.creatorJson);
     },
   );
 }
@@ -540,6 +541,7 @@ void _writeRace(xml.XmlBuilder builder, RaceData data) {
           },
         );
       }
+      _writeCreator(builder, data.creatorJson);
     },
   );
 }
@@ -560,6 +562,7 @@ void _writeBackground(xml.XmlBuilder builder, BackgroundData data) {
           },
         );
       }
+      _writeCreator(builder, data.creatorJson);
     },
   );
 }
@@ -590,8 +593,15 @@ void _writeFeat(xml.XmlBuilder builder, FeatData data) {
       if (data.proficiency.isNotEmpty) {
         builder.element('proficiency', nest: data.proficiency);
       }
+      _writeCreator(builder, data.creatorJson);
     },
   );
+}
+
+void _writeCreator(xml.XmlBuilder builder, String? creatorJson) {
+  final raw = (creatorJson ?? '').trim();
+  if (raw.isEmpty) return;
+  builder.element('creator', nest: raw);
 }
 
 void _writeSpell(xml.XmlBuilder builder, SpellData data) {
