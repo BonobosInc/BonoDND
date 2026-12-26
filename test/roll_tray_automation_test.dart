@@ -338,6 +338,66 @@ void main() {
     },
   );
 
+  testWidgets(
+    'saved upcast spell setup reopens at saved level and scales once',
+    (tester) async {
+      tester.view.physicalSize = const Size(430, 900);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+      final storage = InMemoryRollStorage();
+      await storage.saveRollSetup(
+        RollSetupKind.spell,
+        22,
+        const SpellRollSetup(
+          attackEnabled: false,
+          damageEnabled: true,
+          damageGroups: [DiceGroup(type: DiceType.d6, count: 10)],
+          castLevel: 5,
+        ).toJson(),
+      );
+      await tester.pumpWidget(
+        _app(
+          _launcher(
+            (context) => openSpellDiceTray(
+              context,
+              storage: storage,
+              snapshot: _snapshot(),
+              spellRow: _fireballRow(),
+              spellName: 'Fireball',
+              characterId: 1,
+              characterName: 'Aria',
+              engine: DiceRollEngine(
+                random: _SequenceRandom(List.filled(20, 1)),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('Open tray'));
+      await tester.pumpAndSettle();
+
+      expect(
+        tester
+            .widget<DndDropdownButton<int>>(
+              find.byKey(const ValueKey('roll-spell-cast-level')),
+            )
+            .value,
+        5,
+      );
+      await tester.tap(find.byKey(const ValueKey('roll-spell-cast-level')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Level 6').last);
+      await tester.pumpAndSettle();
+      await _tapVisible(tester, find.byKey(const ValueKey('diceRollButton')));
+
+      final results = await storage.loadRollResults(characterId: 1);
+      expect(results, hasLength(1));
+      expect(results.single.expression.groups.single.count, 11);
+      expect(results.single.expression.groups.single.type, DiceType.d6);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
   testWidgets('empty saved setups do not suppress automatic defaults', (
     tester,
   ) async {

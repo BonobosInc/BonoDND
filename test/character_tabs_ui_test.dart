@@ -74,11 +74,17 @@ class _UiManager extends ProfileManager {
     int? characterId,
     String? sessionId,
     int limit = 200,
+    int offset = 0,
   }) => _rolls.loadRollResults(
     characterId: characterId,
     sessionId: sessionId,
     limit: limit,
+    offset: offset,
   );
+
+  @override
+  Future<int> countRollResults({int? characterId, String? sessionId}) =>
+      _rolls.countRollResults(characterId: characterId, sessionId: sessionId);
 
   @override
   Future<void> clearRollResults({

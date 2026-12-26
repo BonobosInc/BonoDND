@@ -23,6 +23,8 @@
     "noteLoadFailedTitle": "Couldn't load this note",
     "noteLoadFailedMessage": "Your note was not changed. Retry loading it, or continue in read-only recovery without saving.",
     "noteLoadReadOnly": "Continue read-only",
+    "noteReadOnlyBanner": "Read-only — changes are not saved.",
+    "noteUnsavedChangesMessage": "Your latest changes could not be saved. If you leave now, they will be lost.",
     "discardChangesTitle": "Discard changes?",
     "discardChangesMessage": "Your unsaved changes will be lost.",
     "discard": "Discard",
@@ -109,6 +111,7 @@
     "spells": "Spells",
     "weapons": "Weapons",
     "notes": "Notes",
+    "featsAndDetails": "Feats & Details",
     "wiki": "Wiki",
     "newFeat": "New Feat",
     "importfeatfromwiki": "Import Feat from Wiki",
@@ -1480,6 +1483,35 @@
         }
     },
     "rollClearHistoryConfirm": "Clear history",
+    "rollClearAllHistoryTitle": "Clear all roll history?",
+    "rollClearAllHistoryMessage": "Delete all {count} roll(s) for every character and session? This cannot be undone.",
+    "@rollClearAllHistoryMessage": {
+        "placeholders": {
+            "count": {}
+        }
+    },
+    "rollClearCharacterHistoryMessage": "Delete all {count} roll(s) for this character? This cannot be undone.",
+    "@rollClearCharacterHistoryMessage": {
+        "placeholders": {
+            "count": {}
+        }
+    },
+    "rollClearSessionHistoryMessage": "Delete all {count} roll(s) for this session? This cannot be undone.",
+    "@rollClearSessionHistoryMessage": {
+        "placeholders": {
+            "count": {}
+        }
+    },
+    "rollClearAllHistoryConfirm": "Clear all history",
+    "rollResultAnnouncement": "Roll result: {context}, total {total}",
+    "@rollResultAnnouncement": {
+        "placeholders": {
+            "context": {},
+            "total": {}
+        }
+    },
+    "rollLoadOlder": "Load older rolls",
+    "rollLoadingOlder": "Loading older rolls...",
     "rollHistoryEmpty": "No rolls here yet",
     "rollHistoryEmptyHint": "Every roll you make will be saved automatically.",
     "rollHistoryLoadFailed": "Roll history could not be loaded.",

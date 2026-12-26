@@ -83,6 +83,7 @@ class DiceTrayPanel extends StatefulWidget {
 
 class _DiceTrayPanelState extends State<DiceTrayPanel> {
   late final DiceTrayController _controller;
+  final GlobalKey _stageAnchorKey = GlobalKey();
   String? _errorMessage;
 
   @override
@@ -103,11 +104,27 @@ class _DiceTrayPanelState extends State<DiceTrayPanel> {
     setState(() => _errorMessage = message);
   }
 
+  void _revealStage() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final stageContext = _stageAnchorKey.currentContext;
+      if (stageContext == null) return;
+      final reduceMotion = DndMotion.reduceMotion(context);
+      Scrollable.ensureVisible(
+        stageContext,
+        alignment: 0.04,
+        duration: reduceMotion ? Duration.zero : DndMotion.medium,
+        curve: DndMotion.standardCurve,
+      );
+    });
+  }
+
   Future<void> _roll() async {
     final loc = AppLocalizations.of(context)!;
     _setError(null);
     try {
       await _controller.rollCurrent();
+      _revealStage();
     } on DiceSetupSaveException {
       _setError(loc.rollSetupSaveFailed);
     } catch (_) {
@@ -119,7 +136,8 @@ class _DiceTrayPanelState extends State<DiceTrayPanel> {
     final loc = AppLocalizations.of(context)!;
     _setError(null);
     try {
-      await _controller.repeatRoll(result);
+      final repeated = await _controller.repeatRoll(result);
+      if (repeated != null) _revealStage();
     } catch (_) {
       _setError(loc.rollFailed);
     }
@@ -129,7 +147,8 @@ class _DiceTrayPanelState extends State<DiceTrayPanel> {
     final loc = AppLocalizations.of(context)!;
     _setError(null);
     try {
-      await _controller.rollCriticalDamage();
+      final result = await _controller.rollCriticalDamage();
+      if (result != null) _revealStage();
     } catch (_) {
       _setError(loc.rollFailed);
     }
@@ -145,11 +164,23 @@ class _DiceTrayPanelState extends State<DiceTrayPanel> {
     final loc = AppLocalizations.of(context)!;
     final count = _controller.activeHistoryCount;
     if (count == 0) return;
+    final scope = _controller.filter;
+    final title = scope == DiceTrayFilter.all
+        ? loc.rollClearAllHistoryTitle
+        : loc.rollClearHistoryTitle;
+    final message = switch (scope) {
+      DiceTrayFilter.all => loc.rollClearAllHistoryMessage(count),
+      DiceTrayFilter.character => loc.rollClearCharacterHistoryMessage(count),
+      DiceTrayFilter.session => loc.rollClearSessionHistoryMessage(count),
+    };
+    final confirmLabel = scope == DiceTrayFilter.all
+        ? loc.rollClearAllHistoryConfirm
+        : loc.rollClearHistoryConfirm;
     final confirmed = await showDndConfirmDialog(
       context,
-      title: loc.rollClearHistoryTitle,
-      message: loc.rollClearHistoryMessage(count),
-      confirmLabel: loc.rollClearHistoryConfirm,
+      title: title,
+      message: message,
+      confirmLabel: confirmLabel,
       cancelLabel: loc.cancel,
       iconAsset: DndIcons.roll,
       destructive: true,
@@ -215,25 +246,38 @@ class _DiceTrayPanelState extends State<DiceTrayPanel> {
           onRoll: _controller.canRoll && !_controller.isRolling ? _roll : null,
         );
 
-        final stage =
-            _controller.historyLoading && _controller.stageResult == null
+        final stageResult = _controller.stageResult;
+        final Widget stageContent =
+            _controller.historyLoading && stageResult == null
             ? const Padding(
                 padding: EdgeInsets.symmetric(vertical: 32),
                 child: Center(child: DndLoadingState()),
               )
-            : _controller.stageResult == null
+            : stageResult == null
             ? _EmptyStage(isConfigured: _controller.isConfigured)
             : _ResultHero(
-                key: ValueKey(_controller.stageResult!.id),
-                result: _controller.stageResult!,
+                key: ValueKey(stageResult.id),
+                result: stageResult,
                 onRepeat: _controller.isRolling
                     ? null
-                    : () => _repeat(_controller.stageResult!),
+                    : () => _repeat(stageResult),
                 onCritical:
                     _controller.canRollCriticalDamage && !_controller.isRolling
                     ? _rollCritical
                     : null,
               );
+        final Widget stage = Container(
+          key: _stageAnchorKey,
+          child: stageResult == null
+              ? stageContent
+              : Semantics(
+                  key: const ValueKey('roll-stage-announcement'),
+                  liveRegion: true,
+                  container: true,
+                  label: _resultAnnouncement(context, loc, stageResult),
+                  child: stageContent,
+                ),
+        );
 
         final history = _TrayHistorySection(
           controller: _controller,
@@ -242,6 +286,19 @@ class _DiceTrayPanelState extends State<DiceTrayPanel> {
               ? null
               : _clearHistory,
         );
+
+        final inlineError =
+            _errorMessage != null || _controller.hasUnsavedResult
+            ? _buildInlineError(
+                context,
+                loc,
+                p,
+                _controller.hasUnsavedResult
+                    ? loc.rollSaveFailed
+                    : _errorMessage!,
+                showRetry: _controller.hasUnsavedResult,
+              )
+            : null;
 
         final body = widget.isWide
             ? Row(
@@ -253,7 +310,15 @@ class _DiceTrayPanelState extends State<DiceTrayPanel> {
                       padding: const EdgeInsets.fromLTRB(20, 18, 18, 30),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [config, const SizedBox(height: 16), stage],
+                        children: [
+                          if (inlineError != null) ...[
+                            inlineError,
+                            const SizedBox(height: 12),
+                          ],
+                          config,
+                          const SizedBox(height: 16),
+                          stage,
+                        ],
                       ),
                     ),
                   ),
@@ -272,17 +337,8 @@ class _DiceTrayPanelState extends State<DiceTrayPanel> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    if (_errorMessage != null ||
-                        _controller.hasUnsavedResult) ...[
-                      _buildInlineError(
-                        context,
-                        loc,
-                        p,
-                        _controller.hasUnsavedResult
-                            ? loc.rollSaveFailed
-                            : _errorMessage!,
-                        showRetry: _controller.hasUnsavedResult,
-                      ),
+                    if (inlineError != null) ...[
+                      inlineError,
                       const SizedBox(height: 12),
                     ],
                     config,
@@ -1629,7 +1685,7 @@ class _TrayHistorySection extends StatelessWidget {
             hasStage: controller.stageResult != null,
             error: controller.loadError != null,
           )
-        else
+        else ...[
           for (final row in rows)
             Padding(
               padding: const EdgeInsets.only(bottom: 8),
@@ -1640,6 +1696,39 @@ class _TrayHistorySection extends StatelessWidget {
                 onRepeat: onRepeat == null ? null : () => onRepeat!(row),
               ),
             ),
+          if (controller.loadError != null)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 6),
+              child: Text(
+                loc.rollHistoryLoadFailed,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontFamily: 'Inter',
+                  fontSize: 12,
+                  color: p.error,
+                ),
+              ),
+            ),
+          if (controller.hasMoreHistory || controller.loadingMoreHistory)
+            Center(
+              child: TextButton.icon(
+                key: const ValueKey('roll-history-load-more'),
+                onPressed: controller.loadingMoreHistory || controller.isRolling
+                    ? null
+                    : controller.loadMoreHistory,
+                icon: controller.loadingMoreHistory
+                    ? const DndCircularProgressIndicator(
+                        size: DndSpinnerSize.compact,
+                      )
+                    : const Icon(Icons.expand_more_rounded, size: 18),
+                label: Text(
+                  controller.loadingMoreHistory
+                      ? loc.rollLoadingOlder
+                      : loc.rollLoadOlder,
+                ),
+              ),
+            ),
+        ],
       ],
     );
   }
@@ -2594,6 +2683,17 @@ String _dieAsset(DiceType type) {
     case DiceType.d20:
       return DndIcons.d20;
   }
+}
+
+String _resultAnnouncement(
+  BuildContext context,
+  AppLocalizations loc,
+  DiceRollResult result,
+) {
+  return loc.rollResultAnnouncement(
+    _contextTitle(context, result),
+    '${result.total}',
+  );
 }
 
 String _contextTitle(BuildContext context, DiceRollResult result) {

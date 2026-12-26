@@ -77,6 +77,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get noteLoadReadOnly => 'Continue read-only';
 
   @override
+  String get noteReadOnlyBanner => 'Read-only — changes are not saved.';
+
+  @override
+  String get noteUnsavedChangesMessage =>
+      'Your latest changes could not be saved. If you leave now, they will be lost.';
+
+  @override
   String get discardChangesTitle => 'Discard changes?';
 
   @override
@@ -288,6 +295,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get notes => 'Notes';
+
+  @override
+  String get featsAndDetails => 'Feats & Details';
 
   @override
   String get wiki => 'Wiki';
@@ -3520,6 +3530,38 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get rollClearHistoryConfirm => 'Clear history';
+
+  @override
+  String get rollClearAllHistoryTitle => 'Clear all roll history?';
+
+  @override
+  String rollClearAllHistoryMessage(Object count) {
+    return 'Delete all $count roll(s) for every character and session? This cannot be undone.';
+  }
+
+  @override
+  String rollClearCharacterHistoryMessage(Object count) {
+    return 'Delete all $count roll(s) for this character? This cannot be undone.';
+  }
+
+  @override
+  String rollClearSessionHistoryMessage(Object count) {
+    return 'Delete all $count roll(s) for this session? This cannot be undone.';
+  }
+
+  @override
+  String get rollClearAllHistoryConfirm => 'Clear all history';
+
+  @override
+  String rollResultAnnouncement(Object context, Object total) {
+    return 'Roll result: $context, total $total';
+  }
+
+  @override
+  String get rollLoadOlder => 'Load older rolls';
+
+  @override
+  String get rollLoadingOlder => 'Loading older rolls...';
 
   @override
   String get rollHistoryEmpty => 'No rolls here yet';

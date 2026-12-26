@@ -54,7 +54,7 @@
 - [x] **2.2 Character sheet / inventory polish** -- M-3, M-4, M-5, M-6, L-2
 - [x] **2.3 Creator polish** -- M-7, M-8, M-9, M-10, M-11, M-12, L-3
 - [x] **2.4 Compendium polish** -- M-14, M-15, M-16, M-17, L-4, residual M-20 labels
-- [ ] **2.5 Notes / dice polish** -- M-21, M-22, M-23, M-24, M-25
+- [x] **2.5 Notes / dice polish** -- M-21, M-22, M-23, M-24, M-25
 - [ ] **2.6 Typography tokens** -- M-30
 - [ ] **2.7 Combined release prep** -- deferred until explicitly requested: bump to 4.14.0 + consolidated changelog + build/tag on user instruction
 
@@ -288,12 +288,12 @@ BonoDND has a strong visual and functional foundation: cohesive fantasy design l
 - [x] **L-4 · Picker selection affordance cramped/ambiguous**
 
 ### Notes & media
-- [ ] **M-21 · Read-only shows dead edit controls; failed first-image Retry can never succeed; persistent save error traps editor**
-- [ ] **M-22 · Localized “Untitled” stored as title; footer overflow; two different “Notes” screens**
+- [x] **M-21 · Read-only shows dead edit controls; failed first-image Retry can never succeed; persistent save error traps editor**
+- [x] **M-22 · Localized “Untitled” stored as title; footer overflow; two different “Notes” screens**
 
 ### Dice
-- [ ] **M-24 · Results off-screen/not announced; history 200 cap and “All” clear scope misleading**
-- [ ] **M-25 · Saved upcast spell setup double-counts dice**
+- [x] **M-24 · Results off-screen/not announced; history 200 cap and “All” clear scope misleading**
+- [x] **M-25 · Saved upcast spell setup double-counts dice**
 
 ### Settings / updates
 - [x] **M-26 · Check for Updates silent/dead; uncancellable unverified download; Skip ambiguous; What’s New marks seen early and has dual dismiss**
@@ -416,6 +416,7 @@ Fixed German strings, creator error styling, attunement draft state, dirty-form 
 | 2.2 Theme 2: Character sheet/inventory polish | `flutter analyze` clean; `flutter test` 399 passed (new units conversion + persistence tests, currency clearing, metric item/weapon/spell/profile conversions, dice/numeric validation, level/XP warnings, rest summaries, visible condition/companion delete, avatar/edit affordances, Character header refresh) | Pixel_9_Pro emulator: verified Settings Units row and Metric selection persistence; Character header shows Level 1/XP 0 with edit cues and 50px avatar badge; Level dialog shows XP reset warning; Long Rest shows completion summary; Condition chip exposes visible delete control and delete confirm works; Movement displays 0 m in metric. Valid after screenshots under `temp/ux-verification/2.2-theme2/after/` via binary-safe capture | Pre-change baseline PNGs for Theme 2 were corrupted by PowerShell text redirection and removed; behavior/visual regressions covered by widget tests and post-change emulator captures. HP repeat interval slowed to 320 ms (covered by code review; timer timing not asserted) | committed in 2.2; Character header refresh bug fixed |
 | 2.3 Theme 3: Creator polish | `flutter analyze` clean; `flutter test` 407 passed (class-aware Standard Array/swap notice, level selector after class + clamp confirmation, point-buy disabled guards, pattern preservation, flexible category filtering, picker min/max counts, specific Origin/Review errors, checklist checkbox semantics, exit confirmation at later steps, terminology guard) | Pixel_9_Pro emulator: valid before/after screenshots in `temp/ux-verification/2.3-theme3/{before,after}/` captured binary-safe; identity step no longer asks level, shows Close; Origin shows Species terminology, legacy 2014 note, level hint until class chosen, level selector after choosing class; Close shows discard confirmation at step 2; German/English terminology updated | Drafts remain in-memory by locked decision (no restart persistence); back-during-save guard covered by code review and disabled controls, not a dedicated widget test; fixed-size option dialog made responsive and guarded at max count, verified by tests/code review | committed in 2.3; `creator_views.dart` legacy widget left unused |
 | 2.4 Theme 4: Compendium polish | `flutter analyze` clean; `flutter test` 414 passed (edit titles, required-name/numeric validation, save busy/failure handling, trait dialog validation, School normalization/dropdown + ritual switch, multi-token/diacritic search and snippets, pending-search and spinner-flash guards, picker selected badge/48px target, residual M-20 label localization) | Pixel_9_Pro emulator: valid before/after screenshots in `temp/ux-verification/2.4-theme4/{before,after}/` captured binary-safe; spell editor now shows Edit Spell title, Save tooltip, localized School dropdown (Evocation) and Ritual switch instead of free text; search/detail/hub show Species terminology and metric units | Some legacy compendium screens still use older Material styling outside the targeted findings; no destructive compendium migration attempted | committed in 2.4; M-12/M-20 terminology cleanup included |
+| 2.5 Theme 5: Notes / dice polish | `flutter analyze` clean; `flutter test` 423 passed (new tests for read-only notes hiding edit controls and saving nothing, first-image retry succeeding after a failed placeholder save, failed save exit dialog with Keep editing/Discard, untitled notes stored with empty title + localized fallback, narrow large-text note-card footer, dice history pagination with true counts, explicit All/character/session clear copy, live-region result announcement, saved upcast spell setup reopening at its saved cast level and scaling once, legacy upcast setup inference) | Pixel_9_Pro emulator (Android 17/API 37): valid before/after screenshots in `temp/ux-verification/2.5-theme5/` captured binary-safe; Notes list card/footer and editor rendered; manual roll auto-scrolled result and history into view, UI hierarchy exposed live-region label `Roll result: Custom roll, total 2`; clear dialog showed `Delete all 1 roll(s) for this character?` and All filter showed `Delete all 1 roll(s) for every character and session?` with `Clear all history`; note-editor read-only and save-failure discard paths covered by widget tests (read-only source is Foundry-only on device); upcast reopen verified by unit/widget tests | Before screenshots captured from pre-2.5 installed build; after screenshots from final 2.5 build. M-23 was already completed and verified in Wave 1 (1.8) with no remaining delta | committed in 2.5; wide-tray inline save error fixed as D-04 |
 
 ---
 
@@ -424,3 +425,4 @@ Fixed German strings, creator error styling, attunement draft state, dirty-form 
 - **D-01 (fixed in 2.0, High):** `DnDMulticastServer.stop()` closed `_playerStreamController` before late WebSocket `onDone` callbacks fired, causing `Bad state: Cannot add new events after calling close` on host stop. `_broadcastCombatants()` now exits when the controller is closed; covered by the real host/client integration test.
 - **D-02 (fixed in 2.1, Medium):** M-19 regression left literal ` ? ` separators in `wikiImportFileInfo` DE/EN because non-ASCII middle dots were corrupted during scripted edit. Restored to `?` and strengthened `l10n_quality_test.dart` to reject standalone ` ? ` and replacement characters.
 - **D-03 (fixed in 2.2, Medium):** Character header level/XP/avatar did not refresh after async stats load or dialog saves because the cached tab `Navigator` route was not rebuilt. Added a header revision notifier and wrapped the Character tab route; covered by widget tests and verified on emulator.
+- **D-04 (fixed in 2.5, Medium):** Wide dice-tray layout omitted the inline error/unsaved-result banner entirely, so a failed history save showed no Retry affordance on tablets/desktop. Both layouts now render the banner and retry action; covered by widget tests and code review.

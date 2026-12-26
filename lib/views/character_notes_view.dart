@@ -551,26 +551,26 @@ class _CharacterNotesTabState extends State<CharacterNotesTab>
                   padding: const EdgeInsets.only(left: 6, top: 1),
                   child: Icon(Icons.push_pin_rounded, size: 15, color: p.gold),
                 ),
-              Builder(
-                builder: (menuContext) => PopupMenuButton<String>(
-                  popUpAnimationStyle: DndMotion.menuAnimationStyle(context),
-                  padding: EdgeInsets.zero,
-                  tooltip: loc.moreActions,
-                  icon: Icon(
-                    Icons.more_vert_rounded,
-                    size: 19,
-                    color: p.textSecondary,
-                  ),
-                  color: p.cardElevated,
-                  onSelected: (value) {
-                    if (value == 'pin') {
-                      _togglePin(note);
-                    } else if (value == 'delete') {
-                      _deleteNote(note);
-                    }
-                  },
-                  itemBuilder: (context) => [
-                    if (!_readOnly)
+              if (!_readOnly)
+                Builder(
+                  builder: (menuContext) => PopupMenuButton<String>(
+                    popUpAnimationStyle: DndMotion.menuAnimationStyle(context),
+                    padding: EdgeInsets.zero,
+                    tooltip: loc.moreActions,
+                    icon: Icon(
+                      Icons.more_vert_rounded,
+                      size: 19,
+                      color: p.textSecondary,
+                    ),
+                    color: p.cardElevated,
+                    onSelected: (value) {
+                      if (value == 'pin') {
+                        _togglePin(note);
+                      } else if (value == 'delete') {
+                        _deleteNote(note);
+                      }
+                    },
+                    itemBuilder: (context) => [
                       PopupMenuItem<String>(
                         value: 'pin',
                         child: Row(
@@ -593,7 +593,6 @@ class _CharacterNotesTabState extends State<CharacterNotesTab>
                           ],
                         ),
                       ),
-                    if (!_readOnly)
                       PopupMenuItem<String>(
                         value: 'delete',
                         child: Row(
@@ -615,9 +614,9 @@ class _CharacterNotesTabState extends State<CharacterNotesTab>
                           ],
                         ),
                       ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
             ],
           ),
           if (hasText)
@@ -680,41 +679,62 @@ class _CharacterNotesTabState extends State<CharacterNotesTab>
             padding: const EdgeInsets.only(right: 8),
             child: Row(
               children: [
-                if (category != null && category.isNotEmpty)
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 3,
-                    ),
-                    decoration: BoxDecoration(
-                      color: accent.withValues(alpha: 0.12),
-                      borderRadius: BorderRadius.circular(DndRadius.sm),
-                      border: Border.all(color: accent.withValues(alpha: 0.30)),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(_categoryIcon(category), size: 12, color: accent),
-                        const SizedBox(width: 4),
-                        Text(
-                          _categoryLabel(loc, category),
-                          style: TextStyle(
-                            fontFamily: 'Inter',
-                            fontSize: 10.5,
-                            fontWeight: FontWeight.w600,
-                            color: p.textSecondary,
+                Expanded(
+                  child: category != null && category.isNotEmpty
+                      ? Align(
+                          alignment: Alignment.centerLeft,
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 3,
+                            ),
+                            decoration: BoxDecoration(
+                              color: accent.withValues(alpha: 0.12),
+                              borderRadius: BorderRadius.circular(DndRadius.sm),
+                              border: Border.all(
+                                color: accent.withValues(alpha: 0.30),
+                              ),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  _categoryIcon(category),
+                                  size: 12,
+                                  color: accent,
+                                ),
+                                const SizedBox(width: 4),
+                                Flexible(
+                                  child: Text(
+                                    _categoryLabel(loc, category),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontFamily: 'Inter',
+                                      fontSize: 10.5,
+                                      fontWeight: FontWeight.w600,
+                                      color: p.textSecondary,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
-                        ),
-                      ],
+                        )
+                      : const SizedBox.shrink(),
+                ),
+                const SizedBox(width: 8),
+                Flexible(
+                  child: Text(
+                    _formatShortDate(context, note.updatedAt),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.right,
+                    style: TextStyle(
+                      fontFamily: 'Inter',
+                      fontSize: 11,
+                      color: p.textMuted,
                     ),
-                  ),
-                const Spacer(),
-                Text(
-                  _formatShortDate(context, note.updatedAt),
-                  style: TextStyle(
-                    fontFamily: 'Inter',
-                    fontSize: 11,
-                    color: p.textMuted,
                   ),
                 ),
               ],

@@ -31,10 +31,16 @@ class _FakeNoteManager extends ProfileManager {
   int nextNoteId = 1;
   int nextAttachmentId = 1;
   bool failLoadDocument = false;
+  bool readOnly = false;
+  bool failNoteSaves = false;
+  int failSaveAttempts = 0;
   int saveNoteDocumentCalls = 0;
   Completer<void>? saveGate;
 
   _FakeNoteManager(this.mediaRoot);
+
+  @override
+  bool get isReadOnly => readOnly;
 
   int _countBlocks(List<NoteBlock> blocks, NoteBlockKind kind) =>
       blocks.where((b) => b.kind == kind && b.attachmentId != null).length;
@@ -82,6 +88,11 @@ class _FakeNoteManager extends ProfileManager {
     required List<NoteBlock> blocks,
   }) async {
     saveNoteDocumentCalls++;
+    if (failNoteSaves) throw StateError('simulated save failure');
+    if (failSaveAttempts > 0) {
+      failSaveAttempts--;
+      throw StateError('simulated save failure');
+    }
     final gate = saveGate;
     if (gate != null) await gate.future;
     final now = updatedAt ?? DateTime.now().toUtc();
@@ -219,9 +230,21 @@ class _FakeNoteManager extends ProfileManager {
   }
 }
 
-Widget _app(Widget home) {
+Widget _app(
+  Widget home, {
+  Locale locale = const Locale('en'),
+  double textScale = 1.0,
+}) {
   return MaterialApp(
-    locale: const Locale('en'),
+    locale: locale,
+    builder: textScale == 1.0
+        ? null
+        : (context, child) => MediaQuery(
+            data: MediaQuery.of(
+              context,
+            ).copyWith(textScaler: TextScaler.linear(textScale)),
+            child: child ?? const SizedBox.shrink(),
+          ),
     theme: DndTheme.light(),
     darkTheme: DndTheme.dark(),
     themeMode: ThemeMode.dark,
@@ -1388,5 +1411,265 @@ void main() {
       ),
       findsOneWidget,
     );
+  });
+
+  testWidgets('first image retry succeeds after placeholder save failure', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(420, 900);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    final tempDir = Directory.systemTemp.createTempSync(
+      'dnd_note_image_retry',
+    );
+    addTearDown(() {
+      try {
+        tempDir.deleteSync(recursive: true);
+      } catch (_) {}
+    });
+    final imagePath = p.join(tempDir.path, 'picked.png');
+    final bytes = _pngBytes();
+    File(imagePath).writeAsBytesSync(bytes, flush: true);
+    final manager = _FakeNoteManager(p.join(tempDir.path, 'media'));
+    Directory(manager.mediaRoot).createSync(recursive: true);
+    manager.failSaveAttempts = 1;
+
+    await tester.pumpWidget(
+      _app(
+        NoteEditorPage(
+          profileManager: manager,
+          pickImagePath: () async => imagePath,
+          imageProcessor: (input) async => ProcessedNoteImage(
+            bytes: Uint8List.fromList(input),
+            extension: 'png',
+            mimeType: 'image/png',
+            width: 8,
+            height: 8,
+            sha256: 'e' * 64,
+          ),
+          readImagePathBytes: (path) async => Uint8List.fromList(bytes),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Image'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.pumpAndSettle();
+    expect(find.text('Could not insert image.'), findsOneWidget);
+    expect(find.text('Retry'), findsOneWidget);
+    expect(manager.notesMap, isEmpty);
+
+    await tester.tap(find.text('Retry'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.pumpAndSettle();
+
+    expect(manager.notesMap, hasLength(1));
+    expect(manager.attachments, hasLength(1));
+    expect(
+      manager.documents.values.single.blocks.any(
+        (block) => block.kind == NoteBlockKind.image,
+      ),
+      isTrue,
+    );
+    expect(find.text('Could not insert image.'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('read-only notes hide edit controls and never save', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(420, 900);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    final tempDir = Directory.systemTemp.createTempSync(
+      'dnd_note_readonly',
+    );
+    addTearDown(() {
+      try {
+        tempDir.deleteSync(recursive: true);
+      } catch (_) {}
+    });
+    final manager = _FakeNoteManager(p.join(tempDir.path, 'media'));
+    Directory(manager.mediaRoot).createSync(recursive: true);
+    final id = await manager.saveNoteDocument(
+      title: 'Read only',
+      content: 'Body',
+      blocks: const [
+        NoteBlock(position: 0, kind: NoteBlockKind.text, text: 'Body'),
+      ],
+    );
+    manager.readOnly = true;
+    final savesBefore = manager.saveNoteDocumentCalls;
+
+    await tester.pumpWidget(
+      _app(NoteEditorPage(profileManager: manager, note: manager.notesMap[id])),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const ValueKey('note-readonly-banner')), findsOneWidget);
+    expect(
+      find.text('Read-only — changes are not saved.'),
+      findsOneWidget,
+    );
+    expect(find.byTooltip('Pin'), findsNothing);
+    expect(find.byTooltip('Delete Note'), findsNothing);
+    expect(find.text('Text'), findsNothing);
+    expect(find.text('Image'), findsNothing);
+    expect(find.text('Drawing'), findsNothing);
+    expect(find.byTooltip('More actions'), findsNothing);
+    expect(find.byKey(const ValueKey('note-category-field')), findsNothing);
+    expect(
+      find.byKey(const ValueKey('note-category-readonly')),
+      findsOneWidget,
+    );
+    final titleField = tester.widget<TextField>(
+      find.byKey(const ValueKey('note-title-field')),
+    );
+    expect(titleField.readOnly, isTrue);
+
+    await tester.tap(find.byTooltip('Back'));
+    await tester.pumpAndSettle();
+    expect(manager.saveNoteDocumentCalls, savesBefore);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('failed back save offers discard instead of trapping editor', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(420, 900);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    final tempDir = Directory.systemTemp.createTempSync('dnd_note_saveexit');
+    addTearDown(() {
+      try {
+        tempDir.deleteSync(recursive: true);
+      } catch (_) {}
+    });
+    final manager = _FakeNoteManager(p.join(tempDir.path, 'media'));
+    manager.failNoteSaves = true;
+
+    await tester.pumpWidget(
+      _app(
+        Builder(
+          builder: (context) => Scaffold(
+            body: Center(
+              child: ElevatedButton(
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => NoteEditorPage(profileManager: manager),
+                  ),
+                ),
+                child: const Text('Open editor'),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Open editor'));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const ValueKey('note-title-field')),
+      'Will fail',
+    );
+    await tester.pump(const Duration(milliseconds: 700));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip('Back'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text(
+        'Your latest changes could not be saved. If you leave now, they will be lost.',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Keep editing'), findsOneWidget);
+    expect(find.text('Discard'), findsOneWidget);
+
+    await tester.tap(find.text('Keep editing'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('note-title-field')), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Back'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Discard'));
+    await tester.pumpAndSettle();
+    expect(find.text('Open editor'), findsOneWidget);
+    expect(manager.notesMap, isEmpty);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('untitled note stores empty title and shows localized fallback', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(420, 900);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    final tempDir = Directory.systemTemp.createTempSync('dnd_note_untitled');
+    addTearDown(() {
+      try {
+        tempDir.deleteSync(recursive: true);
+      } catch (_) {}
+    });
+    final manager = _FakeNoteManager(p.join(tempDir.path, 'media'));
+    await tester.pumpWidget(_app(NoteEditorPage(profileManager: manager)));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const ValueKey('note-content-field')),
+      'Content without a title',
+    );
+    await tester.pump(const Duration(milliseconds: 700));
+    await tester.pumpAndSettle();
+
+    expect(manager.notesMap.values.single.title, isEmpty);
+    await tester.pumpWidget(
+      _app(
+        Scaffold(body: CharacterNotesTab(profileManager: manager)),
+        locale: const Locale('de'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Unbenannte Notiz'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('note card footer stays within narrow large-text layout', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 640);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    final tempDir = Directory.systemTemp.createTempSync('dnd_note_footer');
+    addTearDown(() {
+      try {
+        tempDir.deleteSync(recursive: true);
+      } catch (_) {}
+    });
+    final manager = _FakeNoteManager(p.join(tempDir.path, 'media'));
+    await manager.saveNoteDocument(
+      title: 'Session Prep',
+      content: 'The party meets at dawn.',
+      category: NoteCategories.misc,
+      blocks: const [
+        NoteBlock(
+          position: 0,
+          kind: NoteBlockKind.text,
+          text: 'The party meets at dawn.',
+        ),
+      ],
+    );
+    await tester.pumpWidget(
+      _app(
+        Scaffold(body: CharacterNotesTab(profileManager: manager)),
+        locale: const Locale('de'),
+        textScale: 1.8,
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Sonstiges'), findsWidgets);
+    expect(tester.takeException(), isNull);
   });
 }

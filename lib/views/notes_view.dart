@@ -220,7 +220,7 @@ class NotesPageState extends State<NotesPage> {
 
     return Scaffold(
       appBar: DndAppBar(
-        title: loc.notes,
+        title: loc.featsAndDetails,
         iconAsset: DndIcons.note,
         actions: [
           if (_canEditExtras)
@@ -304,7 +304,7 @@ class NotesPageState extends State<NotesPage> {
                         children: [
                           Expanded(
                             child: Text(
-                              loc.notes,
+                              loc.featsAndDetails,
                               style: const TextStyle(
                                 fontFamily: 'Cinzel',
                                 fontSize: 18,

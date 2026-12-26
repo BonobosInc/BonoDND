@@ -23,6 +23,8 @@
     "noteLoadFailedTitle": "Notiz konnte nicht geladen werden",
     "noteLoadFailedMessage": "Deine Notiz wurde nicht verändert. Versuche es erneut oder öffne sie schreibgeschützt, ohne zu speichern.",
     "noteLoadReadOnly": "Schreibgeschützt fortsetzen",
+    "noteReadOnlyBanner": "Schreibgeschützt — Änderungen werden nicht gespeichert.",
+    "noteUnsavedChangesMessage": "Deine letzten Änderungen konnten nicht gespeichert werden. Wenn du jetzt gehst, gehen sie verloren.",
     "discardChangesTitle": "?nderungen verwerfen?",
     "discardChangesMessage": "Deine nicht gespeicherten ?nderungen gehen verloren.",
     "discard": "Verwerfen",
@@ -109,6 +111,7 @@
     "spells": "Zauber",
     "weapons": "Waffen",
     "notes": "Notizen",
+    "featsAndDetails": "Merkmale & Details",
     "wiki": "Wiki",
     "newFeat": "neues Merkmal",
     "importfeatfromwiki": "Merkmal aus Wiki importieren",
@@ -1508,6 +1511,35 @@
         }
     },
     "rollClearHistoryConfirm": "Historie löschen",
+    "rollClearAllHistoryTitle": "Gesamte Wurfhistorie löschen?",
+    "rollClearAllHistoryMessage": "Alle {count} Wurf/Würfe für alle Charaktere und Sitzungen löschen? Dies kann nicht rückgängig gemacht werden.",
+    "@rollClearAllHistoryMessage": {
+        "placeholders": {
+            "count": {}
+        }
+    },
+    "rollClearCharacterHistoryMessage": "Alle {count} Wurf/Würfe dieses Charakters löschen? Dies kann nicht rückgängig gemacht werden.",
+    "@rollClearCharacterHistoryMessage": {
+        "placeholders": {
+            "count": {}
+        }
+    },
+    "rollClearSessionHistoryMessage": "Alle {count} Wurf/Würfe dieser Sitzung löschen? Dies kann nicht rückgängig gemacht werden.",
+    "@rollClearSessionHistoryMessage": {
+        "placeholders": {
+            "count": {}
+        }
+    },
+    "rollClearAllHistoryConfirm": "Gesamte Historie löschen",
+    "rollResultAnnouncement": "Wurfergebnis: {context}, Gesamt {total}",
+    "@rollResultAnnouncement": {
+        "placeholders": {
+            "context": {},
+            "total": {}
+        }
+    },
+    "rollLoadOlder": "Ältere Würfe laden",
+    "rollLoadingOlder": "Ältere Würfe werden geladen...",
     "rollHistoryEmpty": "Noch keine Würfe vorhanden",
     "rollHistoryEmptyHint": "Jeder Wurf wird automatisch gespeichert.",
     "rollHistoryLoadFailed": "Die Wurfhistorie konnte nicht geladen werden.",

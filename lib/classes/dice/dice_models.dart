@@ -540,6 +540,7 @@ class SpellRollSetup {
     this.damageBonus = 0,
     this.damageGroups = const [],
     this.addSpellcastingModifier = false,
+    this.castLevel,
   });
 
   final bool attackEnabled;
@@ -548,12 +549,17 @@ class SpellRollSetup {
   final List<DiceGroup> damageGroups;
   final bool addSpellcastingModifier;
 
+  /// Cast level this setup was saved at, when applicable. Stored alongside
+  /// spell damage dice so upcast deltas are not applied twice after reopening.
+  final int? castLevel;
+
   SpellRollSetup copyWith({
     bool? attackEnabled,
     bool? damageEnabled,
     int? damageBonus,
     List<DiceGroup>? damageGroups,
     bool? addSpellcastingModifier,
+    int? castLevel,
   }) {
     return SpellRollSetup(
       attackEnabled: attackEnabled ?? this.attackEnabled,
@@ -562,6 +568,7 @@ class SpellRollSetup {
       damageGroups: damageGroups ?? this.damageGroups,
       addSpellcastingModifier:
           addSpellcastingModifier ?? this.addSpellcastingModifier,
+      castLevel: castLevel ?? this.castLevel,
     );
   }
 
@@ -571,6 +578,7 @@ class SpellRollSetup {
     'damageBonus': damageBonus,
     'damageGroups': damageGroups.map((group) => group.toJson()).toList(),
     'addSpellcastingModifier': addSpellcastingModifier,
+    if (castLevel != null) 'castLevel': castLevel,
   };
 
   factory SpellRollSetup.fromJson(Map<String, dynamic> json) {
@@ -584,6 +592,7 @@ class SpellRollSetup {
           .toList(),
       addSpellcastingModifier:
           json['addSpellcastingModifier'] as bool? ?? false,
+      castLevel: (json['castLevel'] as num?)?.toInt(),
     );
   }
 }

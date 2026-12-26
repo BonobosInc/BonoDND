@@ -3829,6 +3829,7 @@ class ProfileManager implements CharacterDataSource, RollStorage {
     int? characterId,
     String? sessionId,
     int limit = 200,
+    int offset = 0,
   }) async {
     return _withRollDatabase((db) async {
       String? where;
@@ -3846,6 +3847,7 @@ class ProfileManager implements CharacterDataSource, RollStorage {
         whereArgs: whereArgs,
         orderBy: 'createdAt DESC, rowid DESC',
         limit: limit,
+        offset: offset,
       );
       final results = <DiceRollResult>[];
       for (final row in rows) {
@@ -3862,6 +3864,27 @@ class ProfileManager implements CharacterDataSource, RollStorage {
         }
       }
       return results;
+    });
+  }
+
+  @override
+  Future<int> countRollResults({int? characterId, String? sessionId}) async {
+    return _withRollDatabase((db) async {
+      String? where;
+      List<Object?>? whereArgs;
+      if (sessionId != null) {
+        where = 'sessionId = ?';
+        whereArgs = [sessionId];
+      } else if (characterId != null) {
+        where = 'characterId = ?';
+        whereArgs = [characterId];
+      }
+      final rows = await db.rawQuery(
+        'SELECT COUNT(*) AS count FROM roll_history'
+        '${where == null ? '' : ' WHERE $where'}',
+        whereArgs,
+      );
+      return (rows.first['count'] as num?)?.toInt() ?? 0;
     });
   }
 

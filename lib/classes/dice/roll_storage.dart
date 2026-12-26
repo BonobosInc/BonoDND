@@ -9,7 +9,10 @@ abstract class RollStorage {
     int? characterId,
     String? sessionId,
     int limit = 200,
+    int offset = 0,
   });
+
+  Future<int> countRollResults({int? characterId, String? sessionId});
 
   /// Clears all history when [all] is true. Otherwise clears the active
   /// session filter when [sessionId] is set, or the character filter.
@@ -44,6 +47,7 @@ class InMemoryRollStorage implements RollStorage {
     int? characterId,
     String? sessionId,
     int limit = 200,
+    int offset = 0,
   }) async {
     Iterable<DiceRollResult> rows = _results;
     if (sessionId != null) {
@@ -51,7 +55,18 @@ class InMemoryRollStorage implements RollStorage {
     } else if (characterId != null) {
       rows = rows.where((row) => row.characterId == characterId);
     }
-    return rows.take(limit).toList();
+    return rows.skip(offset).take(limit).toList();
+  }
+
+  @override
+  Future<int> countRollResults({int? characterId, String? sessionId}) async {
+    Iterable<DiceRollResult> rows = _results;
+    if (sessionId != null) {
+      rows = rows.where((row) => row.sessionId == sessionId);
+    } else if (characterId != null) {
+      rows = rows.where((row) => row.characterId == characterId);
+    }
+    return rows.length;
   }
 
   @override

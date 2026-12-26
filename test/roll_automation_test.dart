@@ -759,6 +759,88 @@ void main() {
       expect(controller.spellSetup.damageGroups.single.type, DiceType.d6);
       expect(controller.spellSetup.damageGroups.single.count, 8);
     });
+
+    test(
+      'reopened upcast spell setup keeps its cast level and avoids double dice',
+      () async {
+        final auto = buildSpellRollAutomation(
+          _spellRow(
+            level: 3,
+            automation: const {
+              'kind': 'spell',
+              'attack': false,
+              'primary': {'kind': 'damage', 'formula': '8d6'},
+              'upcast': {'increment': '1d6', 'slotStep': 1},
+            },
+          ),
+          _snapshot(),
+        )!;
+        final storage = InMemoryRollStorage();
+        final first = DiceTrayController(
+          DiceTrayLaunch(
+            kind: DiceTrayKind.spell,
+            storage: storage,
+            snapshot: _snapshot(),
+            spellSetup: auto.setupAt(3),
+            automaticSpellSetup: auto.setupAt(3),
+            spellAutomation: auto,
+            sourceId: 9,
+            contextName: 'Fireball',
+          ),
+        );
+        addTearDown(first.dispose);
+        first.setSpellCastLevel(5);
+        expect(first.spellSetup.damageGroups.single.count, 10);
+        await first.saveSetupIfNeeded(includeAutomatic: true);
+        final saved = SpellRollSetup.fromJson(
+          (await storage.loadRollSetup(RollSetupKind.spell, 9))!,
+        );
+        expect(saved.castLevel, 5);
+
+        final reopened = DiceTrayController(
+          DiceTrayLaunch(
+            kind: DiceTrayKind.spell,
+            storage: storage,
+            snapshot: _snapshot(),
+            spellSetup: saved,
+            automaticSpellSetup: auto.setupAt(3),
+            spellAutomation: auto,
+            sourceId: 9,
+            setupSaved: true,
+            contextName: 'Fireball',
+          ),
+        );
+        addTearDown(reopened.dispose);
+        expect(reopened.spellCastLevel, 5);
+        expect(reopened.spellSetup.damageGroups.single.count, 10);
+        reopened.setSpellCastLevel(6);
+        expect(reopened.spellSetup.damageGroups.single.count, 11);
+        reopened.setSpellCastLevel(4);
+        expect(reopened.spellSetup.damageGroups.single.count, 9);
+
+        // Legacy saves without a persisted cast level still infer an exact
+        // automatic upcast setup instead of applying the delta twice.
+        final legacySaved = SpellRollSetup.fromJson(auto.setupAt(5).toJson());
+        expect(legacySaved.castLevel, isNull);
+        final legacyReopened = DiceTrayController(
+          DiceTrayLaunch(
+            kind: DiceTrayKind.spell,
+            storage: InMemoryRollStorage(),
+            snapshot: _snapshot(),
+            spellSetup: legacySaved,
+            automaticSpellSetup: auto.setupAt(3),
+            spellAutomation: auto,
+            sourceId: 9,
+            setupSaved: true,
+            contextName: 'Fireball',
+          ),
+        );
+        addTearDown(legacyReopened.dispose);
+        expect(legacyReopened.spellCastLevel, 5);
+        legacyReopened.setSpellCastLevel(6);
+        expect(legacyReopened.spellSetup.damageGroups.single.count, 11);
+      },
+    );
   });
 
   group('Metadata persistence and compatibility', () {

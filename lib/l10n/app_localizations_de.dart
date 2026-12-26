@@ -77,6 +77,14 @@ class AppLocalizationsDe extends AppLocalizations {
   String get noteLoadReadOnly => 'Schreibgeschützt fortsetzen';
 
   @override
+  String get noteReadOnlyBanner =>
+      'Schreibgeschützt — Änderungen werden nicht gespeichert.';
+
+  @override
+  String get noteUnsavedChangesMessage =>
+      'Deine letzten Änderungen konnten nicht gespeichert werden. Wenn du jetzt gehst, gehen sie verloren.';
+
+  @override
   String get discardChangesTitle => '?nderungen verwerfen?';
 
   @override
@@ -292,6 +300,9 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get notes => 'Notizen';
+
+  @override
+  String get featsAndDetails => 'Merkmale & Details';
 
   @override
   String get wiki => 'Wiki';
@@ -3549,6 +3560,38 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get rollClearHistoryConfirm => 'Historie löschen';
+
+  @override
+  String get rollClearAllHistoryTitle => 'Gesamte Wurfhistorie löschen?';
+
+  @override
+  String rollClearAllHistoryMessage(Object count) {
+    return 'Alle $count Wurf/Würfe für alle Charaktere und Sitzungen löschen? Dies kann nicht rückgängig gemacht werden.';
+  }
+
+  @override
+  String rollClearCharacterHistoryMessage(Object count) {
+    return 'Alle $count Wurf/Würfe dieses Charakters löschen? Dies kann nicht rückgängig gemacht werden.';
+  }
+
+  @override
+  String rollClearSessionHistoryMessage(Object count) {
+    return 'Alle $count Wurf/Würfe dieser Sitzung löschen? Dies kann nicht rückgängig gemacht werden.';
+  }
+
+  @override
+  String get rollClearAllHistoryConfirm => 'Gesamte Historie löschen';
+
+  @override
+  String rollResultAnnouncement(Object context, Object total) {
+    return 'Wurfergebnis: $context, Gesamt $total';
+  }
+
+  @override
+  String get rollLoadOlder => 'Ältere Würfe laden';
+
+  @override
+  String get rollLoadingOlder => 'Ältere Würfe werden geladen...';
 
   @override
   String get rollHistoryEmpty => 'Noch keine Würfe vorhanden';

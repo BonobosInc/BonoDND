@@ -227,6 +227,18 @@ abstract class AppLocalizations {
   /// **'Schreibgeschützt fortsetzen'**
   String get noteLoadReadOnly;
 
+  /// No description provided for @noteReadOnlyBanner.
+  ///
+  /// In de, this message translates to:
+  /// **'Schreibgeschützt — Änderungen werden nicht gespeichert.'**
+  String get noteReadOnlyBanner;
+
+  /// No description provided for @noteUnsavedChangesMessage.
+  ///
+  /// In de, this message translates to:
+  /// **'Deine letzten Änderungen konnten nicht gespeichert werden. Wenn du jetzt gehst, gehen sie verloren.'**
+  String get noteUnsavedChangesMessage;
+
   /// No description provided for @discardChangesTitle.
   ///
   /// In de, this message translates to:
@@ -640,6 +652,12 @@ abstract class AppLocalizations {
   /// In de, this message translates to:
   /// **'Notizen'**
   String get notes;
+
+  /// No description provided for @featsAndDetails.
+  ///
+  /// In de, this message translates to:
+  /// **'Merkmale & Details'**
+  String get featsAndDetails;
 
   /// No description provided for @wiki.
   ///
@@ -6640,6 +6658,54 @@ abstract class AppLocalizations {
   /// In de, this message translates to:
   /// **'Historie löschen'**
   String get rollClearHistoryConfirm;
+
+  /// No description provided for @rollClearAllHistoryTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Gesamte Wurfhistorie löschen?'**
+  String get rollClearAllHistoryTitle;
+
+  /// No description provided for @rollClearAllHistoryMessage.
+  ///
+  /// In de, this message translates to:
+  /// **'Alle {count} Wurf/Würfe für alle Charaktere und Sitzungen löschen? Dies kann nicht rückgängig gemacht werden.'**
+  String rollClearAllHistoryMessage(Object count);
+
+  /// No description provided for @rollClearCharacterHistoryMessage.
+  ///
+  /// In de, this message translates to:
+  /// **'Alle {count} Wurf/Würfe dieses Charakters löschen? Dies kann nicht rückgängig gemacht werden.'**
+  String rollClearCharacterHistoryMessage(Object count);
+
+  /// No description provided for @rollClearSessionHistoryMessage.
+  ///
+  /// In de, this message translates to:
+  /// **'Alle {count} Wurf/Würfe dieser Sitzung löschen? Dies kann nicht rückgängig gemacht werden.'**
+  String rollClearSessionHistoryMessage(Object count);
+
+  /// No description provided for @rollClearAllHistoryConfirm.
+  ///
+  /// In de, this message translates to:
+  /// **'Gesamte Historie löschen'**
+  String get rollClearAllHistoryConfirm;
+
+  /// No description provided for @rollResultAnnouncement.
+  ///
+  /// In de, this message translates to:
+  /// **'Wurfergebnis: {context}, Gesamt {total}'**
+  String rollResultAnnouncement(Object context, Object total);
+
+  /// No description provided for @rollLoadOlder.
+  ///
+  /// In de, this message translates to:
+  /// **'Ältere Würfe laden'**
+  String get rollLoadOlder;
+
+  /// No description provided for @rollLoadingOlder.
+  ///
+  /// In de, this message translates to:
+  /// **'Ältere Würfe werden geladen...'**
+  String get rollLoadingOlder;
 
   /// No description provided for @rollHistoryEmpty.
   ///

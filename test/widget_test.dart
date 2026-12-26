@@ -1933,7 +1933,8 @@ void main() {
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
       expect(manager.notes, hasLength(4));
-      expect(manager.notes.last.title, 'Untitled Note');
+      expect(manager.notes.last.title, isEmpty);
+      expect(find.text('Untitled Note'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
   });

@@ -383,7 +383,6 @@ class _NoteEditorPageState extends State<NoteEditorPage>
       return true;
     }
 
-    final loc = AppLocalizations.of(context)!;
     final rawTitle = _titleController.text;
     final content = _derivedPlainText();
     final hasMedia = _blocks.any((block) => !block.isText);
@@ -395,7 +394,9 @@ class _NoteEditorPageState extends State<NoteEditorPage>
     }
 
     final savedGeneration = _generation;
-    final title = rawTitle.trim().isEmpty ? loc.untitledNote : rawTitle.trim();
+    // Keep untitled notes stored with an empty title so the localized fallback
+    // follows the current locale instead of baking in one language.
+    final title = rawTitle.trim();
     bool failed = false;
 
     await _saveController.save(() async {
@@ -815,15 +816,25 @@ class _NoteEditorPageState extends State<NoteEditorPage>
       });
     }
     try {
+      // A retry after the first placeholder save failed still needs a real
+      // note id before the attachment can be created.
+      var noteId = _note?.id;
+      if (noteId == null) {
+        final ensured = await _ensureNoteForMedia();
+        if (!mounted) return;
+        if (!ensured) throw StateError('Note missing');
+        if (!_blocks.contains(entry)) {
+          await _cleanupPlaceholderNoteIfEmpty();
+          return;
+        }
+        noteId = _note?.id;
+        if (noteId == null) throw StateError('Note missing');
+      }
       final processed = await (widget.imageProcessor ?? processNoteImage)(
         bytes,
       );
       if (!mounted) return;
       if (!_blocks.contains(entry)) return;
-      final noteId = _note?.id;
-      if (noteId == null) {
-        throw StateError('Note missing');
-      }
       final attachment = await widget.profileManager.addImageAttachment(
         noteId: noteId,
         image: processed,
@@ -1259,11 +1270,26 @@ class _NoteEditorPageState extends State<NoteEditorPage>
     final saved = await _saveNow();
     if (!mounted) return;
     if (!saved) {
-      _popping = false;
-      showDndErrorSnackBar(
+      final loc = AppLocalizations.of(context)!;
+      final discard = await showDndConfirmDialog(
         context,
-        AppLocalizations.of(context)!.operationFailed,
+        title: loc.saveFailed,
+        message: loc.noteUnsavedChangesMessage,
+        confirmLabel: loc.discard,
+        cancelLabel: loc.keepEditing,
+        destructive: true,
       );
+      if (!mounted) return;
+      if (discard != true) {
+        _popping = false;
+        return;
+      }
+      _debounce?.cancel();
+      if (_noteCreatedForMedia && _isEmptyForPlaceholderCleanup()) {
+        await _cleanupPlaceholderNoteIfEmpty();
+      }
+      if (!mounted) return;
+      Navigator.of(context).pop(_created && _note != null);
       return;
     }
     if (_noteCreatedForMedia && _isEmptyForPlaceholderCleanup()) {
@@ -1355,7 +1381,7 @@ class _NoteEditorPageState extends State<NoteEditorPage>
             ),
             controller: entry.controller,
             focusNode: entry.focusNode,
-            enabled: !_readOnly,
+            readOnly: _readOnly,
             onChanged: (value) {
               entry.text = value;
               _activeTextKey = entry.key;
@@ -1375,56 +1401,61 @@ class _NoteEditorPageState extends State<NoteEditorPage>
             keyboardType: TextInputType.multiline,
             textAlignVertical: TextAlignVertical.top,
             decoration: InputDecoration(
-              hintText: isPrimary ? loc.noteContentHint : null,
+              hintText: !_readOnly && isPrimary ? loc.noteContentHint : null,
               border: InputBorder.none,
-              contentPadding: const EdgeInsets.fromLTRB(12, 12, 64, 12),
+              contentPadding: EdgeInsets.fromLTRB(
+                12,
+                12,
+                _readOnly ? 12 : 64,
+                12,
+              ),
             ),
           ),
-          Positioned(
-            top: 2,
-            right: 2,
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Semantics(
-                  label: loc.reorderNoteBlock,
-                  child: ReorderableDragStartListener(
-                    index: index,
-                    enabled: !_readOnly,
-                    child: Padding(
-                      padding: const EdgeInsets.all(12),
-                      child: Icon(
-                        Icons.drag_indicator_rounded,
-                        size: 18,
-                        color: p.textMuted,
+          if (!_readOnly)
+            Positioned(
+              top: 2,
+              right: 2,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Semantics(
+                    label: loc.reorderNoteBlock,
+                    child: ReorderableDragStartListener(
+                      index: index,
+                      child: Padding(
+                        padding: const EdgeInsets.all(12),
+                        child: Icon(
+                          Icons.drag_indicator_rounded,
+                          size: 18,
+                          color: p.textMuted,
+                        ),
                       ),
                     ),
                   ),
-                ),
-                PopupMenuButton<String>(
-                  popUpAnimationStyle: DndMotion.menuAnimationStyle(context),
-                  padding: EdgeInsets.zero,
-                  tooltip: loc.moreActions,
-                  icon: Icon(
-                    Icons.more_horiz_rounded,
-                    size: 19,
-                    color: p.textSecondary,
-                  ),
-                  onSelected: (value) {
-                    if (value == 'remove') {
-                      unawaited(_requestRemoveBlock(entry));
-                    }
-                  },
-                  itemBuilder: (context) => [
-                    PopupMenuItem(
-                      value: 'remove',
-                      child: Text(loc.noteRemoveBlock),
+                  PopupMenuButton<String>(
+                    popUpAnimationStyle: DndMotion.menuAnimationStyle(context),
+                    padding: EdgeInsets.zero,
+                    tooltip: loc.moreActions,
+                    icon: Icon(
+                      Icons.more_horiz_rounded,
+                      size: 19,
+                      color: p.textSecondary,
                     ),
-                  ],
-                ),
-              ],
+                    onSelected: (value) {
+                      if (value == 'remove') {
+                        unawaited(_requestRemoveBlock(entry));
+                      }
+                    },
+                    itemBuilder: (context) => [
+                      PopupMenuItem(
+                        value: 'remove',
+                        child: Text(loc.noteRemoveBlock),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
             ),
-          ),
         ],
       ),
     );
@@ -1481,21 +1512,22 @@ class _NoteEditorPageState extends State<NoteEditorPage>
               ),
             ),
             const SizedBox(height: 6),
-            Wrap(
-              spacing: 8,
-              alignment: WrapAlignment.center,
-              children: [
-                if (entry.pendingBytes != null)
+            if (!_readOnly)
+              Wrap(
+                spacing: 8,
+                alignment: WrapAlignment.center,
+                children: [
+                  if (entry.pendingBytes != null)
+                    TextButton(
+                      onPressed: () => unawaited(_processPendingImage(entry)),
+                      child: Text(loc.retry),
+                    ),
                   TextButton(
-                    onPressed: () => unawaited(_processPendingImage(entry)),
-                    child: Text(loc.retry),
+                    onPressed: () => unawaited(_requestRemoveBlock(entry)),
+                    child: Text(loc.noteRemoveBlock),
                   ),
-                TextButton(
-                  onPressed: () => unawaited(_requestRemoveBlock(entry)),
-                  child: Text(loc.noteRemoveBlock),
-                ),
-              ],
-            ),
+                ],
+              ),
           ],
         ),
       );
@@ -1522,11 +1554,13 @@ class _NoteEditorPageState extends State<NoteEditorPage>
                 color: p.textSecondary,
               ),
             ),
-            const SizedBox(height: 4),
-            TextButton(
-              onPressed: () => unawaited(_replaceImage(entry)),
-              child: Text(loc.noteReplaceImage),
-            ),
+            if (!_readOnly) ...[
+              const SizedBox(height: 4),
+              TextButton(
+                onPressed: () => unawaited(_replaceImage(entry)),
+                child: Text(loc.noteReplaceImage),
+              ),
+            ],
           ],
         ),
       );
@@ -1607,128 +1641,128 @@ class _NoteEditorPageState extends State<NoteEditorPage>
         borderRadius: BorderRadius.circular(DndRadius.md),
         border: Border.all(color: p.border),
       ),
-      padding: const EdgeInsets.fromLTRB(10, 4, 10, 10),
+      padding: EdgeInsets.fromLTRB(10, _readOnly ? 10 : 4, 10, 10),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            children: [
-              Semantics(
-                label: loc.reorderNoteBlock,
-                child: ReorderableDragStartListener(
-                  index: index,
-                  enabled: !_readOnly,
-                  child: Padding(
-                    padding: const EdgeInsets.all(13),
-                    child: Icon(
-                      Icons.drag_indicator_rounded,
-                      size: 18,
-                      color: p.textMuted,
+          if (!_readOnly)
+            Row(
+              children: [
+                Semantics(
+                  label: loc.reorderNoteBlock,
+                  child: ReorderableDragStartListener(
+                    index: index,
+                    child: Padding(
+                      padding: const EdgeInsets.all(13),
+                      child: Icon(
+                        Icons.drag_indicator_rounded,
+                        size: 18,
+                        color: p.textMuted,
+                      ),
                     ),
                   ),
                 ),
-              ),
-              const Spacer(),
-              if (entry.isDrawing && attachment?.drawing != null)
-                IconButton(
-                  tooltip: loc.noteEditDrawing,
-                  visualDensity: VisualDensity.compact,
-                  icon: Icon(Icons.edit_rounded, size: 19, color: p.gold),
-                  onPressed: () => unawaited(_editDrawing(entry)),
-                ),
-              if (entry.isImage &&
-                  attachment?.hasAnnotation == true &&
-                  _canAnnotateImage(entry))
-                IconButton(
-                  tooltip: loc.noteEditAnnotation,
-                  visualDensity: VisualDensity.compact,
-                  icon: Icon(Icons.edit_rounded, size: 19, color: p.gold),
-                  onPressed: () => unawaited(_annotateImage(entry)),
-                ),
-              PopupMenuButton<String>(
-                popUpAnimationStyle: DndMotion.menuAnimationStyle(context),
-                padding: EdgeInsets.zero,
-                tooltip: loc.moreActions,
-                icon: Icon(
-                  Icons.more_horiz_rounded,
-                  size: 20,
-                  color: p.textSecondary,
-                ),
-                onSelected: (value) {
-                  if (value == 'replace') {
-                    unawaited(_replaceImage(entry));
-                  } else if (value == 'annotate') {
-                    unawaited(_annotateImage(entry));
-                  } else if (value == 'remove_annotation') {
-                    unawaited(_removeImageAnnotation(entry));
-                  } else if (value == 'remove') {
-                    unawaited(_requestRemoveBlock(entry));
-                  } else if (value == 'size_0.5') {
-                    setState(() => entry.widthFactor = 0.5);
-                    _onChanged();
-                  } else if (value == 'size_0.75') {
-                    setState(() => entry.widthFactor = 0.75);
-                    _onChanged();
-                  } else if (value == 'size_1.0') {
-                    setState(() => entry.widthFactor = 1.0);
-                    _onChanged();
-                  } else if (value == 'edit') {
-                    unawaited(_editDrawing(entry));
-                  }
-                },
-                itemBuilder: (context) => [
-                  if (entry.isImage) ...[
-                    CheckedPopupMenuItem(
-                      value: 'size_0.5',
-                      checked: (entry.widthFactor - 0.5).abs() < 0.01,
-                      child: Text(loc.noteSizeSmall),
-                    ),
-                    CheckedPopupMenuItem(
-                      value: 'size_0.75',
-                      checked: (entry.widthFactor - 0.75).abs() < 0.01,
-                      child: Text(loc.noteSizeMedium),
-                    ),
-                    CheckedPopupMenuItem(
-                      value: 'size_1.0',
-                      checked: (entry.widthFactor - 1.0).abs() < 0.01,
-                      child: Text(loc.noteSizeFull),
-                    ),
-                    const PopupMenuDivider(),
-                    if (_canAnnotateImage(entry))
-                      PopupMenuItem(
-                        value: 'annotate',
-                        child: Text(
-                          attachment?.hasAnnotation == true
-                              ? loc.noteEditAnnotation
-                              : loc.noteAnnotateImage,
-                        ),
+                const Spacer(),
+                if (entry.isDrawing && attachment?.drawing != null)
+                  IconButton(
+                    tooltip: loc.noteEditDrawing,
+                    visualDensity: VisualDensity.compact,
+                    icon: Icon(Icons.edit_rounded, size: 19, color: p.gold),
+                    onPressed: () => unawaited(_editDrawing(entry)),
+                  ),
+                if (entry.isImage &&
+                    attachment?.hasAnnotation == true &&
+                    _canAnnotateImage(entry))
+                  IconButton(
+                    tooltip: loc.noteEditAnnotation,
+                    visualDensity: VisualDensity.compact,
+                    icon: Icon(Icons.edit_rounded, size: 19, color: p.gold),
+                    onPressed: () => unawaited(_annotateImage(entry)),
+                  ),
+                PopupMenuButton<String>(
+                  popUpAnimationStyle: DndMotion.menuAnimationStyle(context),
+                  padding: EdgeInsets.zero,
+                  tooltip: loc.moreActions,
+                  icon: Icon(
+                    Icons.more_horiz_rounded,
+                    size: 20,
+                    color: p.textSecondary,
+                  ),
+                  onSelected: (value) {
+                    if (value == 'replace') {
+                      unawaited(_replaceImage(entry));
+                    } else if (value == 'annotate') {
+                      unawaited(_annotateImage(entry));
+                    } else if (value == 'remove_annotation') {
+                      unawaited(_removeImageAnnotation(entry));
+                    } else if (value == 'remove') {
+                      unawaited(_requestRemoveBlock(entry));
+                    } else if (value == 'size_0.5') {
+                      setState(() => entry.widthFactor = 0.5);
+                      _onChanged();
+                    } else if (value == 'size_0.75') {
+                      setState(() => entry.widthFactor = 0.75);
+                      _onChanged();
+                    } else if (value == 'size_1.0') {
+                      setState(() => entry.widthFactor = 1.0);
+                      _onChanged();
+                    } else if (value == 'edit') {
+                      unawaited(_editDrawing(entry));
+                    }
+                  },
+                  itemBuilder: (context) => [
+                    if (entry.isImage) ...[
+                      CheckedPopupMenuItem(
+                        value: 'size_0.5',
+                        checked: (entry.widthFactor - 0.5).abs() < 0.01,
+                        child: Text(loc.noteSizeSmall),
                       ),
-                    if (_hasAnnotation(entry))
+                      CheckedPopupMenuItem(
+                        value: 'size_0.75',
+                        checked: (entry.widthFactor - 0.75).abs() < 0.01,
+                        child: Text(loc.noteSizeMedium),
+                      ),
+                      CheckedPopupMenuItem(
+                        value: 'size_1.0',
+                        checked: (entry.widthFactor - 1.0).abs() < 0.01,
+                        child: Text(loc.noteSizeFull),
+                      ),
+                      const PopupMenuDivider(),
+                      if (_canAnnotateImage(entry))
+                        PopupMenuItem(
+                          value: 'annotate',
+                          child: Text(
+                            attachment?.hasAnnotation == true
+                                ? loc.noteEditAnnotation
+                                : loc.noteAnnotateImage,
+                          ),
+                        ),
+                      if (_hasAnnotation(entry))
+                        PopupMenuItem(
+                          value: 'remove_annotation',
+                          child: Text(loc.noteRemoveAnnotation),
+                        ),
                       PopupMenuItem(
-                        value: 'remove_annotation',
-                        child: Text(loc.noteRemoveAnnotation),
+                        value: 'replace',
+                        child: Text(loc.noteReplaceImage),
+                      ),
+                    ],
+                    if (entry.isDrawing)
+                      PopupMenuItem(
+                        value: 'edit',
+                        child: Text(loc.noteEditDrawing),
                       ),
                     PopupMenuItem(
-                      value: 'replace',
-                      child: Text(loc.noteReplaceImage),
+                      value: 'remove',
+                      child: Text(
+                        loc.noteRemoveBlock,
+                        style: TextStyle(color: p.error),
+                      ),
                     ),
                   ],
-                  if (entry.isDrawing)
-                    PopupMenuItem(
-                      value: 'edit',
-                      child: Text(loc.noteEditDrawing),
-                    ),
-                  PopupMenuItem(
-                    value: 'remove',
-                    child: Text(
-                      loc.noteRemoveBlock,
-                      style: TextStyle(color: p.error),
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
+                ),
+              ],
+            ),
           LayoutBuilder(
             builder: (context, constraints) {
               final width = constraints.maxWidth * entry.widthFactor;
@@ -1743,7 +1777,9 @@ class _NoteEditorPageState extends State<NoteEditorPage>
                   child: GestureDetector(
                     onTap: entry.isImage
                         ? () => _viewImage(entry)
-                        : () => unawaited(_editDrawing(entry)),
+                        : (_readOnly
+                              ? null
+                              : () => unawaited(_editDrawing(entry))),
                     child: child,
                   ),
                 ),
@@ -1766,18 +1802,33 @@ class _NoteEditorPageState extends State<NoteEditorPage>
       required VoidCallback? onTap,
     }) {
       return Expanded(
-        child: TextButton.icon(
-          onPressed: _readOnly ? null : onTap,
-          icon: Icon(icon, size: 18),
-          label: Text(
-            label,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontFamily: 'Inter', fontSize: 12.5),
-          ),
-          style: TextButton.styleFrom(
-            foregroundColor: p.gold,
-            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 10),
+        child: Tooltip(
+          message: label,
+          child: TextButton(
+            onPressed: _readOnly ? null : onTap,
+            style: TextButton.styleFrom(
+              foregroundColor: p.gold,
+              minimumSize: const Size(48, 44),
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 10),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(icon, size: 18),
+                const SizedBox(width: 6),
+                Flexible(
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontFamily: 'Inter',
+                      fontSize: 12.5,
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       );
@@ -1848,26 +1899,28 @@ class _NoteEditorPageState extends State<NoteEditorPage>
             onPressed: _handleBack,
           ),
           actions: [
-            Padding(
-              padding: const EdgeInsets.only(right: 4),
-              child: Center(
-                child: DndAutoSaveIndicator(controller: _saveController),
+            if (!_readOnly) ...[
+              Padding(
+                padding: const EdgeInsets.only(right: 4),
+                child: Center(
+                  child: DndAutoSaveIndicator(controller: _saveController),
+                ),
               ),
-            ),
-            IconButton(
-              tooltip: _pinned ? loc.unpinNote : loc.pinNote,
-              icon: Icon(
-                _pinned ? Icons.push_pin_rounded : Icons.push_pin_outlined,
-                color: _pinned ? p.gold : p.textSecondary,
-              ),
-              onPressed: _readOnly ? null : _togglePin,
-            ),
-            if (_created)
               IconButton(
-                tooltip: loc.deleteNote,
-                icon: Icon(Icons.delete_outline_rounded, color: p.error),
-                onPressed: _readOnly ? null : _deleteNote,
+                tooltip: _pinned ? loc.unpinNote : loc.pinNote,
+                icon: Icon(
+                  _pinned ? Icons.push_pin_rounded : Icons.push_pin_outlined,
+                  color: _pinned ? p.gold : p.textSecondary,
+                ),
+                onPressed: _togglePin,
               ),
+              if (_created)
+                IconButton(
+                  tooltip: loc.deleteNote,
+                  icon: Icon(Icons.delete_outline_rounded, color: p.error),
+                  onPressed: _deleteNote,
+                ),
+            ],
           ],
         ),
         body: DndBackdrop(
@@ -1876,17 +1929,63 @@ class _NoteEditorPageState extends State<NoteEditorPage>
               constraints: const BoxConstraints(maxWidth: 900),
               child: Column(
                 children: [
+                  if (_readOnly)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
+                      child: Container(
+                        key: const ValueKey('note-readonly-banner'),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 9,
+                        ),
+                        decoration: BoxDecoration(
+                          color: p.surfaceAlt.withValues(alpha: 0.6),
+                          borderRadius: BorderRadius.circular(DndRadius.md),
+                          border: Border.all(color: p.border),
+                        ),
+                        child: Row(
+                          children: [
+                            Icon(
+                              Icons.lock_outline_rounded,
+                              size: 16,
+                              color: p.gold,
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                loc.noteReadOnlyBanner,
+                                style: TextStyle(
+                                  fontFamily: 'Inter',
+                                  fontSize: 12.5,
+                                  height: 1.35,
+                                  fontWeight: FontWeight.w500,
+                                  color: p.textSecondary,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
+                    padding: EdgeInsets.fromLTRB(
+                      16,
+                      _readOnly ? 10 : 14,
+                      16,
+                      0,
+                    ),
                     child: TextField(
                       key: const ValueKey('note-title-field'),
                       controller: _titleController,
-                      enabled: !_readOnly && !_documentLoadFailed,
-                      onChanged: (_) => _onChanged(),
+                      enabled: !_documentLoadFailed,
+                      readOnly: _readOnly,
+                      onChanged: _readOnly || _documentLoadFailed
+                          ? null
+                          : (_) => _onChanged(),
                       textInputAction: TextInputAction.next,
                       style: Theme.of(context).textTheme.titleLarge,
                       decoration: InputDecoration(
-                        hintText: loc.noteTitleHint,
+                        hintText: _readOnly ? null : loc.noteTitleHint,
                         isDense: true,
                         contentPadding: const EdgeInsets.symmetric(
                           horizontal: 14,
@@ -1898,36 +1997,60 @@ class _NoteEditorPageState extends State<NoteEditorPage>
                       ),
                     ),
                   ),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
-                    child: DndDropdownButtonFormField<String>(
-                      key: const ValueKey('note-category-field'),
-                      initialValue: _category ?? '',
-                      dropdownColor: p.cardElevated,
-                      decoration: InputDecoration(
-                        labelText: loc.noteCategory,
-                        isDense: true,
-                        contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 12,
+                  if (_readOnly)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+                      child: InputDecorator(
+                        key: const ValueKey('note-category-readonly'),
+                        decoration: InputDecoration(
+                          labelText: loc.noteCategory,
+                          isDense: true,
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 12,
+                          ),
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(DndRadius.md),
+                          ),
                         ),
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(DndRadius.md),
+                        child: Text(
+                          _category == null
+                              ? loc.noCategory
+                              : _categoryLabel(loc, _category!),
                         ),
                       ),
-                      items: items,
-                      onChanged: _readOnly || _documentLoadFailed
-                          ? null
-                          : (value) {
-                              setState(() {
-                                _category = value == null || value.isEmpty
-                                    ? null
-                                    : value;
-                              });
-                              _onChanged();
-                            },
+                    )
+                  else
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+                      child: DndDropdownButtonFormField<String>(
+                        key: const ValueKey('note-category-field'),
+                        initialValue: _category ?? '',
+                        dropdownColor: p.cardElevated,
+                        decoration: InputDecoration(
+                          labelText: loc.noteCategory,
+                          isDense: true,
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 12,
+                          ),
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(DndRadius.md),
+                          ),
+                        ),
+                        items: items,
+                        onChanged: _documentLoadFailed
+                            ? null
+                            : (value) {
+                                setState(() {
+                                  _category = value == null || value.isEmpty
+                                      ? null
+                                      : value;
+                                });
+                                _onChanged();
+                              },
+                      ),
                     ),
-                  ),
                   const SizedBox(height: 10),
                   Expanded(
                     child: _loadingDocument
@@ -1982,7 +2105,7 @@ class _NoteEditorPageState extends State<NoteEditorPage>
                             padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
                             buildDefaultDragHandles: false,
                             itemCount: _blocks.length,
-                            onReorderItem: _onReorder,
+                            onReorderItem: _readOnly ? (_, _) {} : _onReorder,
                             itemBuilder: (context, index) {
                               final entry = _blocks[index];
                               return Padding(
@@ -2008,7 +2131,9 @@ class _NoteEditorPageState extends State<NoteEditorPage>
                             },
                           ),
                   ),
-                  if (!_loadingDocument && !_documentLoadFailed)
+                  if (!_loadingDocument &&
+                      !_documentLoadFailed &&
+                      !_readOnly)
                     _buildActionBar(context, loc, p),
                 ],
               ),

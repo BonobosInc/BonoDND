@@ -98,7 +98,7 @@ class DiceTrayController extends ChangeNotifier {
                   launch.spellAutomation!.baseLevel,
                 )
               : null),
-      _spellCastLevel = launch.spellAutomation?.baseLevel ?? 0,
+      _spellCastLevel = _resolveInitialSpellCastLevel(launch),
       _baseCheckExpression = launch.checkExpression ?? DiceExpression(),
       _action = launch.initialAction {
     _manualExpression = DiceExpression();
@@ -127,8 +127,11 @@ class DiceTrayController extends ChangeNotifier {
   int _situationalModifier = 0;
   final List<DiceGroup> _tempDiceGroups = [];
 
+  static const int historyPageSize = 50;
+
   bool _isRolling = false;
   bool _historyLoading = false;
+  bool _loadingMoreHistory = false;
   bool _setupSaved;
   bool _setupDirty;
   bool _disposed = false;
@@ -139,10 +142,15 @@ class DiceTrayController extends ChangeNotifier {
   DiceRollResult? _unsavedResult;
   String? _expandedHistoryId;
   String? _loadError;
+  int _historyNextOffset = 0;
+  int _historyTotalCount = 0;
+  bool _historyHasMore = false;
 
   bool get isRolling => _isRolling;
   bool get hasUnsavedResult => _unsavedResult != null;
   bool get historyLoading => _historyLoading;
+  bool get loadingMoreHistory => _loadingMoreHistory;
+  bool get hasMoreHistory => _historyHasMore;
   bool get setupSaved => _setupSaved;
   bool get setupDirty => _setupDirty;
   bool get hasAutomaticSetup =>
@@ -396,7 +404,7 @@ class DiceTrayController extends ChangeNotifier {
     final oldAuto = automation.setupAt(_spellCastLevel);
     final newAuto = automation.setupAt(level);
     if (isAutomaticSetup) {
-      _spellSetup = newAuto;
+      _spellSetup = newAuto.copyWith(castLevel: level);
     } else {
       final current = _spellSetup;
       final groups = _applySetupDiceDelta(
@@ -409,6 +417,7 @@ class DiceTrayController extends ChangeNotifier {
         damageBonus:
             current.damageBonus + newAuto.damageBonus - oldAuto.damageBonus,
         damageEnabled: current.damageEnabled && groups.isNotEmpty,
+        castLevel: level,
       );
       _setupDirty = true;
     }
@@ -512,8 +521,11 @@ class DiceTrayController extends ChangeNotifier {
         : RollSetupKind.spell;
     final config = launch.kind == DiceTrayKind.weapon
         ? _weaponSetup.toJson()
-        : _spellSetup.toJson();
+        : _spellSetup.copyWith(castLevel: _spellCastLevel).toJson();
     await storage.saveRollSetup(kind, launch.sourceId!, config);
+    if (launch.kind == DiceTrayKind.spell) {
+      _spellSetup = _spellSetup.copyWith(castLevel: _spellCastLevel);
+    }
     _setupSaved = true;
     _setupDirty = false;
     _notify();
@@ -540,29 +552,92 @@ class DiceTrayController extends ChangeNotifier {
     _notify();
   }
 
+  int? get _scopeCharacterId => _filter == DiceTrayFilter.character
+      ? launch.characterId
+      : null;
+  String? get _scopeSessionId =>
+      _filter == DiceTrayFilter.session ? launch.session?.id : null;
+
+  bool _matchesActiveFilter(DiceRollResult result) {
+    switch (_filter) {
+      case DiceTrayFilter.all:
+        return true;
+      case DiceTrayFilter.character:
+        return result.characterId == launch.characterId;
+      case DiceTrayFilter.session:
+        return result.sessionId == launch.session?.id;
+    }
+  }
+
   Future<void> loadHistory({DiceTrayFilter? filter}) async {
     if (filter != null) _filter = filter;
     _historyLoading = true;
     _loadError = null;
     _notify();
     try {
+      final characterId = _scopeCharacterId;
+      final sessionId = _scopeSessionId;
       final rows = await storage.loadRollResults(
-        characterId: _filter == DiceTrayFilter.character
-            ? launch.characterId
-            : null,
-        sessionId: _filter == DiceTrayFilter.session
-            ? launch.session?.id
-            : null,
+        characterId: characterId,
+        sessionId: sessionId,
+        limit: historyPageSize,
+        offset: 0,
+      );
+      final total = await storage.countRollResults(
+        characterId: characterId,
+        sessionId: sessionId,
       );
       _history = rows;
       _stageResult = rows.isEmpty ? null : rows.first;
       _expandedHistoryId = null;
+      _historyNextOffset = rows.length;
+      _historyTotalCount = total;
+      _historyHasMore = rows.isNotEmpty && _historyNextOffset < total;
     } catch (_) {
       _loadError = 'load';
       _history = [];
       _stageResult = null;
+      _historyNextOffset = 0;
+      _historyTotalCount = 0;
+      _historyHasMore = false;
     } finally {
       _historyLoading = false;
+      _notify();
+    }
+  }
+
+  Future<void> loadMoreHistory() async {
+    if (_historyLoading || _loadingMoreHistory || !_historyHasMore) return;
+    _loadingMoreHistory = true;
+    _loadError = null;
+    _notify();
+    try {
+      final characterId = _scopeCharacterId;
+      final sessionId = _scopeSessionId;
+      final rows = await storage.loadRollResults(
+        characterId: characterId,
+        sessionId: sessionId,
+        limit: historyPageSize,
+        offset: _historyNextOffset,
+      );
+      final existingIds = _history.map((row) => row.id).toSet();
+      final fresh = rows
+          .where((row) => !existingIds.contains(row.id))
+          .toList(growable: false);
+      if (fresh.isNotEmpty) {
+        _history = [..._history, ...fresh];
+      }
+      _historyNextOffset += rows.length;
+      final total = await storage.countRollResults(
+        characterId: characterId,
+        sessionId: sessionId,
+      );
+      _historyTotalCount = total;
+      _historyHasMore = rows.isNotEmpty && _historyNextOffset < total;
+    } catch (_) {
+      _loadError = 'load';
+    } finally {
+      _loadingMoreHistory = false;
       _notify();
     }
   }
@@ -584,6 +659,13 @@ class DiceTrayController extends ChangeNotifier {
     _notify();
   }
 
+  void _recordPersistedResult(DiceRollResult result) {
+    if (!_matchesActiveFilter(result)) return;
+    _historyNextOffset++;
+    _historyTotalCount++;
+    _historyHasMore = _historyNextOffset < _historyTotalCount;
+  }
+
   Future<void> _publishResult(DiceRollResult result) async {
     _stageResult = result;
     _expandedHistoryId = null;
@@ -595,6 +677,7 @@ class DiceTrayController extends ChangeNotifier {
     _notify();
     try {
       await storage.saveRollResult(result);
+      _recordPersistedResult(result);
       if (_unsavedResult?.id == result.id) _unsavedResult = null;
     } catch (_) {
       _unsavedResult = result;
@@ -607,6 +690,7 @@ class DiceTrayController extends ChangeNotifier {
     if (result == null) return true;
     try {
       await storage.saveRollResult(result);
+      _recordPersistedResult(result);
       _unsavedResult = null;
       _notify();
       return true;
@@ -766,16 +850,66 @@ class DiceTrayController extends ChangeNotifier {
           : null,
       sessionId: scope == DiceTrayFilter.session ? launch.session?.id : null,
     );
+    _history = [];
+    _stageResult = null;
+    _unsavedResult = null;
+    _expandedHistoryId = null;
+    _historyNextOffset = 0;
+    _historyTotalCount = 0;
+    _historyHasMore = false;
     await loadHistory(filter: scope);
   }
 
-  int get activeHistoryCount => _history.length;
+  int get activeHistoryCount {
+    final unsaved = _unsavedResult;
+    return _historyTotalCount +
+        (unsaved != null && _matchesActiveFilter(unsaved) ? 1 : 0);
+  }
 
   @override
   void dispose() {
     _disposed = true;
     super.dispose();
   }
+}
+
+int _resolveInitialSpellCastLevel(DiceTrayLaunch launch) {
+  final automation = launch.spellAutomation;
+  final base = automation?.baseLevel ?? 0;
+  if (automation == null || !automation.hasUpcast) return base;
+  final savedLevel = launch.spellSetup?.castLevel;
+  if (savedLevel != null && savedLevel >= base && savedLevel <= 9) {
+    return savedLevel;
+  }
+  final setup = launch.spellSetup;
+  if (launch.setupSaved && setup != null) {
+    for (final level in automation.castLevels.reversed) {
+      if (_spellSetupsMatch(setup, automation.setupAt(level))) return level;
+    }
+  }
+  return base;
+}
+
+bool _spellSetupsMatch(SpellRollSetup a, SpellRollSetup b) {
+  if (a.attackEnabled != b.attackEnabled ||
+      a.damageEnabled != b.damageEnabled ||
+      a.damageBonus != b.damageBonus ||
+      a.addSpellcastingModifier != b.addSpellcastingModifier ||
+      a.damageGroups.length != b.damageGroups.length) {
+    return false;
+  }
+  final counts = <String, int>{};
+  for (final group in a.damageGroups) {
+    final key = '${group.type.id}:${group.label ?? ''}';
+    counts[key] = (counts[key] ?? 0) + group.count;
+  }
+  for (final group in b.damageGroups) {
+    final key = '${group.type.id}:${group.label ?? ''}';
+    final remaining = (counts[key] ?? 0) - group.count;
+    if (remaining < 0) return false;
+    counts[key] = remaining;
+  }
+  return counts.values.every((count) => count == 0);
 }
 
 class _RollMeta {

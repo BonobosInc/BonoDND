@@ -353,6 +353,148 @@ void main() {
   );
 
   test(
+    'history loads in pages with true count and explicit clear scopes',
+    () async {
+      final storage = InMemoryRollStorage();
+      for (var i = 0; i < 55; i++) {
+        await storage.saveRollResult(
+          DiceRollResult(
+            id: 'history-$i',
+            createdAt: DateTime.utc(2026, 1, 1).add(Duration(minutes: i)),
+            expression: DiceExpression(
+              groups: const [DiceGroup(type: DiceType.d6, count: 1)],
+            ),
+            rolledGroups: const [
+              RolledGroup(
+                type: DiceType.d6,
+                dice: [RolledDie(value: 4)],
+              ),
+            ],
+            total: 4,
+            mode: RollMode.normal,
+            contextKind: RollContextKind.custom,
+            contextName: 'Roll $i',
+            characterId: i.isEven ? 1 : 2,
+            sessionId: i % 5 == 0 ? 'session-1' : null,
+          ),
+        );
+      }
+      final controller = DiceTrayController(
+        DiceTrayLaunch(
+          kind: DiceTrayKind.manual,
+          storage: storage,
+          characterId: 1,
+          characterName: 'Aria',
+          session: const DiceSessionContext(id: 'session-1', name: 'Table'),
+        ),
+      );
+      addTearDown(controller.dispose);
+
+      await controller.loadHistory();
+      expect(controller.filter, DiceTrayFilter.session);
+      expect(controller.activeHistoryCount, 11);
+      expect(controller.history.length, 11);
+      expect(controller.hasMoreHistory, isFalse);
+
+      await controller.selectFilter(DiceTrayFilter.all);
+      expect(controller.activeHistoryCount, 55);
+      expect(controller.history.length, DiceTrayController.historyPageSize);
+      expect(controller.earlierHistory.length, 49);
+      expect(controller.hasMoreHistory, isTrue);
+
+      await controller.loadMoreHistory();
+      expect(controller.activeHistoryCount, 55);
+      expect(controller.history.length, 55);
+      expect(controller.earlierHistory.length, 54);
+      expect(controller.hasMoreHistory, isFalse);
+    },
+  );
+
+  testWidgets('tray announces results, loads older rolls and clears all', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(430, 900));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final storage = InMemoryRollStorage();
+    for (var i = 0; i < 55; i++) {
+      await storage.saveRollResult(
+        DiceRollResult(
+          id: 'ui-history-$i',
+          createdAt: DateTime.utc(2026, 1, 1).add(Duration(minutes: i)),
+          expression: DiceExpression(
+            groups: const [DiceGroup(type: DiceType.d6, count: 1)],
+          ),
+          rolledGroups: const [
+            RolledGroup(
+              type: DiceType.d6,
+              dice: [RolledDie(value: 3)],
+            ),
+          ],
+          total: 3,
+          mode: RollMode.normal,
+          contextKind: RollContextKind.custom,
+          contextName: '',
+          characterId: 1,
+        ),
+      );
+    }
+    await tester.pumpWidget(
+      _app(
+        Scaffold(
+          body: DiceTrayPanel(
+            launch: DiceTrayLaunch(
+              kind: DiceTrayKind.manual,
+              storage: storage,
+              characterName: 'Aria',
+              engine: DiceRollEngine(random: _SequenceRandom([2])),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(
+      find.byKey(const ValueKey('roll-history-load-more')),
+      findsOneWidget,
+    );
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('roll-history-load-more')),
+    );
+    await tester.tap(find.byKey(const ValueKey('roll-history-load-more')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('roll-history-load-more')), findsNothing);
+
+    await tester.ensureVisible(find.byKey(const ValueKey('diceTile-d6')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('diceTile-d6')));
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('diceRollButton')));
+    await tester.pumpAndSettle();
+    final live = find.byKey(const ValueKey('roll-stage-announcement'));
+    expect(live, findsOneWidget);
+    final semantics = tester.widget<Semantics>(live).properties;
+    expect(semantics.liveRegion, isTrue);
+    expect(semantics.label, contains('Roll result: Custom roll, total 3'));
+
+    final clearButton = find.byTooltip('Clear roll history');
+    await tester.ensureVisible(clearButton);
+    await tester.tap(clearButton);
+    await tester.pumpAndSettle();
+    expect(find.text('Clear all roll history?'), findsOneWidget);
+    expect(
+      find.text(
+        'Delete all 56 roll(s) for every character and session? This cannot be undone.',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Clear all history'), findsOneWidget);
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+  });
+
+  test(
     'failed history save keeps the result and retry does not reroll',
     () async {
       final storage = _FailingRollStorage();
