@@ -7,6 +7,8 @@ import 'package:dnd/configs/colours.dart';
 import 'package:dnd/configs/units.dart';
 
 import 'package:dnd/widgets/dnd_unsaved_guard.dart';
+import 'package:dnd/widgets/dnd_feedback.dart';
+import 'package:dnd/views/wiki/wiki_editor/wiki_editor_chrome.dart';
 
 class AddItemPage extends StatefulWidget {
   final Future<void> Function(ItemData) onSave;
@@ -47,6 +49,10 @@ class AddItemPageState extends State<AddItemPage> {
   final _textController = TextEditingController();
 
   String _initialWeightText = '';
+  bool _saving = false;
+  String? _nameError;
+  String? _weightError;
+  String? _valueError;
 
   @override
   void initState() {
@@ -86,19 +92,40 @@ class AddItemPageState extends State<AddItemPage> {
   }
 
   Future<void> _saveItem() async {
-    if (_nameController.text.trim().isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(AppLocalizations.of(context)!.itemNameRequired)),
-      );
+    if (_saving) return;
+    final loc = AppLocalizations.of(context)!;
+    final trimmedName = _nameController.text.trim();
+    final weightText = _weightController.text.trim();
+    final valueText = _valueController.text.trim();
+    final numeric = RegExp(r'^[0-9]+([.,][0-9]+)?$');
+    final nameError = trimmedName.isEmpty ? loc.itemNameRequired : null;
+    final weightError = weightText.isNotEmpty && !numeric.hasMatch(weightText)
+        ? loc.invalidWeight
+        : null;
+    final valueError = valueText.isNotEmpty && !numeric.hasMatch(valueText)
+        ? loc.invalidValue
+        : null;
+    if (nameError != null || weightError != null || valueError != null) {
+      setState(() {
+        _nameError = nameError;
+        _weightError = weightError;
+        _valueError = valueError;
+      });
       return;
     }
+    setState(() {
+      _nameError = null;
+      _weightError = null;
+      _valueError = null;
+      _saving = true;
+    });
 
     final existing = widget.existingItem;
     final item = ItemData(
-      name: _nameController.text.trim(),
+      name: trimmedName,
       type: _selectedTypeCode ?? '',
       weight: canonicalWeightFromInput(_weightController.text),
-      value: _valueController.text.trim(),
+      value: valueText.replaceAll(',', '.'),
       text: _textController.text.trim(),
       magic: existing?.magic ?? '',
       detail: existing?.detail ?? '',
@@ -113,10 +140,14 @@ class AddItemPageState extends State<AddItemPage> {
       automation: existing?.automation ?? '',
     );
 
-    await widget.onSave(item);
-
-    if (mounted) {
+    try {
+      await widget.onSave(item);
+      if (!mounted) return;
       Navigator.pop(context, item);
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _saving = false);
+      showDndErrorSnackBar(context, loc.operationFailed);
     }
   }
 
@@ -173,11 +204,7 @@ class AddItemPageState extends State<AddItemPage> {
           title: isEditing ? loc.edititem : loc.additem,
           iconAsset: DndIcons.loot,
           actions: [
-            IconButton(
-              icon: const Icon(Icons.save),
-              onPressed: _saveItem,
-              tooltip: loc.save,
-            ),
+            WikiEditorSaveButton(isSaving: _saving, onPressed: _saveItem),
           ],
         ),
         body: SingleChildScrollView(
@@ -207,8 +234,14 @@ class AddItemPageState extends State<AddItemPage> {
                       const SizedBox(height: 16),
                       TextField(
                         controller: _nameController,
+                        onChanged: (_) {
+                          if (_nameError != null) {
+                            setState(() => _nameError = null);
+                          }
+                        },
                         decoration: InputDecoration(
                           labelText: '${loc.name} *',
+                          errorText: _nameError,
                           border: const OutlineInputBorder(),
                           filled: true,
                           fillColor: AppColors.primaryColor,
@@ -242,9 +275,15 @@ class AddItemPageState extends State<AddItemPage> {
                           Expanded(
                             child: TextField(
                               controller: _weightController,
+                              onChanged: (_) {
+                                if (_weightError != null) {
+                                  setState(() => _weightError = null);
+                                }
+                              },
                               decoration: InputDecoration(
                                 labelText:
                                     '${loc.weight} (${weightUnitSymbol()})',
+                                errorText: _weightError,
                                 border: const OutlineInputBorder(),
                                 filled: true,
                                 fillColor: AppColors.primaryColor,
@@ -255,8 +294,14 @@ class AddItemPageState extends State<AddItemPage> {
                           Expanded(
                             child: TextField(
                               controller: _valueController,
+                              onChanged: (_) {
+                                if (_valueError != null) {
+                                  setState(() => _valueError = null);
+                                }
+                              },
                               decoration: InputDecoration(
                                 labelText: '${loc.value} (gp)',
+                                errorText: _valueError,
                                 border: const OutlineInputBorder(),
                                 filled: true,
                                 fillColor: AppColors.primaryColor,

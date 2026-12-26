@@ -53,7 +53,7 @@
 - [x] **2.1 Settings / updates reliability + Home IA** -- M-26, L-5, M-1, L-1
 - [x] **2.2 Character sheet / inventory polish** -- M-3, M-4, M-5, M-6, L-2
 - [x] **2.3 Creator polish** -- M-7, M-8, M-9, M-10, M-11, M-12, L-3
-- [ ] **2.4 Compendium polish** -- M-14, M-15, M-16, M-17, L-4, residual M-20 labels
+- [x] **2.4 Compendium polish** -- M-14, M-15, M-16, M-17, L-4, residual M-20 labels
 - [ ] **2.5 Notes / dice polish** -- M-21, M-22, M-23, M-24, M-25
 - [ ] **2.6 Typography tokens** -- M-30
 - [ ] **2.7 Combined release prep** -- deferred until explicitly requested: bump to 4.14.0 + consolidated changelog + build/tag on user instruction
@@ -281,11 +281,11 @@ BonoDND has a strong visual and functional foundation: cohesive fantasy design l
 - [x] **L-3 · “Skip for now” duplicates Continue on empty optional step**
 
 ### Compendium
-- [ ] **M-14 · Wiki editors lack busy/error/dirty guard; unlabeled save; wrong titles**
-- [ ] **M-15 · Little validation; trait dialogs silently refuse Save**
-- [ ] **M-16 · Search matching/snippets/spinner-flash/misleading empty states**
-- [ ] **M-17 · Spell editor free-text school/ritual → “No School”**
-- [ ] **L-4 · Picker selection affordance cramped/ambiguous**
+- [x] **M-14 · Wiki editors lack busy/error/dirty guard; unlabeled save; wrong titles**
+- [x] **M-15 · Little validation; trait dialogs silently refuse Save**
+- [x] **M-16 · Search matching/snippets/spinner-flash/misleading empty states**
+- [x] **M-17 · Spell editor free-text school/ritual → “No School”**
+- [x] **L-4 · Picker selection affordance cramped/ambiguous**
 
 ### Notes & media
 - [ ] **M-21 · Read-only shows dead edit controls; failed first-image Retry can never succeed; persistent save error traps editor**
@@ -415,6 +415,7 @@ Fixed German strings, creator error styling, attunement draft state, dirty-form 
 | 2.1 Theme 1: Settings/updates + Home IA | `flutter analyze` clean; `flutter test` 380 passed (new update parsing/checksum/skip/support tests, Settings busy/result/theme-row tests, Home overflow/clear-search tests, Whats New persistence/back tests) | Pixel_9_Pro emulator: before/after captured in `temp/ux-verification/2.1-theme1/{before,after}/`; Home overflow now only App Status + Clear Database; theme row toggles dark/light; Check for Updates shows busy state and 'You're up to date.' result on sideload build; Updates section hidden on desktop (verified by widget test) | Download cancel/timeout/checksum verification covered by unit tests and code review; live update download not exercised because device is current version (4.13.0 latest); Play Store install hiding covered by support-check test | committed in 2.1; M-19 separator regression fixed |
 | 2.2 Theme 2: Character sheet/inventory polish | `flutter analyze` clean; `flutter test` 399 passed (new units conversion + persistence tests, currency clearing, metric item/weapon/spell/profile conversions, dice/numeric validation, level/XP warnings, rest summaries, visible condition/companion delete, avatar/edit affordances, Character header refresh) | Pixel_9_Pro emulator: verified Settings Units row and Metric selection persistence; Character header shows Level 1/XP 0 with edit cues and 50px avatar badge; Level dialog shows XP reset warning; Long Rest shows completion summary; Condition chip exposes visible delete control and delete confirm works; Movement displays 0 m in metric. Valid after screenshots under `temp/ux-verification/2.2-theme2/after/` via binary-safe capture | Pre-change baseline PNGs for Theme 2 were corrupted by PowerShell text redirection and removed; behavior/visual regressions covered by widget tests and post-change emulator captures. HP repeat interval slowed to 320 ms (covered by code review; timer timing not asserted) | committed in 2.2; Character header refresh bug fixed |
 | 2.3 Theme 3: Creator polish | `flutter analyze` clean; `flutter test` 407 passed (class-aware Standard Array/swap notice, level selector after class + clamp confirmation, point-buy disabled guards, pattern preservation, flexible category filtering, picker min/max counts, specific Origin/Review errors, checklist checkbox semantics, exit confirmation at later steps, terminology guard) | Pixel_9_Pro emulator: valid before/after screenshots in `temp/ux-verification/2.3-theme3/{before,after}/` captured binary-safe; identity step no longer asks level, shows Close; Origin shows Species terminology, legacy 2014 note, level hint until class chosen, level selector after choosing class; Close shows discard confirmation at step 2; German/English terminology updated | Drafts remain in-memory by locked decision (no restart persistence); back-during-save guard covered by code review and disabled controls, not a dedicated widget test; fixed-size option dialog made responsive and guarded at max count, verified by tests/code review | committed in 2.3; `creator_views.dart` legacy widget left unused |
+| 2.4 Theme 4: Compendium polish | `flutter analyze` clean; `flutter test` 414 passed (edit titles, required-name/numeric validation, save busy/failure handling, trait dialog validation, School normalization/dropdown + ritual switch, multi-token/diacritic search and snippets, pending-search and spinner-flash guards, picker selected badge/48px target, residual M-20 label localization) | Pixel_9_Pro emulator: valid before/after screenshots in `temp/ux-verification/2.4-theme4/{before,after}/` captured binary-safe; spell editor now shows Edit Spell title, Save tooltip, localized School dropdown (Evocation) and Ritual switch instead of free text; search/detail/hub show Species terminology and metric units | Some legacy compendium screens still use older Material styling outside the targeted findings; no destructive compendium migration attempted | committed in 2.4; M-12/M-20 terminology cleanup included |
 
 ---
 

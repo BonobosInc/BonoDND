@@ -1,11 +1,14 @@
 import 'package:dnd/configs/colours.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/services.dart';
 import 'package:dnd/widgets/dnd_components.dart';
 import 'package:dnd/widgets/dnd_icon.dart';
 import 'package:dnd/classes/wiki_classes.dart';
 import 'package:dnd/l10n/app_localizations.dart';
 
 import 'package:dnd/widgets/dnd_unsaved_guard.dart';
+import 'package:dnd/widgets/dnd_feedback.dart';
+import 'package:dnd/views/wiki/wiki_editor/wiki_editor_chrome.dart';
 
 class AddClassPage extends StatefulWidget {
   final Future<void> Function(ClassData) onSave;
@@ -56,6 +59,10 @@ class AddClassPageState extends State<AddClassPage> {
   ];
   Set<String> _selectedProficiencies = {};
   bool _edited = false;
+  bool _saving = false;
+  String? _nameError;
+  String? _hdError;
+  String? _numSkillsError;
 
   bool get _isDirty {
     final e = widget.existingClass;
@@ -143,6 +150,33 @@ class AddClassPageState extends State<AddClassPage> {
   }
 
   Future<void> _saveClass() async {
+    if (_saving) return;
+    final loc = AppLocalizations.of(context)!;
+    final trimmedName = _nameController.text.trim();
+    final hdText = _hdController.text.trim();
+    final numSkillsText = _numSkillsController.text.trim();
+    final nameError = trimmedName.isEmpty ? loc.wikiNameRequired : null;
+    final hdValid =
+        RegExp(r'^d?\d+$', caseSensitive: false).hasMatch(hdText) &&
+        (int.tryParse(hdText.replaceFirst(RegExp('[dD]'), '')) ?? 0) > 0;
+    final hdError = hdValid ? null : loc.invalidNumber;
+    final numSkillsValid =
+        numSkillsText.isEmpty || RegExp(r'^\d+$').hasMatch(numSkillsText);
+    final numSkillsError = numSkillsValid ? null : loc.invalidNumber;
+    if (nameError != null || hdError != null || numSkillsError != null) {
+      setState(() {
+        _nameError = nameError;
+        _hdError = hdError;
+        _numSkillsError = numSkillsError;
+      });
+      return;
+    }
+    setState(() {
+      _nameError = null;
+      _hdError = null;
+      _numSkillsError = null;
+      _saving = true;
+    });
     final List<Autolevel> autolevels = [];
 
     for (int level = 1; level <= 20; level++) {
@@ -165,11 +199,11 @@ class AddClassPageState extends State<AddClassPage> {
 
     final existing = widget.existingClass;
     final classData = ClassData(
-      name: _nameController.text,
-      hd: _hdController.text,
+      name: trimmedName,
+      hd: hdText,
       proficiency: _selectedProficiencies.join(', '),
       spellAbility: _spellAbilityController.text,
-      numSkills: _numSkillsController.text,
+      numSkills: numSkillsText,
       autolevels: autolevels,
       // Preserve fields this editor does not expose.
       armor: existing?.armor ?? '',
@@ -179,13 +213,19 @@ class AddClassPageState extends State<AddClassPage> {
       creatorJson: existing?.creatorJson,
     );
 
-    await widget.onSave(classData);
-
-    if (!mounted) return;
-    Navigator.pop(context, classData);
+    try {
+      await widget.onSave(classData);
+      if (!mounted) return;
+      Navigator.pop(context, classData);
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _saving = false);
+      showDndErrorSnackBar(context, loc.operationFailed);
+    }
   }
 
   Widget _buildLevels() {
+    final loc = AppLocalizations.of(context)!;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: List.generate(20, (index) {
@@ -209,7 +249,7 @@ class AddClassPageState extends State<AddClassPage> {
             ),
             subtitle: hasFeatures || hasSlots
                 ? Text(
-                    '${hasFeatures ? '${features.length} feature${features.length > 1 ? 's' : ''}' : ''}${hasFeatures && hasSlots ? ', ' : ''}${hasSlots ? 'Has spell slots' : ''}',
+                    '${hasFeatures ? loc.wikiLevelFeatureCount(features.length) : ''}${hasFeatures && hasSlots ? ', ' : ''}${hasSlots ? loc.wikiLevelHasSpellSlots : ''}',
                     style: TextStyle(
                       color: AppColors.textColorLight.withValues(alpha: 0.7),
                     ),
@@ -234,9 +274,11 @@ class AddClassPageState extends State<AddClassPage> {
       isDirty: () => _isDirty,
       child: Scaffold(
         appBar: DndAppBar(
-          title: loc.addClass,
+          title: widget.existingClass == null ? loc.addClass : loc.editClass,
           iconAsset: DndIcons.spellbook,
-          actions: [IconButton(icon: Icon(Icons.save), onPressed: _saveClass)],
+          actions: [
+            WikiEditorSaveButton(isSaving: _saving, onPressed: _saveClass),
+          ],
         ),
         body: SingleChildScrollView(
           padding: const EdgeInsets.all(16.0),
@@ -265,8 +307,14 @@ class AddClassPageState extends State<AddClassPage> {
                       const SizedBox(height: 16),
                       TextField(
                         controller: _nameController,
+                        onChanged: (_) {
+                          if (_nameError != null) {
+                            setState(() => _nameError = null);
+                          }
+                        },
                         decoration: InputDecoration(
                           labelText: loc.name,
+                          errorText: _nameError,
                           border: const OutlineInputBorder(),
                           filled: true,
                           fillColor: AppColors.primaryColor,
@@ -278,8 +326,14 @@ class AddClassPageState extends State<AddClassPage> {
                           Expanded(
                             child: TextField(
                               controller: _hdController,
+                              onChanged: (_) {
+                                if (_hdError != null) {
+                                  setState(() => _hdError = null);
+                                }
+                              },
                               decoration: InputDecoration(
                                 labelText: loc.hitdice,
+                                errorText: _hdError,
                                 border: const OutlineInputBorder(),
                                 filled: true,
                                 fillColor: AppColors.primaryColor,
@@ -292,7 +346,7 @@ class AddClassPageState extends State<AddClassPage> {
                               controller: _spellAbilityController,
                               decoration: InputDecoration(
                                 labelText: loc.spellcastingability,
-                                hintText: 'e.g., Charisma, Intelligence',
+                                hintText: loc.wikiSpellcastingAbilityHint,
                                 border: const OutlineInputBorder(),
                                 filled: true,
                                 fillColor: AppColors.primaryColor,
@@ -307,8 +361,14 @@ class AddClassPageState extends State<AddClassPage> {
                           Expanded(
                             child: TextField(
                               controller: _numSkillsController,
+                              onChanged: (_) {
+                                if (_numSkillsError != null) {
+                                  setState(() => _numSkillsError = null);
+                                }
+                              },
                               decoration: InputDecoration(
                                 labelText: loc.numskills,
+                                errorText: _numSkillsError,
                                 border: const OutlineInputBorder(),
                                 filled: true,
                                 fillColor: AppColors.primaryColor,
@@ -329,7 +389,7 @@ class AddClassPageState extends State<AddClassPage> {
                           ),
                           child: Text(
                             _selectedProficiencies.isEmpty
-                                ? 'Select saving throws and skills...'
+                                ? loc.wikiSelectSavingThrowsAndSkills
                                 : _selectedProficiencies.join(', '),
                             style: TextStyle(
                               color: _selectedProficiencies.isEmpty
@@ -433,7 +493,7 @@ class EditLevelPageState extends State<EditLevelPage> {
   void _saveLevel() {
     final slots = _slotControllers.map((controller) {
       final text = controller.text.trim();
-      return text.isEmpty ? 0 : int.parse(text);
+      return text.isEmpty ? 0 : int.tryParse(text) ?? 0;
     }).toList();
 
     Navigator.pop(context, {
@@ -497,6 +557,9 @@ class EditLevelPageState extends State<EditLevelPage> {
                         return TextField(
                           controller: _slotControllers[index],
                           keyboardType: TextInputType.number,
+                          inputFormatters: [
+                            FilteringTextInputFormatter.digitsOnly,
+                          ],
                           textAlign: TextAlign.center,
                           decoration: InputDecoration(
                             labelText: (index == 0) ? loc.cantrip : '$index',
@@ -619,6 +682,8 @@ class FeatureEditDialog extends StatefulWidget {
 class _FeatureEditDialogState extends State<FeatureEditDialog> {
   late TextEditingController _nameController;
   late TextEditingController _descriptionController;
+  String? _nameError;
+  String? _descError;
 
   @override
   void initState() {
@@ -637,15 +702,18 @@ class _FeatureEditDialogState extends State<FeatureEditDialog> {
   }
 
   void _saveFeature() {
-    if (_nameController.text.trim().isNotEmpty &&
-        _descriptionController.text.trim().isNotEmpty) {
-      Navigator.of(context).pop(
-        FeatureData(
-          name: _nameController.text.trim(),
-          description: _descriptionController.text.trim(),
-        ),
-      );
+    final loc = AppLocalizations.of(context)!;
+    final name = _nameController.text.trim();
+    final description = _descriptionController.text.trim();
+    if (name.isEmpty || description.isEmpty) {
+      setState(() {
+        _nameError = name.isEmpty ? loc.wikiNameRequired : null;
+        _descError = description.isEmpty ? loc.wikiDescriptionRequired : null;
+      });
+      return;
     }
+    Navigator.of(context)
+        .pop(FeatureData(name: name, description: description));
   }
 
   @override
@@ -658,16 +726,24 @@ class _FeatureEditDialogState extends State<FeatureEditDialog> {
         children: [
           TextField(
             controller: _nameController,
+            onChanged: (_) {
+              if (_nameError != null) setState(() => _nameError = null);
+            },
             decoration: InputDecoration(
               labelText: loc.name,
+              errorText: _nameError,
               border: const OutlineInputBorder(),
             ),
           ),
           const SizedBox(height: 12),
           TextField(
             controller: _descriptionController,
+            onChanged: (_) {
+              if (_descError != null) setState(() => _descError = null);
+            },
             decoration: InputDecoration(
               labelText: loc.description,
+              errorText: _descError,
               border: const OutlineInputBorder(),
             ),
             maxLines: 3,

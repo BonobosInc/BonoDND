@@ -119,6 +119,54 @@ bool wikiEntryMatchesProvenance(
   return true;
 }
 
+String _searchNormalize(String value) {
+  final lower = value.toLowerCase();
+  final buffer = StringBuffer();
+  for (final rune in lower.runes) {
+    final char = String.fromCharCode(rune);
+    switch (char) {
+      case 'ä':
+      case 'á':
+      case 'à':
+      case 'â':
+        buffer.write('a');
+        break;
+      case 'ö':
+      case 'ó':
+      case 'ò':
+      case 'ô':
+        buffer.write('o');
+        break;
+      case 'ü':
+      case 'ú':
+      case 'ù':
+      case 'û':
+        buffer.write('u');
+        break;
+      case 'ß':
+        buffer.write('ss');
+        break;
+      case 'é':
+      case 'è':
+      case 'ê':
+        buffer.write('e');
+        break;
+      case 'ï':
+        buffer.write('i');
+        break;
+      case 'ç':
+        buffer.write('c');
+        break;
+      case 'ñ':
+        buffer.write('n');
+        break;
+      default:
+        buffer.write(char);
+    }
+  }
+  return buffer.toString();
+}
+
 class WikiSearchHit {
   final WikiCategory category;
   final dynamic entry;
@@ -259,8 +307,8 @@ class WikiCatalog extends ChangeNotifier {
           _IndexedEntry(
             category: category,
             entry: item,
-            nameLower: name.toLowerCase(),
-            textLower: text.toLowerCase(),
+            nameLower: _searchNormalize(name),
+            textLower: _searchNormalize(text),
             snippet: _snippetFor(item),
           ),
         );
@@ -270,21 +318,7 @@ class WikiCatalog extends ChangeNotifier {
   }
 
   static String _snippetFor(dynamic entry) {
-    if (entry is SpellData) {
-      final intro = entry.classes.isEmpty
-          ? ''
-          : '${entry.classes.join(', ')} · ';
-      return '$intro${entry.text}';
-    }
-    if (entry is Creature) {
-      return '${entry.type} · CR ${entry.cr} · ${entry.size}';
-    }
-    if (entry is ItemData) return '${entry.type} · ${entry.weight} lb';
-    if (entry is FeatData) return entry.prerequisite ?? entry.text;
-    if (entry is RaceData) return entry.ability;
-    if (entry is BackgroundData) return entry.proficiency;
-    if (entry is ClassData) return 'd${entry.hd} · ${entry.proficiency}';
-    return '';
+    return wikiEntryText(entry).replaceAll(RegExp(r'\s+'), ' ').trim();
   }
 
   Future<List<WikiSearchHit>> search(
@@ -293,8 +327,12 @@ class WikiCatalog extends ChangeNotifier {
     Set<String>? editions,
     String? sourceKey,
   }) async {
-    final normalized = query.trim().toLowerCase();
+    final normalized = _searchNormalize(query.trim());
     if (normalized.isEmpty) return const [];
+    final tokens = normalized
+        .split(RegExp(r'\s+'))
+        .where((token) => token.isNotEmpty)
+        .toList();
     await _ensureSearchIndex();
     final allowed = categories ?? WikiCategory.values.toSet();
     final hits = <WikiSearchHit>[];
@@ -307,8 +345,8 @@ class WikiCatalog extends ChangeNotifier {
       )) {
         continue;
       }
-      final titleMatch = indexed.nameLower.contains(normalized);
-      if (!titleMatch && !indexed.textLower.contains(normalized)) continue;
+      final titleMatch = tokens.every(indexed.nameLower.contains);
+      if (!titleMatch && !tokens.every(indexed.textLower.contains)) continue;
       hits.add(
         WikiSearchHit(
           category: indexed.category,
@@ -321,6 +359,13 @@ class WikiCatalog extends ChangeNotifier {
     }
     hits.sort((a, b) {
       if (a.titleMatch != b.titleMatch) return a.titleMatch ? -1 : 1;
+      if (a.titleMatch) {
+        final aName = _searchNormalize(a.name);
+        final bName = _searchNormalize(b.name);
+        final aStarts = aName.startsWith(normalized);
+        final bStarts = bName.startsWith(normalized);
+        if (aStarts != bStarts) return aStarts ? -1 : 1;
+      }
       final nameCompare = a.name.toLowerCase().compareTo(b.name.toLowerCase());
       if (nameCompare != 0) return nameCompare;
       return a.category.index.compareTo(b.category.index);

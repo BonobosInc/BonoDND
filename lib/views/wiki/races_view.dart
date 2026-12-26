@@ -278,7 +278,7 @@ class TraitDetailPage extends StatelessWidget {
               onPressed: () {
                 Navigator.of(context).pop(traitData);
               },
-              child: const Text('OK'),
+              child: Text(loc.ok),
             ),
           ],
         );

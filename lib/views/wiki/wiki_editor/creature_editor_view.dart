@@ -7,6 +7,8 @@ import 'package:dnd/configs/colours.dart';
 import 'package:dnd/configs/units.dart';
 
 import 'package:dnd/widgets/dnd_unsaved_guard.dart';
+import 'package:dnd/widgets/dnd_feedback.dart';
+import 'package:dnd/views/wiki/wiki_editor/wiki_editor_chrome.dart';
 
 class AddCreaturePage extends StatefulWidget {
   final Future<void> Function(Creature) onSave;
@@ -52,6 +54,8 @@ class AddCreaturePageState extends State<AddCreaturePage> {
   late final List<TextEditingController> _dirtyControllers;
   late final List<String> _initialValues;
   bool _edited = false;
+  bool _saving = false;
+  String? _nameError;
 
   bool get _isDirty {
     if (_edited) return true;
@@ -184,9 +188,20 @@ class AddCreaturePageState extends State<AddCreaturePage> {
   }
 
   Future<void> _saveCreature() async {
+    if (_saving) return;
+    final loc = AppLocalizations.of(context)!;
+    final trimmedName = _nameController.text.trim();
+    if (trimmedName.isEmpty) {
+      setState(() => _nameError = loc.wikiNameRequired);
+      return;
+    }
+    setState(() {
+      _nameError = null;
+      _saving = true;
+    });
     final existing = widget.existingCreature;
     final creature = Creature(
-      name: _nameController.text.trim(),
+      name: trimmedName,
       size: _sizeController.text.trim(),
       type: _typeController.text.trim(),
       alignment: _alignmentController.text.trim(),
@@ -221,10 +236,15 @@ class AddCreaturePageState extends State<AddCreaturePage> {
       legendaryActions: _legendaryActions,
     );
 
-    await widget.onSave(creature);
-
-    if (!mounted) return;
-    Navigator.pop(context, creature);
+    try {
+      await widget.onSave(creature);
+      if (!mounted) return;
+      Navigator.pop(context, creature);
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _saving = false);
+      showDndErrorSnackBar(context, loc.operationFailed);
+    }
   }
 
   @override
@@ -234,10 +254,12 @@ class AddCreaturePageState extends State<AddCreaturePage> {
       isDirty: () => _isDirty,
       child: Scaffold(
         appBar: DndAppBar(
-          title: loc.addMonster,
+          title: widget.existingCreature == null
+              ? loc.addMonster
+              : loc.editMonster,
           iconAsset: DndIcons.monster,
           actions: [
-            IconButton(icon: Icon(Icons.save), onPressed: _saveCreature),
+            WikiEditorSaveButton(isSaving: _saving, onPressed: _saveCreature),
           ],
         ),
         body: SingleChildScrollView(
@@ -267,8 +289,14 @@ class AddCreaturePageState extends State<AddCreaturePage> {
                       SizedBox(height: 12),
                       TextField(
                         controller: _nameController,
+                        onChanged: (_) {
+                          if (_nameError != null) {
+                            setState(() => _nameError = null);
+                          }
+                        },
                         decoration: InputDecoration(
                           labelText: loc.name,
+                          errorText: _nameError,
                           border: OutlineInputBorder(),
                           filled: true,
                           fillColor: AppColors.primaryColor,
@@ -710,6 +738,8 @@ class TraitDialog extends StatefulWidget {
 class _TraitDialogState extends State<TraitDialog> {
   final _nameController = TextEditingController();
   final _descController = TextEditingController();
+  String? _nameError;
+  String? _descError;
 
   @override
   void dispose() {
@@ -728,16 +758,24 @@ class _TraitDialogState extends State<TraitDialog> {
         children: [
           TextField(
             controller: _nameController,
+            onChanged: (_) {
+              if (_nameError != null) setState(() => _nameError = null);
+            },
             decoration: InputDecoration(
               labelText: loc.name,
+              errorText: _nameError,
               border: const OutlineInputBorder(),
             ),
           ),
           const SizedBox(height: 12),
           TextField(
             controller: _descController,
+            onChanged: (_) {
+              if (_descError != null) setState(() => _descError = null);
+            },
             decoration: InputDecoration(
               labelText: loc.description,
+              errorText: _descError,
               border: const OutlineInputBorder(),
             ),
             maxLines: 3,
@@ -752,16 +790,19 @@ class _TraitDialogState extends State<TraitDialog> {
         ),
         ElevatedButton(
           onPressed: () {
-            if (_nameController.text.trim().isNotEmpty &&
-                _descController.text.trim().isNotEmpty) {
-              Navigator.pop(
-                context,
-                Trait(
-                  name: _nameController.text.trim(),
-                  description: _descController.text.trim(),
-                ),
-              );
+            final loc = AppLocalizations.of(context)!;
+            final name = _nameController.text.trim();
+            final description = _descController.text.trim();
+            if (name.isEmpty || description.isEmpty) {
+              setState(() {
+                _nameError = name.isEmpty ? loc.wikiNameRequired : null;
+                _descError = description.isEmpty
+                    ? loc.wikiDescriptionRequired
+                    : null;
+              });
+              return;
             }
+            Navigator.pop(context, Trait(name: name, description: description));
           },
           style: ElevatedButton.styleFrom(
             backgroundColor: AppColors.accentTeal,
@@ -785,6 +826,8 @@ class _ActionDialogState extends State<ActionDialog> {
   final _nameController = TextEditingController();
   final _descController = TextEditingController();
   final _attackController = TextEditingController();
+  String? _nameError;
+  String? _descError;
 
   @override
   void dispose() {
@@ -805,16 +848,24 @@ class _ActionDialogState extends State<ActionDialog> {
           children: [
             TextField(
               controller: _nameController,
+              onChanged: (_) {
+                if (_nameError != null) setState(() => _nameError = null);
+              },
               decoration: InputDecoration(
                 labelText: loc.name,
+                errorText: _nameError,
                 border: const OutlineInputBorder(),
               ),
             ),
             const SizedBox(height: 12),
             TextField(
               controller: _descController,
+              onChanged: (_) {
+                if (_descError != null) setState(() => _descError = null);
+              },
               decoration: InputDecoration(
                 labelText: loc.description,
+                errorText: _descError,
                 border: const OutlineInputBorder(),
               ),
               maxLines: 3,
@@ -838,17 +889,26 @@ class _ActionDialogState extends State<ActionDialog> {
         ),
         ElevatedButton(
           onPressed: () {
-            if (_nameController.text.trim().isNotEmpty &&
-                _descController.text.trim().isNotEmpty) {
-              Navigator.pop(
-                context,
-                CAction(
-                  name: _nameController.text.trim(),
-                  description: _descController.text.trim(),
-                  attack: _attackController.text.trim(),
-                ),
-              );
+            final loc = AppLocalizations.of(context)!;
+            final name = _nameController.text.trim();
+            final description = _descController.text.trim();
+            if (name.isEmpty || description.isEmpty) {
+              setState(() {
+                _nameError = name.isEmpty ? loc.wikiNameRequired : null;
+                _descError = description.isEmpty
+                    ? loc.wikiDescriptionRequired
+                    : null;
+              });
+              return;
             }
+            Navigator.pop(
+              context,
+              CAction(
+                name: name,
+                description: description,
+                attack: _attackController.text.trim(),
+              ),
+            );
           },
           style: ElevatedButton.styleFrom(
             backgroundColor: AppColors.accentTeal,
@@ -871,6 +931,8 @@ class LegendaryDialog extends StatefulWidget {
 class _LegendaryDialogState extends State<LegendaryDialog> {
   final _nameController = TextEditingController();
   final _descController = TextEditingController();
+  String? _nameError;
+  String? _descError;
 
   @override
   void dispose() {
@@ -889,16 +951,24 @@ class _LegendaryDialogState extends State<LegendaryDialog> {
         children: [
           TextField(
             controller: _nameController,
+            onChanged: (_) {
+              if (_nameError != null) setState(() => _nameError = null);
+            },
             decoration: InputDecoration(
               labelText: loc.name,
+              errorText: _nameError,
               border: const OutlineInputBorder(),
             ),
           ),
           const SizedBox(height: 12),
           TextField(
             controller: _descController,
+            onChanged: (_) {
+              if (_descError != null) setState(() => _descError = null);
+            },
             decoration: InputDecoration(
               labelText: loc.description,
+              errorText: _descError,
               border: const OutlineInputBorder(),
             ),
             maxLines: 3,
@@ -913,16 +983,22 @@ class _LegendaryDialogState extends State<LegendaryDialog> {
         ),
         ElevatedButton(
           onPressed: () {
-            if (_nameController.text.trim().isNotEmpty &&
-                _descController.text.trim().isNotEmpty) {
-              Navigator.pop(
-                context,
-                Legendary(
-                  name: _nameController.text.trim(),
-                  description: _descController.text.trim(),
-                ),
-              );
+            final loc = AppLocalizations.of(context)!;
+            final name = _nameController.text.trim();
+            final description = _descController.text.trim();
+            if (name.isEmpty || description.isEmpty) {
+              setState(() {
+                _nameError = name.isEmpty ? loc.wikiNameRequired : null;
+                _descError = description.isEmpty
+                    ? loc.wikiDescriptionRequired
+                    : null;
+              });
+              return;
             }
+            Navigator.pop(
+              context,
+              Legendary(name: name, description: description),
+            );
           },
           style: ElevatedButton.styleFrom(
             backgroundColor: AppColors.accentTeal,

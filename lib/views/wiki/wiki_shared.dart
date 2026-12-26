@@ -589,7 +589,9 @@ class WikiEntryRow extends StatelessWidget {
                     padding: const EdgeInsets.only(top: 2),
                     child: _buildSubtitle(loc, p, sub),
                   ),
-                if (wikiEntryMeta(entry) != null || versionCount > 1)
+                if (wikiEntryMeta(entry) != null ||
+                    versionCount > 1 ||
+                    selected)
                   Padding(
                     padding: const EdgeInsets.only(top: 4),
                     child: Wrap(
@@ -597,6 +599,8 @@ class WikiEntryRow extends StatelessWidget {
                       runSpacing: 4,
                       crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
+                        if (selected)
+                          DndBadge(label: loc.wikiSelected, color: accent),
                         if (wikiEntryMeta(entry) != null)
                           WikiSourceBadge(entry: entry, compact: true),
                         if (versionCount > 1)
@@ -608,11 +612,19 @@ class WikiEntryRow extends StatelessWidget {
             ),
           ),
           if (onSelectionChanged != null)
-            Checkbox(
-              value: selected,
-              onChanged: (value) => onSelectionChanged!(value ?? false),
-              visualDensity: VisualDensity.compact,
-              materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            Semantics(
+              checked: selected,
+              label: '${selected ? loc.wikiSelected : loc.wikiSelect}: $title',
+              child: SizedBox(
+                width: 48,
+                height: 48,
+                child: Checkbox(
+                  value: selected,
+                  onChanged: (value) => onSelectionChanged!(value ?? false),
+                  visualDensity: VisualDensity.standard,
+                  materialTapTargetSize: MaterialTapTargetSize.padded,
+                ),
+              ),
             )
           else if (onToggleFavorite != null)
             IconButton(

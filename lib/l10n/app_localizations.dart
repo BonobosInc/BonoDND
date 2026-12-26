@@ -7173,6 +7173,84 @@ abstract class AppLocalizations {
   /// In de, this message translates to:
   /// **'3 bis 18'**
   String get creatorAbilityFieldRange;
+
+  /// No description provided for @wikiNameRequired.
+  ///
+  /// In de, this message translates to:
+  /// **'Bitte einen Namen eingeben.'**
+  String get wikiNameRequired;
+
+  /// No description provided for @wikiDescriptionRequired.
+  ///
+  /// In de, this message translates to:
+  /// **'Bitte eine Beschreibung eingeben.'**
+  String get wikiDescriptionRequired;
+
+  /// No description provided for @wikiSchoolRequired.
+  ///
+  /// In de, this message translates to:
+  /// **'Wähle eine Schule.'**
+  String get wikiSchoolRequired;
+
+  /// No description provided for @editRace.
+  ///
+  /// In de, this message translates to:
+  /// **'Spezies bearbeiten'**
+  String get editRace;
+
+  /// No description provided for @editBackground.
+  ///
+  /// In de, this message translates to:
+  /// **'Hintergrund bearbeiten'**
+  String get editBackground;
+
+  /// No description provided for @editClass.
+  ///
+  /// In de, this message translates to:
+  /// **'Klasse bearbeiten'**
+  String get editClass;
+
+  /// No description provided for @editMonster.
+  ///
+  /// In de, this message translates to:
+  /// **'Monster/NSC bearbeiten'**
+  String get editMonster;
+
+  /// No description provided for @wikiSpellcastingAbilityHint.
+  ///
+  /// In de, this message translates to:
+  /// **'z. B. Charisma, Intelligenz'**
+  String get wikiSpellcastingAbilityHint;
+
+  /// No description provided for @wikiSelectProficiencies.
+  ///
+  /// In de, this message translates to:
+  /// **'Fertigkeiten auswählen...'**
+  String get wikiSelectProficiencies;
+
+  /// No description provided for @wikiSelectSavingThrowsAndSkills.
+  ///
+  /// In de, this message translates to:
+  /// **'Rettungswürfe und Fertigkeiten auswählen...'**
+  String get wikiSelectSavingThrowsAndSkills;
+
+  /// No description provided for @wikiSelectAbilityIncreases.
+  ///
+  /// In de, this message translates to:
+  /// **'Attributserhöhungen auswählen...'**
+  String get wikiSelectAbilityIncreases;
+
+  /// No description provided for @wikiLevelHasSpellSlots.
+  ///
+  /// In de, this message translates to:
+  /// **'Hat Zauberplätze'**
+  String get wikiLevelHasSpellSlots;
+
+  /// No description provided for @wikiLevelFeatureCount.
+  ///
+  /// In de, this message translates to:
+  /// **'{count} Merkmale'**
+  String wikiLevelFeatureCount(Object count);
 }
 
 class _AppLocalizationsDelegate

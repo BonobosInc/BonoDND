@@ -62,6 +62,7 @@ class _WikiSearchPageState extends State<WikiSearchPage> {
   String? _sourceFilterLabel;
   List<WikiSearchHit> _hits = [];
   bool _loading = false;
+  bool _pendingSearch = false;
   bool _error = false;
 
   bool get _importMode => widget.callbacks.importFeat;
@@ -109,17 +110,23 @@ class _WikiSearchPageState extends State<WikiSearchPage> {
   }
 
   void _onQueryChanged(String value) {
+    final trimmed = value.trim();
     setState(() {
       _query = value;
-      if (value.trim().isEmpty) {
+      if (trimmed.isEmpty) {
+        _searchGeneration++;
         _hits = [];
         _loading = false;
+        _pendingSearch = false;
+        _error = false;
+      } else {
+        _pendingSearch = true;
         _error = false;
       }
     });
     _debounce?.cancel();
-    if (value.trim().isEmpty) return;
-    _debounce = Timer(const Duration(milliseconds: 160), _runSearch);
+    if (trimmed.isEmpty) return;
+    _debounce = Timer(const Duration(milliseconds: 180), _runSearch);
   }
 
   Future<void> _runSearch() async {
@@ -127,7 +134,8 @@ class _WikiSearchPageState extends State<WikiSearchPage> {
     if (query.isEmpty) return;
     final generation = ++_searchGeneration;
     setState(() {
-      _loading = true;
+      _pendingSearch = false;
+      _loading = _hits.isEmpty;
       _error = false;
     });
     try {
@@ -333,9 +341,25 @@ class _WikiSearchPageState extends State<WikiSearchPage> {
     );
   }
 
+  String _descriptionMatchTerm(WikiSearchHit hit, String query) {
+    final raw = hit.snippet.toLowerCase();
+    final trimmed = query.trim();
+    if (trimmed.isEmpty) return trimmed;
+    if (raw.contains(trimmed.toLowerCase())) return trimmed;
+    final tokens = trimmed
+        .split(RegExp(r'\s+'))
+        .where((token) => token.isNotEmpty)
+        .toList();
+    for (final token in tokens) {
+      if (raw.contains(token.toLowerCase())) return token;
+    }
+    return tokens.isEmpty ? trimmed : tokens.first;
+  }
+
   String _descriptionSnippet(WikiSearchHit hit, String query) {
     final normalized = query.trim().toLowerCase();
     final raw = hit.snippet.replaceAll(RegExp(r'\s+'), ' ').trim();
+    if (raw.isEmpty) return '';
     final idx = raw.toLowerCase().indexOf(normalized);
     if (idx < 0) {
       return raw.length > 140 ? '${raw.substring(0, 140)}…' : raw;
@@ -506,15 +530,15 @@ class _WikiSearchPageState extends State<WikiSearchPage> {
                               message: loc.startTypingSearch,
                             ),
                           )
-                        : _loading
-                        ? const DndLoadingState(
-                            key: ValueKey('wiki-search-loading'),
-                          )
                         : _error
                         ? DndErrorState(
                             key: const ValueKey('wiki-search-error'),
                             message: loc.operationFailed,
                             onRetry: _runSearch,
+                          )
+                        : (_pendingSearch || _loading) && items.isEmpty
+                        ? const DndLoadingState(
+                            key: ValueKey('wiki-search-loading'),
                           )
                         : items.isEmpty
                         ? SingleChildScrollView(
@@ -587,11 +611,17 @@ class _WikiSearchPageState extends State<WikiSearchPage> {
                                         ? wikiEntrySubtitle(hit.entry, loc)
                                         : _descriptionSnippet(
                                             hit,
-                                            trimmedQuery,
+                                            _descriptionMatchTerm(
+                                              hit,
+                                              trimmedQuery,
+                                            ),
                                           ),
                                     highlight: hit.titleMatch
                                         ? null
-                                        : trimmedQuery,
+                                        : _descriptionMatchTerm(
+                                            hit,
+                                            trimmedQuery,
+                                          ),
                                     versionCount: groupEntries.length,
                                     isFavorite: useGrouping
                                         ? widget.userState.isFavoriteGroup(

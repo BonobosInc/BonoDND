@@ -1046,9 +1046,7 @@ class _WikiCategoryPageState extends State<WikiCategoryPage> {
                     ],
                   ),
                 ),
-                if (_isPicker &&
-                    _descriptionFallback &&
-                    _query.trim().isNotEmpty)
+                if (_descriptionFallback && _query.trim().isNotEmpty)
                   Padding(
                     padding: const EdgeInsets.fromLTRB(16, 0, 16, 6),
                     child: Text(
@@ -1082,7 +1080,9 @@ class _WikiCategoryPageState extends State<WikiCategoryPage> {
                               message: loc.noSearchResultsHint,
                               actionLabel:
                                   _hasActiveFilters || _query.isNotEmpty
-                                  ? loc.clearFilters
+                                  ? (_hasActiveFilters
+                                        ? loc.clearFilters
+                                        : loc.clearSearch)
                                   : null,
                               onAction: _hasActiveFilters || _query.isNotEmpty
                                   ? () {

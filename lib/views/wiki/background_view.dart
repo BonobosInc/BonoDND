@@ -273,7 +273,7 @@ class FeatureDetailPage extends StatelessWidget {
               onPressed: () {
                 Navigator.of(context).pop(featureData);
               },
-              child: const Text('OK'),
+              child: Text(loc.ok),
             ),
           ],
         );

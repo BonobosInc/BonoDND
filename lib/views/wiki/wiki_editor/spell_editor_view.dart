@@ -5,6 +5,9 @@ import 'package:dnd/classes/wiki_classes.dart';
 import 'package:dnd/l10n/app_localizations.dart';
 import 'package:dnd/configs/colours.dart';
 import 'package:dnd/configs/units.dart';
+import 'package:dnd/views/wiki/wiki_shared.dart';
+import 'package:dnd/views/wiki/wiki_editor/wiki_editor_chrome.dart';
+import 'package:dnd/widgets/dnd_feedback.dart';
 
 import 'package:dnd/widgets/dnd_unsaved_guard.dart';
 
@@ -21,8 +24,6 @@ class AddSpellPage extends StatefulWidget {
 class AddSpellPageState extends State<AddSpellPage> {
   final _nameController = TextEditingController();
   final _levelController = TextEditingController();
-  final _schoolController = TextEditingController();
-  final _ritualController = TextEditingController();
   final _timeController = TextEditingController();
   final _rangeController = TextEditingController();
   final _componentsController = TextEditingController();
@@ -32,15 +33,22 @@ class AddSpellPageState extends State<AddSpellPage> {
   final _classInputController = TextEditingController();
 
   String _selectedLevel = '0';
+  String? _selectedSchool;
+  bool _ritual = false;
+  String? _initialSchool;
+  bool _initialRitual = false;
   String _initialRangeText = '';
+  bool _saving = false;
+  String? _nameError;
+  String? _schoolError;
 
   bool get _isDirty {
     final e = widget.existingSpell;
     return _nameController.text != (e?.name ?? '') ||
         _levelController.text != (e?.level ?? '') ||
         _selectedLevel != (e?.level ?? '0') ||
-        _schoolController.text != (e?.school ?? '') ||
-        _ritualController.text != (e?.ritual ?? '') ||
+        _selectedSchool != _initialSchool ||
+        _ritual != _initialRitual ||
         _timeController.text != (e?.time ?? '') ||
         _rangeController.text != _initialRangeText ||
         _componentsController.text != (e?.components ?? '') ||
@@ -57,6 +65,8 @@ class AddSpellPageState extends State<AddSpellPage> {
       _loadExistingSpell();
     }
     _initialRangeText = _rangeController.text;
+    _initialSchool = _selectedSchool;
+    _initialRitual = _ritual;
   }
 
   void _loadExistingSpell() {
@@ -64,8 +74,8 @@ class AddSpellPageState extends State<AddSpellPage> {
     _nameController.text = spell.name;
     _levelController.text = spell.level;
     _selectedLevel = spell.level;
-    _schoolController.text = spell.school;
-    _ritualController.text = spell.ritual;
+    _selectedSchool = normalizeSpellSchoolCode(spell.school);
+    _ritual = parseSpellRitualFlag(spell.ritual);
     _timeController.text = spell.time;
     _rangeController.text = formatDndLength(spell.range);
     _componentsController.text = spell.components;
@@ -78,8 +88,6 @@ class AddSpellPageState extends State<AddSpellPage> {
   void dispose() {
     _nameController.dispose();
     _levelController.dispose();
-    _schoolController.dispose();
-    _ritualController.dispose();
     _timeController.dispose();
     _rangeController.dispose();
     _componentsController.dispose();
@@ -100,13 +108,30 @@ class AddSpellPageState extends State<AddSpellPage> {
   }
 
   Future<void> _saveSpell() async {
+    if (_saving) return;
+    final loc = AppLocalizations.of(context)!;
+    final trimmedName = _nameController.text.trim();
+    final nameError = trimmedName.isEmpty ? loc.spellNameRequired : null;
+    final schoolError = _selectedSchool == null ? loc.wikiSchoolRequired : null;
+    if (nameError != null || schoolError != null) {
+      setState(() {
+        _nameError = nameError;
+        _schoolError = schoolError;
+      });
+      return;
+    }
+    setState(() {
+      _nameError = null;
+      _schoolError = null;
+      _saving = true;
+    });
     final existing = widget.existingSpell;
     final spellData = SpellData(
-      name: _nameController.text.trim(),
+      name: trimmedName,
       classes: _classes,
       level: _selectedLevel,
-      school: _schoolController.text.trim(),
-      ritual: _ritualController.text.trim(),
+      school: _selectedSchool!,
+      ritual: _ritual ? 'YES' : 'NO',
       time: _timeController.text.trim(),
       range: canonicalLengthFromInput(_rangeController.text),
       components: _componentsController.text.trim(),
@@ -116,10 +141,15 @@ class AddSpellPageState extends State<AddSpellPage> {
       automation: existing?.automation ?? '',
     );
 
-    await widget.onSave(spellData);
-
-    if (!mounted) return;
-    Navigator.pop(context, spellData);
+    try {
+      await widget.onSave(spellData);
+      if (!mounted) return;
+      Navigator.pop(context, spellData);
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _saving = false);
+      showDndErrorSnackBar(context, loc.operationFailed);
+    }
   }
 
   @override
@@ -129,9 +159,13 @@ class AddSpellPageState extends State<AddSpellPage> {
       isDirty: () => _isDirty,
       child: Scaffold(
         appBar: DndAppBar(
-          title: loc.addSpellWiki,
+          title: widget.existingSpell == null
+              ? loc.addSpellWiki
+              : loc.editSpell,
           iconAsset: DndIcons.spell,
-          actions: [IconButton(icon: Icon(Icons.save), onPressed: _saveSpell)],
+          actions: [
+            WikiEditorSaveButton(isSaving: _saving, onPressed: _saveSpell),
+          ],
         ),
         body: SingleChildScrollView(
           padding: const EdgeInsets.all(16.0),
@@ -160,8 +194,14 @@ class AddSpellPageState extends State<AddSpellPage> {
                       const SizedBox(height: 16),
                       TextField(
                         controller: _nameController,
+                        onChanged: (_) {
+                          if (_nameError != null) {
+                            setState(() => _nameError = null);
+                          }
+                        },
                         decoration: InputDecoration(
                           labelText: loc.name,
+                          errorText: _nameError,
                           border: const OutlineInputBorder(),
                           filled: true,
                           fillColor: AppColors.primaryColor,
@@ -205,14 +245,31 @@ class AddSpellPageState extends State<AddSpellPage> {
                           ),
                           const SizedBox(width: 12),
                           Expanded(
-                            child: TextField(
-                              controller: _schoolController,
+                            child: DndDropdownButtonFormField<String>(
+                              key: const ValueKey('wiki-spell-school-field'),
+                              initialValue: _selectedSchool,
+                              isExpanded: true,
                               decoration: InputDecoration(
                                 labelText: loc.school,
+                                errorText: _schoolError,
                                 border: const OutlineInputBorder(),
                                 filled: true,
                                 fillColor: AppColors.primaryColor,
                               ),
+                              hint: Text(loc.creatorChoose),
+                              items: [
+                                for (final code in canonicalSpellSchoolCodes)
+                                  DropdownMenuItem(
+                                    value: code,
+                                    child: Text(spellSchoolLabel(loc, code)),
+                                  ),
+                              ],
+                              onChanged: (value) {
+                                setState(() {
+                                  _selectedSchool = value;
+                                  _schoolError = null;
+                                });
+                              },
                             ),
                           ),
                         ],
@@ -221,14 +278,15 @@ class AddSpellPageState extends State<AddSpellPage> {
                       Row(
                         children: [
                           Expanded(
-                            child: TextField(
-                              controller: _ritualController,
-                              decoration: InputDecoration(
-                                labelText: loc.ritual,
-                                border: const OutlineInputBorder(),
-                                filled: true,
-                                fillColor: AppColors.primaryColor,
-                              ),
+                            child: SwitchListTile(
+                              key: const ValueKey('wiki-spell-ritual-field'),
+                              contentPadding: EdgeInsets.zero,
+                              dense: true,
+                              title: Text(loc.ritual),
+                              value: _ritual,
+                              onChanged: (value) {
+                                setState(() => _ritual = value);
+                              },
                             ),
                           ),
                           const SizedBox(width: 12),

@@ -293,16 +293,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get wiki => 'Wiki';
 
   @override
-  String get newFeat => 'New Feature';
+  String get newFeat => 'New Feat';
 
   @override
-  String get importfeatfromwiki => 'Import Feature from Wiki';
+  String get importfeatfromwiki => 'Import Feat from Wiki';
 
   @override
-  String get editFeat => 'Edit Feature';
+  String get editFeat => 'Edit Feat';
 
   @override
-  String get deleteFeat => 'Delete Feature';
+  String get deleteFeat => 'Delete Feat';
 
   @override
   String get feats => 'Feats';
@@ -3831,4 +3831,46 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get creatorAbilityFieldRange => '3 to 18';
+
+  @override
+  String get wikiNameRequired => 'Please enter a name.';
+
+  @override
+  String get wikiDescriptionRequired => 'Please enter a description.';
+
+  @override
+  String get wikiSchoolRequired => 'Choose a school.';
+
+  @override
+  String get editRace => 'Edit Species';
+
+  @override
+  String get editBackground => 'Edit Background';
+
+  @override
+  String get editClass => 'Edit Class';
+
+  @override
+  String get editMonster => 'Edit Monster/NPC';
+
+  @override
+  String get wikiSpellcastingAbilityHint => 'e.g., Charisma, Intelligence';
+
+  @override
+  String get wikiSelectProficiencies => 'Select proficiencies...';
+
+  @override
+  String get wikiSelectSavingThrowsAndSkills =>
+      'Select saving throws and skills...';
+
+  @override
+  String get wikiSelectAbilityIncreases => 'Select ability score increases...';
+
+  @override
+  String get wikiLevelHasSpellSlots => 'Has spell slots';
+
+  @override
+  String wikiLevelFeatureCount(Object count) {
+    return '$count features';
+  }
 }

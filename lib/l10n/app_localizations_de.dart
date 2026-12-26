@@ -3862,4 +3862,46 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get creatorAbilityFieldRange => '3 bis 18';
+
+  @override
+  String get wikiNameRequired => 'Bitte einen Namen eingeben.';
+
+  @override
+  String get wikiDescriptionRequired => 'Bitte eine Beschreibung eingeben.';
+
+  @override
+  String get wikiSchoolRequired => 'Wähle eine Schule.';
+
+  @override
+  String get editRace => 'Spezies bearbeiten';
+
+  @override
+  String get editBackground => 'Hintergrund bearbeiten';
+
+  @override
+  String get editClass => 'Klasse bearbeiten';
+
+  @override
+  String get editMonster => 'Monster/NSC bearbeiten';
+
+  @override
+  String get wikiSpellcastingAbilityHint => 'z. B. Charisma, Intelligenz';
+
+  @override
+  String get wikiSelectProficiencies => 'Fertigkeiten auswählen...';
+
+  @override
+  String get wikiSelectSavingThrowsAndSkills =>
+      'Rettungswürfe und Fertigkeiten auswählen...';
+
+  @override
+  String get wikiSelectAbilityIncreases => 'Attributserhöhungen auswählen...';
+
+  @override
+  String get wikiLevelHasSpellSlots => 'Hat Zauberplätze';
+
+  @override
+  String wikiLevelFeatureCount(Object count) {
+    return '$count Merkmale';
+  }
 }

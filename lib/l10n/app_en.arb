@@ -110,10 +110,10 @@
     "weapons": "Weapons",
     "notes": "Notes",
     "wiki": "Wiki",
-    "newFeat": "New Feature",
-    "importfeatfromwiki": "Import Feature from Wiki",
-    "editFeat": "Edit Feature",
-    "deleteFeat": "Delete Feature",
+    "newFeat": "New Feat",
+    "importfeatfromwiki": "Import Feat from Wiki",
+    "editFeat": "Edit Feat",
+    "deleteFeat": "Delete Feat",
     "feats": "Feats",
     "feat": "Feat",
     "classKey": "Class",
@@ -1662,5 +1662,23 @@
                     "count": {}
             }
     },
-    "creatorAbilityFieldRange": "3 to 18"
+    "creatorAbilityFieldRange": "3 to 18",
+    "wikiNameRequired": "Please enter a name.",
+    "wikiDescriptionRequired": "Please enter a description.",
+    "wikiSchoolRequired": "Choose a school.",
+    "editRace": "Edit Species",
+    "editBackground": "Edit Background",
+    "editClass": "Edit Class",
+    "editMonster": "Edit Monster/NPC",
+    "wikiSpellcastingAbilityHint": "e.g., Charisma, Intelligence",
+    "wikiSelectProficiencies": "Select proficiencies...",
+    "wikiSelectSavingThrowsAndSkills": "Select saving throws and skills...",
+    "wikiSelectAbilityIncreases": "Select ability score increases...",
+    "wikiLevelHasSpellSlots": "Has spell slots",
+    "wikiLevelFeatureCount": "{count} features",
+    "@wikiLevelFeatureCount": {
+            "placeholders": {
+                    "count": {}
+            }
+    }
 }

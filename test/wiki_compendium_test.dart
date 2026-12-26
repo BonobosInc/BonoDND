@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:dnd/classes/wiki_catalog.dart';
 import 'package:dnd/classes/wiki_classes.dart';
 import 'package:dnd/classes/wiki_parser.dart';
 import 'package:dnd/l10n/app_localizations.dart';
@@ -309,6 +310,69 @@ void main() {
 
     expect(find.text('Fireball'), findsOneWidget);
     expect(find.textContaining('explodes in a fire explosion'), findsOneWidget);
+
+    // Multi-token queries match across text and show the matching snippet.
+    await tester.enterText(find.byType(TextField).first, 'bright fire');
+    await tester.pump(const Duration(milliseconds: 220));
+    await tester.pumpAndSettle();
+    expect(find.text('Fireball'), findsOneWidget);
+    expect(find.textContaining('bright streak'), findsOneWidget);
+
+    // Creature description matches show the matched ability text.
+    await tester.enterText(find.byType(TextField).first, 'disengage');
+    await tester.pump(const Duration(milliseconds: 220));
+    await tester.pumpAndSettle();
+    expect(find.text('Goblin'), findsOneWidget);
+    expect(find.textContaining('Can disengage.'), findsOneWidget);
+
+    // Updating a query with existing results does not flash a loading state.
+    await tester.enterText(find.byType(TextField).first, 'fire');
+    await tester.pump(const Duration(milliseconds: 220));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).first, 'fireb');
+    await tester.pump(const Duration(milliseconds: 40));
+    expect(find.byKey(const ValueKey('wiki-search-list')), findsOneWidget);
+    expect(find.byKey(const ValueKey('wiki-search-loading')), findsNothing);
+    // A new query does not show a misleading empty state while pending.
+    await tester.enterText(find.byType(TextField).first, 'zzz');
+    await tester.pump(const Duration(milliseconds: 40));
+    expect(find.byKey(const ValueKey('wiki-search-empty')), findsNothing);
+    await tester.pump(const Duration(milliseconds: 240));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('wiki-search-empty')), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+
+  test('catalog search supports diacritics and token matching', () async {
+    final catalog = WikiCatalog(_AccentParser());
+    addTearDown(catalog.dispose);
+    final hits = await catalog.search('ubercharge');
+    expect(hits.map((h) => h.name), contains('Übercharge'));
+    final multi = await catalog.search('bright explosion');
+    expect(multi.map((h) => h.name), contains('Fireball'));
+    expect(multi.single.snippet.toLowerCase(), contains('explosion'));
+  });
+}
+
+class _AccentParser extends WikiParser {
+  @override
+  Future<List<ClassData>> get classes async => const [];
+  @override
+  Future<List<RaceData>> get races async => const [];
+  @override
+  Future<List<BackgroundData>> get backgrounds async => const [];
+  @override
+  Future<List<FeatData>> get feats async => [
+    FeatData(name: '\u00dcbercharge', text: 'A powerful surge.'),
+    FeatData(
+      name: 'Fireball',
+      text: 'A bright streak flashes and creates an explosion.',
+    ),
+  ];
+  @override
+  Future<List<SpellData>> get spells async => const [];
+  @override
+  Future<List<Creature>> get creatures async => const [];
+  @override
+  Future<List<ItemData>> get items async => const [];
 }

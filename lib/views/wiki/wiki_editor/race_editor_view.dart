@@ -6,6 +6,8 @@ import 'package:dnd/classes/wiki_classes.dart';
 import 'package:dnd/l10n/app_localizations.dart';
 
 import 'package:dnd/widgets/dnd_unsaved_guard.dart';
+import 'package:dnd/widgets/dnd_feedback.dart';
+import 'package:dnd/views/wiki/wiki_editor/wiki_editor_chrome.dart';
 
 class AddRacePage extends StatefulWidget {
   final Future<void> Function(RaceData) onSave;
@@ -59,6 +61,9 @@ class AddRacePageState extends State<AddRacePage> {
   Map<String, int> _abilityModifiers = {};
   bool _abilityModifiersEdited = false;
   bool _edited = false;
+  bool _saving = false;
+  String? _nameError;
+  String? _speedError;
 
   bool get _isDirty {
     final e = widget.existingRace;
@@ -193,6 +198,27 @@ class AddRacePageState extends State<AddRacePage> {
   }
 
   Future<void> _saveRace() async {
+    if (_saving) return;
+    final loc = AppLocalizations.of(context)!;
+    final trimmedName = _nameController.text.trim();
+    final speedText = _speedController.text.trim();
+    final parsedSpeed = int.tryParse(speedText);
+    final nameError = trimmedName.isEmpty ? loc.wikiNameRequired : null;
+    final speedError = parsedSpeed == null || parsedSpeed < 0
+        ? loc.invalidNumber
+        : null;
+    if (nameError != null || speedError != null) {
+      setState(() {
+        _nameError = nameError;
+        _speedError = speedError;
+      });
+      return;
+    }
+    setState(() {
+      _nameError = null;
+      _speedError = null;
+      _saving = true;
+    });
     // Build ability string from modifiers (e.g., "Str 2, Cha 1")
     final abilityString = _abilityModifiers.entries
         .map((e) => '${e.key} ${e.value}')
@@ -200,9 +226,9 @@ class AddRacePageState extends State<AddRacePage> {
     final existing = widget.existingRace;
 
     final raceData = RaceData(
-      name: _nameController.text.trim(),
+      name: trimmedName,
       size: _sizeController.text.trim(),
-      speed: int.tryParse(_speedController.text.trim()) ?? 30,
+      speed: parsedSpeed ?? 30,
       // Preserve non-simple ability text unless the user changed modifiers.
       ability: !_abilityModifiersEdited && existing != null
           ? existing.ability
@@ -214,10 +240,15 @@ class AddRacePageState extends State<AddRacePage> {
       creatorJson: existing?.creatorJson,
     );
 
-    await widget.onSave(raceData);
-
-    if (!mounted) return;
-    Navigator.pop(context, raceData);
+    try {
+      await widget.onSave(raceData);
+      if (!mounted) return;
+      Navigator.pop(context, raceData);
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _saving = false);
+      showDndErrorSnackBar(context, loc.operationFailed);
+    }
   }
 
   @override
@@ -227,9 +258,11 @@ class AddRacePageState extends State<AddRacePage> {
       isDirty: () => _isDirty,
       child: Scaffold(
         appBar: DndAppBar(
-          title: loc.addRace,
+          title: widget.existingRace == null ? loc.addRace : loc.editRace,
           iconAsset: DndIcons.person,
-          actions: [IconButton(icon: Icon(Icons.save), onPressed: _saveRace)],
+          actions: [
+            WikiEditorSaveButton(isSaving: _saving, onPressed: _saveRace),
+          ],
         ),
         body: SingleChildScrollView(
           padding: const EdgeInsets.all(16.0),
@@ -258,8 +291,14 @@ class AddRacePageState extends State<AddRacePage> {
                       const SizedBox(height: 16),
                       TextField(
                         controller: _nameController,
+                        onChanged: (_) {
+                          if (_nameError != null) {
+                            setState(() => _nameError = null);
+                          }
+                        },
                         decoration: InputDecoration(
                           labelText: loc.name,
+                          errorText: _nameError,
                           border: const OutlineInputBorder(),
                           filled: true,
                           fillColor: AppColors.primaryColor,
@@ -283,8 +322,14 @@ class AddRacePageState extends State<AddRacePage> {
                           Expanded(
                             child: TextField(
                               controller: _speedController,
+                              onChanged: (_) {
+                                if (_speedError != null) {
+                                  setState(() => _speedError = null);
+                                }
+                              },
                               decoration: InputDecoration(
                                 labelText: loc.movement,
+                                errorText: _speedError,
                                 border: const OutlineInputBorder(),
                                 filled: true,
                                 fillColor: AppColors.primaryColor,
@@ -306,7 +351,7 @@ class AddRacePageState extends State<AddRacePage> {
                           ),
                           child: Text(
                             _abilityModifiers.isEmpty
-                                ? 'Select ability score increases...'
+                                ? loc.wikiSelectAbilityIncreases
                                 : _abilityModifiers.entries
                                       .map((e) => '${e.key} ${e.value}')
                                       .join(', '),
@@ -330,7 +375,7 @@ class AddRacePageState extends State<AddRacePage> {
                           ),
                           child: Text(
                             _selectedProficiencies.isEmpty
-                                ? 'Select proficiencies...'
+                                ? loc.wikiSelectProficiencies
                                 : _selectedProficiencies.join(', '),
                             style: TextStyle(
                               color: _selectedProficiencies.isEmpty
@@ -536,6 +581,8 @@ class TraitEditDialog extends StatefulWidget {
 class _TraitEditDialogState extends State<TraitEditDialog> {
   late TextEditingController _nameController;
   late TextEditingController _descriptionController;
+  String? _nameError;
+  String? _descError;
 
   @override
   void initState() {
@@ -554,15 +601,18 @@ class _TraitEditDialogState extends State<TraitEditDialog> {
   }
 
   void _saveTrait() {
-    if (_nameController.text.trim().isNotEmpty &&
-        _descriptionController.text.trim().isNotEmpty) {
-      Navigator.of(context).pop(
-        FeatureData(
-          name: _nameController.text.trim(),
-          description: _descriptionController.text.trim(),
-        ),
-      );
+    final loc = AppLocalizations.of(context)!;
+    final name = _nameController.text.trim();
+    final description = _descriptionController.text.trim();
+    if (name.isEmpty || description.isEmpty) {
+      setState(() {
+        _nameError = name.isEmpty ? loc.wikiNameRequired : null;
+        _descError = description.isEmpty ? loc.wikiDescriptionRequired : null;
+      });
+      return;
     }
+    Navigator.of(context)
+        .pop(FeatureData(name: name, description: description));
   }
 
   @override
@@ -576,16 +626,24 @@ class _TraitEditDialogState extends State<TraitEditDialog> {
           children: [
             TextField(
               controller: _nameController,
+              onChanged: (_) {
+                if (_nameError != null) setState(() => _nameError = null);
+              },
               decoration: InputDecoration(
                 labelText: loc.name,
+                errorText: _nameError,
                 border: const OutlineInputBorder(),
               ),
             ),
             const SizedBox(height: 12),
             TextField(
               controller: _descriptionController,
+              onChanged: (_) {
+                if (_descError != null) setState(() => _descError = null);
+              },
               decoration: InputDecoration(
                 labelText: loc.description,
+                errorText: _descError,
                 border: const OutlineInputBorder(),
               ),
               maxLines: 5,

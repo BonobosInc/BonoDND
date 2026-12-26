@@ -6,6 +6,8 @@ import 'package:dnd/l10n/app_localizations.dart';
 import 'package:dnd/configs/colours.dart';
 
 import 'package:dnd/widgets/dnd_unsaved_guard.dart';
+import 'package:dnd/widgets/dnd_feedback.dart';
+import 'package:dnd/views/wiki/wiki_editor/wiki_editor_chrome.dart';
 
 class AddFeatPage extends StatefulWidget {
   final Future<void> Function(FeatData) onSave;
@@ -34,6 +36,8 @@ class AddFeatPageState extends State<AddFeatPage> {
   String? _selectedAbility;
   int _modifierValue = 1;
   bool _modifierEdited = false;
+  bool _saving = false;
+  String? _nameError;
 
   bool get _isDirty {
     final e = widget.existingFeat;
@@ -84,6 +88,17 @@ class AddFeatPageState extends State<AddFeatPage> {
   }
 
   Future<void> _saveFeat() async {
+    if (_saving) return;
+    final loc = AppLocalizations.of(context)!;
+    final trimmedName = _nameController.text.trim();
+    if (trimmedName.isEmpty) {
+      setState(() => _nameError = loc.featNameRequired);
+      return;
+    }
+    setState(() {
+      _nameError = null;
+      _saving = true;
+    });
     final existing = widget.existingFeat;
     String? modifier;
     if (_modifierEdited) {
@@ -96,7 +111,7 @@ class AddFeatPageState extends State<AddFeatPage> {
     }
 
     final featData = FeatData(
-      name: _nameController.text.trim(),
+      name: trimmedName,
       prerequisite: _prerequisiteController.text.trim().isEmpty
           ? null
           : _prerequisiteController.text.trim(),
@@ -107,10 +122,15 @@ class AddFeatPageState extends State<AddFeatPage> {
       creatorJson: existing?.creatorJson,
     );
 
-    await widget.onSave(featData);
-
-    if (!mounted) return;
-    Navigator.pop(context, featData);
+    try {
+      await widget.onSave(featData);
+      if (!mounted) return;
+      Navigator.pop(context, featData);
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _saving = false);
+      showDndErrorSnackBar(context, loc.operationFailed);
+    }
   }
 
   @override
@@ -120,9 +140,11 @@ class AddFeatPageState extends State<AddFeatPage> {
       isDirty: () => _isDirty,
       child: Scaffold(
         appBar: DndAppBar(
-          title: loc.addFeat,
+          title: widget.existingFeat == null ? loc.addFeat : loc.editFeat,
           iconAsset: DndIcons.book,
-          actions: [IconButton(icon: Icon(Icons.save), onPressed: _saveFeat)],
+          actions: [
+            WikiEditorSaveButton(isSaving: _saving, onPressed: _saveFeat),
+          ],
         ),
         body: SingleChildScrollView(
           padding: const EdgeInsets.all(16.0),
@@ -151,8 +173,14 @@ class AddFeatPageState extends State<AddFeatPage> {
                       const SizedBox(height: 8),
                       TextField(
                         controller: _nameController,
+                        onChanged: (_) {
+                          if (_nameError != null) {
+                            setState(() => _nameError = null);
+                          }
+                        },
                         decoration: InputDecoration(
                           labelText: loc.name,
+                          errorText: _nameError,
                           border: const OutlineInputBorder(),
                           filled: true,
                           fillColor: AppColors.primaryColor,

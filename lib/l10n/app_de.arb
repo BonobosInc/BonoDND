@@ -1690,5 +1690,23 @@
                     "count": {}
             }
     },
-    "creatorAbilityFieldRange": "3 bis 18"
+    "creatorAbilityFieldRange": "3 bis 18",
+    "wikiNameRequired": "Bitte einen Namen eingeben.",
+    "wikiDescriptionRequired": "Bitte eine Beschreibung eingeben.",
+    "wikiSchoolRequired": "Wähle eine Schule.",
+    "editRace": "Spezies bearbeiten",
+    "editBackground": "Hintergrund bearbeiten",
+    "editClass": "Klasse bearbeiten",
+    "editMonster": "Monster/NSC bearbeiten",
+    "wikiSpellcastingAbilityHint": "z. B. Charisma, Intelligenz",
+    "wikiSelectProficiencies": "Fertigkeiten auswählen...",
+    "wikiSelectSavingThrowsAndSkills": "Rettungswürfe und Fertigkeiten auswählen...",
+    "wikiSelectAbilityIncreases": "Attributserhöhungen auswählen...",
+    "wikiLevelHasSpellSlots": "Hat Zauberplätze",
+    "wikiLevelFeatureCount": "{count} Merkmale",
+    "@wikiLevelFeatureCount": {
+            "placeholders": {
+                    "count": {}
+            }
+    }
 }

@@ -7,6 +7,8 @@ import 'package:dnd/l10n/app_localizations.dart';
 import 'package:dnd/views/wiki/wiki_editor/race_editor_view.dart';
 
 import 'package:dnd/widgets/dnd_unsaved_guard.dart';
+import 'package:dnd/widgets/dnd_feedback.dart';
+import 'package:dnd/views/wiki/wiki_editor/wiki_editor_chrome.dart';
 
 class AddBackgroundPage extends StatefulWidget {
   final Future<void> Function(BackgroundData) onSave;
@@ -49,6 +51,8 @@ class AddBackgroundPageState extends State<AddBackgroundPage> {
   ];
   Set<String> _selectedProficiencies = {};
   bool _edited = false;
+  bool _saving = false;
+  String? _nameError;
 
   bool get _isDirty {
     final e = widget.existingBackground;
@@ -130,18 +134,34 @@ class AddBackgroundPageState extends State<AddBackgroundPage> {
   }
 
   Future<void> _saveBackground() async {
+    if (_saving) return;
+    final loc = AppLocalizations.of(context)!;
+    final trimmedName = _nameController.text.trim();
+    if (trimmedName.isEmpty) {
+      setState(() => _nameError = loc.wikiNameRequired);
+      return;
+    }
+    setState(() {
+      _nameError = null;
+      _saving = true;
+    });
     final backgroundData = BackgroundData(
-      name: _nameController.text.trim(),
+      name: trimmedName,
       proficiency: _selectedProficiencies.join(', '),
       traits: _traits,
       // Preserve data this editor does not expose.
       creatorJson: widget.existingBackground?.creatorJson,
     );
 
-    await widget.onSave(backgroundData);
-
-    if (!mounted) return;
-    Navigator.pop(context, backgroundData);
+    try {
+      await widget.onSave(backgroundData);
+      if (!mounted) return;
+      Navigator.pop(context, backgroundData);
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _saving = false);
+      showDndErrorSnackBar(context, loc.operationFailed);
+    }
   }
 
   @override
@@ -151,10 +171,12 @@ class AddBackgroundPageState extends State<AddBackgroundPage> {
       isDirty: () => _isDirty,
       child: Scaffold(
         appBar: DndAppBar(
-          title: loc.addBackground,
+          title: widget.existingBackground == null
+              ? loc.addBackground
+              : loc.editBackground,
           iconAsset: DndIcons.book,
           actions: [
-            IconButton(icon: Icon(Icons.save), onPressed: _saveBackground),
+            WikiEditorSaveButton(isSaving: _saving, onPressed: _saveBackground),
           ],
         ),
         body: SingleChildScrollView(
@@ -184,8 +206,14 @@ class AddBackgroundPageState extends State<AddBackgroundPage> {
                       const SizedBox(height: 16),
                       TextField(
                         controller: _nameController,
+                        onChanged: (_) {
+                          if (_nameError != null) {
+                            setState(() => _nameError = null);
+                          }
+                        },
                         decoration: InputDecoration(
                           labelText: loc.name,
+                          errorText: _nameError,
                           border: const OutlineInputBorder(),
                           filled: true,
                           fillColor: AppColors.primaryColor,
@@ -203,7 +231,7 @@ class AddBackgroundPageState extends State<AddBackgroundPage> {
                           ),
                           child: Text(
                             _selectedProficiencies.isEmpty
-                                ? 'Select proficiencies...'
+                                ? loc.wikiSelectProficiencies
                                 : _selectedProficiencies.join(', '),
                             style: TextStyle(
                               color: _selectedProficiencies.isEmpty
@@ -333,6 +361,8 @@ class TraitEditDialog extends StatefulWidget {
 class _TraitEditDialogState extends State<TraitEditDialog> {
   late TextEditingController _nameController;
   late TextEditingController _descriptionController;
+  String? _nameError;
+  String? _descError;
 
   @override
   void initState() {
@@ -351,15 +381,18 @@ class _TraitEditDialogState extends State<TraitEditDialog> {
   }
 
   void _saveTrait() {
-    if (_nameController.text.trim().isNotEmpty &&
-        _descriptionController.text.trim().isNotEmpty) {
-      Navigator.of(context).pop(
-        FeatureData(
-          name: _nameController.text.trim(),
-          description: _descriptionController.text.trim(),
-        ),
-      );
+    final loc = AppLocalizations.of(context)!;
+    final name = _nameController.text.trim();
+    final description = _descriptionController.text.trim();
+    if (name.isEmpty || description.isEmpty) {
+      setState(() {
+        _nameError = name.isEmpty ? loc.wikiNameRequired : null;
+        _descError = description.isEmpty ? loc.wikiDescriptionRequired : null;
+      });
+      return;
     }
+    Navigator.of(context)
+        .pop(FeatureData(name: name, description: description));
   }
 
   @override
@@ -373,16 +406,24 @@ class _TraitEditDialogState extends State<TraitEditDialog> {
           children: [
             TextField(
               controller: _nameController,
+              onChanged: (_) {
+                if (_nameError != null) setState(() => _nameError = null);
+              },
               decoration: InputDecoration(
                 labelText: loc.name,
+                errorText: _nameError,
                 border: const OutlineInputBorder(),
               ),
             ),
             const SizedBox(height: 12),
             TextField(
               controller: _descriptionController,
+              onChanged: (_) {
+                if (_descError != null) setState(() => _descError = null);
+              },
               decoration: InputDecoration(
                 labelText: loc.description,
+                errorText: _descError,
                 border: const OutlineInputBorder(),
               ),
               maxLines: 5,
