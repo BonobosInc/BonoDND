@@ -89,25 +89,25 @@ BonoDND has a strong visual and functional foundation: cohesive fantasy design l
   - Recommendation: Keep creation-method sheet; show creator option disabled with explanation and direct “Import compendium” action; enable after import.
   - Benefit: First-run users discover the flagship flow.
 
-- [ ] **H-2 · Creator — Blocking errors styled as success**
+- [x] **H-2 · Creator — Blocking errors styled as success**
   - Where: `lib/views/character_creator/character_creator.dart:227-230,232-246,353-372`; `lib/widgets/dnd_feedback.dart:131-181`
   - Problem: `_showValidationMessage` uses default success styling for blocking validation/save errors.
   - Recommendation: Error styling + live-region inline errors.
   - Benefit: Unambiguous feedback.
 
-- [ ] **H-3 · Creator — Ability method change silently rewrites HP**
+- [x] **H-3 · Creator — Ability method change silently rewrites HP**
   - Where: `lib/classes/creator/character_draft.dart:1079-1085,1326-1367`; `character_creator.dart:1206-1215`
   - Problem: `setAbilityMethod` always resets HP to median while invalidation only warns when CON modifier changes.
   - Recommendation: Do not mutate HP in setter; invalidate HP explicitly when dependent and list it in confirmation.
   - Benefit: No silent HP changes.
 
-- [ ] **H-4 · Creator navigation — Review → Edit strands the user**
+- [x] **H-4 · Creator navigation — Review → Edit strands the user**
   - Where: `character_creator.dart:2776-2923,386-388,582-607`; `character_draft.dart:2665-2671,374-391`
   - Problem: Review cannot be selected from overview and is rejected by `goToStep`; header counts Review as step 9 of 9 while overview lists 8.
   - Recommendation: Include Review in overview once reached; persistent Back to Review; align counts.
   - Benefit: Efficient correction loop.
 
-- [ ] **H-5 · Creator — Spells step can be unpassable dead end**
+- [x] **H-5 · Creator — Spells step can be unpassable dead end**
   - Where: `character_draft.dart:2122-2220,2319-2323`; `character_creator.dart:3718-3727,3761-3766`
   - Problem: No eligible spells → Choose disabled, quota still required, only “Select exactly N” shown.
   - Recommendation: Explicit data-problem state with Change class / Skip override; normalized class matching.
@@ -350,7 +350,7 @@ Fixed German strings, creator error styling, attunement draft state, dirty-form 
 - [x] **1.3 Character / dice / destruction guards** — H-8, H-15, H-16, M-2
 - [x] **1.4 Session connection & host lifecycle** — CR-2, CR-3, H-17
 - [x] **1.5 Session combat identity, turns & exit** — H-18, H-19, H-20
-- [ ] **1.6 Creator reliability** — H-2, H-3, H-4, H-5
+- [x] **1.6 Creator reliability** — H-2, H-3, H-4, H-5
 - [ ] **1.7 Onboarding & localization** — H-1, M-27, M-28, M-25b, M-19, M-20
 - [ ] **1.8 Accessibility foundations** — H-21, H-22, H-12, M-13, M-23
 - [ ] **1.9 Component consistency** — M-29
@@ -382,6 +382,7 @@ Fixed German strings, creator error styling, attunement draft state, dirty-form 
 | 1.3 Character / dice / destruction guards | `flutter analyze` clean; `flutter test` 349 passed; new tests for HP validation/no-crash, failed dice save + retry without reroll, text-block/note-media/drawing-clear confirmations | Pixel_9_Pro emulator (Android 17/API 37): HP dialog accepted empty max HP only after showing inline German validation error; no exception; Cancel returned to character sheet. Dice/note confirmations verified by widget tests. | No styling/layout changes; validation state checked on emulator; screenshot `temp/ux-verification/1.3-character-guards/after_hp_cancel.png` | code + tests committed as 1.3 group |
 | 1.4 Session connection & host lifecycle | `flutter analyze` clean; `flutter test` 352 passed; new lobby tests for bind failure/error, HostPage back ? confirm ? manager stop, manual connect failed join keeping dialog open with error and no profile mutation/connection | Pixel_9_Pro emulator (Android 17/API 37): Started hosting from Lobby ? Host page showed IP:4040; system back opened stop confirmation; confirming returned Home and port 4040 was closed (`port_free`). Join Game showed searching then ?Keine Sitzungen gefunden? with Retry and ?Per IP verbinden?; manual IP dialog validated and opened character selection. Full failed-join UI assertion covered by widget test. | Additive states (timeout/empty/manual connect) verified on emulator via UI hierarchy; no baseline image captured | code + tests committed as 1.4 group |
 | 1.5 Session combat identity, turns & exit | `flutter analyze` clean; `flutter test` 355 passed; new server tests for duplicate monster ids/names/independent stats, id-based current turn across reorder; ClientPage ended state and confirmed quit test | Automated verification complete. Two-peer Pixel_9_Pro + Windows live session pass scheduled before Wave 1 release (same environment as 1.4 emulator host check). | No styling/layout redesign | code + tests committed as 1.5 group |
+| 1.6 Creator reliability | `flutter analyze` clean; `flutter test` 359 passed; new tests for HP preservation on ability-method change, Review reachability, missing-spell data override, class-name normalization; existing creator wizard/widget tests pass | Automated verification only: the emulator compendium is incomplete (no races), so the guided creator is unavailable until the full compendium is imported (first-run gap is 1.7/H-1). | Error styling/Back to Review/data-problem row are UI additions; covered by widget build paths and to be visually checked in the 1.7 full-compendium pass | code + tests committed as 1.6 group |
 
 ---
 
