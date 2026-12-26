@@ -23,6 +23,7 @@ import 'package:dnd/widgets/dnd_feedback.dart';
 import 'package:dnd/widgets/dnd_unsaved_guard.dart';
 import 'package:dnd/widgets/dnd_icon.dart';
 import 'package:dnd/widgets/dnd_stepper_button.dart';
+import 'package:dnd/theme/dnd_typography.dart';
 
 enum _SpellFilter { all, prepared, known }
 
@@ -673,9 +674,7 @@ class SpellManagementPageState extends State<SpellManagementPage> {
                   label.toUpperCase(),
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontFamily: 'Inter',
-                    fontSize: 10,
+                  style: DndTypography.overline.copyWith(
                     fontWeight: FontWeight.w600,
                     height: 1.2,
                     letterSpacing: 0.2,
@@ -815,9 +814,7 @@ class SpellManagementPageState extends State<SpellManagementPage> {
                       pulse: true,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontFamily: 'Inter',
-                        fontSize: 11.5,
+                      style: DndTypography.meta.copyWith(
                         fontWeight: FontWeight.w500,
                         color: p.textSecondary,
                       ),

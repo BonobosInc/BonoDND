@@ -8,6 +8,7 @@ import 'package:dnd/theme/dnd_palette.dart';
 import 'package:dnd/views/wiki/wiki_provenance_ui.dart';
 import 'package:dnd/widgets/dnd_components.dart';
 import 'package:dnd/widgets/dnd_icon.dart';
+import 'package:dnd/theme/dnd_typography.dart';
 
 String spellSchoolLabel(AppLocalizations loc, String code) {
   switch (code.trim().toUpperCase()) {
@@ -454,9 +455,7 @@ class WikiVersionBadge extends StatelessWidget {
           const SizedBox(width: 4),
           Text(
             loc.wikiVersionsCount('$count'),
-            style: TextStyle(
-              fontFamily: 'Inter',
-              fontSize: 10.5,
+            style: DndTypography.overline.copyWith(
               fontWeight: FontWeight.w600,
               color: p.gold,
               height: 1.2,
@@ -700,9 +699,7 @@ class WikiSavedEntryCard extends StatelessWidget {
                     category.label(loc).toUpperCase(),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontFamily: 'Inter',
-                      fontSize: 9.5,
+                    style: DndTypography.overline.copyWith(
                       fontWeight: FontWeight.w600,
                       letterSpacing: 0.6,
                       color: p.textMuted,

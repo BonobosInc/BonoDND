@@ -11,6 +11,7 @@ import 'package:dnd/views/wiki/wiki_description_view.dart';
 import 'package:dnd/views/wiki/wiki_detail_data.dart';
 import 'package:dnd/views/wiki/wiki_detail_layout.dart';
 import 'package:dnd/views/wiki/wiki_detail_shared.dart';
+import 'package:dnd/theme/dnd_typography.dart';
 
 class CreateCreaturePage extends StatefulWidget {
   final Creature? creature;
@@ -1378,9 +1379,7 @@ class CreatureDetailPage extends StatelessWidget {
                           ),
                           child: Text(
                             entries[i].note!,
-                            style: TextStyle(
-                              fontFamily: 'Inter',
-                              fontSize: 11,
+                            style: DndTypography.meta.copyWith(
                               fontWeight: FontWeight.w500,
                               color: p.textSecondary,
                             ),
@@ -1454,9 +1453,7 @@ class _StatBox extends StatelessWidget {
         children: [
           Text(
             label.toUpperCase(),
-            style: TextStyle(
-              fontFamily: 'Inter',
-              fontSize: 9.5,
+            style: DndTypography.overline.copyWith(
               fontWeight: FontWeight.w700,
               letterSpacing: 0.55,
               color: p.textMuted,
@@ -1503,9 +1500,7 @@ class _AbilityTile extends StatelessWidget {
         children: [
           Text(
             label,
-            style: TextStyle(
-              fontFamily: 'Inter',
-              fontSize: 10,
+            style: DndTypography.overline.copyWith(
               fontWeight: FontWeight.w700,
               letterSpacing: 0.5,
               color: p.gold,
@@ -1524,9 +1519,7 @@ class _AbilityTile extends StatelessWidget {
           ),
           Text(
             modifier,
-            style: TextStyle(
-              fontFamily: 'Inter',
-              fontSize: 11,
+            style: DndTypography.meta.copyWith(
               fontWeight: FontWeight.w500,
               color: p.textSecondary,
             ),

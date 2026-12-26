@@ -15,6 +15,7 @@ import 'package:dnd/widgets/dnd_components.dart';
 import 'package:dnd/widgets/dnd_icon.dart';
 import 'package:dnd/widgets/dnd_feedback.dart';
 import 'package:dnd/widgets/dnd_unsaved_guard.dart';
+import 'package:dnd/theme/dnd_typography.dart';
 
 const String _allItemTypesFilter = '\u0000all';
 
@@ -773,9 +774,7 @@ class BagPageState extends State<BagPage> {
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           textAlign: TextAlign.center,
-          style: TextStyle(
-            fontFamily: 'Inter',
-            fontSize: 9.5,
+          style: DndTypography.overline.copyWith(
             fontWeight: FontWeight.w600,
             letterSpacing: 0.3,
             color: p.textSecondary,
@@ -1422,9 +1421,7 @@ class _ItemEditorSheetState extends State<_ItemEditorSheet> {
       children: [
         Text(
           loc.amount.toUpperCase(),
-          style: TextStyle(
-            fontFamily: 'Inter',
-            fontSize: 10.5,
+          style: DndTypography.overline.copyWith(
             fontWeight: FontWeight.w600,
             letterSpacing: 0.5,
             color: p.textSecondary,

@@ -33,6 +33,7 @@ import 'package:dnd/theme/dnd_palette.dart';
 import 'package:dnd/widgets/dnd_components.dart';
 import 'package:dnd/widgets/dnd_feedback.dart';
 import 'package:dnd/widgets/dnd_icon.dart';
+import 'package:dnd/theme/dnd_typography.dart';
 
 class CharacterView extends StatefulWidget {
   final ProfileManager profileManager;
@@ -962,9 +963,7 @@ class CharacterViewState extends State<CharacterView> {
     Color? pulseGlowColor,
   }) {
     final p = DndPalette.of(context);
-    final style = TextStyle(
-      fontFamily: 'Inter',
-      fontSize: 11.5,
+    final style = DndTypography.caption.copyWith(
       height: 1.3,
       color: p.textSecondary,
       decoration: TextDecoration.underline,
@@ -1224,9 +1223,7 @@ class CharacterViewState extends State<CharacterView> {
                               ),
                               child: Text(
                                 '·',
-                                style: TextStyle(
-                                  fontFamily: 'Inter',
-                                  fontSize: 11.5,
+                                style: DndTypography.caption.copyWith(
                                   color: p.textMuted,
                                 ),
                               ),

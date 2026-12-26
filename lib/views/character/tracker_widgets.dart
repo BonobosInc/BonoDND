@@ -7,6 +7,7 @@ import 'package:dnd/widgets/dnd_components.dart';
 import 'package:dnd/widgets/dnd_icon.dart';
 import 'package:dnd/widgets/dnd_stepper_button.dart';
 import 'package:dnd/widgets/dnd_unsaved_guard.dart';
+import 'package:dnd/theme/dnd_typography.dart';
 
 class TrackerEditorResult {
   final String name;
@@ -471,9 +472,7 @@ class _TrackerEditorDialogState extends State<_TrackerEditorDialog> {
                           Expanded(
                             child: Text(
                               loc.trackerValueExceedsMaximum,
-                              style: TextStyle(
-                                fontFamily: 'Inter',
-                                fontSize: 11.5,
+                              style: DndTypography.meta.copyWith(
                                 height: 1.3,
                                 fontWeight: FontWeight.w500,
                                 color: p.warning,

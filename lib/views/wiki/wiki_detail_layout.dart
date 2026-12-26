@@ -12,6 +12,7 @@ import 'package:dnd/views/wiki/wiki_shared.dart';
 import 'package:dnd/widgets/dnd_components.dart';
 import 'package:dnd/widgets/dnd_expandable.dart';
 import 'package:dnd/widgets/dnd_icon.dart';
+import 'package:dnd/theme/dnd_typography.dart';
 
 class WikiHeroBadge {
   final String label;
@@ -259,9 +260,7 @@ class _WikiStaticBadge extends StatelessWidget {
           ],
           Text(
             label,
-            style: TextStyle(
-              fontFamily: 'Inter',
-              fontSize: 11.5,
+            style: DndTypography.meta.copyWith(
               fontWeight: FontWeight.w500,
               height: 1.2,
               color: p.textSecondary,
@@ -471,9 +470,7 @@ class _WikiDetailHeroState extends State<WikiDetailHero> {
                         trailing: selected
                             ? Text(
                                 loc.wikiCurrentVersion,
-                                style: TextStyle(
-                                  fontFamily: 'Inter',
-                                  fontSize: 11,
+                                style: DndTypography.captionStrong.copyWith(
                                   fontWeight: FontWeight.w600,
                                   color: p.gold,
                                 ),
@@ -511,9 +508,7 @@ class _WikiDetailHeroState extends State<WikiDetailHero> {
             width: 92,
             child: Text(
               label,
-              style: TextStyle(
-                fontFamily: 'Inter',
-                fontSize: 11.5,
+              style: DndTypography.captionStrong.copyWith(
                 fontWeight: FontWeight.w600,
                 color: p.textMuted,
               ),
@@ -655,9 +650,7 @@ class _WikiDetailHeroState extends State<WikiDetailHero> {
               children: [
                 Text(
                   loc.wikiOtherVersions,
-                  style: TextStyle(
-                    fontFamily: 'Inter',
-                    fontSize: 11.5,
+                  style: DndTypography.captionStrong.copyWith(
                     fontWeight: FontWeight.w600,
                     color: p.textMuted,
                   ),
@@ -731,9 +724,7 @@ class _WikiDetailHeroState extends State<WikiDetailHero> {
               widget.parentContext!.trim().isNotEmpty) ...[
             Text(
               widget.parentContext!.toUpperCase(),
-              style: TextStyle(
-                fontFamily: 'Inter',
-                fontSize: 10.5,
+              style: DndTypography.overline.copyWith(
                 fontWeight: FontWeight.w600,
                 letterSpacing: 0.75,
                 color: accent,
@@ -757,9 +748,7 @@ class _WikiDetailHeroState extends State<WikiDetailHero> {
                   children: [
                     Text(
                       categoryLabel.toUpperCase(),
-                      style: TextStyle(
-                        fontFamily: 'Inter',
-                        fontSize: 10.5,
+                      style: DndTypography.overline.copyWith(
                         fontWeight: FontWeight.w600,
                         letterSpacing: 0.85,
                         color: p.gold,
@@ -900,9 +889,7 @@ class _WikiReferenceRail extends StatelessWidget {
                 const SizedBox(width: 6),
                 Text(
                   loc.wikiAtAGlance.toUpperCase(),
-                  style: TextStyle(
-                    fontFamily: 'Inter',
-                    fontSize: 10.5,
+                  style: DndTypography.overline.copyWith(
                     fontWeight: FontWeight.w700,
                     letterSpacing: 0.8,
                     color: p.gold,
@@ -921,9 +908,7 @@ class _WikiReferenceRail extends StatelessWidget {
           if (showContents) ...[
             Text(
               loc.wikiContents.toUpperCase(),
-              style: TextStyle(
-                fontFamily: 'Inter',
-                fontSize: 10.5,
+              style: DndTypography.overline.copyWith(
                 fontWeight: FontWeight.w700,
                 letterSpacing: 0.8,
                 color: p.textMuted,
@@ -990,9 +975,7 @@ class _FactsList extends StatelessWidget {
               children: [
                 Text(
                   fact.label.toUpperCase(),
-                  style: TextStyle(
-                    fontFamily: 'Inter',
-                    fontSize: 10,
+                  style: DndTypography.overline.copyWith(
                     fontWeight: FontWeight.w600,
                     letterSpacing: 0.45,
                     color: p.textMuted,
@@ -1043,9 +1026,7 @@ class _WikiFactsPanel extends StatelessWidget {
               const SizedBox(width: 6),
               Text(
                 loc.wikiAtAGlance.toUpperCase(),
-                style: TextStyle(
-                  fontFamily: 'Inter',
-                  fontSize: 10.5,
+                style: DndTypography.overline.copyWith(
                   fontWeight: FontWeight.w700,
                   letterSpacing: 0.8,
                   color: p.gold,
@@ -1121,9 +1102,7 @@ class _FactTile extends StatelessWidget {
       children: [
         Text(
           fact.label.toUpperCase(),
-          style: TextStyle(
-            fontFamily: 'Inter',
-            fontSize: 10,
+          style: DndTypography.overline.copyWith(
             fontWeight: FontWeight.w600,
             letterSpacing: 0.45,
             color: p.textMuted,

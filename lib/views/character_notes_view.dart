@@ -8,6 +8,7 @@ import 'package:dnd/views/note_editor_view.dart';
 import 'package:dnd/widgets/dnd_components.dart';
 import 'package:dnd/widgets/dnd_feedback.dart';
 import 'package:dnd/widgets/dnd_icon.dart';
+import 'package:dnd/theme/dnd_typography.dart';
 
 enum _NoteSort { modifiedNewest, modifiedOldest, createdNewest, createdOldest }
 
@@ -495,9 +496,7 @@ class _CharacterNotesTabState extends State<CharacterNotesTab>
           const SizedBox(width: 4),
           Text(
             label,
-            style: TextStyle(
-              fontFamily: 'Inter',
-              fontSize: 10.5,
+            style: DndTypography.meta.copyWith(
               fontWeight: FontWeight.w500,
               color: p.textSecondary,
             ),
@@ -709,9 +708,7 @@ class _CharacterNotesTabState extends State<CharacterNotesTab>
                                     _categoryLabel(loc, category),
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
-                                    style: TextStyle(
-                                      fontFamily: 'Inter',
-                                      fontSize: 10.5,
+                                    style: DndTypography.overline.copyWith(
                                       fontWeight: FontWeight.w600,
                                       color: p.textSecondary,
                                     ),
@@ -730,11 +727,7 @@ class _CharacterNotesTabState extends State<CharacterNotesTab>
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     textAlign: TextAlign.right,
-                    style: TextStyle(
-                      fontFamily: 'Inter',
-                      fontSize: 11,
-                      color: p.textMuted,
-                    ),
+                    style: DndTypography.caption.copyWith(color: p.textMuted),
                   ),
                 ),
               ],

@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:dnd/theme/dnd_palette.dart';
+import 'package:dnd/theme/dnd_typography.dart';
 
 /// Compact editable autocomplete field: suggestions are optional and any
 /// free-form/custom value is accepted and stored exactly as typed.
@@ -125,9 +126,7 @@ class _DndAutocompleteFieldState extends State<DndAutocompleteField> {
                         option,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontFamily: 'Inter',
-                          fontSize: 13.5,
+                        style: DndTypography.bodyCompact.copyWith(
                           color: p.textPrimary,
                         ),
                       ),

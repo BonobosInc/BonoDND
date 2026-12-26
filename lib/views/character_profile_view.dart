@@ -17,6 +17,7 @@ import 'package:dnd/widgets/dnd_components.dart';
 import 'package:dnd/widgets/dnd_expandable.dart';
 import 'package:dnd/widgets/dnd_feedback.dart';
 import 'package:dnd/widgets/dnd_icon.dart';
+import 'package:dnd/theme/dnd_typography.dart';
 
 class ProfileFeat {
   String name;
@@ -1127,9 +1128,7 @@ class CharacterProfilePageState extends State<CharacterProfilePage> {
                       Expanded(
                         child: Text(
                           entry.key.toUpperCase(),
-                          style: TextStyle(
-                            fontFamily: 'Inter',
-                            fontSize: 11,
+                          style: DndTypography.overline.copyWith(
                             fontWeight: FontWeight.w600,
                             letterSpacing: 0.6,
                             color: p.textSecondary,

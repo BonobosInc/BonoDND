@@ -12,6 +12,7 @@ import 'package:dnd/theme/dnd_motion.dart';
 import 'package:dnd/theme/dnd_palette.dart';
 import 'package:dnd/widgets/dnd_components.dart';
 import 'package:dnd/widgets/dnd_icon.dart';
+import 'package:dnd/theme/dnd_typography.dart';
 
 String _abilityKeyForStatField(String field) {
   switch (field) {
@@ -450,9 +451,7 @@ class StatsPageState extends State<StatsPage> {
                     statName.toUpperCase(),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontFamily: 'Inter',
-                      fontSize: 10.5,
+                    style: DndTypography.overline.copyWith(
                       fontWeight: FontWeight.w600,
                       letterSpacing: 0.5,
                       color: p.textSecondary,

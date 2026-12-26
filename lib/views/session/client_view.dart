@@ -11,6 +11,7 @@ import 'package:dnd/widgets/dnd_icon.dart';
 import 'package:dnd/classes/session_manager.dart';
 import 'package:dnd/classes/profile_manager.dart';
 import 'package:dnd/views/dice/dice_entry.dart';
+import 'package:dnd/theme/dnd_typography.dart';
 
 class ClientPage extends StatefulWidget {
   final DnDClient client;
@@ -494,11 +495,11 @@ class _ClientPageState extends State<ClientPage> {
                                                     const SizedBox(height: 3),
                                                     Text(
                                                       '${loc.hp}: ${player['HP'] ?? _playerHP ?? '?'}${player['maxHP'] != null || _playerMaxHP != null ? '/${player['maxHP'] ?? _playerMaxHP}' : ''}${(player['tempHP'] ?? _playerTempHP ?? 0) > 0 ? ' (+${player['tempHP'] ?? _playerTempHP})' : ''} | ${loc.ac}: ${player['AC'] ?? _playerAC ?? '?'}',
-                                                      style: TextStyle(
-                                                        fontFamily: 'Inter',
-                                                        fontSize: 11.5,
-                                                        color: p.textMuted,
-                                                      ),
+                                                      style: DndTypography
+                                                          .caption
+                                                          .copyWith(
+                                                            color: p.textMuted,
+                                                          ),
                                                     ),
                                                   ],
                                                 ],

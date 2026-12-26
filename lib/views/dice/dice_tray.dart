@@ -9,6 +9,7 @@ import 'package:dnd/widgets/dnd_components.dart';
 import 'package:dnd/widgets/dnd_expandable.dart';
 import 'package:dnd/widgets/dnd_icon.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:dnd/theme/dnd_typography.dart';
 
 Future<void> showDiceTray(
   BuildContext context, {
@@ -548,11 +549,7 @@ class _TrayConfigSection extends StatelessWidget {
                 padding: const EdgeInsets.only(top: 6),
                 child: Text(
                   loc.rollModeHint,
-                  style: TextStyle(
-                    fontFamily: 'Inter',
-                    fontSize: 11.5,
-                    color: p.textMuted,
-                  ),
+                  style: DndTypography.caption.copyWith(color: p.textMuted),
                 ),
               ),
             ],
@@ -647,9 +644,7 @@ class _ModeSelector extends StatelessWidget {
       children: [
         Text(
           loc.rollModeLabel.toUpperCase(),
-          style: TextStyle(
-            fontFamily: 'Inter',
-            fontSize: 10.5,
+          style: DndTypography.overline.copyWith(
             fontWeight: FontWeight.w600,
             letterSpacing: 0.5,
             color: p.textSecondary,
@@ -681,11 +676,7 @@ class _ModeSelector extends StatelessWidget {
             padding: const EdgeInsets.only(top: 6),
             child: Text(
               loc.rollModeHint,
-              style: TextStyle(
-                fontFamily: 'Inter',
-                fontSize: 11.5,
-                color: p.textMuted,
-              ),
+              style: DndTypography.caption.copyWith(color: p.textMuted),
             ),
           ),
       ],
@@ -712,9 +703,7 @@ class _ActionSelector extends StatelessWidget {
       children: [
         Text(
           loc.rollSelectAction.toUpperCase(),
-          style: TextStyle(
-            fontFamily: 'Inter',
-            fontSize: 10.5,
+          style: DndTypography.overline.copyWith(
             fontWeight: FontWeight.w600,
             letterSpacing: 0.5,
             color: p.textSecondary,
@@ -799,9 +788,7 @@ class _TemporaryAdjustments extends StatelessWidget {
             alignment: Alignment.centerLeft,
             child: Text(
               loc.rollAdjustmentsHint,
-              style: TextStyle(
-                fontFamily: 'Inter',
-                fontSize: 11.5,
+              style: DndTypography.caption.copyWith(
                 height: 1.35,
                 color: p.textSecondary,
               ),
@@ -820,9 +807,7 @@ class _TemporaryAdjustments extends StatelessWidget {
             alignment: Alignment.centerLeft,
             child: Text(
               loc.rollBonusDice,
-              style: TextStyle(
-                fontFamily: 'Inter',
-                fontSize: 11.5,
+              style: DndTypography.captionStrong.copyWith(
                 fontWeight: FontWeight.w600,
                 color: p.textSecondary,
               ),
@@ -859,9 +844,7 @@ class _VersatileSelector extends StatelessWidget {
       children: [
         Text(
           loc.rollSetupDamageDice.toUpperCase(),
-          style: TextStyle(
-            fontFamily: 'Inter',
-            fontSize: 10.5,
+          style: DndTypography.overline.copyWith(
             fontWeight: FontWeight.w600,
             letterSpacing: 0.5,
             color: p.textSecondary,
@@ -1058,11 +1041,7 @@ class _ConfiguredSetupPanel extends StatelessWidget {
         ),
         subtitle: Text(
           statusText,
-          style: TextStyle(
-            fontFamily: 'Inter',
-            fontSize: 11.5,
-            color: statusColor,
-          ),
+          style: DndTypography.caption.copyWith(color: statusColor),
         ),
         children: [
           if (isWeapon) ...[
@@ -1177,9 +1156,7 @@ class _ConfiguredSetupPanel extends StatelessWidget {
           const SizedBox(height: 10),
           Text(
             loc.rollSetupDamageDice.toUpperCase(),
-            style: TextStyle(
-              fontFamily: 'Inter',
-              fontSize: 10.5,
+            style: DndTypography.overline.copyWith(
               fontWeight: FontWeight.w600,
               letterSpacing: 0.5,
               color: p.textSecondary,
@@ -1486,9 +1463,7 @@ class _DieTypeTile extends StatelessWidget {
                     const SizedBox(height: 2),
                     Text(
                       type.notation,
-                      style: TextStyle(
-                        fontFamily: 'Inter',
-                        fontSize: 10.5,
+                      style: DndTypography.overline.copyWith(
                         fontWeight: FontWeight.w600,
                         color: active ? p.textPrimary : p.textSecondary,
                       ),
@@ -1512,9 +1487,7 @@ class _DieTypeTile extends StatelessWidget {
                       ),
                       child: Text(
                         '$count',
-                        style: TextStyle(
-                          fontFamily: 'Inter',
-                          fontSize: 10,
+                        style: DndTypography.overline.copyWith(
                           fontWeight: FontWeight.w700,
                           color: p.onGold,
                         ),
@@ -1864,9 +1837,7 @@ class _HistoryRow extends StatelessWidget {
                           _expressionSummary(context, result),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontFamily: 'Inter',
-                            fontSize: 11.5,
+                          style: DndTypography.caption.copyWith(
                             color: p.textSecondary,
                           ),
                         ),
@@ -1875,11 +1846,7 @@ class _HistoryRow extends StatelessWidget {
                   ),
                   Text(
                     _timeLabel(context, result.createdAt.toLocal()),
-                    style: TextStyle(
-                      fontFamily: 'Inter',
-                      fontSize: 10.5,
-                      color: p.textMuted,
-                    ),
+                    style: DndTypography.caption.copyWith(color: p.textMuted),
                   ),
                   Icon(
                     expanded
@@ -2224,9 +2191,7 @@ class _ResultBody extends StatelessWidget {
                       const SizedBox(height: 2),
                       Text(
                         metaParts.join(' · '),
-                        style: TextStyle(
-                          fontFamily: 'Inter',
-                          fontSize: 11.5,
+                        style: DndTypography.caption.copyWith(
                           color: p.textSecondary,
                         ),
                       ),
@@ -2236,11 +2201,7 @@ class _ResultBody extends StatelessWidget {
               ),
               Text(
                 _timeLabel(context, result.createdAt.toLocal()),
-                style: TextStyle(
-                  fontFamily: 'Inter',
-                  fontSize: 11,
-                  color: p.textMuted,
-                ),
+                style: DndTypography.caption.copyWith(color: p.textMuted),
               ),
             ],
           ),
@@ -2267,9 +2228,7 @@ class _ResultBody extends StatelessWidget {
               const SizedBox(width: 10),
               Text(
                 loc.rollTotal.toUpperCase(),
-                style: TextStyle(
-                  fontFamily: 'Inter',
-                  fontSize: 9.5,
+                style: DndTypography.overline.copyWith(
                   fontWeight: FontWeight.w600,
                   letterSpacing: 0.7,
                   color: p.textSecondary,
@@ -2357,9 +2316,7 @@ class _ResultDice extends StatelessWidget {
                 _groupLabel(context, group),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontFamily: 'Inter',
-                  fontSize: 9.5,
+                style: DndTypography.overline.copyWith(
                   fontWeight: FontWeight.w600,
                   letterSpacing: 0.4,
                   color: p.textMuted,
@@ -2408,9 +2365,7 @@ class _DieResult extends StatelessWidget {
         const SizedBox(height: 2),
         Text(
           die.kept ? loc.rollKept : loc.rollDropped,
-          style: TextStyle(
-            fontFamily: 'Inter',
-            fontSize: 8.5,
+          style: DndTypography.overline.copyWith(
             fontWeight: FontWeight.w600,
             color: die.kept ? p.gold : p.textMuted,
           ),

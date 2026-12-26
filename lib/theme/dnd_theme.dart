@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:dnd/theme/dnd_motion.dart';
 import 'package:dnd/theme/dnd_palette.dart';
+import 'package:dnd/theme/dnd_typography.dart';
 
 /// Builds the central [ThemeData] for both dark and light mode from
 /// [DndPalette]. Every reusable component style lives here so screens only
@@ -11,122 +12,25 @@ class DndTheme {
   static ThemeData dark() => _build(DndPalette.dark);
   static ThemeData light() => _build(DndPalette.light);
 
-  static TextStyle _inter(
-    double size, {
-    FontWeight weight = FontWeight.w400,
-    Color? color,
-    double? height,
-    double? letterSpacing,
-  }) => TextStyle(
-    fontFamily: 'Inter',
-    fontSize: size,
-    fontWeight: weight,
-    color: color,
-    height: height,
-    letterSpacing: letterSpacing,
-  );
-
-  static TextStyle _cinzel(
-    double size, {
-    FontWeight weight = FontWeight.w600,
-    Color? color,
-    double? height,
-    double letterSpacing = 0.3,
-  }) => TextStyle(
-    fontFamily: 'Cinzel',
-    fontSize: size,
-    fontWeight: weight,
-    color: color,
-    height: height,
-    letterSpacing: letterSpacing,
-  );
-
   static TextTheme _textTheme(DndPalette p) {
     return TextTheme(
-      displayLarge: _cinzel(
-        34,
-        weight: FontWeight.w700,
+      displayLarge: DndTypography.displayLarge.copyWith(color: p.textPrimary),
+      displayMedium: DndTypography.displayMedium.copyWith(color: p.textPrimary),
+      displaySmall: DndTypography.displaySmall.copyWith(color: p.textPrimary),
+      headlineLarge: DndTypography.headlineLarge.copyWith(color: p.textPrimary),
+      headlineMedium: DndTypography.headlineMedium.copyWith(
         color: p.textPrimary,
-        height: 1.15,
-        letterSpacing: 0.6,
       ),
-      displayMedium: _cinzel(
-        30,
-        weight: FontWeight.w700,
-        color: p.textPrimary,
-        height: 1.18,
-        letterSpacing: 0.5,
-      ),
-      displaySmall: _cinzel(
-        26,
-        weight: FontWeight.w600,
-        color: p.textPrimary,
-        height: 1.2,
-        letterSpacing: 0.4,
-      ),
-      headlineLarge: _cinzel(
-        24,
-        weight: FontWeight.w600,
-        color: p.textPrimary,
-        height: 1.22,
-        letterSpacing: 0.35,
-      ),
-      headlineMedium: _cinzel(
-        22,
-        weight: FontWeight.w600,
-        color: p.textPrimary,
-        height: 1.25,
-        letterSpacing: 0.3,
-      ),
-      headlineSmall: _cinzel(
-        19,
-        weight: FontWeight.w600,
-        color: p.textPrimary,
-        height: 1.3,
-        letterSpacing: 0.3,
-      ),
-      titleLarge: _cinzel(
-        18,
-        weight: FontWeight.w600,
-        color: p.textPrimary,
-        height: 1.3,
-        letterSpacing: 0.3,
-      ),
-      titleMedium: _inter(
-        16,
-        weight: FontWeight.w600,
-        color: p.textPrimary,
-        height: 1.35,
-        letterSpacing: 0.1,
-      ),
-      titleSmall: _inter(
-        14,
-        weight: FontWeight.w600,
-        color: p.textPrimary,
-        height: 1.35,
-        letterSpacing: 0.1,
-      ),
-      bodyLarge: _inter(16, color: p.textPrimary, height: 1.5),
-      bodyMedium: _inter(14, color: p.textPrimary, height: 1.5),
-      bodySmall: _inter(12.5, color: p.textSecondary, height: 1.45),
-      labelLarge: _inter(
-        14,
-        weight: FontWeight.w600,
-        color: p.textPrimary,
-        letterSpacing: 0.2,
-      ),
-      labelMedium: _inter(
-        12.5,
-        weight: FontWeight.w500,
-        color: p.textSecondary,
-        letterSpacing: 0.2,
-      ),
-      labelSmall: _inter(
-        11,
-        weight: FontWeight.w500,
-        color: p.textMuted,
-        letterSpacing: 0.3,
-      ),
+      headlineSmall: DndTypography.headlineSmall.copyWith(color: p.textPrimary),
+      titleLarge: DndTypography.titleLarge.copyWith(color: p.textPrimary),
+      titleMedium: DndTypography.titleMedium.copyWith(color: p.textPrimary),
+      titleSmall: DndTypography.titleSmall.copyWith(color: p.textPrimary),
+      bodyLarge: DndTypography.bodyLarge.copyWith(color: p.textPrimary),
+      bodyMedium: DndTypography.bodyMedium.copyWith(color: p.textPrimary),
+      bodySmall: DndTypography.bodySmall.copyWith(color: p.textSecondary),
+      labelLarge: DndTypography.labelLarge.copyWith(color: p.textPrimary),
+      labelMedium: DndTypography.labelMedium.copyWith(color: p.textSecondary),
+      labelSmall: DndTypography.labelSmall.copyWith(color: p.textMuted),
     );
   }
 
@@ -142,15 +46,21 @@ class DndTheme {
       fillColor: p.surfaceAlt,
       isDense: false,
       contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
-      hintStyle: _inter(14, color: p.textMuted),
-      labelStyle: _inter(14, color: p.textSecondary),
-      floatingLabelStyle: _inter(12.5, weight: FontWeight.w600, color: p.gold),
-      helperStyle: _inter(12, color: p.textMuted),
+      hintStyle: DndTypography.bodyMedium.copyWith(color: p.textMuted),
+      labelStyle: DndTypography.bodyMedium.copyWith(color: p.textSecondary),
+      floatingLabelStyle: DndTypography.labelMedium.copyWith(
+        fontWeight: FontWeight.w600,
+        color: p.gold,
+      ),
+      helperStyle: DndTypography.caption.copyWith(color: p.textMuted),
       helperMaxLines: 3,
-      errorStyle: _inter(12, weight: FontWeight.w500, color: p.error),
+      errorStyle: DndTypography.meta.copyWith(
+        fontWeight: FontWeight.w500,
+        color: p.error,
+      ),
       errorMaxLines: 3,
-      prefixStyle: _inter(14, color: p.textSecondary),
-      suffixStyle: _inter(14, color: p.textSecondary),
+      prefixStyle: DndTypography.bodyMedium.copyWith(color: p.textSecondary),
+      suffixStyle: DndTypography.bodyMedium.copyWith(color: p.textSecondary),
       prefixIconColor: p.textMuted,
       suffixIconColor: p.textSecondary,
       iconColor: p.textMuted,
@@ -160,7 +70,7 @@ class DndTheme {
       errorBorder: outline(p.error),
       focusedErrorBorder: outline(p.error, 1.4),
       disabledBorder: outline(p.border.withValues(alpha: 0.5)),
-      counterStyle: _inter(11, color: p.textMuted),
+      counterStyle: DndTypography.caption.copyWith(color: p.textMuted),
     );
   }
 
@@ -218,9 +128,7 @@ class DndTheme {
           side: side ?? BorderSide.none,
         ),
       ),
-      textStyle: WidgetStatePropertyAll(
-        _inter(14.5, weight: FontWeight.w600, letterSpacing: 0.2),
-      ),
+      textStyle: WidgetStatePropertyAll(DndTypography.button),
       iconColor: WidgetStateProperty.resolveWith((states) {
         if (states.contains(WidgetState.disabled)) {
           return foreground.withValues(alpha: 0.5);
@@ -296,9 +204,8 @@ class DndTheme {
         centerTitle: false,
         toolbarHeight: 60,
         titleSpacing: 16,
-        titleTextStyle: _cinzel(
-          20,
-          weight: FontWeight.w600,
+        titleTextStyle: DndTypography.appBarTitle.copyWith(
+          fontWeight: FontWeight.w600,
           color: p.textPrimary,
           letterSpacing: 0.35,
         ),
@@ -329,13 +236,15 @@ class DndTheme {
           borderRadius: BorderRadius.circular(DndRadius.xl),
           side: BorderSide(color: p.gold.withValues(alpha: 0.28)),
         ),
-        titleTextStyle: _cinzel(
-          20,
-          weight: FontWeight.w600,
+        titleTextStyle: DndTypography.appBarTitle.copyWith(
+          fontWeight: FontWeight.w600,
           color: p.textPrimary,
           letterSpacing: 0.3,
         ),
-        contentTextStyle: _inter(14, color: p.textSecondary, height: 1.45),
+        contentTextStyle: DndTypography.bodyMedium.copyWith(
+          color: p.textSecondary,
+          height: 1.45,
+        ),
         insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
         barrierColor: p.overlay,
       ),
@@ -366,7 +275,10 @@ class DndTheme {
             ),
           ),
           textStyle: WidgetStatePropertyAll(
-            _inter(14, weight: FontWeight.w600, letterSpacing: 0.2),
+            DndTypography.labelLarge.copyWith(
+              fontWeight: FontWeight.w600,
+              letterSpacing: 0.2,
+            ),
           ),
         ),
       ),
@@ -397,9 +309,8 @@ class DndTheme {
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(DndRadius.lg),
         ),
-        extendedTextStyle: _inter(
-          14,
-          weight: FontWeight.w600,
+        extendedTextStyle: DndTypography.labelLarge.copyWith(
+          fontWeight: FontWeight.w600,
           color: p.onGold,
           letterSpacing: 0.2,
         ),
@@ -430,7 +341,7 @@ class DndTheme {
       ),
       inputDecorationTheme: _inputTheme(p),
       dropdownMenuTheme: DropdownMenuThemeData(
-        textStyle: _inter(14, color: p.textPrimary),
+        textStyle: DndTypography.bodyMedium.copyWith(color: p.textPrimary),
         inputDecorationTheme: _inputTheme(p),
         menuStyle: MenuStyle(
           backgroundColor: WidgetStatePropertyAll(p.cardElevated),
@@ -452,7 +363,7 @@ class DndTheme {
         color: p.cardElevated,
         surfaceTintColor: Colors.transparent,
         elevation: 6,
-        textStyle: _inter(14, color: p.textPrimary),
+        textStyle: DndTypography.bodyMedium.copyWith(color: p.textPrimary),
         iconColor: p.textSecondary,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(DndRadius.md),
@@ -490,13 +401,17 @@ class DndTheme {
       listTileTheme: ListTileThemeData(
         textColor: p.textPrimary,
         iconColor: p.textSecondary,
-        titleTextStyle: _inter(
-          14.5,
-          weight: FontWeight.w500,
+        titleTextStyle: DndTypography.titleCompact.copyWith(
+          fontWeight: FontWeight.w500,
           color: p.textPrimary,
         ),
-        subtitleTextStyle: _inter(12.5, color: p.textSecondary, height: 1.35),
-        leadingAndTrailingTextStyle: _inter(12.5, color: p.textSecondary),
+        subtitleTextStyle: DndTypography.bodySmall.copyWith(
+          color: p.textSecondary,
+          height: 1.35,
+        ),
+        leadingAndTrailingTextStyle: DndTypography.bodySmall.copyWith(
+          color: p.textSecondary,
+        ),
         minLeadingWidth: 32,
         horizontalTitleGap: 12,
         contentPadding: const EdgeInsets.symmetric(
@@ -515,8 +430,13 @@ class DndTheme {
         indicatorSize: TabBarIndicatorSize.label,
         dividerColor: Colors.transparent,
         overlayColor: WidgetStatePropertyAll(p.gold.withValues(alpha: 0.08)),
-        labelStyle: _inter(13.5, weight: FontWeight.w600, letterSpacing: 0.2),
-        unselectedLabelStyle: _inter(13.5, weight: FontWeight.w500),
+        labelStyle: DndTypography.bodyCompact.copyWith(
+          fontWeight: FontWeight.w600,
+          letterSpacing: 0.2,
+        ),
+        unselectedLabelStyle: DndTypography.bodyCompact.copyWith(
+          fontWeight: FontWeight.w500,
+        ),
         labelPadding: const EdgeInsets.symmetric(horizontal: 12),
       ),
       navigationBarTheme: NavigationBarThemeData(
@@ -541,9 +461,8 @@ class DndTheme {
         }),
         labelTextStyle: WidgetStateProperty.resolveWith((states) {
           final selected = states.contains(WidgetState.selected);
-          return _inter(
-            10.5,
-            weight: selected ? FontWeight.w700 : FontWeight.w500,
+          return DndTypography.labelSmall.copyWith(
+            fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
             color: selected ? p.gold : p.textSecondary,
             height: 1.15,
             letterSpacing: 0.1,
@@ -559,7 +478,10 @@ class DndTheme {
       ),
       snackBarTheme: SnackBarThemeData(
         backgroundColor: p.cardElevated,
-        contentTextStyle: _inter(13.5, color: p.textPrimary, height: 1.35),
+        contentTextStyle: DndTypography.bodyCompact.copyWith(
+          color: p.textPrimary,
+          height: 1.35,
+        ),
         actionTextColor: p.gold,
         behavior: SnackBarBehavior.floating,
         elevation: 4,
@@ -575,7 +497,7 @@ class DndTheme {
           borderRadius: BorderRadius.circular(DndRadius.sm),
           border: Border.all(color: p.border),
         ),
-        textStyle: _inter(12, color: p.textPrimary),
+        textStyle: DndTypography.caption.copyWith(color: p.textPrimary),
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
         waitDuration: const Duration(milliseconds: 450),
       ),
@@ -612,10 +534,12 @@ class DndTheme {
         disabledColor: p.surfaceAlt,
         selectedColor: p.gold.withValues(alpha: 0.18),
         side: BorderSide(color: p.border),
-        labelStyle: _inter(12.5, weight: FontWeight.w500, color: p.textPrimary),
-        secondaryLabelStyle: _inter(
-          12.5,
-          weight: FontWeight.w600,
+        labelStyle: DndTypography.labelMedium.copyWith(
+          fontWeight: FontWeight.w500,
+          color: p.textPrimary,
+        ),
+        secondaryLabelStyle: DndTypography.labelMedium.copyWith(
+          fontWeight: FontWeight.w600,
           color: p.gold,
         ),
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
@@ -637,7 +561,9 @@ class DndTheme {
         overlayColor: p.gold.withValues(alpha: 0.14),
         trackHeight: 3,
         valueIndicatorColor: p.cardElevated,
-        valueIndicatorTextStyle: _inter(12, color: p.textPrimary),
+        valueIndicatorTextStyle: DndTypography.caption.copyWith(
+          color: p.textPrimary,
+        ),
       ),
       scrollbarTheme: ScrollbarThemeData(
         thickness: const WidgetStatePropertyAll(6),

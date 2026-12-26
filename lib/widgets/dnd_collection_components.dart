@@ -5,6 +5,7 @@ import 'package:dnd/theme/dnd_motion.dart';
 import 'package:dnd/theme/dnd_palette.dart';
 import 'package:dnd/widgets/dnd_components.dart';
 import 'package:dnd/widgets/dnd_icon.dart';
+import 'package:dnd/theme/dnd_typography.dart';
 
 export 'package:dnd/widgets/dnd_dropdown.dart';
 
@@ -100,9 +101,7 @@ class DndLabeledTextField extends StatelessWidget {
           label.toUpperCase(),
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: TextStyle(
-            fontFamily: 'Inter',
-            fontSize: 10.5,
+          style: DndTypography.overline.copyWith(
             fontWeight: FontWeight.w600,
             letterSpacing: 0.5,
             color: p.textSecondary,
@@ -121,9 +120,7 @@ class DndLabeledTextField extends StatelessWidget {
           textInputAction: textInputAction,
           onChanged: onChanged,
           onSubmitted: onSubmitted,
-          style: TextStyle(
-            fontFamily: 'Inter',
-            fontSize: 14,
+          style: DndTypography.bodyMedium.copyWith(
             height: 1.35,
             color: p.textPrimary,
           ),
@@ -171,9 +168,7 @@ class DndLabeledDropdown<T> extends StatelessWidget {
           label.toUpperCase(),
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: TextStyle(
-            fontFamily: 'Inter',
-            fontSize: 10.5,
+          style: DndTypography.overline.copyWith(
             fontWeight: FontWeight.w600,
             letterSpacing: 0.5,
             color: p.textSecondary,
@@ -187,11 +182,7 @@ class DndLabeledDropdown<T> extends StatelessWidget {
           onChanged: enabled ? onChanged : null,
           isExpanded: true,
           isDense: true,
-          style: TextStyle(
-            fontFamily: 'Inter',
-            fontSize: 14,
-            color: p.textPrimary,
-          ),
+          style: DndTypography.bodyMedium.copyWith(color: p.textPrimary),
           decoration: const InputDecoration(
             isDense: true,
             contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 12),
@@ -280,9 +271,7 @@ class DndCollectionHeader extends StatelessWidget {
               key: ValueKey(summary),
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontFamily: 'Inter',
-                fontSize: 13.5,
+              style: DndTypography.bodyCompact.copyWith(
                 fontWeight: FontWeight.w600,
                 height: 1.3,
                 color: p.textSecondary,
@@ -453,9 +442,7 @@ class _DndFilterPill<T> extends StatelessWidget {
     final tint = p.isDark ? p.goldBright : p.gold;
     final radius = BorderRadius.circular(DndRadius.pill);
     final reduceMotion = DndMotion.reduceMotion(context);
-    final style = TextStyle(
-      fontFamily: 'Inter',
-      fontSize: 12.5,
+    final style = DndTypography.labelMedium.copyWith(
       fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
       height: 1.2,
       color: selected ? tint : p.textSecondary,
@@ -549,9 +536,7 @@ class DndStatChip extends StatelessWidget {
               label,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontFamily: 'Inter',
-                fontSize: 12,
+              style: DndTypography.badge.copyWith(
                 fontWeight: emphasized ? FontWeight.w700 : FontWeight.w500,
                 height: 1.25,
                 color: emphasized ? p.textPrimary : p.textSecondary,
@@ -585,11 +570,7 @@ class DndTagChip extends StatelessWidget {
       ),
       child: Text(
         label,
-        style: TextStyle(
-          fontFamily: 'Inter',
-          fontSize: 11.5,
-          fontWeight: FontWeight.w600,
-          height: 1.2,
+        style: DndTypography.badge.copyWith(
           color: p.isDark
               ? tint
               : Color.alphaBlend(tint.withValues(alpha: 0.85), p.textPrimary),
@@ -652,9 +633,7 @@ class DndCollectionCard extends StatelessWidget {
                     title,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontFamily: 'Cinzel',
-                      fontSize: 16.5,
+                    style: DndTypography.titleCard.copyWith(
                       fontWeight: FontWeight.w600,
                       height: 1.22,
                       color: p.textPrimary,
@@ -675,9 +654,7 @@ class DndCollectionCard extends StatelessWidget {
                     description.trim(),
                     maxLines: 3,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontFamily: 'Inter',
-                      fontSize: 12.5,
+                    style: DndTypography.bodySmall.copyWith(
                       height: 1.45,
                       color: p.textSecondary,
                     ),
@@ -760,9 +737,7 @@ class DndOverflowMenu<T> extends StatelessWidget {
                   child: Text(
                     item.label,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontFamily: 'Inter',
-                      fontSize: 13.5,
+                    style: DndTypography.bodyCompact.copyWith(
                       fontWeight: FontWeight.w600,
                       color: item.destructive ? p.error : p.textPrimary,
                     ),
@@ -848,7 +823,6 @@ class DndSheetFrame extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = DndPalette.of(context);
-    final theme = Theme.of(context);
     final radius = isWide
         ? BorderRadius.circular(DndRadius.xl)
         : const BorderRadius.vertical(top: Radius.circular(DndRadius.xxl));
@@ -910,9 +884,9 @@ class DndSheetFrame extends StatelessWidget {
                               title,
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
-                              style: theme.textTheme.headlineSmall?.copyWith(
-                                fontSize: 19,
+                              style: DndTypography.headlineSmall.copyWith(
                                 height: 1.2,
+                                color: p.textPrimary,
                               ),
                             ),
                           ),
@@ -923,9 +897,7 @@ class DndSheetFrame extends StatelessWidget {
                                 subtitle!,
                                 maxLines: 2,
                                 overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  fontFamily: 'Inter',
-                                  fontSize: 12.5,
+                                style: DndTypography.bodySmall.copyWith(
                                   height: 1.35,
                                   color: p.textSecondary,
                                 ),
@@ -1005,9 +977,7 @@ class DndSheetSection extends StatelessWidget {
               Expanded(
                 child: Text(
                   title.toUpperCase(),
-                  style: TextStyle(
-                    fontFamily: 'Inter',
-                    fontSize: 10.5,
+                  style: DndTypography.overline.copyWith(
                     fontWeight: FontWeight.w700,
                     letterSpacing: 0.7,
                     color: p.gold,
@@ -1121,9 +1091,7 @@ class _DndPropertyEditorState extends State<DndPropertyEditor> {
                           property,
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontFamily: 'Inter',
-                            fontSize: 12.5,
+                          style: DndTypography.labelMedium.copyWith(
                             fontWeight: FontWeight.w600,
                             color: p.textPrimary,
                           ),
@@ -1185,9 +1153,7 @@ class _DndPropertyEditorState extends State<DndPropertyEditor> {
           const SizedBox(height: 14),
           Text(
             widget.suggestedLabel.toUpperCase(),
-            style: TextStyle(
-              fontFamily: 'Inter',
-              fontSize: 10,
+            style: DndTypography.overline.copyWith(
               fontWeight: FontWeight.w700,
               letterSpacing: 0.6,
               color: p.textMuted,

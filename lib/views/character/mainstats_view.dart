@@ -27,6 +27,7 @@ import 'package:dnd/widgets/dnd_components.dart';
 import 'package:dnd/widgets/dnd_hp_bar.dart';
 import 'package:dnd/widgets/dnd_icon.dart';
 import 'package:dnd/widgets/dnd_stepper_button.dart';
+import 'package:dnd/theme/dnd_typography.dart';
 
 enum _CompanionMenuAction { edit, delete }
 
@@ -1836,9 +1837,7 @@ class MainStatsPageState extends State<MainStatsPage> {
                       textAlign: TextAlign.center,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontFamily: 'Inter',
-                        fontSize: 10.5,
+                      style: DndTypography.meta.copyWith(
                         fontWeight: FontWeight.w500,
                         height: 1.25,
                         color: p.textSecondary,
@@ -1912,9 +1911,7 @@ class MainStatsPageState extends State<MainStatsPage> {
               textAlign: TextAlign.center,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontFamily: 'Inter',
-                fontSize: 10.5,
+              style: DndTypography.meta.copyWith(
                 fontWeight: FontWeight.w500,
                 height: 1.25,
                 color: p.textSecondary,

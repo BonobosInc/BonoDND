@@ -4,6 +4,7 @@ import 'package:dnd/theme/dnd_motion.dart';
 import 'package:dnd/theme/dnd_palette.dart';
 import 'package:dnd/widgets/dnd_components.dart';
 import 'package:dnd/widgets/dnd_icon.dart';
+import 'package:dnd/theme/dnd_typography.dart';
 
 enum DndSaveState { idle, saving, saved, error }
 
@@ -111,9 +112,7 @@ class DndAutoSaveIndicator extends StatelessWidget {
               label,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontFamily: 'Inter',
-                fontSize: 11.5,
+              style: DndTypography.meta.copyWith(
                 fontWeight: FontWeight.w500,
                 color: color,
               ),
@@ -192,9 +191,7 @@ void showDndSnackBar(
           Expanded(
             child: Text(
               message,
-              style: TextStyle(
-                fontFamily: 'Inter',
-                fontSize: 13.5,
+              style: DndTypography.bodyCompact.copyWith(
                 height: 1.35,
                 color: p.textPrimary,
               ),

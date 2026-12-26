@@ -17,6 +17,7 @@ import 'package:dnd/views/wiki/wiki_picker.dart';
 import 'package:dnd/widgets/dnd_components.dart';
 import 'package:dnd/widgets/dnd_feedback.dart';
 import 'package:dnd/widgets/dnd_icon.dart';
+import 'package:dnd/theme/dnd_typography.dart';
 
 String _localizedCreatorSourceTitle(AppLocalizations loc, String title) {
   if (title == 'Race') return loc.race;
@@ -891,9 +892,7 @@ class _CharacterCreatorPageState extends State<CharacterCreatorPage> {
         const SizedBox(height: 6),
         Text(
           loc.creatorSpeciesLegacyHint,
-          style: TextStyle(
-            fontFamily: 'Inter',
-            fontSize: 11.5,
+          style: DndTypography.caption.copyWith(
             height: 1.35,
             color: p.textMuted,
           ),
@@ -1638,9 +1637,7 @@ class _CharacterCreatorPageState extends State<CharacterCreatorPage> {
       children: [
         Text(
           '+$bonus',
-          style: TextStyle(
-            fontFamily: 'Inter',
-            fontSize: 11.5,
+          style: DndTypography.caption.copyWith(
             color: bonus == 0 ? p.textMuted : p.accentTeal,
           ),
         ),
@@ -1724,11 +1721,7 @@ class _CharacterCreatorPageState extends State<CharacterCreatorPage> {
               ),
               subtitle: Text(
                 loc.creatorCustomizeHint,
-                style: TextStyle(
-                  fontFamily: 'Inter',
-                  fontSize: 11.5,
-                  color: p.textSecondary,
-                ),
+                style: DndTypography.caption.copyWith(color: p.textSecondary),
               ),
               value: draft.customizeBonuses,
               onChanged: draft.setCustomizeBonuses,
@@ -1877,55 +1870,35 @@ class _CharacterCreatorPageState extends State<CharacterCreatorPage> {
                 flex: 2,
                 child: Text(
                   loc.ability,
-                  style: TextStyle(
-                    fontFamily: 'Inter',
-                    fontSize: 11.5,
-                    color: p.textMuted,
-                  ),
+                  style: DndTypography.caption.copyWith(color: p.textMuted),
                 ),
               ),
               Expanded(
                 child: Text(
                   loc.creatorBaseScore,
                   textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontFamily: 'Inter',
-                    fontSize: 11.5,
-                    color: p.textMuted,
-                  ),
+                  style: DndTypography.caption.copyWith(color: p.textMuted),
                 ),
               ),
               Expanded(
                 child: Text(
                   loc.creatorBonusColumn,
                   textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontFamily: 'Inter',
-                    fontSize: 11.5,
-                    color: p.textMuted,
-                  ),
+                  style: DndTypography.caption.copyWith(color: p.textMuted),
                 ),
               ),
               Expanded(
                 child: Text(
                   loc.creatorTotalScore,
                   textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontFamily: 'Inter',
-                    fontSize: 11.5,
-                    color: p.textMuted,
-                  ),
+                  style: DndTypography.caption.copyWith(color: p.textMuted),
                 ),
               ),
               Expanded(
                 child: Text(
                   loc.creatorModifier,
                   textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontFamily: 'Inter',
-                    fontSize: 11.5,
-                    color: p.textMuted,
-                  ),
+                  style: DndTypography.caption.copyWith(color: p.textMuted),
                 ),
               ),
             ],
@@ -4058,9 +4031,7 @@ class _SpellQuotaRow extends StatelessWidget {
           const SizedBox(height: 4),
           Text(
             note,
-            style: TextStyle(
-              fontFamily: 'Inter',
-              fontSize: 11.5,
+            style: DndTypography.caption.copyWith(
               height: 1.35,
               color: p.textSecondary,
             ),

@@ -20,6 +20,7 @@ import 'package:dnd/widgets/dnd_components.dart';
 import 'package:dnd/widgets/dnd_icon.dart';
 import 'package:dnd/widgets/dnd_feedback.dart';
 import 'package:dnd/widgets/dnd_unsaved_guard.dart';
+import 'package:dnd/theme/dnd_typography.dart';
 
 enum _WeaponMenuAction { edit, delete }
 
@@ -1089,9 +1090,7 @@ class _WeaponEditorSheetState extends State<_WeaponEditorSheet> {
                   const SizedBox(height: 16),
                   Text(
                     loc.wikiProperties.toUpperCase(),
-                    style: TextStyle(
-                      fontFamily: 'Inter',
-                      fontSize: 10.5,
+                    style: DndTypography.overline.copyWith(
                       fontWeight: FontWeight.w600,
                       letterSpacing: 0.5,
                       color: p.textSecondary,

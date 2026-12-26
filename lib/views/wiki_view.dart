@@ -31,6 +31,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:xml/xml.dart' as xml;
+import 'package:dnd/theme/dnd_typography.dart';
 
 class WikiPage extends StatefulWidget {
   final WikiParser wikiParser;
@@ -972,11 +973,7 @@ class WikiPageState extends State<WikiPage> {
             if (source.edition.isNotEmpty) source.edition,
             '${source.count}',
           ].join(' · '),
-          style: TextStyle(
-            fontFamily: 'Inter',
-            fontSize: 11.5,
-            color: p.textSecondary,
-          ),
+          style: DndTypography.caption.copyWith(color: p.textSecondary),
         ),
       );
     }
@@ -1133,9 +1130,7 @@ class WikiPageState extends State<WikiPage> {
                               ),
                               child: Text(
                                 '${categoryLabel[entry.key] ?? entry.key}: ${entry.value}',
-                                style: TextStyle(
-                                  fontFamily: 'Inter',
-                                  fontSize: 11.5,
+                                style: DndTypography.caption.copyWith(
                                   color: p.textSecondary,
                                 ),
                               ),

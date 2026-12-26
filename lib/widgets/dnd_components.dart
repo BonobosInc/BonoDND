@@ -6,6 +6,7 @@ import 'package:dnd/theme/dnd_motion.dart';
 import 'package:dnd/theme/dnd_palette.dart';
 import 'package:dnd/widgets/dnd_icon.dart';
 import 'package:dnd/widgets/dnd_overlays.dart';
+import 'package:dnd/theme/dnd_typography.dart';
 
 export 'package:dnd/widgets/dnd_dropdown.dart';
 export 'package:dnd/widgets/dnd_overlays.dart';
@@ -169,9 +170,7 @@ class DndAppBar extends StatelessWidget implements PreferredSizeWidget {
                     subtitle!,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontFamily: 'Inter',
-                      fontSize: 12,
+                    style: DndTypography.caption.copyWith(
                       height: 1.25,
                       color: p.textSecondary,
                       letterSpacing: 0.1,
@@ -354,8 +353,7 @@ class DndSectionHeader extends StatelessWidget {
               children: [
                 Text(
                   title,
-                  style: theme.textTheme.titleLarge?.copyWith(
-                    fontSize: 18,
+                  style: DndTypography.titleLarge.copyWith(
                     color: p.textPrimary,
                   ),
                 ),
@@ -545,15 +543,10 @@ class DndBadge extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = DndPalette.of(context);
     final tint = color ?? p.gold;
-    final style = TextStyle(
-      fontFamily: 'Inter',
-      fontSize: 11.5,
-      fontWeight: FontWeight.w600,
+    final style = DndTypography.badge.copyWith(
       color: p.isDark
           ? tint
           : Color.alphaBlend(tint.withValues(alpha: 0.85), p.textPrimary),
-      letterSpacing: 0.2,
-      height: 1.2,
     );
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
@@ -623,13 +616,7 @@ class DndPrimaryButton extends StatelessWidget {
           child: Text(
             label,
             overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              fontFamily: 'Inter',
-              fontSize: 14.5,
-              fontWeight: FontWeight.w600,
-              letterSpacing: 0.2,
-              color: p.onGold,
-            ),
+            style: DndTypography.button.copyWith(color: p.onGold),
           ),
         ),
       ],
@@ -741,9 +728,7 @@ class DndSecondaryButton extends StatelessWidget {
                             textAlign: TextAlign.center,
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontFamily: 'Inter',
-                              fontSize: 14,
+                            style: DndTypography.labelLarge.copyWith(
                               fontWeight: FontWeight.w600,
                               letterSpacing: 0.2,
                               color: p.gold,
@@ -809,9 +794,7 @@ class DndActionTile extends StatelessWidget {
               children: [
                 Text(
                   title,
-                  style: TextStyle(
-                    fontFamily: 'Inter',
-                    fontSize: 14.5,
+                  style: DndTypography.titleCompact.copyWith(
                     fontWeight: FontWeight.w600,
                     color: p.textPrimary,
                     height: 1.3,
@@ -822,9 +805,7 @@ class DndActionTile extends StatelessWidget {
                     padding: const EdgeInsets.only(top: 2),
                     child: Text(
                       subtitle!,
-                      style: TextStyle(
-                        fontFamily: 'Inter',
-                        fontSize: 12.5,
+                      style: DndTypography.bodySmall.copyWith(
                         color: p.textSecondary,
                         height: 1.4,
                       ),
@@ -989,9 +970,7 @@ class DndLoadingState extends StatelessWidget {
               Text(
                 message!,
                 textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontFamily: 'Inter',
-                  fontSize: 13.5,
+                style: DndTypography.bodyCompact.copyWith(
                   color: p.textSecondary,
                   letterSpacing: 0.1,
                 ),
@@ -1036,9 +1015,7 @@ class DndErrorState extends StatelessWidget {
             Text(
               message,
               textAlign: TextAlign.center,
-              style: TextStyle(
-                fontFamily: 'Inter',
-                fontSize: 14,
+              style: DndTypography.bodyMedium.copyWith(
                 color: p.textSecondary,
                 height: 1.45,
               ),
@@ -1211,9 +1188,7 @@ Future<bool> showDndConfirmDialog(
         iconAsset: iconAsset ?? DndIcons.hazard,
         content: Text(
           message,
-          style: TextStyle(
-            fontFamily: 'Inter',
-            fontSize: 14,
+          style: DndTypography.bodyMedium.copyWith(
             height: 1.5,
             color: p.textSecondary,
           ),
