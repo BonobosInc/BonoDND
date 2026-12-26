@@ -264,9 +264,10 @@ class FeatureDetailPage extends StatelessWidget {
     return showDndDialog<FeatureData?>(
       context: context,
       builder: (context) {
+        final loc = AppLocalizations.of(context)!;
         return AlertDialog(
-          title: const Text('Feature hinzufügen'),
-          content: Text('Feature ${featureData.name} erfolgreich hinzugefügt!'),
+          title: Text(loc.addFeature),
+          content: Text(loc.featureAdded(featureData.name)),
           actions: [
             TextButton(
               onPressed: () {

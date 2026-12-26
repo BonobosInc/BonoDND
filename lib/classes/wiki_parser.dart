@@ -176,34 +176,29 @@ class WikiParser {
     );
   }
 
-  Future<void> exportXml() async {
-    try {
-      final entries = await _dbManager.loadAllEntryMap();
-      final xmlString = buildWikiCompendiumXml(entries);
-      if (Platform.isAndroid || Platform.isIOS) {
-        final tempDir = await getTemporaryDirectory();
-        final tempFile = File('${tempDir.path}/wiki_export.xml');
-        await tempFile.writeAsString(xmlString);
-        final shareFile = XFile(tempFile.path);
-        await SharePlus.instance.share(
-          ShareParams(files: [shareFile], text: 'Exported Wiki'),
-        );
-      } else {
-        final destinationUri = await FilePicker.saveFile(
-          dialogTitle: 'Wiki speichern',
-          fileName: 'wiki_export.xml',
-          bytes: utf8.encode(xmlString),
-        );
-        if (destinationUri == null) {
-          throw Exception('Export abgebrochen.');
-        }
-      }
-    } catch (e) {
-      if (kDebugMode) {
-        print('Error exporting XML: $e');
-      }
-      rethrow;
+  /// Exports the compendium. Returns false when the user cancels the desktop
+  /// save dialog.
+  Future<bool> exportXml({
+    String dialogTitle = 'Save Compendium',
+  }) async {
+    final entries = await _dbManager.loadAllEntryMap();
+    final xmlString = buildWikiCompendiumXml(entries);
+    if (Platform.isAndroid || Platform.isIOS) {
+      final tempDir = await getTemporaryDirectory();
+      final tempFile = File('${tempDir.path}/wiki_export.xml');
+      await tempFile.writeAsString(xmlString);
+      final shareFile = XFile(tempFile.path);
+      await SharePlus.instance.share(
+        ShareParams(files: [shareFile], text: 'Exported Wiki'),
+      );
+      return true;
     }
+    final destinationUri = await FilePicker.saveFile(
+      dialogTitle: dialogTitle,
+      fileName: 'wiki_export.xml',
+      bytes: utf8.encode(xmlString),
+    );
+    return destinationUri != null;
   }
 
   // -------------------------------------------------------------------------

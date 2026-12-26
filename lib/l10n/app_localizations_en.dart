@@ -443,7 +443,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get noexportfilefound => 'No XML file has been loaded to export.';
 
   @override
-  String get onlyxmlallowed => 'Only archive (.zip) or XML files are allowed';
+  String get onlyxmlallowed => 'Only XML files are allowed';
 
   @override
   String get importgood => 'Import successful';
@@ -1376,6 +1376,53 @@ class AppLocalizationsEn extends AppLocalizations {
   String get connectByIp => 'Connect by IP';
 
   @override
+  String get creatorNeedsCompendium =>
+      'Guided creation needs classes, species and backgrounds in the Compendium. Import a compendium to enable it.';
+
+  @override
+  String get unknownPlayer => 'Unknown Player';
+
+  @override
+  String get wikiSaveDialogTitle => 'Save Compendium';
+
+  @override
+  String featureAdded(String name) {
+    return 'Feature $name added successfully!';
+  }
+
+  @override
+  String get selectAbilityIncreases => 'Select Ability Score Increases';
+
+  @override
+  String get selectAbilities => 'Select Abilities';
+
+  @override
+  String get selectSavingThrowsAndSkills => 'Select Saving Throws & Skills';
+
+  @override
+  String get sizeTiny => 'Tiny';
+
+  @override
+  String get sizeSmall => 'Small';
+
+  @override
+  String get sizeMedium => 'Medium';
+
+  @override
+  String get sizeLarge => 'Large';
+
+  @override
+  String get sizeHuge => 'Huge';
+
+  @override
+  String get sizeGargantuan => 'Gargantuan';
+
+  @override
+  String wikiImportFileInfo(String name, String size, Object entries) {
+    return 'File: $name ? $size ? $entries entries';
+  }
+
+  @override
   String get removePlayer => 'Remove Player';
 
   @override
@@ -1600,6 +1647,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get addTalent => 'Add Talent';
+
+  @override
+  String get addFeat => 'Add Feat';
 
   @override
   String get setHitPoints => 'Set Hit Points';

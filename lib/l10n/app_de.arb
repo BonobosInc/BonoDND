@@ -164,7 +164,7 @@
     "exportedto": "Exportiert nach",
     "exportformat": "Exportformat",
     "noexportfilefound": "Keine XML-Datei wurde zum Exportieren geladen.",
-    "onlyxmlallowed": "Nur Archiv- (.zip) oder XML-Dateien sind erlaubt",
+    "onlyxmlallowed": "Nur XML-Dateien sind erlaubt",
     "importgood": "Import erfolgreich",
     "importbad": "Import fehlgeschlagen",
     "noimportfiles": "Keine Datei zum importieren ausgewählt.",
@@ -456,7 +456,7 @@
     "chooserace": "Volk auswählen",
     "choosebackground": "Hintergrund auswählen",
     "completeallsteps": "Bitte schließe alle Schritte ab, bevor du den Charakter erstellst.",
-    "choosefeat": "Wähle eine Fertigkeit",
+    "choosefeat": "Wähle ein Merkmal",
     "chooseskills": "Wähle Fertigkeiten",
     "setabilityscores": "Attributswerte festlegen",
     "selectSkillProficiencies": "Wähle Fertigkeitsübungen",
@@ -528,6 +528,32 @@
     "discoveryEmptyTitle": "Keine Sitzungen gefunden",
     "discoveryEmptyMessage": "Stelle sicher, dass der Host im selben Netzwerk ist und hostet, und versuche es erneut oder verbinde per IP.",
     "connectByIp": "Per IP verbinden",
+    "creatorNeedsCompendium": "Die geführte Erstellung benötigt Klassen, Spezies und Hintergründe im Kompendium. Importiere ein Kompendium, um sie zu aktivieren.",
+    "unknownPlayer": "Unbekannter Spieler",
+    "wikiSaveDialogTitle": "Kompendium speichern",
+    "featureAdded": "Merkmal {name} erfolgreich hinzugefügt!",
+    "selectAbilityIncreases": "Attributserhöhungen auswählen",
+    "selectAbilities": "Attribute auswählen",
+    "selectSavingThrowsAndSkills": "Rettungswürfe & Fertigkeiten auswählen",
+    "sizeTiny": "Winzig",
+    "sizeSmall": "Klein",
+    "sizeMedium": "Mittelgroß",
+    "sizeLarge": "Groß",
+    "sizeHuge": "Riesig",
+    "sizeGargantuan": "Gewaltig",
+    "wikiImportFileInfo": "Datei: {name} ? {size} ? {entries} Einträge",
+    "@wikiImportFileInfo": {
+        "placeholders": {
+            "name": {"type": "String"},
+            "size": {"type": "String"},
+            "entries": {}
+        }
+    },
+    "@featureAdded": {
+        "placeholders": {
+            "name": {"type": "String"}
+        }
+    },
     "removePlayer": "Spieler entfernen",
     "removePlayerConfirm": "{name} aus der Initiativliste entfernen?",
     "sessionEndedTitle": "Sitzung beendet",
@@ -633,6 +659,7 @@
     "addClass": "Klasse hinzufügen",
     "addSpellWiki": "Zauber hinzufügen",
     "addTalent": "Talent hinzufügen",
+    "addFeat": "Merkmal hinzufügen",
     "setHitPoints": "Trefferpunkte festlegen",
     "hitPoints": "Trefferpunkte",
     "hpMethod": "TP-Methode",
@@ -834,7 +861,7 @@
     "itemNameRequired": "Bitte einen Gegenstandsnamen eingeben",
     "weaponNameRequired": "Bitte einen Waffennamen eingeben",
     "spellNameRequired": "Bitte einen Zauberspruch-Namen eingeben",
-    "featNameRequired": "Bitte einen Talentnamen eingeben",
+    "featNameRequired": "Bitte einen Merkmalsnamen eingeben",
     "stepsComplete": "Schritte abgeschlossen",
     "wikiNotAvailable": "Wiki nicht verfügbar",
     "imported": "importiert",
@@ -964,16 +991,16 @@
     "noteDrawing": "Zeichnung",
     "noteDrawings": "Zeichnungen",
     "noteImageLoading": "Bild wird verarbeitet...",
-    "noteImageUnavailable": "Bild nicht verf?gbar",
-    "noteImageInsertFailed": "Bild konnte nicht eingef?gt werden.",
-    "noteDrawingUnavailable": "Zeichnung nicht verf?gbar",
+    "noteImageUnavailable": "Bild nicht verfügbar",
+    "noteImageInsertFailed": "Bild konnte nicht eingefügt werden.",
+    "noteDrawingUnavailable": "Zeichnung nicht verfügbar",
     "noteDrawingTitle": "Zeichnen",
     "noteDrawingToolPen": "Stift",
     "noteDrawingToolEraser": "Radierer",
     "noteDrawingColor": "Farbe",
     "noteDrawingCustomColor": "Eigene Farbe",
-    "noteDrawingPenSize": "Stiftgr??e",
-    "noteDrawingUndo": "R?ckg?ngig",
+    "noteDrawingPenSize": "Stiftgröße",
+    "noteDrawingUndo": "Rückgängig",
     "noteDrawingRedo": "Wiederholen",
     "noteDrawingClear": "Leinwand leeren",
     "noteDrawingSaveFailed": "Zeichnung konnte nicht gespeichert werden.",
@@ -1011,7 +1038,7 @@
             "images": {},
             "drawings": {}
         }
-    },    "noteImageSize": "Bildgr??e",
+    },    "noteImageSize": "Bildgröße",
     "noteSizeSmall": "Klein",
     "noteSizeMedium": "Mittel",
     "noteSizeFull": "Volle Breite",
@@ -1108,12 +1135,12 @@
     "creatorStepAbilities": "Attributwerte",
     "creatorStepSkills": "Fertigkeiten",
     "creatorStepSpells": "Zauber",
-    "creatorStepEquipment": "Ausr?stung",
+    "creatorStepEquipment": "Ausrüstung",
     "creatorStepHitPoints": "Trefferpunkte",
     "creatorStepReview": "Prüfen & Erstellen",
     "creatorOptional": "Optional",
     "creatorRequired": "Erforderlich",
-    "creatorInvalidationTitle": "Abh?ngige Auswahlen ersetzen?",
+    "creatorInvalidationTitle": "Abhängige Auswahlen ersetzen?",
     "creatorInvalidationMessage": "Durch diese Änderung werden folgende abgeschlossene Schritte geleert:\n{steps}",
     "@creatorInvalidationMessage": {
         "placeholders": {
@@ -1155,7 +1182,7 @@
             "amount": {}
         }
     },
-    "creatorFeatBonuses": "Attributserh?hungen durch {feat}",
+    "creatorFeatBonuses": "Attributserhöhungen durch {feat}",
     "@creatorFeatBonuses": {
         "placeholders": {
             "feat": {}
@@ -1291,7 +1318,7 @@
     "creatorHpRollInvalid": "Würfle die Trefferpunkte, bevor du fortfährst.",
     "creatorHpInvalid": "Trefferpunkte müssen größer als null sein.",
     "creatorReviewIntro": "Prüfe jede Auswahl, bevor du den Charakter erstellst.",
-    "creatorNoSelection": "Nicht ausgew?hlt",
+    "creatorNoSelection": "Nicht ausgewählt",
     "creatorFinalStats": "Endwerte",
     "creatorHPValue": "Trefferpunkte",
     "creatorHitDieValue": "Trefferwürfel d{faces}",

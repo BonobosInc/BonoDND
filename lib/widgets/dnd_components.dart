@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:material_3_expressive/material_3_expressive.dart'
     show M3ELoadingIndicator;
+import 'package:dnd/l10n/app_localizations.dart';
 import 'package:dnd/theme/dnd_motion.dart';
 import 'package:dnd/theme/dnd_palette.dart';
 import 'package:dnd/widgets/dnd_icon.dart';
@@ -1007,13 +1008,13 @@ class DndLoadingState extends StatelessWidget {
 class DndErrorState extends StatelessWidget {
   final String message;
   final VoidCallback? onRetry;
-  final String retryLabel;
+  final String? retryLabel;
 
   const DndErrorState({
     super.key,
     required this.message,
     this.onRetry,
-    this.retryLabel = 'Retry',
+    this.retryLabel,
   });
 
   @override
@@ -1044,7 +1045,13 @@ class DndErrorState extends StatelessWidget {
             ),
             if (onRetry != null) ...[
               const SizedBox(height: 18),
-              DndSecondaryButton(label: retryLabel, onPressed: onRetry),
+              DndSecondaryButton(
+                label:
+                    retryLabel ??
+                    AppLocalizations.of(context)?.retry ??
+                    'Retry',
+                onPressed: onRetry,
+              ),
             ],
           ],
         ),

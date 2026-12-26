@@ -120,7 +120,7 @@ class AddFeatPageState extends State<AddFeatPage> {
       isDirty: () => _isDirty,
       child: Scaffold(
         appBar: DndAppBar(
-          title: loc.addTalent,
+          title: loc.addFeat,
           iconAsset: DndIcons.book,
           actions: [IconButton(icon: Icon(Icons.save), onPressed: _saveFeat)],
         ),
@@ -162,7 +162,7 @@ class AddFeatPageState extends State<AddFeatPage> {
                       TextField(
                         controller: _prerequisiteController,
                         decoration: InputDecoration(
-                          labelText: '${loc.requirement} (optional)',
+                          labelText: '${loc.requirement} (${loc.creatorOptional})',
                           border: const OutlineInputBorder(),
                           filled: true,
                           fillColor: AppColors.primaryColor,
@@ -181,7 +181,7 @@ class AddFeatPageState extends State<AddFeatPage> {
                       ),
                       const SizedBox(height: 16),
                       Text(
-                        '${loc.modifier} (optional)',
+                        '${loc.modifier} (${loc.creatorOptional})',
                         style: TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.bold,
@@ -197,7 +197,7 @@ class AddFeatPageState extends State<AddFeatPage> {
                               // ignore: deprecated_member_use
                               value: _selectedAbility,
                               decoration: InputDecoration(
-                                labelText: 'Ability',
+                                labelText: loc.ability,
                                 border: const OutlineInputBorder(),
                                 filled: true,
                                 fillColor: AppColors.primaryColor,
@@ -222,7 +222,7 @@ class AddFeatPageState extends State<AddFeatPage> {
                               // ignore: deprecated_member_use
                               value: _modifierValue,
                               decoration: InputDecoration(
-                                labelText: 'Value',
+                                labelText: loc.value,
                                 border: const OutlineInputBorder(),
                                 filled: true,
                                 fillColor: AppColors.primaryColor,

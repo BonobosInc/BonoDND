@@ -28,7 +28,8 @@ class SpellDetailPage extends StatelessWidget {
     final classesString = uniqueClasses.join(', ');
     final levelLabel = spellLevelLabel(loc, spellData.level);
     final schoolLabel = spellSchoolLabel(loc, spellData.school);
-    final ritualYes = spellData.ritual.trim().toUpperCase() == 'YES' ||
+    final ritualYes =
+        spellData.ritual.trim().toUpperCase() == 'YES' ||
         spellData.ritual.trim().toUpperCase() == 'TRUE';
     final facts = <WikiFact>[
       WikiFact(loc.level, levelLabel),

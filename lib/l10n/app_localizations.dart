@@ -944,7 +944,7 @@ abstract class AppLocalizations {
   /// No description provided for @onlyxmlallowed.
   ///
   /// In de, this message translates to:
-  /// **'Nur Archiv- (.zip) oder XML-Dateien sind erlaubt'**
+  /// **'Nur XML-Dateien sind erlaubt'**
   String get onlyxmlallowed;
 
   /// No description provided for @importgood.
@@ -2450,7 +2450,7 @@ abstract class AppLocalizations {
   /// No description provided for @choosefeat.
   ///
   /// In de, this message translates to:
-  /// **'Wähle eine Fertigkeit'**
+  /// **'Wähle ein Merkmal'**
   String get choosefeat;
 
   /// No description provided for @chooseskills.
@@ -2698,6 +2698,90 @@ abstract class AppLocalizations {
   /// In de, this message translates to:
   /// **'Per IP verbinden'**
   String get connectByIp;
+
+  /// No description provided for @creatorNeedsCompendium.
+  ///
+  /// In de, this message translates to:
+  /// **'Die geführte Erstellung benötigt Klassen, Spezies und Hintergründe im Kompendium. Importiere ein Kompendium, um sie zu aktivieren.'**
+  String get creatorNeedsCompendium;
+
+  /// No description provided for @unknownPlayer.
+  ///
+  /// In de, this message translates to:
+  /// **'Unbekannter Spieler'**
+  String get unknownPlayer;
+
+  /// No description provided for @wikiSaveDialogTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Kompendium speichern'**
+  String get wikiSaveDialogTitle;
+
+  /// No description provided for @featureAdded.
+  ///
+  /// In de, this message translates to:
+  /// **'Merkmal {name} erfolgreich hinzugefügt!'**
+  String featureAdded(String name);
+
+  /// No description provided for @selectAbilityIncreases.
+  ///
+  /// In de, this message translates to:
+  /// **'Attributserhöhungen auswählen'**
+  String get selectAbilityIncreases;
+
+  /// No description provided for @selectAbilities.
+  ///
+  /// In de, this message translates to:
+  /// **'Attribute auswählen'**
+  String get selectAbilities;
+
+  /// No description provided for @selectSavingThrowsAndSkills.
+  ///
+  /// In de, this message translates to:
+  /// **'Rettungswürfe & Fertigkeiten auswählen'**
+  String get selectSavingThrowsAndSkills;
+
+  /// No description provided for @sizeTiny.
+  ///
+  /// In de, this message translates to:
+  /// **'Winzig'**
+  String get sizeTiny;
+
+  /// No description provided for @sizeSmall.
+  ///
+  /// In de, this message translates to:
+  /// **'Klein'**
+  String get sizeSmall;
+
+  /// No description provided for @sizeMedium.
+  ///
+  /// In de, this message translates to:
+  /// **'Mittelgroß'**
+  String get sizeMedium;
+
+  /// No description provided for @sizeLarge.
+  ///
+  /// In de, this message translates to:
+  /// **'Groß'**
+  String get sizeLarge;
+
+  /// No description provided for @sizeHuge.
+  ///
+  /// In de, this message translates to:
+  /// **'Riesig'**
+  String get sizeHuge;
+
+  /// No description provided for @sizeGargantuan.
+  ///
+  /// In de, this message translates to:
+  /// **'Gewaltig'**
+  String get sizeGargantuan;
+
+  /// No description provided for @wikiImportFileInfo.
+  ///
+  /// In de, this message translates to:
+  /// **'Datei: {name} ? {size} ? {entries} Einträge'**
+  String wikiImportFileInfo(String name, String size, Object entries);
 
   /// No description provided for @removePlayer.
   ///
@@ -3118,6 +3202,12 @@ abstract class AppLocalizations {
   /// In de, this message translates to:
   /// **'Talent hinzufügen'**
   String get addTalent;
+
+  /// No description provided for @addFeat.
+  ///
+  /// In de, this message translates to:
+  /// **'Merkmal hinzufügen'**
+  String get addFeat;
 
   /// No description provided for @setHitPoints.
   ///
@@ -4022,7 +4112,7 @@ abstract class AppLocalizations {
   /// No description provided for @featNameRequired.
   ///
   /// In de, this message translates to:
-  /// **'Bitte einen Talentnamen eingeben'**
+  /// **'Bitte einen Merkmalsnamen eingeben'**
   String get featNameRequired;
 
   /// No description provided for @stepsComplete.
@@ -4676,19 +4766,19 @@ abstract class AppLocalizations {
   /// No description provided for @noteImageUnavailable.
   ///
   /// In de, this message translates to:
-  /// **'Bild nicht verf?gbar'**
+  /// **'Bild nicht verfügbar'**
   String get noteImageUnavailable;
 
   /// No description provided for @noteImageInsertFailed.
   ///
   /// In de, this message translates to:
-  /// **'Bild konnte nicht eingef?gt werden.'**
+  /// **'Bild konnte nicht eingefügt werden.'**
   String get noteImageInsertFailed;
 
   /// No description provided for @noteDrawingUnavailable.
   ///
   /// In de, this message translates to:
-  /// **'Zeichnung nicht verf?gbar'**
+  /// **'Zeichnung nicht verfügbar'**
   String get noteDrawingUnavailable;
 
   /// No description provided for @noteDrawingTitle.
@@ -4724,13 +4814,13 @@ abstract class AppLocalizations {
   /// No description provided for @noteDrawingPenSize.
   ///
   /// In de, this message translates to:
-  /// **'Stiftgr??e'**
+  /// **'Stiftgröße'**
   String get noteDrawingPenSize;
 
   /// No description provided for @noteDrawingUndo.
   ///
   /// In de, this message translates to:
-  /// **'R?ckg?ngig'**
+  /// **'Rückgängig'**
   String get noteDrawingUndo;
 
   /// No description provided for @noteDrawingRedo.
@@ -4916,7 +5006,7 @@ abstract class AppLocalizations {
   /// No description provided for @noteImageSize.
   ///
   /// In de, this message translates to:
-  /// **'Bildgr??e'**
+  /// **'Bildgröße'**
   String get noteImageSize;
 
   /// No description provided for @noteSizeSmall.
@@ -5252,7 +5342,7 @@ abstract class AppLocalizations {
   /// No description provided for @creatorStepEquipment.
   ///
   /// In de, this message translates to:
-  /// **'Ausr?stung'**
+  /// **'Ausrüstung'**
   String get creatorStepEquipment;
 
   /// No description provided for @creatorStepHitPoints.
@@ -5282,7 +5372,7 @@ abstract class AppLocalizations {
   /// No description provided for @creatorInvalidationTitle.
   ///
   /// In de, this message translates to:
-  /// **'Abh?ngige Auswahlen ersetzen?'**
+  /// **'Abhängige Auswahlen ersetzen?'**
   String get creatorInvalidationTitle;
 
   /// No description provided for @creatorInvalidationMessage.
@@ -5444,7 +5534,7 @@ abstract class AppLocalizations {
   /// No description provided for @creatorFeatBonuses.
   ///
   /// In de, this message translates to:
-  /// **'Attributserh?hungen durch {feat}'**
+  /// **'Attributserhöhungen durch {feat}'**
   String creatorFeatBonuses(Object feat);
 
   /// No description provided for @creatorAbilityStandardInvalid.
@@ -5858,7 +5948,7 @@ abstract class AppLocalizations {
   /// No description provided for @creatorNoSelection.
   ///
   /// In de, this message translates to:
-  /// **'Nicht ausgew?hlt'**
+  /// **'Nicht ausgewählt'**
   String get creatorNoSelection;
 
   /// No description provided for @creatorFinalStats.

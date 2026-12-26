@@ -259,8 +259,8 @@ class _HostPageState extends State<HostPage> {
                                 player['isCurrentTurn'] == true;
                             final isMonster = player['isMonster'] == true;
                             final hpText = isMonster
-                                ? 'HP: ${player['hp']}/${player['maxHp']} | AC: ${player['ac']}'
-                                : 'HP: ${player['HP'] ?? '?'}${player['maxHP'] != null ? '/${player['maxHP']}' : ''}${(player['tempHP'] ?? 0) > 0 ? ' (+${player['tempHP']})' : ''} | AC: ${player['AC'] ?? '?'}';
+                                ? '${loc.hp}: ${player['hp']}/${player['maxHp']} | ${loc.ac}: ${player['ac']}'
+                                : '${loc.hp}: ${player['HP'] ?? '?'}${player['maxHP'] != null ? '/${player['maxHP']}' : ''}${(player['tempHP'] ?? 0) > 0 ? ' (+${player['tempHP']})' : ''} | ${loc.ac}: ${player['AC'] ?? '?'}';
                             return Padding(
                               padding: const EdgeInsets.only(bottom: 10),
                               child: DndCard(
@@ -297,7 +297,7 @@ class _HostPageState extends State<HostPage> {
                                                       )
                                                     : null,
                                                 child: Text(
-                                                  player['name'] ?? 'Unknown',
+                                                  player['name'] ?? loc.unknown,
                                                   style: TextStyle(
                                                     fontFamily: 'Inter',
                                                     fontSize: 14.5,
@@ -366,7 +366,7 @@ class _HostPageState extends State<HostPage> {
                                                 },
                                           child: DndBadge(
                                             label:
-                                                '${loc.initiativeLabel}: $currentInitiative',
+                                                '${loc.initiativeLabel}$currentInitiative',
                                             iconAsset: DndIcons.initiative,
                                             color: isCurrentTurn
                                                 ? p.gold
@@ -515,7 +515,7 @@ class _HostPageState extends State<HostPage> {
   void _showMonsterDetails(Map<String, dynamic> monster) {
     // Convert monster map back to Creature object
     final creature = Creature(
-      name: monster['name'] ?? 'Unknown',
+      name: monster['name'] ?? AppLocalizations.of(context)!.unknown,
       size: monster['size'] ?? '',
       type: monster['type'] ?? '',
       alignment: monster['alignment'] ?? '',
@@ -581,7 +581,7 @@ class _HostPageState extends State<HostPage> {
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  monster['name'] ?? 'Unknown',
+                  monster['name'] ?? loc.unknown,
                   style: TextStyle(color: AppColors.textColorLight),
                 ),
               ),

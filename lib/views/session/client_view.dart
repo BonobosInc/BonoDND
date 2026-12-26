@@ -444,7 +444,7 @@ class _ClientPageState extends State<ClientPage> {
                                                       Flexible(
                                                         child: Text(
                                                           player['name'] ??
-                                                              'Unknown',
+                                                              loc.unknown,
                                                           maxLines: 1,
                                                           overflow: TextOverflow
                                                               .ellipsis,
@@ -493,7 +493,7 @@ class _ClientPageState extends State<ClientPage> {
                                                   if (isCurrentPlayer) ...[
                                                     const SizedBox(height: 3),
                                                     Text(
-                                                      'HP: ${player['HP'] ?? _playerHP ?? '?'}${player['maxHP'] != null || _playerMaxHP != null ? '/${player['maxHP'] ?? _playerMaxHP}' : ''}${(player['tempHP'] ?? _playerTempHP ?? 0) > 0 ? ' (+${player['tempHP'] ?? _playerTempHP})' : ''} | AC: ${player['AC'] ?? _playerAC ?? '?'}',
+                                                      '${loc.hp}: ${player['HP'] ?? _playerHP ?? '?'}${player['maxHP'] != null || _playerMaxHP != null ? '/${player['maxHP'] ?? _playerMaxHP}' : ''}${(player['tempHP'] ?? _playerTempHP ?? 0) > 0 ? ' (+${player['tempHP'] ?? _playerTempHP})' : ''} | ${loc.ac}: ${player['AC'] ?? _playerAC ?? '?'}',
                                                       style: TextStyle(
                                                         fontFamily: 'Inter',
                                                         fontSize: 11.5,

@@ -81,7 +81,9 @@ String humanizeWikiToken(String raw) {
       result.add(word);
       continue;
     }
-    result.add(lower.isEmpty ? lower : '${lower[0].toUpperCase()}${lower.substring(1)}');
+    result.add(
+      lower.isEmpty ? lower : '${lower[0].toUpperCase()}${lower.substring(1)}',
+    );
   }
   return result.join(' ');
 }
@@ -94,10 +96,7 @@ String formatWikiAbilityRules(CreatorAbilityRules? rules) {
       ..sort((a, b) => b.value.compareTo(a.value));
     parts.add(
       entries
-          .map(
-            (entry) =>
-                '${wikiAbilityShortName(entry.key)} +${entry.value}',
-          )
+          .map((entry) => '${wikiAbilityShortName(entry.key)} +${entry.value}')
           .join(', '),
     );
   }
@@ -208,8 +207,9 @@ List<String> formatWikiEquipmentGroups(List<EquipmentGroup> groups) {
 /// Splits a legacy class proficiency line into saving throws and remaining
 /// skill choices. Exporter-authored payloads provide richer skill grants, but
 /// the raw first entries are consistently the saving-throw abilities.
-({String savingThrows, String remainingProficiencies})
-    splitClassProficiency(String raw) {
+({String savingThrows, String remainingProficiencies}) splitClassProficiency(
+  String raw,
+) {
   final parts = raw
       .split(',')
       .map((part) => part.trim())
@@ -244,7 +244,9 @@ String formatClassSkillChoices(ClassData cls, AppLocalizations loc) {
   }
   if (skillGrantParts.isNotEmpty) {
     final count = cls.numSkills.trim();
-    return count.isEmpty ? skillGrantParts.join(', ') : skillGrantParts.join(', ');
+    return count.isEmpty
+        ? skillGrantParts.join(', ')
+        : skillGrantParts.join(', ');
   }
   final raw = splitClassProficiency(cls.proficiency);
   if (raw.remainingProficiencies.isEmpty) return '';
@@ -254,10 +256,7 @@ String formatClassSkillChoices(ClassData cls, AppLocalizations loc) {
       : '${loc.numskills} $count: ${raw.remainingProficiencies}';
 }
 
-String formatWikiSpellcastingAbility(
-  AppLocalizations loc,
-  String rawAbility,
-) {
+String formatWikiSpellcastingAbility(AppLocalizations loc, String rawAbility) {
   final trimmed = rawAbility.trim();
   if (trimmed.isEmpty) return '';
   return wikiAbilityDisplayName(loc, trimmed);
@@ -282,10 +281,7 @@ String humanizeWikiLegacyList(String raw) {
       .trim();
   final tail = trimmed.substring(brace);
   final values = <String>[];
-  final listPattern = RegExp(
-    r"'[^']+'\s*:\s*\[([^\]]*)\]",
-    dotAll: true,
-  );
+  final listPattern = RegExp(r"'[^']+'\s*:\s*\[([^\]]*)\]", dotAll: true);
   for (final match in listPattern.allMatches(tail)) {
     final content = match.group(1) ?? '';
     for (final item in RegExp(r"'([^']*)'").allMatches(content)) {
@@ -295,10 +291,7 @@ String humanizeWikiLegacyList(String raw) {
   }
   final noteMatch = RegExp(r"'note'\s*:\s*'([^']*)'").firstMatch(tail);
   final note = noteMatch?.group(1)?.trim() ?? '';
-  final parts = <String>[
-    if (prefix.isNotEmpty) prefix,
-    ...values,
-  ];
+  final parts = <String>[if (prefix.isNotEmpty) prefix, ...values];
   final joined = parts.join(', ');
   if (note.isEmpty) return joined;
   if (joined.isEmpty) return note;

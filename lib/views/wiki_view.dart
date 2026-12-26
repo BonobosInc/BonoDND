@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:dnd/configs/colours.dart';
 import 'package:dnd/classes/wiki_catalog.dart';
@@ -34,11 +35,13 @@ import 'package:xml/xml.dart' as xml;
 class WikiPage extends StatefulWidget {
   final WikiParser wikiParser;
   final bool importFeat;
+  final bool promptImportOnOpen;
 
   const WikiPage({
     super.key,
     required this.wikiParser,
     this.importFeat = false,
+    this.promptImportOnOpen = false,
   });
 
   @override
@@ -85,6 +88,11 @@ class WikiPageState extends State<WikiPage> {
     _catalog.addListener(_onCatalogChanged);
     _userState.addListener(_onUserStateChanged);
     _initialize();
+    if (widget.promptImportOnOpen) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) unawaited(importXml());
+      });
+    }
   }
 
   @override
@@ -244,10 +252,7 @@ class WikiPageState extends State<WikiPage> {
             await _deleteFromXml(name, widget.wikiParser.deleteSpellFromXml);
             break;
           case WikiCategory.creatures:
-            await _deleteFromXml(
-              name,
-              widget.wikiParser.deleteCreatureFromXml,
-            );
+            await _deleteFromXml(name, widget.wikiParser.deleteCreatureFromXml);
             break;
           case WikiCategory.items:
             await _deleteFromXml(name, widget.wikiParser.deleteItemFromXml);
@@ -705,7 +710,7 @@ class WikiPageState extends State<WikiPage> {
             ),
             ListTile(
               leading: Icon(Icons.star, color: AppColors.accentPurple),
-              title: Text(loc.talents),
+              title: Text(loc.feats),
               onTap: () {
                 Navigator.pop(context);
                 _addFeat();
@@ -782,9 +787,7 @@ class WikiPageState extends State<WikiPage> {
     final filePath = pickedFile?.path;
 
     if (filePath == null || filePath.isEmpty) {
-      if (mounted) {
-        showDndErrorSnackBar(context, loc.noimportfiles);
-      }
+      // Cancelling the picker is not an error.
       return;
     }
     if (!filePath.toLowerCase().endsWith('.xml')) {
@@ -794,6 +797,10 @@ class WikiPageState extends State<WikiPage> {
       return;
     }
     final fileName = filePath.replaceAll('\\', '/').split('/').last;
+    int fileSize = 0;
+    try {
+      fileSize = await File(filePath).length();
+    } catch (_) {}
 
     WikiImportPlan? plan;
     try {
@@ -806,13 +813,17 @@ class WikiPageState extends State<WikiPage> {
         print('Import parse error: $e');
       }
       if (mounted) {
-        showDndErrorSnackBar(context, '${loc.importbad}: $e');
+        showDndErrorSnackBar(context, loc.importbad);
       }
       return;
     }
     if (!mounted || plan == null) return;
 
-    final replaceAll = await _showImportPreview(plan);
+    final replaceAll = await _showImportPreview(
+      plan,
+      fileName: fileName,
+      fileSize: fileSize,
+    );
     if (!mounted || replaceAll == null) return;
 
     if (replaceAll) {
@@ -862,7 +873,7 @@ class WikiPageState extends State<WikiPage> {
         print('Import error: $e');
       }
       if (mounted) {
-        showDndErrorSnackBar(context, '${loc.importbad}: $e');
+        showDndErrorSnackBar(context, loc.importbad);
       }
     }
   }
@@ -896,7 +907,11 @@ class WikiPageState extends State<WikiPage> {
     );
   }
 
-  Future<bool?> _showImportPreview(WikiImportPlan plan) async {
+  Future<bool?> _showImportPreview(
+    WikiImportPlan plan, {
+    String? fileName,
+    int fileSize = 0,
+  }) async {
     final loc = AppLocalizations.of(context)!;
     final p = DndPalette.of(context);
     _previewReplaceAll = false;
@@ -918,6 +933,8 @@ class WikiPageState extends State<WikiPage> {
             (value) => setSheetState(() {
               _previewReplaceAll = value;
             }),
+            fileName: fileName,
+            fileSize: fileSize,
           ),
         );
       },
@@ -931,8 +948,10 @@ class WikiPageState extends State<WikiPage> {
     AppLocalizations loc,
     DndPalette p,
     BuildContext sheetContext,
-    ValueChanged<bool> onModeChanged,
-  ) {
+    ValueChanged<bool> onModeChanged, {
+    String? fileName,
+    int fileSize = 0,
+  }) {
     final replaceAll = _previewReplaceAll;
     final counts = plan.countsFor(replaceAll: replaceAll);
     final categoryLabel = {
@@ -1012,6 +1031,21 @@ class WikiPageState extends State<WikiPage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    if (fileName != null) ...[
+                      const SizedBox(height: 8),
+                      Text(
+                        loc.wikiImportFileInfo(
+                          fileName,
+                          _formatFileSize(fileSize),
+                          plan.incomingTotal,
+                        ),
+                        style: TextStyle(
+                          fontFamily: 'Inter',
+                          fontSize: 12,
+                          color: p.textSecondary,
+                        ),
+                      ),
+                    ],
                     const SizedBox(height: 8),
                     Wrap(
                       spacing: 8,
@@ -1282,16 +1316,30 @@ class WikiPageState extends State<WikiPage> {
     );
   }
 
+  String _formatFileSize(int bytes) {
+    if (bytes <= 0) return '?';
+    if (bytes < 1024) return '$bytes B';
+    final kb = bytes / 1024;
+    if (kb < 1024) return '${kb.toStringAsFixed(kb < 10 ? 1 : 0)} KB';
+    return '${(kb / 1024).toStringAsFixed(1)} MB';
+  }
+
   Future<void> exportXml() async {
     final loc = AppLocalizations.of(context)!;
     try {
-      await widget.wikiParser.exportXml();
-      if (mounted) {
+      final exported = await widget.wikiParser.exportXml(
+        dialogTitle: loc.wikiSaveDialogTitle,
+      );
+      if (!mounted) return;
+      if (exported) {
         showDndSnackBar(context, loc.exportgood);
       }
     } catch (e) {
+      if (kDebugMode) {
+        print('Export error: $e');
+      }
       if (mounted) {
-        showDndErrorSnackBar(context, '${loc.exportbad}: $e');
+        showDndErrorSnackBar(context, loc.exportbad);
       }
     }
   }

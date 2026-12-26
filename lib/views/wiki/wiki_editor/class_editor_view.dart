@@ -279,7 +279,7 @@ class AddClassPageState extends State<AddClassPage> {
                             child: TextField(
                               controller: _hdController,
                               decoration: InputDecoration(
-                                labelText: 'HD',
+                                labelText: loc.hitdice,
                                 border: const OutlineInputBorder(),
                                 filled: true,
                                 fillColor: AppColors.primaryColor,
@@ -291,7 +291,7 @@ class AddClassPageState extends State<AddClassPage> {
                             child: TextField(
                               controller: _spellAbilityController,
                               decoration: InputDecoration(
-                                labelText: 'Spell Ability',
+                                labelText: loc.spellcastingability,
                                 hintText: 'e.g., Charisma, Intelligence',
                                 border: const OutlineInputBorder(),
                                 filled: true,
@@ -724,14 +724,14 @@ class _ClassProficiencySelectorState extends State<ClassProficiencySelector> {
     final loc = AppLocalizations.of(context)!;
 
     return AlertDialog(
-      title: const Text('Select Saving Throws & Skills'),
+      title: Text(AppLocalizations.of(context)!.selectSavingThrowsAndSkills),
       content: SizedBox(
         width: double.maxFinite,
         height: 500,
         child: ListView(
           children: [
             Text(
-              'Saving Throws',
+              AppLocalizations.of(context)!.savingThrows,
               style: TextStyle(
                 fontWeight: FontWeight.bold,
                 fontSize: 16,
@@ -755,7 +755,7 @@ class _ClassProficiencySelectorState extends State<ClassProficiencySelector> {
             }),
             const SizedBox(height: 16),
             Text(
-              'Skills',
+              AppLocalizations.of(context)!.skills,
               style: TextStyle(
                 fontWeight: FontWeight.bold,
                 fontSize: 16,

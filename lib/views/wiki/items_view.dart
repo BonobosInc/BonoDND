@@ -54,8 +54,7 @@ class ItemDetailPage extends StatelessWidget {
 
     final propertyFacts = <WikiFact>[
       if (isWeapon) ...[
-        if (item.dmg1.trim().isNotEmpty)
-          WikiFact(loc.damage, item.dmg1.trim()),
+        if (item.dmg1.trim().isNotEmpty) WikiFact(loc.damage, item.dmg1.trim()),
         if (item.dmg2.trim().isNotEmpty)
           WikiFact(loc.wikiVersatile, item.dmg2.trim()),
         if (damageType.isNotEmpty) WikiFact(loc.damagetype, damageType),

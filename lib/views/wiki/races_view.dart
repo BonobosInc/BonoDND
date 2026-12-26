@@ -10,20 +10,20 @@ import 'package:dnd/views/wiki/wiki_detail_data.dart';
 import 'package:dnd/views/wiki/wiki_detail_layout.dart';
 import 'package:dnd/views/wiki/wiki_detail_shared.dart';
 
-String _raceSizeLabel(String raw) {
+String _raceSizeLabel(String raw, AppLocalizations loc) {
   switch (raw.trim().toUpperCase()) {
     case 'T':
-      return 'Tiny';
+      return loc.sizeTiny;
     case 'S':
-      return 'Small';
+      return loc.sizeSmall;
     case 'M':
-      return 'Medium';
+      return loc.sizeMedium;
     case 'L':
-      return 'Large';
+      return loc.sizeLarge;
     case 'H':
-      return 'Huge';
+      return loc.sizeHuge;
     case 'G':
-      return 'Gargantuan';
+      return loc.sizeGargantuan;
     default:
       return raw.trim();
   }
@@ -55,7 +55,7 @@ class RaceDetailPageState extends State<RaceDetailPage> {
     final mechanics = CreatorMechanics.forRace(race);
     final facts = <WikiFact>[];
     if (race.size.trim().isNotEmpty) {
-      facts.add(WikiFact(loc.size, _raceSizeLabel(race.size)));
+      facts.add(WikiFact(loc.size, _raceSizeLabel(race.size, loc)));
     }
     if (race.speed > 0) {
       facts.add(WikiFact(loc.movement, '${race.speed} ft'));
@@ -135,7 +135,11 @@ class RaceDetailPageState extends State<RaceDetailPage> {
                         destructive: true,
                       );
                       if (confirmed == true && context.mounted) {
-                        await runWikiDelete(context, widget.onDelete, race.name);
+                        await runWikiDelete(
+                          context,
+                          widget.onDelete,
+                          race.name,
+                        );
                       }
                     },
                   ),
@@ -144,7 +148,7 @@ class RaceDetailPageState extends State<RaceDetailPage> {
       bottomNavigationBar: buildWikiPickerBottomBar(context),
       badges: [
         if (race.size.trim().isNotEmpty)
-          WikiHeroBadge(_raceSizeLabel(race.size)),
+          WikiHeroBadge(_raceSizeLabel(race.size, loc)),
         if (race.speed > 0) WikiHeroBadge('${race.speed} ft'),
       ],
       facts: _facts(loc),

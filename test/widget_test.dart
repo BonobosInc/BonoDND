@@ -780,6 +780,38 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
+    testWidgets('empty compendium keeps creator visible with import path', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(430, 900);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        _testApp(
+          ProfileHomeScreen(
+            wikiParser: _FakeWikiParser(),
+            profileManager: _FakeProfileManager(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Create New Character'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Character Creator'), findsOneWidget);
+      expect(
+        find.text(
+          'Guided creation needs classes, species and backgrounds in the Compendium. Import a compendium to enable it.',
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('Import Wiki'), findsOneWidget);
+      expect(find.text('Blank Character'), findsOneWidget);
+      expect(find.byKey(const ValueKey('profile-card-1')), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+
     testWidgets('lists characters and filters them via search', (tester) async {
       final manager = _FakeProfileManager([
         Character(id: 1, name: 'Aragorn'),

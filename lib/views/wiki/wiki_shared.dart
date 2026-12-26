@@ -89,7 +89,7 @@ extension WikiCategoryUi on WikiCategory {
       case WikiCategory.backgrounds:
         return loc.backgrounds;
       case WikiCategory.feats:
-        return loc.talents;
+        return loc.feats;
       case WikiCategory.spells:
         return loc.spells;
       case WikiCategory.creatures:

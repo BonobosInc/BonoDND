@@ -179,10 +179,13 @@ class ProfileHomeScreenState extends State<ProfileHomeScreen> {
     DndNavigator.push(context, (context) => const SettingsPage());
   }
 
-  void _openWiki() {
+  void _openWiki({bool promptImportOnOpen = false}) {
     DndNavigator.push(
       context,
-      (context) => WikiPage(wikiParser: widget.wikiParser),
+      (context) => WikiPage(
+        wikiParser: widget.wikiParser,
+        promptImportOnOpen: promptImportOnOpen,
+      ),
     );
   }
 
@@ -216,7 +219,9 @@ class ProfileHomeScreenState extends State<ProfileHomeScreen> {
           context,
           (context) => ClientPage(
             client: _sessionManager.client!,
-            playerName: _sessionManager.client!.playerName ?? 'Unknown Player',
+            playerName:
+                _sessionManager.client!.playerName ??
+                AppLocalizations.of(context)!.unknownPlayer,
             isFromLobby: false,
             profileManager: profileManager,
           ),
@@ -232,6 +237,7 @@ class ProfileHomeScreenState extends State<ProfileHomeScreen> {
           profiles: profileManager.profiles,
           profileManager: profileManager,
           wikiParser: widget.wikiParser,
+          onCreateCharacter: _addNewProfile,
         ),
       );
     }
@@ -239,26 +245,20 @@ class ProfileHomeScreenState extends State<ProfileHomeScreen> {
 
   Future<void> _addNewProfile() async {
     final isEmpty = await widget.wikiParser.isEmpty();
-    if (kDebugMode) {
-      print('Wiki isEmpty: $isEmpty');
-    }
-    if (isEmpty) {
-      await _showBlankCharacterDialog();
-      return;
-    }
-
-    final String? creationChoice = await _askCreationMethod();
-    if (kDebugMode) {
-      print('Creation choice: $creationChoice');
-    }
+    if (!mounted) return;
+    final String? creationChoice = await _askCreationMethod(
+      creatorAvailable: !isEmpty,
+    );
     if (creationChoice == 'creator') {
       await _navigateToCharacterCreator();
     } else if (creationChoice == 'blank') {
       await _showBlankCharacterDialog();
+    } else if (creationChoice == 'import') {
+      _openWiki(promptImportOnOpen: true);
     }
   }
 
-  Future<String?> _askCreationMethod() async {
+  Future<String?> _askCreationMethod({required bool creatorAvailable}) async {
     final loc = AppLocalizations.of(context)!;
 
     return showDndSheet<String>(
@@ -274,10 +274,31 @@ class ProfileHomeScreenState extends State<ProfileHomeScreen> {
             children: [
               DndActionTile(
                 title: loc.characterCreator,
-                subtitle: loc.creationCreatorHint,
+                subtitle: creatorAvailable
+                    ? loc.creationCreatorHint
+                    : loc.creatorNeedsCompendium,
                 iconAsset: DndIcons.spellbook,
-                onTap: () => Navigator.of(sheetContext).pop('creator'),
+                onTap: creatorAvailable
+                    ? () => Navigator.of(sheetContext).pop('creator')
+                    : null,
+                trailing: creatorAvailable
+                    ? null
+                    : Icon(
+                        Icons.lock_outline_rounded,
+                        size: 20,
+                        color: DndPalette.of(sheetContext).textMuted,
+                      ),
               ),
+              if (!creatorAvailable) ...[
+                const SizedBox(height: 10),
+                DndActionTile(
+                  title: loc.importwiki,
+                  subtitle: loc.compendiumEmptyMessage,
+                  iconAsset: DndIcons.book,
+                  accentColor: DndPalette.of(sheetContext).accentTeal,
+                  onTap: () => Navigator.of(sheetContext).pop('import'),
+                ),
+              ],
               const SizedBox(height: 10),
               DndActionTile(
                 title: loc.blankCharacter,
@@ -606,8 +627,10 @@ class ProfileHomeScreenState extends State<ProfileHomeScreen> {
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text('${loc.exportbad}: $e')));
+        showDndErrorSnackBar(context, loc.exportbad);
+      }
+      if (kDebugMode) {
+        print('Export error: $e');
       }
     } finally {
       await profileManager.closeDB();
@@ -730,8 +753,10 @@ class ProfileHomeScreenState extends State<ProfileHomeScreen> {
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text('${loc.importbad}: $e')));
+        showDndErrorSnackBar(context, loc.importbad);
+      }
+      if (kDebugMode) {
+        print('Import error: $e');
       }
     } finally {
       setState(() {

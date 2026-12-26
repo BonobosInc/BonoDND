@@ -1,4 +1,5 @@
 import 'dart:io';
+
 import 'package:dnd/classes/profile_manager.dart';
 import 'package:dnd/classes/whats_new_service.dart';
 import 'package:dnd/classes/wiki_parser.dart';
@@ -6,10 +7,12 @@ import 'package:dnd/configs/auto_updater.dart';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+
 import 'views/profile_home_screen.dart';
 import 'configs/colours.dart';
 import 'theme/dnd_theme.dart';
 import 'widgets/dnd_components.dart';
+
 import 'package:flutter/services.dart';
 import 'package:window_size/window_size.dart';
 import 'package:dnd/l10n/app_localizations.dart';
@@ -70,8 +73,14 @@ Future<void> main() async {
 
 Future<void> _loadSavedLocale() async {
   final prefs = await SharedPreferences.getInstance();
-  final langCode = prefs.getString('locale') ?? 'de';
-  appLocale.value = Locale(langCode);
+  final saved = prefs.getString('locale');
+  if (saved != null) {
+    appLocale.value = Locale(saved);
+    return;
+  }
+  final system = WidgetsBinding.instance.platformDispatcher.locale.languageCode
+      .toLowerCase();
+  appLocale.value = Locale(system == 'en' ? 'en' : 'de');
 }
 
 Future<void> saveLocale(Locale locale) async {
@@ -106,9 +115,8 @@ class DNDApp extends StatelessWidget {
               theme: DndTheme.light(),
               darkTheme: DndTheme.dark(),
               themeMode: isDark ? ThemeMode.dark : ThemeMode.light,
-              builder: (context, child) => DndBackdrop(
-                child: child ?? const SizedBox.shrink(),
-              ),
+              builder: (context, child) =>
+                  DndBackdrop(child: child ?? const SizedBox.shrink()),
               home: ProfileHomeScreen(wikiParser: wikiParser),
               debugShowCheckedModeBanner: false,
               localizationsDelegates: const [
@@ -117,10 +125,7 @@ class DNDApp extends StatelessWidget {
                 GlobalWidgetsLocalizations.delegate,
                 GlobalCupertinoLocalizations.delegate,
               ],
-              supportedLocales: const [
-                Locale('de'),
-                Locale('en'),
-              ],
+              supportedLocales: const [Locale('de'), Locale('en')],
             );
           },
         );

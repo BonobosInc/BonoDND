@@ -448,8 +448,7 @@ class AppLocalizationsDe extends AppLocalizations {
       'Keine XML-Datei wurde zum Exportieren geladen.';
 
   @override
-  String get onlyxmlallowed =>
-      'Nur Archiv- (.zip) oder XML-Dateien sind erlaubt';
+  String get onlyxmlallowed => 'Nur XML-Dateien sind erlaubt';
 
   @override
   String get importgood => 'Import erfolgreich';
@@ -1243,7 +1242,7 @@ class AppLocalizationsDe extends AppLocalizations {
       'Bitte schließe alle Schritte ab, bevor du den Charakter erstellst.';
 
   @override
-  String get choosefeat => 'Wähle eine Fertigkeit';
+  String get choosefeat => 'Wähle ein Merkmal';
 
   @override
   String get chooseskills => 'Wähle Fertigkeiten';
@@ -1384,6 +1383,54 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get connectByIp => 'Per IP verbinden';
+
+  @override
+  String get creatorNeedsCompendium =>
+      'Die geführte Erstellung benötigt Klassen, Spezies und Hintergründe im Kompendium. Importiere ein Kompendium, um sie zu aktivieren.';
+
+  @override
+  String get unknownPlayer => 'Unbekannter Spieler';
+
+  @override
+  String get wikiSaveDialogTitle => 'Kompendium speichern';
+
+  @override
+  String featureAdded(String name) {
+    return 'Merkmal $name erfolgreich hinzugefügt!';
+  }
+
+  @override
+  String get selectAbilityIncreases => 'Attributserhöhungen auswählen';
+
+  @override
+  String get selectAbilities => 'Attribute auswählen';
+
+  @override
+  String get selectSavingThrowsAndSkills =>
+      'Rettungswürfe & Fertigkeiten auswählen';
+
+  @override
+  String get sizeTiny => 'Winzig';
+
+  @override
+  String get sizeSmall => 'Klein';
+
+  @override
+  String get sizeMedium => 'Mittelgroß';
+
+  @override
+  String get sizeLarge => 'Groß';
+
+  @override
+  String get sizeHuge => 'Riesig';
+
+  @override
+  String get sizeGargantuan => 'Gewaltig';
+
+  @override
+  String wikiImportFileInfo(String name, String size, Object entries) {
+    return 'Datei: $name ? $size ? $entries Einträge';
+  }
 
   @override
   String get removePlayer => 'Spieler entfernen';
@@ -1611,6 +1658,9 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get addTalent => 'Talent hinzufügen';
+
+  @override
+  String get addFeat => 'Merkmal hinzufügen';
 
   @override
   String get setHitPoints => 'Trefferpunkte festlegen';
@@ -2094,7 +2144,7 @@ class AppLocalizationsDe extends AppLocalizations {
   String get spellNameRequired => 'Bitte einen Zauberspruch-Namen eingeben';
 
   @override
-  String get featNameRequired => 'Bitte einen Talentnamen eingeben';
+  String get featNameRequired => 'Bitte einen Merkmalsnamen eingeben';
 
   @override
   String get stepsComplete => 'Schritte abgeschlossen';
@@ -2434,13 +2484,13 @@ class AppLocalizationsDe extends AppLocalizations {
   String get noteImageLoading => 'Bild wird verarbeitet...';
 
   @override
-  String get noteImageUnavailable => 'Bild nicht verf?gbar';
+  String get noteImageUnavailable => 'Bild nicht verfügbar';
 
   @override
-  String get noteImageInsertFailed => 'Bild konnte nicht eingef?gt werden.';
+  String get noteImageInsertFailed => 'Bild konnte nicht eingefügt werden.';
 
   @override
-  String get noteDrawingUnavailable => 'Zeichnung nicht verf?gbar';
+  String get noteDrawingUnavailable => 'Zeichnung nicht verfügbar';
 
   @override
   String get noteDrawingTitle => 'Zeichnen';
@@ -2458,10 +2508,10 @@ class AppLocalizationsDe extends AppLocalizations {
   String get noteDrawingCustomColor => 'Eigene Farbe';
 
   @override
-  String get noteDrawingPenSize => 'Stiftgr??e';
+  String get noteDrawingPenSize => 'Stiftgröße';
 
   @override
-  String get noteDrawingUndo => 'R?ckg?ngig';
+  String get noteDrawingUndo => 'Rückgängig';
 
   @override
   String get noteDrawingRedo => 'Wiederholen';
@@ -2569,7 +2619,7 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
-  String get noteImageSize => 'Bildgr??e';
+  String get noteImageSize => 'Bildgröße';
 
   @override
   String get noteSizeSmall => 'Klein';
@@ -2753,7 +2803,7 @@ class AppLocalizationsDe extends AppLocalizations {
   String get creatorStepSpells => 'Zauber';
 
   @override
-  String get creatorStepEquipment => 'Ausr?stung';
+  String get creatorStepEquipment => 'Ausrüstung';
 
   @override
   String get creatorStepHitPoints => 'Trefferpunkte';
@@ -2768,7 +2818,7 @@ class AppLocalizationsDe extends AppLocalizations {
   String get creatorRequired => 'Erforderlich';
 
   @override
-  String get creatorInvalidationTitle => 'Abh?ngige Auswahlen ersetzen?';
+  String get creatorInvalidationTitle => 'Abhängige Auswahlen ersetzen?';
 
   @override
   String creatorInvalidationMessage(Object steps) {
@@ -2862,7 +2912,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String creatorFeatBonuses(Object feat) {
-    return 'Attributserh?hungen durch $feat';
+    return 'Attributserhöhungen durch $feat';
   }
 
   @override
@@ -3110,7 +3160,7 @@ class AppLocalizationsDe extends AppLocalizations {
       'Prüfe jede Auswahl, bevor du den Charakter erstellst.';
 
   @override
-  String get creatorNoSelection => 'Nicht ausgew?hlt';
+  String get creatorNoSelection => 'Nicht ausgewählt';
 
   @override
   String get creatorFinalStats => 'Endwerte';

@@ -48,18 +48,14 @@ class FeatDetailPageState extends State<FeatDetailPage> {
     final grouped = groupWikiProficiencyGrants(mechanics.proficiencyGrants);
     for (final entry in grouped.entries) {
       facts.add(
-        WikiFact(
-          wikiProficiencyLabel(loc, entry.key),
-          entry.value.join(' · '),
-        ),
+        WikiFact(wikiProficiencyLabel(loc, entry.key), entry.value.join(' · ')),
       );
     }
-    final groupedExpertise =
-        groupWikiProficiencyGrants(mechanics.expertiseGrants);
+    final groupedExpertise = groupWikiProficiencyGrants(
+      mechanics.expertiseGrants,
+    );
     for (final entry in groupedExpertise.entries) {
-      facts.add(
-        WikiFact(loc.proficiency, entry.value.join(' · ')),
-      );
+      facts.add(WikiFact(loc.proficiency, entry.value.join(' · ')));
     }
     for (final grant in mechanics.spellGrants) {
       final parts = <String>[];
@@ -71,9 +67,7 @@ class FeatDetailPageState extends State<FeatDetailPage> {
           if (level != null) level == 0 ? loc.cantrip : '${loc.level} $level',
           if (className != null && className.isNotEmpty) className,
         ].where((part) => part.toString().isNotEmpty).join(' ');
-        parts.add(
-          prefix.isEmpty ? grant.name : '$prefix — ${grant.name}',
-        );
+        parts.add(prefix.isEmpty ? grant.name : '$prefix — ${grant.name}');
       }
       if (parts.isNotEmpty) {
         facts.add(WikiFact(loc.spells, parts.join(' · ')));
@@ -86,8 +80,7 @@ class FeatDetailPageState extends State<FeatDetailPage> {
           : humanizeWikiToken(modifier.category);
       facts.add(WikiFact(label, modifier.text.trim()));
     }
-    if (facts.isEmpty &&
-        feat.proficiency.trim().isNotEmpty) {
+    if (facts.isEmpty && feat.proficiency.trim().isNotEmpty) {
       facts.add(WikiFact(loc.proficiency, feat.proficiency.trim()));
     }
     return facts;
@@ -148,7 +141,11 @@ class FeatDetailPageState extends State<FeatDetailPage> {
                         destructive: true,
                       );
                       if (confirmed == true && context.mounted) {
-                        await runWikiDelete(context, widget.onDelete, feat.name);
+                        await runWikiDelete(
+                          context,
+                          widget.onDelete,
+                          feat.name,
+                        );
                       }
                     },
                   ),

@@ -20,25 +20,25 @@ class WikiDescriptionBlock {
   final List<List<String>> tableRows;
 
   const WikiDescriptionBlock.heading(this.text)
-      : kind = WikiDescriptionBlockKind.heading,
-        bullets = const [],
-        tableRows = const [];
+    : kind = WikiDescriptionBlockKind.heading,
+      bullets = const [],
+      tableRows = const [];
   const WikiDescriptionBlock.paragraph(this.text)
-      : kind = WikiDescriptionBlockKind.paragraph,
-        bullets = const [],
-        tableRows = const [];
+    : kind = WikiDescriptionBlockKind.paragraph,
+      bullets = const [],
+      tableRows = const [];
   const WikiDescriptionBlock.source(this.text)
-      : kind = WikiDescriptionBlockKind.source,
-        bullets = const [],
-        tableRows = const [];
+    : kind = WikiDescriptionBlockKind.source,
+      bullets = const [],
+      tableRows = const [];
   const WikiDescriptionBlock.bullets(this.bullets)
-      : kind = WikiDescriptionBlockKind.bullets,
-        text = '',
-        tableRows = const [];
+    : kind = WikiDescriptionBlockKind.bullets,
+      text = '',
+      tableRows = const [];
   const WikiDescriptionBlock.table(this.tableRows)
-      : kind = WikiDescriptionBlockKind.table,
-        text = '',
-        bullets = const [];
+    : kind = WikiDescriptionBlockKind.table,
+      text = '',
+      bullets = const [];
 }
 
 final _bulletPattern = RegExp(
@@ -139,10 +139,7 @@ List<WikiDescriptionBlock> parseWikiDescription(
     if (line.contains('|')) {
       final rows = <List<String>>[];
       while (i < content.length && content[i].contains('|')) {
-        final cells = content[i]
-            .split('|')
-            .map((cell) => cell.trim())
-            .toList();
+        final cells = content[i].split('|').map((cell) => cell.trim()).toList();
         if (cells.isNotEmpty) rows.add(cells);
         i++;
       }
@@ -154,14 +151,18 @@ List<WikiDescriptionBlock> parseWikiDescription(
 
     final special = _standaloneHeadingPattern.firstMatch(line);
     if (special != null) {
-      blocks.add(WikiDescriptionBlock.heading(_titleCaseHeading(special.group(1)!)));
+      blocks.add(
+        WikiDescriptionBlock.heading(_titleCaseHeading(special.group(1)!)),
+      );
       i++;
       continue;
     }
 
     final inline = _inlineHeadingPattern.firstMatch(line);
     if (inline != null) {
-      blocks.add(WikiDescriptionBlock.heading(_titleCaseHeading(inline.group(1)!)));
+      blocks.add(
+        WikiDescriptionBlock.heading(_titleCaseHeading(inline.group(1)!)),
+      );
       final remainder = inline.group(2)!.trim();
       if (remainder.isNotEmpty) {
         blocks.add(WikiDescriptionBlock.paragraph(remainder));
@@ -299,10 +300,7 @@ class WikiFormattedDescription extends StatelessWidget {
                           const SizedBox(width: 10),
                           Expanded(
                             child: bullet.label == null
-                                ? WikiLinkedText(
-                                    bullet.text,
-                                    style: bodyStyle,
-                                  )
+                                ? WikiLinkedText(bullet.text, style: bodyStyle)
                                 : WikiLinkedText(
                                     bullet.text,
                                     style: bodyStyle,
@@ -343,9 +341,7 @@ class WikiFormattedDescription extends StatelessWidget {
               for (var r = 0; r < rows.length; r++)
                 TableRow(
                   decoration: r == 0
-                      ? BoxDecoration(
-                          color: p.surface.withValues(alpha: 0.6),
-                        )
+                      ? BoxDecoration(color: p.surface.withValues(alpha: 0.6))
                       : null,
                   children: [
                     for (var c = 0; c < columns; c++)
@@ -359,8 +355,9 @@ class WikiFormattedDescription extends StatelessWidget {
                           style: TextStyle(
                             fontFamily: 'Inter',
                             fontSize: 12.5,
-                            fontWeight:
-                                r == 0 ? FontWeight.w700 : FontWeight.w500,
+                            fontWeight: r == 0
+                                ? FontWeight.w700
+                                : FontWeight.w500,
                             height: 1.35,
                             color: r == 0 ? p.gold : p.textPrimary,
                           ),

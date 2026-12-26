@@ -405,7 +405,7 @@ class CreateCreaturePageState extends State<CreateCreaturePage> {
         Row(
           children: [
             Text(
-              loc.feats,
+              loc.traits,
               style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
             ),
             const Spacer(),
@@ -974,20 +974,20 @@ class CreatureDetailPage extends StatelessWidget {
     this.onDelete,
   });
 
-  String _sizeLabel(String raw) {
+  String _sizeLabel(String raw, AppLocalizations loc) {
     switch (raw.trim().toUpperCase()) {
       case 'T':
-        return 'Tiny';
+        return loc.sizeTiny;
       case 'S':
-        return 'Small';
+        return loc.sizeSmall;
       case 'M':
-        return 'Medium';
+        return loc.sizeMedium;
       case 'L':
-        return 'Large';
+        return loc.sizeLarge;
       case 'H':
-        return 'Huge';
+        return loc.sizeHuge;
       case 'G':
-        return 'Gargantuan';
+        return loc.sizeGargantuan;
       default:
         return raw.trim();
     }
@@ -1015,7 +1015,7 @@ class CreatureDetailPage extends StatelessWidget {
         WikiFact(loc.movement, creature.speed.trim()),
       if (creature.cr.trim().isNotEmpty) WikiFact(loc.cr, creature.cr.trim()),
       if (creature.size.trim().isNotEmpty)
-        WikiFact(loc.size, _sizeLabel(creature.size)),
+        WikiFact(loc.size, _sizeLabel(creature.size, loc)),
       if (creature.type.trim().isNotEmpty)
         WikiFact(loc.type, creature.type.trim()),
       if (creature.alignment.trim().isNotEmpty)
@@ -1169,7 +1169,7 @@ class CreatureDetailPage extends StatelessWidget {
         if (creature.cr.trim().isNotEmpty)
           WikiHeroBadge('${loc.cr} ${creature.cr.trim()}'),
         if (creature.size.trim().isNotEmpty)
-          WikiHeroBadge(_sizeLabel(creature.size)),
+          WikiHeroBadge(_sizeLabel(creature.size, loc)),
         if (creature.type.trim().isNotEmpty)
           WikiHeroBadge(creature.type.trim()),
       ],

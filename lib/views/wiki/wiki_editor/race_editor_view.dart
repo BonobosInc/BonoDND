@@ -486,7 +486,7 @@ class _ProficiencySelectorState extends State<ProficiencySelector> {
     final loc = AppLocalizations.of(context)!;
 
     return AlertDialog(
-      title: Text('Select ${loc.abilities}'),
+      title: Text(AppLocalizations.of(context)!.selectAbilities),
       content: SizedBox(
         width: double.maxFinite,
         child: ListView.builder(
@@ -641,7 +641,7 @@ class _AbilityModifierSelectorState extends State<AbilityModifierSelector> {
     final loc = AppLocalizations.of(context)!;
 
     return AlertDialog(
-      title: const Text('Select Ability Score Increases'),
+      title: Text(AppLocalizations.of(context)!.selectAbilityIncreases),
       content: SizedBox(
         width: double.maxFinite,
         child: ListView.builder(
@@ -671,13 +671,13 @@ class _AbilityModifierSelectorState extends State<AbilityModifierSelector> {
                     ),
                     DndDropdownButton<int?>(
                       value: currentValue,
-                      hint: const Text('None'),
+                      hint: Text(AppLocalizations.of(context)!.creatorNone),
                       dropdownColor: AppColors.cardColor,
                       items: [
                         DropdownMenuItem<int?>(
                           value: null,
                           child: Text(
-                            'None',
+                            AppLocalizations.of(context)!.creatorNone,
                             style: TextStyle(color: AppColors.textColorLight),
                           ),
                         ),

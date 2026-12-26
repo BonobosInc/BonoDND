@@ -25,6 +25,7 @@ class LobbyPage extends StatefulWidget {
   List<Character>? profiles;
   final ProfileManager profileManager;
   final WikiParser? wikiParser;
+  final VoidCallback? onCreateCharacter;
 
   LobbyPage({
     super.key,
@@ -33,6 +34,7 @@ class LobbyPage extends StatefulWidget {
     required this.profiles,
     required this.profileManager,
     this.wikiParser,
+    this.onCreateCharacter,
   });
 
   @override
@@ -192,6 +194,7 @@ class _LobbyPageState extends State<LobbyPage> {
   }
 
   Future<void> _promptJoinServer(String ip, int port) async {
+    final loc = AppLocalizations.of(context)!;
     final client = widget._client ??= DnDClient();
     if (client.isConnected &&
         client.connectedIp == ip &&
@@ -201,7 +204,7 @@ class _LobbyPageState extends State<LobbyPage> {
         MaterialPageRoute(
           builder: (_) => ClientPage(
             client: client,
-            playerName: client.playerName ?? 'Unknown Player',
+            playerName: client.playerName ?? loc.unknownPlayer,
             isFromLobby: false,
             profileManager: widget.profileManager,
           ),
@@ -327,23 +330,42 @@ class _LobbyPageState extends State<LobbyPage> {
                       : () => Navigator.of(dialogContext).pop(),
                   child: Text(loc.cancel),
                 ),
-                FilledButton(
-                  onPressed: joining ? null : submit,
-                  child: joining
-                      ? Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            SizedBox(
-                              width: 16,
-                              height: 16,
-                              child: CircularProgressIndicator(strokeWidth: 2),
-                            ),
-                            const SizedBox(width: 8),
-                            Text(loc.connectingToSession),
-                          ],
-                        )
-                      : Text(loc.join),
-                ),
+                if ((widget.profiles ?? const []).isEmpty &&
+                    widget.onCreateCharacter != null)
+                  FilledButton(
+                    onPressed: joining
+                        ? null
+                        : () {
+                            Navigator.of(dialogContext).pop();
+                            Navigator.of(this.context).pop();
+                            Future<void>.microtask(
+                              () => widget.onCreateCharacter!(),
+                            );
+                          },
+                    child: Text(loc.createnewchar),
+                  )
+                else
+                  FilledButton(
+                    onPressed: joining || (widget.profiles ?? const []).isEmpty
+                        ? null
+                        : submit,
+                    child: joining
+                        ? Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              SizedBox(
+                                width: 16,
+                                height: 16,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              Text(loc.connectingToSession),
+                            ],
+                          )
+                        : Text(loc.join),
+                  ),
               ],
             );
           },
