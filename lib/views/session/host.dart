@@ -199,7 +199,11 @@ class _HostPageState extends State<HostPage> {
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 900),
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 18, 16, 16),
+              padding: DndInsets.resolve(
+                context,
+                const EdgeInsets.fromLTRB(16, 18, 16, 16),
+                includeBottom: false,
+              ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -249,6 +253,10 @@ class _HostPageState extends State<HostPage> {
                           );
                         }
                         return ListView.builder(
+                          padding: DndInsets.scrollPadding(
+                            context,
+                            EdgeInsets.zero,
+                          ),
                           itemCount: players.length,
                           itemBuilder: (context, index) {
                             final player = players[index];

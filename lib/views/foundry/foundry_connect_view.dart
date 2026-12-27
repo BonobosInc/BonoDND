@@ -149,7 +149,7 @@ class _FoundryConnectViewState extends State<FoundryConnectView> {
         title: loc.foundryConnect,
         iconAsset: DndIcons.logoFoundry,
       ),
-      body: SingleChildScrollView(
+      body: DndSafeScrollView(
         padding: const EdgeInsets.fromLTRB(16, 20, 16, 36),
         child: Center(
           child: ConstrainedBox(

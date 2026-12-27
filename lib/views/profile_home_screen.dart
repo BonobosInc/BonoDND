@@ -1270,7 +1270,7 @@ class ProfileHomeScreenState extends State<ProfileHomeScreen> with RouteAware {
                             ? 16.0
                             : (width < 1200 ? 24.0 : 32.0);
 
-                        return SingleChildScrollView(
+                        return DndSafeScrollView(
                           padding: EdgeInsets.fromLTRB(
                             horizontalPadding,
                             isCompact ? 16 : 24,

@@ -1517,7 +1517,11 @@ class WikiPageState extends State<WikiPage> {
           onRefresh: () => _loadHub(showLoading: false),
           child: ListView(
             physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.fromLTRB(16, 18, 16, 96),
+            padding: DndInsets.scrollPadding(
+              context,
+              const EdgeInsets.fromLTRB(16, 18, 16, 96),
+              clearFloatingActionButton: !widget.importFeat,
+            ),
             children: [
               Text(
                 loc.compendiumSubtitle,

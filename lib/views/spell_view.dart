@@ -1139,7 +1139,7 @@ class SpellManagementPageState extends State<SpellManagementPage> {
         leading: widget.leading,
       ),
       body: DndBackdrop(
-        child: SingleChildScrollView(
+        child: DndSafeScrollView(
           padding: const EdgeInsets.fromLTRB(16, 20, 16, 36),
           child: Center(
             child: ConstrainedBox(

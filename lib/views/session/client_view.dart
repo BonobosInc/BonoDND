@@ -344,7 +344,11 @@ class _ClientPageState extends State<ClientPage> {
         body: _sessionEnded
             ? _buildSessionEnded(loc)
             : Padding(
-                padding: const EdgeInsets.fromLTRB(16, 18, 16, 16),
+                padding: DndInsets.resolve(
+                  context,
+                  const EdgeInsets.fromLTRB(16, 18, 16, 16),
+                  includeBottom: false,
+                ),
                 child: Center(
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 900),
@@ -368,6 +372,10 @@ class _ClientPageState extends State<ClientPage> {
                                   message: loc.noPlayersConnected,
                                 )
                               : ListView.builder(
+                                  padding: DndInsets.scrollPadding(
+                                    context,
+                                    EdgeInsets.zero,
+                                  ),
                                   itemCount: _players.length,
                                   itemBuilder: (context, index) {
                                     final player = _players[index];

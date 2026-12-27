@@ -596,9 +596,10 @@ class _CharacterCreatorPageState extends State<CharacterCreatorPage> {
   ) {
     final p = DndPalette.of(context);
     final step = draft.currentStep;
-    return SingleChildScrollView(
+    return DndSafeScrollView(
       controller: _scrollController,
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
+      includeBottom: false,
       child: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 900),
@@ -687,102 +688,87 @@ class _CharacterCreatorPageState extends State<CharacterCreatorPage> {
     final p = DndPalette.of(context);
     final step = draft.currentStep;
     final isReview = step == CreatorStepId.review;
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: p.surface,
-        border: Border(top: BorderSide(color: p.border)),
-      ),
-      child: SafeArea(
-        top: false,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-          child: Center(
-            heightFactor: 1.0,
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 900),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Row(
-                      children: [
-                        if (!draft.isFirstStep)
-                          Flexible(
-                            child: OutlinedButton(
-                              key: const ValueKey('creator-footer-back'),
-                              onPressed: _isSaving ? null : draft.goBack,
-                              child: Text(
-                                loc.creatorBack,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ),
-                          ),
-                        if (!isReview &&
-                            draft.allStepsComplete &&
-                            draft.canContinueCurrent) ...[
-                          const SizedBox(width: 6),
-                          Flexible(
-                            child: TextButton(
-                              key: const ValueKey('creator-back-to-review'),
-                              onPressed: _isSaving
-                                  ? null
-                                  : () => draft.goToStep(CreatorStepId.review),
-                              child: Text(
-                                loc.creatorBackToReview,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ],
+    return DndFooterBar(
+      maxWidth: 900,
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      color: p.surface,
+      borderColor: p.border,
+      child: Row(
+        children: [
+          Expanded(
+            child: Row(
+              children: [
+                if (!draft.isFirstStep)
+                  Flexible(
+                    child: OutlinedButton(
+                      key: const ValueKey('creator-footer-back'),
+                      onPressed: _isSaving ? null : draft.goBack,
+                      child: Text(
+                        loc.creatorBack,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
                     ),
                   ),
-                  const SizedBox(width: 8),
+                if (!isReview &&
+                    draft.allStepsComplete &&
+                    draft.canContinueCurrent) ...[
+                  const SizedBox(width: 6),
                   Flexible(
-                    child: Align(
-                      alignment: Alignment.centerRight,
-                      heightFactor: 1.0,
-                      child: isReview
-                          ? FilledButton.icon(
-                              key: const ValueKey('creator-create'),
-                              onPressed: _isSaving || !draft.canCreate
-                                  ? null
-                                  : _onCreate,
-                              icon: _isSaving
-                                  ? DndCircularProgressIndicator(
-                                      size: DndSpinnerSize.compact,
-                                      color: p.onGold,
-                                    )
-                                  : const Icon(Icons.check_rounded, size: 18),
-                              label: Text(
-                                _isSaving
-                                    ? loc.creatorSaving
-                                    : loc.creatorCreateCharacter,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            )
-                          : FilledButton.icon(
-                              key: const ValueKey('creator-continue'),
-                              onPressed: _isSaving ? null : _onContinue,
-                              icon: const Icon(
-                                Icons.arrow_forward_rounded,
-                                size: 18,
-                              ),
-                              label: Text(
-                                loc.creatorContinue,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ),
+                    child: TextButton(
+                      key: const ValueKey('creator-back-to-review'),
+                      onPressed: _isSaving
+                          ? null
+                          : () => draft.goToStep(CreatorStepId.review),
+                      child: Text(
+                        loc.creatorBackToReview,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
                     ),
                   ),
                 ],
-              ),
+              ],
             ),
           ),
-        ),
+          const SizedBox(width: 8),
+          Flexible(
+            child: Align(
+              alignment: Alignment.centerRight,
+              heightFactor: 1.0,
+              child: isReview
+                  ? FilledButton.icon(
+                      key: const ValueKey('creator-create'),
+                      onPressed: _isSaving || !draft.canCreate
+                          ? null
+                          : _onCreate,
+                      icon: _isSaving
+                          ? DndCircularProgressIndicator(
+                              size: DndSpinnerSize.compact,
+                              color: p.onGold,
+                            )
+                          : const Icon(Icons.check_rounded, size: 18),
+                      label: Text(
+                        _isSaving
+                            ? loc.creatorSaving
+                            : loc.creatorCreateCharacter,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    )
+                  : FilledButton.icon(
+                      key: const ValueKey('creator-continue'),
+                      onPressed: _isSaving ? null : _onContinue,
+                      icon: const Icon(Icons.arrow_forward_rounded, size: 18),
+                      label: Text(
+                        loc.creatorContinue,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+            ),
+          ),
+        ],
       ),
     );
   }

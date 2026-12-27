@@ -378,7 +378,8 @@ class _LobbyPageState extends State<LobbyPage> {
     final loc = AppLocalizations.of(context)!;
     final p = DndPalette.of(context);
     return Center(
-      child: SingleChildScrollView(
+      child: DndSafeScrollView(
+        padding: const EdgeInsets.only(bottom: 20),
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 460),
           child: Column(
@@ -517,13 +518,18 @@ class _LobbyPageState extends State<LobbyPage> {
         const SizedBox(height: 10),
         Expanded(child: content),
         const SizedBox(height: 10),
-        DndSecondaryButton(
-          label: loc.connectByIp,
-          iconAsset: DndIcons.explore,
-          expand: true,
-          onPressed: _promptManualConnect,
+        SafeArea(
+          top: false,
+          child: Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: DndSecondaryButton(
+              label: loc.connectByIp,
+              iconAsset: DndIcons.explore,
+              expand: true,
+              onPressed: _promptManualConnect,
+            ),
+          ),
         ),
-        const SizedBox(height: 10),
       ],
     );
   }
@@ -532,7 +538,8 @@ class _LobbyPageState extends State<LobbyPage> {
     final loc = AppLocalizations.of(context)!;
     final p = DndPalette.of(context);
     return Center(
-      child: SingleChildScrollView(
+      child: DndSafeScrollView(
+        padding: const EdgeInsets.only(bottom: 20),
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 480),
           child: Column(
@@ -627,7 +634,11 @@ class _LobbyPageState extends State<LobbyPage> {
             : null,
       ),
       body: Padding(
-        padding: const EdgeInsets.all(20),
+        padding: DndInsets.resolve(
+          context,
+          const EdgeInsets.fromLTRB(20, 20, 20, 0),
+          includeBottom: false,
+        ),
         child: AnimatedSwitcher(
           duration: const Duration(milliseconds: 300),
           child: isHosting

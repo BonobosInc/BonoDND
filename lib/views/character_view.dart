@@ -1404,7 +1404,11 @@ class _CharacterMorePage extends StatelessWidget {
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 720),
             child: ListView(
-              padding: const EdgeInsets.fromLTRB(16, 20, 16, 36),
+              padding: DndInsets.scrollPadding(
+                context,
+                const EdgeInsets.fromLTRB(16, 20, 16, 36),
+                includeBottom: false,
+              ),
               children: [
                 DndActionTile(
                   title: loc.characterProfile,

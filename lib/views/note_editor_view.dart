@@ -1164,21 +1164,24 @@ class _NoteEditorPageState extends State<NoteEditorPage>
               child: Stack(
                 children: [
                   Positioned.fill(
-                    child: InteractiveViewer(
-                      minScale: 0.8,
-                      maxScale: 5,
-                      child: Center(
-                        child: AspectRatio(
-                          aspectRatio: aspect,
-                          child: NoteImageView(
-                            path: path,
-                            annotation: attachment?.drawing,
-                            fit: BoxFit.contain,
-                            errorBuilder: (_, _, _) => const Center(
-                              child: Icon(
-                                Icons.broken_image_outlined,
-                                color: Colors.white70,
-                                size: 48,
+                    child: SafeArea(
+                      top: false,
+                      child: InteractiveViewer(
+                        minScale: 0.8,
+                        maxScale: 5,
+                        child: Center(
+                          child: AspectRatio(
+                            aspectRatio: aspect,
+                            child: NoteImageView(
+                              path: path,
+                              annotation: attachment?.drawing,
+                              fit: BoxFit.contain,
+                              errorBuilder: (_, _, _) => const Center(
+                                child: Icon(
+                                  Icons.broken_image_outlined,
+                                  color: Colors.white70,
+                                  size: 48,
+                                ),
                               ),
                             ),
                           ),
@@ -1821,10 +1824,7 @@ class _NoteEditorPageState extends State<NoteEditorPage>
                     label,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontFamily: 'Inter',
-                      fontSize: 12.5,
-                    ),
+                    style: const TextStyle(fontFamily: 'Inter', fontSize: 12.5),
                   ),
                 ),
               ],
@@ -1834,35 +1834,29 @@ class _NoteEditorPageState extends State<NoteEditorPage>
       );
     }
 
-    return Container(
-      decoration: BoxDecoration(
-        color: p.surface,
-        border: Border(top: BorderSide(color: p.border)),
-      ),
-      child: SafeArea(
-        top: false,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
-          child: Row(
-            children: [
-              action(
-                icon: Icons.notes_rounded,
-                label: loc.noteAddText,
-                onTap: _appendTextBlock,
-              ),
-              action(
-                icon: Icons.image_outlined,
-                label: loc.noteAddImage,
-                onTap: () => unawaited(_addImage()),
-              ),
-              action(
-                icon: Icons.brush_rounded,
-                label: loc.noteAddDrawing,
-                onTap: () => unawaited(_addDrawing()),
-              ),
-            ],
+    return DndFooterBar(
+      maxWidth: 900,
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+      color: p.surface,
+      borderColor: p.border,
+      child: Row(
+        children: [
+          action(
+            icon: Icons.notes_rounded,
+            label: loc.noteAddText,
+            onTap: _appendTextBlock,
           ),
-        ),
+          action(
+            icon: Icons.image_outlined,
+            label: loc.noteAddImage,
+            onTap: () => unawaited(_addImage()),
+          ),
+          action(
+            icon: Icons.brush_rounded,
+            label: loc.noteAddDrawing,
+            onTap: () => unawaited(_addDrawing()),
+          ),
+        ],
       ),
     );
   }
@@ -1882,6 +1876,8 @@ class _NoteEditorPageState extends State<NoteEditorPage>
     final firstTextKey = _blocks.where((b) => b.isText).isNotEmpty
         ? _blocks.firstWhere((b) => b.isText).key
         : null;
+    final showActionBar =
+        !_loadingDocument && !_documentLoadFailed && !_readOnly;
 
     return PopScope(
       canPop: false,
@@ -1924,220 +1920,241 @@ class _NoteEditorPageState extends State<NoteEditorPage>
           ],
         ),
         body: DndBackdrop(
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 900),
-              child: Column(
-                children: [
-                  if (_readOnly)
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
-                      child: Container(
-                        key: const ValueKey('note-readonly-banner'),
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 9,
-                        ),
-                        decoration: BoxDecoration(
-                          color: p.surfaceAlt.withValues(alpha: 0.6),
-                          borderRadius: BorderRadius.circular(DndRadius.md),
-                          border: Border.all(color: p.border),
-                        ),
-                        child: Row(
-                          children: [
-                            Icon(
-                              Icons.lock_outline_rounded,
-                              size: 16,
-                              color: p.gold,
-                            ),
-                            const SizedBox(width: 8),
-                            Expanded(
-                              child: Text(
-                                loc.noteReadOnlyBanner,
-                                style: TextStyle(
-                                  fontFamily: 'Inter',
-                                  fontSize: 12.5,
-                                  height: 1.35,
-                                  fontWeight: FontWeight.w500,
-                                  color: p.textSecondary,
-                                ),
+          child: Column(
+            children: [
+              Expanded(
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 900),
+                    child: Column(
+                      children: [
+                        if (_readOnly)
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
+                            child: Container(
+                              key: const ValueKey('note-readonly-banner'),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                                vertical: 9,
                               ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  Padding(
-                    padding: EdgeInsets.fromLTRB(
-                      16,
-                      _readOnly ? 10 : 14,
-                      16,
-                      0,
-                    ),
-                    child: TextField(
-                      key: const ValueKey('note-title-field'),
-                      controller: _titleController,
-                      enabled: !_documentLoadFailed,
-                      readOnly: _readOnly,
-                      onChanged: _readOnly || _documentLoadFailed
-                          ? null
-                          : (_) => _onChanged(),
-                      textInputAction: TextInputAction.next,
-                      style: Theme.of(context).textTheme.titleLarge,
-                      decoration: InputDecoration(
-                        hintText: _readOnly ? null : loc.noteTitleHint,
-                        isDense: true,
-                        contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 14,
-                          vertical: 14,
-                        ),
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(DndRadius.md),
-                        ),
-                      ),
-                    ),
-                  ),
-                  if (_readOnly)
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
-                      child: InputDecorator(
-                        key: const ValueKey('note-category-readonly'),
-                        decoration: InputDecoration(
-                          labelText: loc.noteCategory,
-                          isDense: true,
-                          contentPadding: const EdgeInsets.symmetric(
-                            horizontal: 12,
-                            vertical: 12,
-                          ),
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(DndRadius.md),
-                          ),
-                        ),
-                        child: Text(
-                          _category == null
-                              ? loc.noCategory
-                              : _categoryLabel(loc, _category!),
-                        ),
-                      ),
-                    )
-                  else
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
-                      child: DndDropdownButtonFormField<String>(
-                        key: const ValueKey('note-category-field'),
-                        initialValue: _category ?? '',
-                        dropdownColor: p.cardElevated,
-                        decoration: InputDecoration(
-                          labelText: loc.noteCategory,
-                          isDense: true,
-                          contentPadding: const EdgeInsets.symmetric(
-                            horizontal: 12,
-                            vertical: 12,
-                          ),
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(DndRadius.md),
-                          ),
-                        ),
-                        items: items,
-                        onChanged: _documentLoadFailed
-                            ? null
-                            : (value) {
-                                setState(() {
-                                  _category = value == null || value.isEmpty
-                                      ? null
-                                      : value;
-                                });
-                                _onChanged();
-                              },
-                      ),
-                    ),
-                  const SizedBox(height: 10),
-                  Expanded(
-                    child: _loadingDocument
-                        ? const DndLoadingState()
-                        : _documentLoadFailed
-                        ? Center(
-                            child: Padding(
-                              padding: const EdgeInsets.all(24),
-                              child: Column(
-                                mainAxisSize: MainAxisSize.min,
+                              decoration: BoxDecoration(
+                                color: p.surfaceAlt.withValues(alpha: 0.6),
+                                borderRadius: BorderRadius.circular(
+                                  DndRadius.md,
+                                ),
+                                border: Border.all(color: p.border),
+                              ),
+                              child: Row(
                                 children: [
-                                  DndIconBadge(
-                                    asset: DndIcons.hazard,
-                                    size: 64,
-                                    iconSize: 32,
-                                    color: p.error,
+                                  Icon(
+                                    Icons.lock_outline_rounded,
+                                    size: 16,
+                                    color: p.gold,
                                   ),
-                                  const SizedBox(height: 16),
-                                  Text(
-                                    loc.noteLoadFailedTitle,
-                                    textAlign: TextAlign.center,
-                                    style: Theme.of(context)
-                                        .textTheme
-                                        .titleLarge,
-                                  ),
-                                  const SizedBox(height: 8),
-                                  Text(
-                                    loc.noteLoadFailedMessage,
-                                    textAlign: TextAlign.center,
-                                    style: TextStyle(
-                                      fontFamily: 'Inter',
-                                      fontSize: 13.5,
-                                      height: 1.45,
-                                      color: p.textSecondary,
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: Text(
+                                      loc.noteReadOnlyBanner,
+                                      style: TextStyle(
+                                        fontFamily: 'Inter',
+                                        fontSize: 12.5,
+                                        height: 1.35,
+                                        fontWeight: FontWeight.w500,
+                                        color: p.textSecondary,
+                                      ),
                                     ),
-                                  ),
-                                  const SizedBox(height: 18),
-                                  DndPrimaryButton(
-                                    label: loc.retry,
-                                    onPressed: _retryLoadDocument,
-                                  ),
-                                  const SizedBox(height: 10),
-                                  TextButton(
-                                    onPressed: _continueDocumentReadOnly,
-                                    child: Text(loc.noteLoadReadOnly),
                                   ),
                                 ],
                               ),
                             ),
-                          )
-                        : ReorderableListView.builder(
-                            padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
-                            buildDefaultDragHandles: false,
-                            itemCount: _blocks.length,
-                            onReorderItem: _readOnly ? (_, _) {} : _onReorder,
-                            itemBuilder: (context, index) {
-                              final entry = _blocks[index];
-                              return Padding(
-                                key: ValueKey(entry.key),
-                                padding: const EdgeInsets.only(bottom: 10),
-                                child: entry.isText
-                                    ? _buildTextBlock(
-                                        context,
-                                        entry,
-                                        index,
-                                        loc,
-                                        p,
-                                        isPrimary: entry.key == firstTextKey,
-                                      )
-                                    : _buildMediaBlock(
-                                        context,
-                                        entry,
-                                        index,
-                                        loc,
-                                        p,
-                                      ),
-                              );
-                            },
                           ),
+                        Padding(
+                          padding: EdgeInsets.fromLTRB(
+                            16,
+                            _readOnly ? 10 : 14,
+                            16,
+                            0,
+                          ),
+                          child: TextField(
+                            key: const ValueKey('note-title-field'),
+                            controller: _titleController,
+                            enabled: !_documentLoadFailed,
+                            readOnly: _readOnly,
+                            onChanged: _readOnly || _documentLoadFailed
+                                ? null
+                                : (_) => _onChanged(),
+                            textInputAction: TextInputAction.next,
+                            style: Theme.of(context).textTheme.titleLarge,
+                            decoration: InputDecoration(
+                              hintText: _readOnly ? null : loc.noteTitleHint,
+                              isDense: true,
+                              contentPadding: const EdgeInsets.symmetric(
+                                horizontal: 14,
+                                vertical: 14,
+                              ),
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(
+                                  DndRadius.md,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                        if (_readOnly)
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+                            child: InputDecorator(
+                              key: const ValueKey('note-category-readonly'),
+                              decoration: InputDecoration(
+                                labelText: loc.noteCategory,
+                                isDense: true,
+                                contentPadding: const EdgeInsets.symmetric(
+                                  horizontal: 12,
+                                  vertical: 12,
+                                ),
+                                border: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(
+                                    DndRadius.md,
+                                  ),
+                                ),
+                              ),
+                              child: Text(
+                                _category == null
+                                    ? loc.noCategory
+                                    : _categoryLabel(loc, _category!),
+                              ),
+                            ),
+                          )
+                        else
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+                            child: DndDropdownButtonFormField<String>(
+                              key: const ValueKey('note-category-field'),
+                              initialValue: _category ?? '',
+                              dropdownColor: p.cardElevated,
+                              decoration: InputDecoration(
+                                labelText: loc.noteCategory,
+                                isDense: true,
+                                contentPadding: const EdgeInsets.symmetric(
+                                  horizontal: 12,
+                                  vertical: 12,
+                                ),
+                                border: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(
+                                    DndRadius.md,
+                                  ),
+                                ),
+                              ),
+                              items: items,
+                              onChanged: _documentLoadFailed
+                                  ? null
+                                  : (value) {
+                                      setState(() {
+                                        _category =
+                                            value == null || value.isEmpty
+                                            ? null
+                                            : value;
+                                      });
+                                      _onChanged();
+                                    },
+                            ),
+                          ),
+                        const SizedBox(height: 10),
+                        Expanded(
+                          child: _loadingDocument
+                              ? const DndLoadingState()
+                              : _documentLoadFailed
+                              ? Center(
+                                  child: Padding(
+                                    padding: const EdgeInsets.all(24),
+                                    child: Column(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        DndIconBadge(
+                                          asset: DndIcons.hazard,
+                                          size: 64,
+                                          iconSize: 32,
+                                          color: p.error,
+                                        ),
+                                        const SizedBox(height: 16),
+                                        Text(
+                                          loc.noteLoadFailedTitle,
+                                          textAlign: TextAlign.center,
+                                          style: Theme.of(context)
+                                              .textTheme
+                                              .titleLarge,
+                                        ),
+                                        const SizedBox(height: 8),
+                                        Text(
+                                          loc.noteLoadFailedMessage,
+                                          textAlign: TextAlign.center,
+                                          style: TextStyle(
+                                            fontFamily: 'Inter',
+                                            fontSize: 13.5,
+                                            height: 1.45,
+                                            color: p.textSecondary,
+                                          ),
+                                        ),
+                                        const SizedBox(height: 18),
+                                        DndPrimaryButton(
+                                          label: loc.retry,
+                                          onPressed: _retryLoadDocument,
+                                        ),
+                                        const SizedBox(height: 10),
+                                        TextButton(
+                                          onPressed: _continueDocumentReadOnly,
+                                          child: Text(loc.noteLoadReadOnly),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                )
+                              : ReorderableListView.builder(
+                                  padding: DndInsets.resolve(
+                                    context,
+                                    const EdgeInsets.fromLTRB(16, 4, 16, 24),
+                                    includeBottom: !showActionBar,
+                                  ),
+                                  buildDefaultDragHandles: false,
+                                  itemCount: _blocks.length,
+                                  onReorderItem: _readOnly
+                                      ? (_, _) {}
+                                      : _onReorder,
+                                  itemBuilder: (context, index) {
+                                    final entry = _blocks[index];
+                                    return Padding(
+                                      key: ValueKey(entry.key),
+                                      padding: const EdgeInsets.only(
+                                        bottom: 10,
+                                      ),
+                                      child: entry.isText
+                                          ? _buildTextBlock(
+                                              context,
+                                              entry,
+                                              index,
+                                              loc,
+                                              p,
+                                              isPrimary:
+                                                  entry.key == firstTextKey,
+                                            )
+                                          : _buildMediaBlock(
+                                              context,
+                                              entry,
+                                              index,
+                                              loc,
+                                              p,
+                                            ),
+                                    );
+                                  },
+                                ),
+                        ),
+                      ],
+                    ),
                   ),
-                  if (!_loadingDocument &&
-                      !_documentLoadFailed &&
-                      !_readOnly)
-                    _buildActionBar(context, loc, p),
-                ],
+                ),
               ),
-            ),
+              if (showActionBar) _buildActionBar(context, loc, p),
+            ],
           ),
         ),
       ),

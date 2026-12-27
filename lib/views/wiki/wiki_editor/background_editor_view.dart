@@ -179,7 +179,7 @@ class AddBackgroundPageState extends State<AddBackgroundPage> {
             WikiEditorSaveButton(isSaving: _saving, onPressed: _saveBackground),
           ],
         ),
-        body: SingleChildScrollView(
+        body: DndSafeScrollView(
           padding: const EdgeInsets.all(16.0),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,

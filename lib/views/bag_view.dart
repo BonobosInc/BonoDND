@@ -446,7 +446,7 @@ class BagPageState extends State<BagPage> {
         leading: widget.leading,
       ),
       body: DndBackdrop(
-        child: SingleChildScrollView(
+        child: DndSafeScrollView(
           controller: _scrollController,
           padding: const EdgeInsets.fromLTRB(16, 20, 16, 36),
           child: Center(

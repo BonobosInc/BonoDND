@@ -157,7 +157,7 @@ class CreateCreaturePageState extends State<CreateCreaturePage> {
       ),
       body: Padding(
         padding: const EdgeInsets.all(16.0),
-        child: SingleChildScrollView(
+        child: DndSafeScrollView(
           child: Column(
             children: [
               Row(

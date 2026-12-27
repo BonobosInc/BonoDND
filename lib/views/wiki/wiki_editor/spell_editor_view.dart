@@ -167,7 +167,7 @@ class AddSpellPageState extends State<AddSpellPage> {
             WikiEditorSaveButton(isSaving: _saving, onPressed: _saveSpell),
           ],
         ),
-        body: SingleChildScrollView(
+        body: DndSafeScrollView(
           padding: const EdgeInsets.all(16.0),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,

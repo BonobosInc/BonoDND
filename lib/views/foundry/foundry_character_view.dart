@@ -193,7 +193,10 @@ class _FoundryCharacterViewState extends State<FoundryCharacterView> {
           _buildDrawerHeader(loc),
           Expanded(
             child: ListView(
-              padding: const EdgeInsets.fromLTRB(10, 12, 10, 8),
+              padding: DndInsets.scrollPadding(
+                context,
+                const EdgeInsets.fromLTRB(10, 12, 10, 8),
+              ),
               children: [
                 _drawerTile(
                   iconAsset: DndIcons.backpack,

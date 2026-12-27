@@ -207,7 +207,7 @@ class AddItemPageState extends State<AddItemPage> {
             WikiEditorSaveButton(isSaving: _saving, onPressed: _saveItem),
           ],
         ),
-        body: SingleChildScrollView(
+        body: DndSafeScrollView(
           padding: const EdgeInsets.all(16.0),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,

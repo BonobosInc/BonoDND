@@ -174,7 +174,9 @@ class WhatsNewPage extends StatelessWidget {
         child: Column(
           children: [
             Expanded(
-              child: SingleChildScrollView(
+              child: DndSafeScrollView(
+                // The fixed footer below already reserves the bottom inset.
+                includeBottom: false,
                 padding: const EdgeInsets.fromLTRB(16, 20, 16, 28),
                 child: Center(
                   child: ConstrainedBox(
@@ -223,26 +225,15 @@ class WhatsNewPage extends StatelessWidget {
                 ),
               ),
             ),
-            DecoratedBox(
-              decoration: BoxDecoration(
-                color: p.surface.withValues(alpha: p.isDark ? 0.96 : 0.98),
-                border: Border(top: BorderSide(color: p.border)),
-              ),
-              child: SafeArea(
-                top: false,
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-                  child: Center(
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 660),
-                      child: DndPrimaryButton(
-                        label: loc.whatsNewGotIt,
-                        onPressed: () => Navigator.of(context).maybePop(),
-                        expand: true,
-                      ),
-                    ),
-                  ),
-                ),
+            DndFooterBar(
+              maxWidth: 660,
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+              color: p.surface.withValues(alpha: p.isDark ? 0.96 : 0.98),
+              borderColor: p.border,
+              child: DndPrimaryButton(
+                label: loc.whatsNewGotIt,
+                onPressed: () => Navigator.of(context).maybePop(),
+                expand: true,
               ),
             ),
           ],
@@ -272,7 +263,7 @@ class WhatsNewHistoryPage extends StatelessWidget {
         iconAsset: DndIcons.star,
       ),
       body: DndBackdrop(
-        child: SingleChildScrollView(
+        child: DndSafeScrollView(
           padding: const EdgeInsets.fromLTRB(16, 20, 16, 32),
           child: Center(
             child: ConstrainedBox(

@@ -264,7 +264,7 @@ class AddRacePageState extends State<AddRacePage> {
             WikiEditorSaveButton(isSaving: _saving, onPressed: _saveRace),
           ],
         ),
-        body: SingleChildScrollView(
+        body: DndSafeScrollView(
           padding: const EdgeInsets.all(16.0),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,

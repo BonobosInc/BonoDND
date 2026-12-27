@@ -879,50 +879,38 @@ class _WikiCategoryPageState extends State<WikiCategoryPage> {
       ),
     );
 
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: p.surface,
-        border: Border(top: BorderSide(color: p.border)),
-      ),
-      child: SafeArea(
-        top: false,
-        child: Center(
-          heightFactor: 1,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 1000),
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
-              child: LayoutBuilder(
-                builder: (context, constraints) {
-                  if (constraints.maxWidth < 430) {
-                    return Column(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Row(
-                          children: [
-                            Expanded(child: countText),
-                            clearButton,
-                          ],
-                        ),
-                        const SizedBox(height: 8),
-                        confirmButton,
-                      ],
-                    );
-                  }
-                  return Row(
-                    children: [
-                      Expanded(child: countText),
-                      clearButton,
-                      const SizedBox(width: 8),
-                      confirmButton,
-                    ],
-                  );
-                },
-              ),
-            ),
-          ),
-        ),
+    return DndFooterBar(
+      maxWidth: 1000,
+      padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+      color: p.surface,
+      borderColor: p.border,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          if (constraints.maxWidth < 430) {
+            return Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    Expanded(child: countText),
+                    clearButton,
+                  ],
+                ),
+                const SizedBox(height: 8),
+                confirmButton,
+              ],
+            );
+          }
+          return Row(
+            children: [
+              Expanded(child: countText),
+              clearButton,
+              const SizedBox(width: 8),
+              confirmButton,
+            ],
+          );
+        },
       ),
     );
   }
@@ -968,6 +956,7 @@ class _WikiCategoryPageState extends State<WikiCategoryPage> {
     );
     final chips = _buildFilterChips(loc, _entries);
     final isMultiPicker = _isMultiPicker;
+    final hasPickerFooter = isMultiPicker && picker != null;
     final banner = _buildPickerBanner();
 
     return Scaffold(
@@ -1074,6 +1063,11 @@ class _WikiCategoryPageState extends State<WikiCategoryPage> {
                         : displayEntries.isEmpty
                         ? SingleChildScrollView(
                             key: const ValueKey('wiki-category-empty'),
+                            padding: DndInsets.resolve(
+                              context,
+                              EdgeInsets.zero,
+                              includeBottom: !hasPickerFooter,
+                            ),
                             child: DndEmptyState(
                               iconAsset: DndIcons.search,
                               title: loc.noresultfound,
@@ -1095,7 +1089,11 @@ class _WikiCategoryPageState extends State<WikiCategoryPage> {
                           )
                         : ListView.separated(
                             key: const ValueKey('wiki-category-list'),
-                            padding: const EdgeInsets.fromLTRB(16, 4, 16, 28),
+                            padding: DndInsets.scrollPadding(
+                              context,
+                              const EdgeInsets.fromLTRB(16, 4, 16, 28),
+                              includeBottom: !hasPickerFooter,
+                            ),
                             itemCount: displayEntries.length,
                             separatorBuilder: (_, _) =>
                                 const SizedBox(height: 8),
@@ -1177,8 +1175,7 @@ class _WikiCategoryPageState extends State<WikiCategoryPage> {
                           ),
                   ),
                 ),
-                if (isMultiPicker && picker != null)
-                  _buildPickerBottomBar(loc, p),
+                if (hasPickerFooter) _buildPickerBottomBar(loc, p),
               ],
             ),
           ),

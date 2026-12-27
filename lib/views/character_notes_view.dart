@@ -272,13 +272,14 @@ class _CharacterNotesTabState extends State<CharacterNotesTab>
         final columns = contentWidth >= 720 ? 2 : 1;
         final horizontalPadding = contentWidth >= 960 ? 24.0 : 16.0;
 
-        return SingleChildScrollView(
+        return DndSafeScrollView(
           padding: EdgeInsets.fromLTRB(
             horizontalPadding,
             16,
             horizontalPadding,
             96,
           ),
+          clearFloatingActionButton: true,
           child: Center(
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 960),

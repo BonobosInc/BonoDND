@@ -280,7 +280,7 @@ class AddClassPageState extends State<AddClassPage> {
             WikiEditorSaveButton(isSaving: _saving, onPressed: _saveClass),
           ],
         ),
-        body: SingleChildScrollView(
+        body: DndSafeScrollView(
           padding: const EdgeInsets.all(16.0),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -517,7 +517,7 @@ class EditLevelPageState extends State<EditLevelPage> {
           ),
         ],
       ),
-      body: SingleChildScrollView(
+      body: DndSafeScrollView(
         padding: const EdgeInsets.all(16.0),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,

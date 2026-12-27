@@ -4,6 +4,7 @@ import 'package:dnd/classes/wiki_picker.dart';
 import 'package:dnd/classes/wiki_user_state.dart';
 import 'package:dnd/l10n/app_localizations.dart';
 import 'package:dnd/theme/dnd_palette.dart';
+import 'package:dnd/widgets/dnd_insets.dart';
 import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -148,24 +149,12 @@ class _WikiPickerDetailBar extends StatelessWidget {
       );
     }
 
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: p.surface,
-        border: Border(top: BorderSide(color: p.border)),
-      ),
-      child: SafeArea(
-        top: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
-          child: Center(
-            heightFactor: 1,
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 900),
-              child: SizedBox(width: double.infinity, child: action),
-            ),
-          ),
-        ),
-      ),
+    return DndFooterBar(
+      maxWidth: 900,
+      padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+      color: p.surface,
+      borderColor: p.border,
+      child: SizedBox(width: double.infinity, child: action),
     );
   }
 }

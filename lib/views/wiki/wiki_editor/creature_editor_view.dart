@@ -262,7 +262,7 @@ class AddCreaturePageState extends State<AddCreaturePage> {
             WikiEditorSaveButton(isSaving: _saving, onPressed: _saveCreature),
           ],
         ),
-        body: SingleChildScrollView(
+        body: DndSafeScrollView(
           padding: EdgeInsets.all(16.0),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,

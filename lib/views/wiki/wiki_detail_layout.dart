@@ -154,6 +154,9 @@ class _WikiDetailScaffoldState extends State<WikiDetailScaffold> {
       badges: widget.badges,
     );
 
+    final hasBottomBar = widget.bottomNavigationBar != null;
+    final hasFab = widget.floatingActionButton != null;
+
     return Scaffold(
       appBar: widget.appBar,
       bottomNavigationBar: widget.bottomNavigationBar,
@@ -177,19 +180,23 @@ class _WikiDetailScaffoldState extends State<WikiDetailScaffold> {
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
                             Expanded(
-                              child: SingleChildScrollView(
+                              child: DndSafeScrollView(
                                 padding: const EdgeInsets.only(
                                   right: 4,
                                   bottom: 32,
                                 ),
+                                includeBottom: !hasBottomBar,
+                                clearFloatingActionButton: hasFab,
                                 child: _buildSections(context),
                               ),
                             ),
                             const SizedBox(width: 24),
                             SizedBox(
                               width: 286,
-                              child: SingleChildScrollView(
+                              child: DndSafeScrollView(
                                 padding: const EdgeInsets.only(bottom: 32),
+                                includeBottom: !hasBottomBar,
+                                clearFloatingActionButton: hasFab,
                                 child: _WikiReferenceRail(
                                   facts: widget.facts,
                                   sections: widget.sections,
@@ -208,8 +215,10 @@ class _WikiDetailScaffoldState extends State<WikiDetailScaffold> {
           }
 
           final horizontal = constraints.maxWidth < 520 ? 12.0 : 20.0;
-          return SingleChildScrollView(
+          return DndSafeScrollView(
             padding: EdgeInsets.fromLTRB(horizontal, 12, horizontal, 32),
+            includeBottom: !hasBottomBar,
+            clearFloatingActionButton: hasFab,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [

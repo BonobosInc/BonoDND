@@ -167,7 +167,7 @@ class _SettingsPageState extends State<SettingsPage> {
         iconAsset: DndIcons.settings,
       ),
       body: DndBackdrop(
-        child: SingleChildScrollView(
+        child: DndSafeScrollView(
           padding: const EdgeInsets.fromLTRB(16, 20, 16, 36),
           child: Center(
             child: ConstrainedBox(

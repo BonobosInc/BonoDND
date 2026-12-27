@@ -524,6 +524,10 @@ class _WikiSearchPageState extends State<WikiSearchPage> {
                     child: trimmedQuery.isEmpty
                         ? SingleChildScrollView(
                             key: const ValueKey('wiki-search-start'),
+                            padding: DndInsets.resolve(
+                              context,
+                              EdgeInsets.zero,
+                            ),
                             child: DndEmptyState(
                               iconAsset: DndIcons.search,
                               title: loc.searchCompendium,
@@ -543,6 +547,10 @@ class _WikiSearchPageState extends State<WikiSearchPage> {
                         : items.isEmpty
                         ? SingleChildScrollView(
                             key: const ValueKey('wiki-search-empty'),
+                            padding: DndInsets.resolve(
+                              context,
+                              EdgeInsets.zero,
+                            ),
                             child: DndEmptyState(
                               iconAsset: DndIcons.search,
                               title: loc.noresultfound,
@@ -555,7 +563,10 @@ class _WikiSearchPageState extends State<WikiSearchPage> {
                           )
                         : ListView.builder(
                             key: const ValueKey('wiki-search-list'),
-                            padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
+                            padding: DndInsets.scrollPadding(
+                              context,
+                              const EdgeInsets.fromLTRB(16, 8, 16, 28),
+                            ),
                             itemCount: items.length,
                             itemBuilder: (context, index) {
                               final item = items[index];

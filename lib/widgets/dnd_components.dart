@@ -9,6 +9,7 @@ import 'package:dnd/widgets/dnd_overlays.dart';
 import 'package:dnd/theme/dnd_typography.dart';
 
 export 'package:dnd/widgets/dnd_dropdown.dart';
+export 'package:dnd/widgets/dnd_insets.dart';
 export 'package:dnd/widgets/dnd_overlays.dart';
 
 /// Width breakpoints used for adaptive layouts across the app.

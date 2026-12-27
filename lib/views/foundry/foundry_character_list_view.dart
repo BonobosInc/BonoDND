@@ -101,31 +101,35 @@ class _FoundryCharacterListViewState extends State<FoundryCharacterListView> {
       body: _loading
           ? DndLoadingState(message: loc.foundryLoadingCharacters)
           : _actors.isEmpty
-              ? Center(
-                  child: DndEmptyState(
-                    iconAsset: DndIcons.character,
-                    title: loc.foundryCharacters,
-                    message: loc.foundryNoCharacters,
-                  ),
-                )
-              : ListView.builder(
-                  padding: const EdgeInsets.fromLTRB(16, 20, 16, 36),
-                  itemCount: _actors.length,
-                  itemBuilder: (context, index) => Center(
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 900),
-                      child: _buildActorCard(_actors[index]),
-                    ),
-                  ),
+          ? Center(
+              child: DndEmptyState(
+                iconAsset: DndIcons.character,
+                title: loc.foundryCharacters,
+                message: loc.foundryNoCharacters,
+              ),
+            )
+          : ListView.builder(
+              padding: DndInsets.scrollPadding(
+                context,
+                const EdgeInsets.fromLTRB(16, 20, 16, 36),
+              ),
+              itemCount: _actors.length,
+              itemBuilder: (context, index) => Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 900),
+                  child: _buildActorCard(_actors[index]),
                 ),
+              ),
+            ),
     );
   }
 
   Widget _buildActorCard(FoundryActorSummary actor) {
     final p = DndPalette.of(context);
     final portrait = _portraitCache[actor.id];
-    final hpFraction =
-        actor.hpMax > 0 ? (actor.hpValue / actor.hpMax).clamp(0.0, 1.0) : 0.0;
+    final hpFraction = actor.hpMax > 0
+        ? (actor.hpValue / actor.hpMax).clamp(0.0, 1.0)
+        : 0.0;
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),

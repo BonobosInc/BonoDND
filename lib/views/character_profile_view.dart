@@ -462,7 +462,7 @@ class CharacterProfilePageState extends State<CharacterProfilePage> {
       widget.profileManager.supportedInfoFields.contains(field);
 
   Widget _tabScroll(BuildContext context, Widget child) {
-    return SingleChildScrollView(
+    return DndSafeScrollView(
       padding: const EdgeInsets.fromLTRB(16, 20, 16, 36),
       child: Center(
         child: ConstrainedBox(

@@ -418,7 +418,7 @@ class WeaponPageState extends State<WeaponPage> {
       ),
       body: DndBackdrop(
         child: weapons.isEmpty
-            ? SingleChildScrollView(
+            ? DndSafeScrollView(
                 padding: const EdgeInsets.fromLTRB(16, 20, 16, 36),
                 child: Center(
                   child: ConstrainedBox(
@@ -433,7 +433,7 @@ class WeaponPageState extends State<WeaponPage> {
                   ),
                 ),
               )
-            : SingleChildScrollView(
+            : DndSafeScrollView(
                 padding: const EdgeInsets.fromLTRB(16, 20, 16, 36),
                 child: Center(
                   child: ConstrainedBox(

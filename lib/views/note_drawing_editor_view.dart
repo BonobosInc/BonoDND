@@ -1357,120 +1357,114 @@ class _NoteDrawingEditorPageState extends State<NoteDrawingEditorPage>
                   ),
                 ),
               Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(12, 12, 12, 8),
-                  child: _isAnnotation
-                      ? _buildAnnotationCanvas(loc, p)
-                      : _buildPaperCanvas(loc, p),
-                ),
-              ),
-              Container(
-                decoration: BoxDecoration(
-                  color: p.surface,
-                  border: Border(top: BorderSide(color: p.border)),
-                ),
                 child: SafeArea(
                   top: false,
+                  bottom: false,
                   child: Padding(
-                    padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
+                    padding: const EdgeInsets.fromLTRB(12, 12, 12, 8),
+                    child: _isAnnotation
+                        ? _buildAnnotationCanvas(loc, p)
+                        : _buildPaperCanvas(loc, p),
+                  ),
+                ),
+              ),
+              DndFooterBar(
+                padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+                color: p.surface,
+                borderColor: p.border,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Row(
                       children: [
-                        Row(
-                          children: [
-                            _toolButton(
-                              icon: Icons.brush_rounded,
-                              tooltip: loc.noteDrawingToolPen,
-                              selected: _tool == _DrawingTool.pen,
-                              onTap: () =>
-                                  setState(() => _tool = _DrawingTool.pen),
-                            ),
-                            const SizedBox(width: 8),
-                            _toolButton(
-                              icon: Icons.backspace_outlined,
-                              tooltip: loc.noteDrawingToolEraser,
-                              selected: _tool == _DrawingTool.eraser,
-                              onTap: () =>
-                                  setState(() => _tool = _DrawingTool.eraser),
-                            ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: SingleChildScrollView(
-                                scrollDirection: Axis.horizontal,
-                                child: Row(
-                                  children: [
-                                    for (final factor in _penSizes) ...[
-                                      _sizeDot(
-                                        factor,
-                                        selected:
-                                            (_strokeWidth - factor).abs() <
-                                            0.0001,
-                                      ),
-                                      const SizedBox(width: 6),
-                                    ],
-                                  ],
-                                ),
-                              ),
-                            ),
-                          ],
+                        _toolButton(
+                          icon: Icons.brush_rounded,
+                          tooltip: loc.noteDrawingToolPen,
+                          selected: _tool == _DrawingTool.pen,
+                          onTap: () => setState(() => _tool = _DrawingTool.pen),
                         ),
-                        const SizedBox(height: 8),
-                        SizedBox(
-                          height: 44,
-                          child: ListView(
+                        const SizedBox(width: 8),
+                        _toolButton(
+                          icon: Icons.backspace_outlined,
+                          tooltip: loc.noteDrawingToolEraser,
+                          selected: _tool == _DrawingTool.eraser,
+                          onTap: () =>
+                              setState(() => _tool = _DrawingTool.eraser),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: SingleChildScrollView(
                             scrollDirection: Axis.horizontal,
-                            children: [
-                              for (final color in _drawingPalette) ...[
-                                _paletteSwatch(
-                                  color,
-                                  selected:
-                                      _tool == _DrawingTool.pen &&
-                                      _color == color,
-                                ),
-                                const SizedBox(width: 8),
-                              ],
-                              Tooltip(
-                                message: loc.noteDrawingCustomColor,
-                                child: Semantics(
-                                  button: true,
-                                  label: loc.noteDrawingCustomColor,
-                                  child: InkWell(
-                                    borderRadius: BorderRadius.circular(999),
-                                    onTap: _pickCustomColor,
-                                    child: Container(
-                                      width: 44,
-                                      height: 44,
-                                      decoration: BoxDecoration(
-                                        shape: BoxShape.circle,
-                                        border: Border.all(color: p.border),
-                                        gradient: const SweepGradient(
-                                          colors: [
-                                            Colors.red,
-                                            Colors.orange,
-                                            Colors.yellow,
-                                            Colors.green,
-                                            Colors.cyan,
-                                            Colors.blue,
-                                            Colors.purple,
-                                            Colors.red,
-                                          ],
-                                        ),
-                                      ),
-                                      child: const Icon(
-                                        Icons.colorize_rounded,
-                                        size: 15,
-                                        color: Colors.white,
-                                      ),
-                                    ),
+                            child: Row(
+                              children: [
+                                for (final factor in _penSizes) ...[
+                                  _sizeDot(
+                                    factor,
+                                    selected:
+                                        (_strokeWidth - factor).abs() < 0.0001,
                                   ),
-                                ),
-                              ),
-                            ],
+                                  const SizedBox(width: 6),
+                                ],
+                              ],
+                            ),
                           ),
                         ),
                       ],
                     ),
-                  ),
+                    const SizedBox(height: 8),
+                    SizedBox(
+                      height: 44,
+                      child: ListView(
+                        scrollDirection: Axis.horizontal,
+                        children: [
+                          for (final color in _drawingPalette) ...[
+                            _paletteSwatch(
+                              color,
+                              selected:
+                                  _tool == _DrawingTool.pen && _color == color,
+                            ),
+                            const SizedBox(width: 8),
+                          ],
+                          Tooltip(
+                            message: loc.noteDrawingCustomColor,
+                            child: Semantics(
+                              button: true,
+                              label: loc.noteDrawingCustomColor,
+                              child: InkWell(
+                                borderRadius: BorderRadius.circular(999),
+                                onTap: _pickCustomColor,
+                                child: Container(
+                                  width: 44,
+                                  height: 44,
+                                  decoration: BoxDecoration(
+                                    shape: BoxShape.circle,
+                                    border: Border.all(color: p.border),
+                                    gradient: const SweepGradient(
+                                      colors: [
+                                        Colors.red,
+                                        Colors.orange,
+                                        Colors.yellow,
+                                        Colors.green,
+                                        Colors.cyan,
+                                        Colors.blue,
+                                        Colors.purple,
+                                        Colors.red,
+                                      ],
+                                    ),
+                                  ),
+                                  child: const Icon(
+                                    Icons.colorize_rounded,
+                                    size: 15,
+                                    color: Colors.white,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ],

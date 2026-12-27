@@ -146,7 +146,7 @@ class AddFeatPageState extends State<AddFeatPage> {
             WikiEditorSaveButton(isSaving: _saving, onPressed: _saveFeat),
           ],
         ),
-        body: SingleChildScrollView(
+        body: DndSafeScrollView(
           padding: const EdgeInsets.all(16.0),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,

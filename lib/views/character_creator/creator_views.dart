@@ -650,7 +650,7 @@ class _AbilityScoresPageState extends State<AbilityScoresPage> {
             ),
           ],
         ),
-        body: SingleChildScrollView(
+        body: DndSafeScrollView(
           padding: const EdgeInsets.all(16),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -900,7 +900,7 @@ class _HPSelectionPageState extends State<HPSelectionPage> {
             ),
           ],
         ),
-        body: SingleChildScrollView(
+        body: DndSafeScrollView(
           padding: const EdgeInsets.all(16),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1353,7 +1353,7 @@ class _SkillSelectionPageState extends State<SkillSelectionPage> {
             ),
           ],
         ),
-        body: SingleChildScrollView(
+        body: DndSafeScrollView(
           padding: const EdgeInsets.all(16.0),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
