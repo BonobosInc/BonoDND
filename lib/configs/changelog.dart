@@ -34,6 +34,16 @@ class ChangelogRelease {
 /// [ChangelogRelease] entry here with short DE/EN items per category.
 const List<ChangelogRelease> changelogReleases = [
   ChangelogRelease(
+    version: '4.14.1',
+    entries: [
+      ChangelogEntry(
+        category: ChangelogCategory.fixes,
+        de: 'Behoben: Auf Samsung-Tablets mit Taskbar konnten letzte Einträge in scrollbaren Listen, etwa im Versionsverlauf, hinter der Taskbar verschwinden. Listen, feste Aktionsleisten und der Bildbetrachter berücksichtigen jetzt Systemleisten und Bildschirmausschnitte; auch der Abstand unter schwebenden Aktionsschaltflächen wurde korrigiert.',
+        en: 'Fixed an issue on Samsung tablets with the Taskbar where the last items in scrollable lists, such as Version History, could be hidden behind the Taskbar. Lists, fixed action bars, and the image viewer now account for system bars and display cutouts, and spacing beneath floating action buttons was corrected.',
+      ),
+    ],
+  ),
+  ChangelogRelease(
     version: '4.14.0',
     entries: [
       ChangelogEntry(

@@ -63,19 +63,25 @@ void main() {
   });
 
   group('Changelog data', () {
-    test('contains grouped entries for the current release', () {
+    test('contains localized entries for the current release', () {
       final release = changelogForVersion(appVersion);
       expect(release, isNotNull);
-      expect(release!.version, '4.14.0');
+      expect(release!.version, '4.14.1');
       expect(release.entries, isNotEmpty);
-      expect(release.entriesFor(ChangelogCategory.features), isNotEmpty);
-      expect(release.entriesFor(ChangelogCategory.improvements), isNotEmpty);
       expect(release.entriesFor(ChangelogCategory.fixes), isNotEmpty);
       for (final entry in release.entries) {
         expect(entry.de.trim(), isNotEmpty);
         expect(entry.en.trim(), isNotEmpty);
       }
       expect(changelogForVersion('0.0.0'), isNull);
+    });
+
+    test('keeps grouped feature, improvement and fix entries for 4.14.0', () {
+      final release = changelogForVersion('4.14.0');
+      expect(release, isNotNull);
+      expect(release!.entriesFor(ChangelogCategory.features), isNotEmpty);
+      expect(release.entriesFor(ChangelogCategory.improvements), isNotEmpty);
+      expect(release.entriesFor(ChangelogCategory.fixes), isNotEmpty);
     });
 
     test('backfills tagged release history through 1.0.3', () {
@@ -94,6 +100,7 @@ void main() {
       expect(
         versions,
         containsAll([
+          '4.14.1',
           '4.14.0',
           '4.13.0',
           '4.12.3',
@@ -421,12 +428,18 @@ void main() {
 
         expect(find.text('Version History'), findsOneWidget);
         expect(find.text('Current'), findsOneWidget);
-        expect(find.text('v4.14.0'), findsOneWidget);
+        expect(find.text('v4.14.1'), findsOneWidget);
+        expect(
+          find.text(
+            'Fixed an issue on Samsung tablets with the Taskbar where the last items in scrollable lists, such as Version History, could be hidden behind the Taskbar. Lists, fixed action bars, and the image viewer now account for system bars and display cutouts, and spacing beneath floating action buttons was corrected.',
+          ),
+          findsOneWidget,
+        );
         expect(
           find.text(
             'Game sessions are now more reliable with stable player IDs, server-owned turns, disconnect and host-ended detection, verified joins, manual IP connections and clearer lobby status.',
           ),
-          findsOneWidget,
+          findsNothing,
         );
         expect(
           find.text(
