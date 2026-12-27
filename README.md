@@ -157,6 +157,9 @@ The app uses SQLite for local data storage, managing:
 - Custom spells and items
 - Session notes
 
+Bulk backup/restore and optional Google Drive / OneDrive mirroring are described in
+[docs/cloud-backup.md](docs/cloud-backup.md).
+
 ## Contributing
 
 Contributions are welcome! Please feel free to submit pull requests or open issues for bugs and feature requests.

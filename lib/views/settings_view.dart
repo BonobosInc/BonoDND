@@ -10,6 +10,7 @@ import 'package:dnd/configs/units.dart';
 import 'package:dnd/theme/dnd_motion.dart';
 import 'package:dnd/theme/dnd_palette.dart';
 import 'package:dnd/views/whats_new_page.dart';
+import 'package:dnd/views/backup/backups_view.dart';
 import 'package:dnd/widgets/dnd_components.dart';
 import 'package:dnd/widgets/dnd_feedback.dart';
 import 'package:dnd/widgets/dnd_icon.dart';
@@ -406,6 +407,26 @@ class _SettingsPageState extends State<SettingsPage> {
                         ),
                       ],
                     ),
+                  ),
+                  const SizedBox(height: 26),
+                  DndSectionHeader(
+                    title: localizations.cloudBackup,
+                    subtitle: localizations.cloudBackupSubtitle,
+                    iconAsset: DndIcons.spellbook,
+                  ),
+                  const SizedBox(height: 12),
+                  DndActionTile(
+                    key: const ValueKey('settings-cloud-backup-row'),
+                    title: localizations.backupsTitle,
+                    subtitle: localizations.autoBackupInfo,
+                    iconAsset: DndIcons.spellbook,
+                    accentColor: p.accentTeal,
+                    onTap: () {
+                      DndNavigator.push(
+                        context,
+                        (_) => const BackupsPage(),
+                      );
+                    },
                   ),
                   const SizedBox(height: 26),
                   if (_showUpdates == true) ...[

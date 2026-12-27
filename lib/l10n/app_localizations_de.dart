@@ -3978,4 +3978,222 @@ class AppLocalizationsDe extends AppLocalizations {
   String wikiLevelFeatureCount(Object count) {
     return '$count Merkmale';
   }
+
+  @override
+  String get cloudBackup => 'Cloud-Backup';
+
+  @override
+  String get cloudBackupSubtitle =>
+      'Charaktere, Notizen und Kompendium sichern und wiederherstellen';
+
+  @override
+  String get backupsTitle => 'Backups';
+
+  @override
+  String get backupsSubtitle =>
+      'Sicherungen auf diesem Gerät und in deinem Cloud-Konto';
+
+  @override
+  String get backupNow => 'Jetzt sichern';
+
+  @override
+  String get backupNowSubtitle => 'Backup erstellen und möglichst hochladen';
+
+  @override
+  String get restoreFromFile => 'Aus Datei wiederherstellen';
+
+  @override
+  String get syncNow => 'Jetzt synchronisieren';
+
+  @override
+  String connectProvider(Object provider) {
+    return '$provider verbinden';
+  }
+
+  @override
+  String get connectProviderHint =>
+      'Melde dich an, um Backups in deinem eigenen Cloud-Speicher zu halten.';
+
+  @override
+  String connectedAs(Object account) {
+    return 'Verbunden als $account';
+  }
+
+  @override
+  String get disconnect => 'Trennen';
+
+  @override
+  String disconnectTitle(Object provider) {
+    return '$provider trennen?';
+  }
+
+  @override
+  String get disconnectBody =>
+      'Bestehende Cloud-Backups bleiben in deinem Konto. BonoDND lädt erst wieder hoch, wenn du dich erneut verbindest.';
+
+  @override
+  String get lastBackupNever => 'Noch kein Backup hochgeladen';
+
+  @override
+  String lastBackupAt(Object time) {
+    return 'Zuletzt hochgeladen: $time';
+  }
+
+  @override
+  String get statusSyncing => 'Wird mit der Cloud synchronisiert…';
+
+  @override
+  String statusPendingUploads(Object count) {
+    return '$count warten auf den Upload';
+  }
+
+  @override
+  String get statusAllProtected => 'Alle aktuellen Backups sind hochgeladen';
+
+  @override
+  String get statusWifiOnly => 'Automatische Uploads warten auf WLAN';
+
+  @override
+  String get statusError => 'Die letzte Cloud-Aktion ist fehlgeschlagen';
+
+  @override
+  String get localSnapshots => 'Auf diesem Gerät';
+
+  @override
+  String cloudSnapshots(Object provider) {
+    return 'In $provider';
+  }
+
+  @override
+  String get noBackupsTitle => 'Noch keine Backups';
+
+  @override
+  String get noBackupsBody =>
+      'Erstelle jetzt ein Backup. BonoDND legt beim Spielen auch automatisch Backups an.';
+
+  @override
+  String get backupAutomatic => 'Automatisch';
+
+  @override
+  String get backupManual => 'Manuell';
+
+  @override
+  String get backupSafety => 'Sicherungskopie';
+
+  @override
+  String backupFromDevice(Object device) {
+    return 'Von $device';
+  }
+
+  @override
+  String get restoreAction => 'Wiederherstellen';
+
+  @override
+  String get restoreReviewTitle => 'Dieses Backup wiederherstellen?';
+
+  @override
+  String restoreReviewBody(Object device, Object time) {
+    return 'Dadurch werden alle BonoDND-Daten durch das Backup von $device vom $time ersetzt.';
+  }
+
+  @override
+  String get restoreWarning =>
+      'Deine aktuellen Daten werden ersetzt. Auf diesem Gerät bleibt eine Sicherungskopie erhalten.';
+
+  @override
+  String get restoreConfirm => 'Ersetzen und wiederherstellen';
+
+  @override
+  String get restorePreparing => 'Backup wird geprüft…';
+
+  @override
+  String get restoreReadyTitle => 'Wiederherstellung vorbereitet';
+
+  @override
+  String get restoreReadyBody =>
+      'Schließe BonoDND und öffne die App erneut, um die Wiederherstellung abzuschließen. Bis dahin bleiben deine aktuellen Daten unverändert.';
+
+  @override
+  String get restoreFailedTitle =>
+      'Wiederherstellung konnte nicht vorbereitet werden';
+
+  @override
+  String get invalidBackup =>
+      'Diese Datei ist kein gültiges BonoDND-Backup oder sie ist beschädigt.';
+
+  @override
+  String get backupCreated => 'Backup erstellt';
+
+  @override
+  String get backupFailed => 'Backup konnte nicht erstellt werden';
+
+  @override
+  String get uploadFailed =>
+      'Cloud-Upload fehlgeschlagen. Prüfe deine Verbindung und versuche es erneut.';
+
+  @override
+  String cloudNotConfigured(Object provider) {
+    return 'In diesem Build ist keine $provider-Anmeldung konfiguriert.';
+  }
+
+  @override
+  String cloudSignInFailed(Object provider) {
+    return '$provider konnte nicht verbunden werden.';
+  }
+
+  @override
+  String get saveCopy => 'Kopie speichern';
+
+  @override
+  String get deleteBackupTitle => 'Dieses Backup löschen?';
+
+  @override
+  String get deleteBackupBody => 'Dadurch wird das Backup dauerhaft entfernt.';
+
+  @override
+  String get backupFileDialogTitle => 'BonoDND-Backup speichern';
+
+  @override
+  String get cloudFolderGoogle =>
+      'Gespeichert in Mein Drive / BonoDND / Backups';
+
+  @override
+  String get cloudFolderOneDrive =>
+      'Gespeichert in OneDrive / Apps / BonoDND / Backups';
+
+  @override
+  String get wifiOnlyTitle => 'Nur über WLAN hochladen';
+
+  @override
+  String get wifiOnlySubtitle =>
+      'Manuelle Backups dürfen mobile Daten verwenden';
+
+  @override
+  String get autoBackupInfo =>
+      'Automatische Backups werden auf diesem Gerät erstellt und bei Verbindung hochgeladen.';
+
+  @override
+  String get restoreFilePickerTitle => 'BonoDND-Backup auswählen';
+
+  @override
+  String get cloudNoAccount => 'Nicht verbunden';
+
+  @override
+  String get backupUploaded => 'Hochgeladen';
+
+  @override
+  String get backupWaitingWifi => 'Wartet auf WLAN';
+
+  @override
+  String get backupPending => 'Wartet auf Upload';
+
+  @override
+  String get restoreFailedBody =>
+      'Deine aktuellen Daten wurden nicht verändert. Versuche es erneut oder wähle ein anderes Backup.';
+
+  @override
+  String get copySaved => 'Backup-Kopie gespeichert';
+
+  @override
+  String get copySaveFailed => 'Backup-Kopie konnte nicht gespeichert werden';
 }
