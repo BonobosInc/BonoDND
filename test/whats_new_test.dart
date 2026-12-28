@@ -66,8 +66,10 @@ void main() {
     test('contains localized entries for the current release', () {
       final release = changelogForVersion(appVersion);
       expect(release, isNotNull);
-      expect(release!.version, '4.14.1');
+      expect(release!.version, '4.15.0');
       expect(release.entries, isNotEmpty);
+      expect(release.entriesFor(ChangelogCategory.features), isNotEmpty);
+      expect(release.entriesFor(ChangelogCategory.improvements), isNotEmpty);
       expect(release.entriesFor(ChangelogCategory.fixes), isNotEmpty);
       for (final entry in release.entries) {
         expect(entry.de.trim(), isNotEmpty);
@@ -100,6 +102,7 @@ void main() {
       expect(
         versions,
         containsAll([
+          '4.15.0',
           '4.14.1',
           '4.14.0',
           '4.13.0',
@@ -428,12 +431,18 @@ void main() {
 
         expect(find.text('Version History'), findsOneWidget);
         expect(find.text('Current'), findsOneWidget);
-        expect(find.text('v4.14.1'), findsOneWidget);
+        expect(find.text('v4.15.0'), findsOneWidget);
+        expect(
+          find.text(
+            'Local backups and restore: BonoDND creates versioned `.dndbackup` packages containing the character database, compendium database, note media and selected settings, including automatic backups, retention rules and full restore with automatic relaunch.',
+          ),
+          findsOneWidget,
+        );
         expect(
           find.text(
             'Fixed an issue on Samsung tablets with the Taskbar where the last items in scrollable lists, such as Version History, could be hidden behind the Taskbar. Lists, fixed action bars, and the image viewer now account for system bars and display cutouts, and spacing beneath floating action buttons was corrected.',
           ),
-          findsOneWidget,
+          findsNothing,
         );
         expect(
           find.text(
@@ -503,7 +512,7 @@ void main() {
 
       expect(find.text('Versionsverlauf'), findsOneWidget);
       expect(find.text('Aktuell'), findsOneWidget);
-      expect(find.text('Änderungen: 6'), findsOneWidget);
+      expect(find.text('Änderungen: 6'), findsWidgets);
       expect(
         find.byKey(const ValueKey('whats-new-history-4.9.0')),
         findsOneWidget,

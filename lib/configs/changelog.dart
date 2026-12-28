@@ -34,6 +34,41 @@ class ChangelogRelease {
 /// [ChangelogRelease] entry here with short DE/EN items per category.
 const List<ChangelogRelease> changelogReleases = [
   ChangelogRelease(
+    version: '4.15.0',
+    entries: [
+      ChangelogEntry(
+        category: ChangelogCategory.features,
+        de: 'Lokale Backups und Wiederherstellung: BonoDND erstellt versionierte `.dndbackup`-Pakete mit Charakterdatenbank, Kompendiumdatenbank, Notizmedien und ausgewählten Einstellungen, inklusive automatischer Backups, Aufbewahrungsregeln und vollständiger Wiederherstellung mit automatischem Neustart.',
+        en: 'Local backups and restore: BonoDND creates versioned `.dndbackup` packages containing the character database, compendium database, note media and selected settings, including automatic backups, retention rules and full restore with automatic relaunch.',
+      ),
+      ChangelogEntry(
+        category: ChangelogCategory.features,
+        de: 'Optionaler Backup-Ordner auf Android und Windows: Über die Android-Dateiauswahl (SAF) oder die Windows-Ordnerauswahl werden Backups nach `BonoDND/Backups` gespiegelt; fremde Dateien bleiben unberührt, und bei einer Neuinstallation bietet BonoDND vorhandene Backups direkt zur Wiederherstellung an.',
+        en: 'Optional backup folder on Android and Windows: backups are mirrored to `BonoDND/Backups` via Android’s Storage Access Framework or the Windows folder picker; unrelated files stay untouched, and on a fresh install BonoDND offers existing backups directly for restore.',
+      ),
+      ChangelogEntry(
+        category: ChangelogCategory.features,
+        de: 'Wiederherstellungskopien und Backup-Export: Vor jeder Wiederherstellung wird lokal eine Wiederherstellungskopie angelegt; die neuesten drei bleiben in einem aufklappbaren Bereich zugänglich. Einzelne Backups lassen sich außerdem als Kopie teilen oder speichern.',
+        en: 'Recovery copies and backup export: every restore keeps a local recovery copy and the newest three remain accessible in an expandable section. Individual backups can also be shared or saved as a copy.',
+      ),
+      ChangelogEntry(
+        category: ChangelogCategory.improvements,
+        de: 'Klarere Backup-Oberfläche: „Backups“ mit optionalem Ordner und Erklärung, eine einzige primäre Aktion „Jetzt sichern“, zielbezogene Löschdialoge, klare Hinweise bei fehlendem Ordner oder Speicherplatz, „Dieses Gerät“ für eigene Backups und ein dauerhaft sichtbarer Erfolgs- oder Fehlerhinweis auf dem Startbildschirm nach einer Wiederherstellung.',
+        en: 'Clearer backup experience: a “Backups” settings section with an optional folder and explanation, a single primary “Back up now” action, destination-aware delete dialogs, clear guidance for missing folders or storage, “This device” labels for local snapshots and a persistent success or failure banner on Home after restore.',
+      ),
+      ChangelogEntry(
+        category: ChangelogCategory.improvements,
+        de: 'Große Wiederherstellungen importieren Datenbanken jetzt in Stapeln und bleiben auch bei umfangreichen Charakteren und Kompendien schneller; die App startet nach der Wiederherstellung automatisch neu.',
+        en: 'Large restores now import databases in batches for faster handling of extensive characters and compendia, and the app relaunches automatically after restoring.',
+      ),
+      ChangelogEntry(
+        category: ChangelogCategory.fixes,
+        de: 'Behoben: Verschachtelte `BonoDND/Backups`-Ordner beim Auswählen eines vorhandenen `BonoDND`- oder `Backups`-Ordners werden vermieden; alte gespeicherte Cloud-Verbindungen werden beim Start entfernt, ohne lokale Backups oder vorhandene Ordnerdateien zu löschen. Fehler bei Ordnerzugriff, Speicherplatz und Verbindung werden verständlicher gemeldet.',
+        en: 'Fixed nested `BonoDND/Backups` folders when selecting an existing `BonoDND` or `Backups` folder; legacy saved cloud connections are cleared at startup without removing local backups or existing folder files. Folder access, storage and connection errors now show clearer guidance.',
+      ),
+    ],
+  ),
+  ChangelogRelease(
     version: '4.14.1',
     entries: [
       ChangelogEntry(
