@@ -4,7 +4,6 @@ import 'package:dnd/backup/cloud/oauth/oauth_config.dart';
 import 'package:dnd/backup/cloud/oauth/oauth_service.dart';
 import 'package:dnd/backup/cloud/oauth/token_vault.dart';
 import 'package:dnd/backup/cloud/providers/google_drive/google_drive_provider.dart';
-import 'package:dnd/backup/cloud/providers/one_drive/one_drive_provider.dart';
 import 'package:http/http.dart' as http;
 
 class CloudSessionManager {
@@ -23,7 +22,7 @@ class CloudSessionManager {
        vault = vault ?? SecureTokenVault(),
        providers = {
          for (final provider
-             in providers ?? [GoogleDriveProvider(), OneDriveProvider()])
+             in providers ?? [GoogleDriveProvider()])
            provider.id: provider,
        };
 

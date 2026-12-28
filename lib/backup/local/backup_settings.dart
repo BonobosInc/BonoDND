@@ -1,5 +1,7 @@
+import 'dart:convert';
 import 'dart:io';
 
+import 'package:dnd/backup/folder/folder_destination.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:uuid/uuid.dart';
 
@@ -13,6 +15,31 @@ class BackupSettings {
   static const String wifiOnlyKey = 'backup_wifi_only';
   static const String lastSuccessKey = 'backup_last_success_utc';
   static const String lastAutomaticSnapshotKey = 'backup_last_automatic_utc';
+  static const String folderDestinationKey = 'backup_folder_destination';
+
+  static Future<FolderDestinationConfig?> folderDestination() async {
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getString(folderDestinationKey);
+    if (raw == null || raw.isEmpty) return null;
+    try {
+      return FolderDestinationConfig.fromJson(
+        Map<String, dynamic>.from(jsonDecode(raw) as Map),
+      );
+    } catch (_) {
+      return null;
+    }
+  }
+
+  static Future<void> setFolderDestination(
+    FolderDestinationConfig? config,
+  ) async {
+    final prefs = await SharedPreferences.getInstance();
+    if (config == null) {
+      await prefs.remove(folderDestinationKey);
+    } else {
+      await prefs.setString(folderDestinationKey, jsonEncode(config.toJson()));
+    }
+  }
 
   static Future<String> deviceId() async {
     final prefs = await SharedPreferences.getInstance();

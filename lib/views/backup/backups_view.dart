@@ -61,7 +61,7 @@ class _BackupsPageState extends State<BackupsPage> {
     if (controller == null) return;
     final loc = AppLocalizations.of(context)!;
     final name = BackupController.providerName(providerId);
-    if (_configured[providerId] != true) {
+    if (!controller.cloudFeatureEnabled || _configured[providerId] != true) {
       await _showMessage(
         title: loc.cloudSignInFailed(name),
         body: loc.cloudNotConfigured(name),
@@ -75,7 +75,31 @@ class _BackupsPageState extends State<BackupsPage> {
       if (mounted) {
         await _showMessage(
           title: loc.cloudSignInFailed(name),
-          body: loc.connectProviderHint,
+          body: loc.connectGoogleHint,
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _connectingProvider = null);
+    }
+  }
+
+  Future<void> _chooseFolder() async {
+    final controller = _controller;
+    if (controller == null || _connectingProvider != null) return;
+    final loc = AppLocalizations.of(context)!;
+    setState(() => _connectingProvider = BackupController.folderProviderId);
+    try {
+      final selected = await controller.chooseFolder(
+        dialogTitle: loc.chooseFolderTitle,
+      );
+      if (selected && mounted) {
+        showDndSnackBar(context, loc.folderSelected);
+      }
+    } catch (_) {
+      if (mounted) {
+        await _showMessage(
+          title: loc.folderDestination,
+          body: loc.folderPickFailed,
         );
       }
     } finally {
@@ -87,20 +111,21 @@ class _BackupsPageState extends State<BackupsPage> {
     final controller = _controller;
     if (controller == null) return;
     final loc = AppLocalizations.of(context)!;
+    final folder = controller.folderActive;
     final name = BackupController.providerName(controller.activeProviderId);
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => DndDialog(
-        title: loc.disconnectTitle(name),
+        title: folder ? loc.removeFolderTitle : loc.disconnectTitle(name),
         iconAsset: DndIcons.spellbook,
-        content: Text(loc.disconnectBody),
+        content: Text(folder ? loc.removeFolderBody : loc.disconnectBody),
         actions: [
           DndSecondaryButton(
             label: loc.cancel,
             onPressed: () => Navigator.of(dialogContext).pop(false),
           ),
           DndPrimaryButton(
-            label: loc.disconnect,
+            label: folder ? loc.removeFolder : loc.disconnect,
             onPressed: () => Navigator.of(dialogContext).pop(true),
           ),
         ],
@@ -121,7 +146,7 @@ class _BackupsPageState extends State<BackupsPage> {
       if (!mounted) return;
       if (controller.lastUploadError != null &&
           controller.activeProviderId != null) {
-        showDndErrorSnackBar(context, loc.uploadFailed);
+        showDndErrorSnackBar(context, loc.syncFailedGeneric);
       } else {
         showDndSnackBar(context, loc.backupCreated);
       }
@@ -140,7 +165,7 @@ class _BackupsPageState extends State<BackupsPage> {
     if (controller.lastUploadError != null) {
       showDndErrorSnackBar(
         context,
-        AppLocalizations.of(context)!.uploadFailed,
+        AppLocalizations.of(context)!.syncFailedGeneric,
       );
     }
   }
@@ -230,7 +255,11 @@ class _BackupsPageState extends State<BackupsPage> {
           showCloseButton: false,
           content: const Padding(
             padding: EdgeInsets.symmetric(vertical: 18),
-            child: Center(child: CircularProgressIndicator()),
+            child: Center(
+              child: DndCircularProgressIndicator(
+                size: DndSpinnerSize.large,
+              ),
+            ),
           ),
         ),
       ),
@@ -317,7 +346,7 @@ class _BackupsPageState extends State<BackupsPage> {
         await controller.deleteLocalSnapshot(item.local!);
       }
     } catch (_) {
-      if (mounted) showDndErrorSnackBar(context, loc.uploadFailed);
+      if (mounted) showDndErrorSnackBar(context, loc.syncFailedGeneric);
     }
   }
 
@@ -359,10 +388,9 @@ class _BackupsPageState extends State<BackupsPage> {
               tooltip: loc.syncNow,
               onPressed: controller!.refreshing ? null : () => _syncNow(),
               icon: controller.refreshing
-                  ? const SizedBox(
-                      width: 20,
-                      height: 20,
-                      child: CircularProgressIndicator(strokeWidth: 2),
+                  ? DndCircularProgressIndicator(
+                      size: DndSpinnerSize.compact,
+                      color: p.gold,
                     )
                   : const Icon(Icons.refresh_rounded),
             ),
@@ -403,36 +431,129 @@ class _BackupsPageState extends State<BackupsPage> {
     DndPalette p,
   ) {
     final active = controller.activeProviderId;
+    final googleAvailable =
+        controller.cloudFeatureEnabled &&
+        _configured['google_drive'] == true;
     if (active == null) {
       return DndCard(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(
-              loc.connectProviderHint,
-              style: DndTypography.bodyMedium.copyWith(
-                color: p.textSecondary,
-              ),
-            ),
-            const SizedBox(height: 14),
-            for (final providerId in [
-              'google_drive',
-              'one_drive',
-            ]) ...[
-              DndPrimaryButton(
-                key: ValueKey('connect-$providerId'),
-                label: loc.connectProvider(
-                  BackupController.providerName(providerId),
+            if (googleAvailable) ...[
+              Text(
+                loc.connectGoogleHint,
+                style: DndTypography.bodyMedium.copyWith(
+                  color: p.textSecondary,
                 ),
+              ),
+              const SizedBox(height: 14),
+              DndPrimaryButton(
+                key: const ValueKey('connect-google_drive'),
+                label: loc.connectProvider('Google Drive'),
                 iconAsset: DndIcons.spellbook,
-                isLoading: _connectingProvider == providerId,
+                isLoading: _connectingProvider == 'google_drive',
                 expand: true,
                 onPressed: _connectingProvider != null || _working
                     ? null
-                    : () => _connect(providerId),
+                    : () => _connect('google_drive'),
               ),
-              if (providerId != 'one_drive') const SizedBox(height: 10),
+              const SizedBox(height: 10),
+            ] else ...[
+              Text(
+                loc.chooseFolderTitle,
+                style: DndTypography.bodyMedium.copyWith(
+                  color: p.textSecondary,
+                ),
+              ),
+              const SizedBox(height: 14),
             ],
+            if (googleAvailable)
+              DndSecondaryButton(
+                key: const ValueKey('choose-folder-button'),
+                label: loc.chooseFolder,
+                expand: true,
+                onPressed: _connectingProvider != null || _working
+                    ? null
+                    : _chooseFolder,
+              )
+            else
+              DndPrimaryButton(
+                key: const ValueKey('choose-folder-button'),
+                label: loc.chooseFolder,
+                iconAsset: DndIcons.spellbook,
+                isLoading: _connectingProvider == BackupController.folderProviderId,
+                expand: true,
+                onPressed: _connectingProvider != null || _working
+                    ? null
+                    : _chooseFolder,
+              ),
+          ],
+        ),
+      );
+    }
+
+    if (controller.folderActive) {
+      final label =
+          controller.folderDestination?.label ??
+          controller.accountLabel ??
+          loc.folderDestination;
+      return DndCard(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                DndIconBadge(
+                  asset: DndIcons.spellbook,
+                  size: 40,
+                  iconSize: 21,
+                  color: p.gold,
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        loc.folderDestination,
+                        style: DndTypography.titleCompact.copyWith(
+                          color: p.textPrimary,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        loc.folderStoredIn(label),
+                        style: DndTypography.bodySmall.copyWith(
+                          color: p.textSecondary,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 4),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                TextButton(
+                  key: const ValueKey('change-folder-button'),
+                  onPressed: controller.syncing || _working
+                      ? null
+                      : _chooseFolder,
+                  child: Text(loc.changeFolder),
+                ),
+                TextButton(
+                  key: const ValueKey('disconnect-provider'),
+                  onPressed: controller.syncing ? null : _disconnect,
+                  child: Text(loc.removeFolder),
+                ),
+              ],
+            ),
+            const SizedBox(height: 4),
+            _StatusRows(controller: controller),
           ],
         ),
       );
@@ -485,9 +606,7 @@ class _BackupsPageState extends State<BackupsPage> {
           ),
           const SizedBox(height: 12),
           Text(
-            active == 'google_drive'
-                ? loc.cloudFolderGoogle
-                : loc.cloudFolderOneDrive,
+            loc.cloudFolderGoogle,
             style: DndTypography.bodySmall.copyWith(color: p.textSecondary),
           ),
           const SizedBox(height: 8),
@@ -543,7 +662,7 @@ class _BackupsPageState extends State<BackupsPage> {
         ),
         const SizedBox(height: 10),
         Text(
-          loc.autoBackupInfo,
+          loc.autoBackupInfoLong,
           style: DndTypography.bodySmall.copyWith(color: p.textSecondary),
         ),
       ],
@@ -604,10 +723,9 @@ class _StatusRows extends StatelessWidget {
     if (controller.syncing) {
       rows.add(
         _StatusRow(
-          icon: const SizedBox(
-            width: 16,
-            height: 16,
-            child: CircularProgressIndicator(strokeWidth: 2),
+          icon: DndCircularProgressIndicator(
+            size: DndSpinnerSize.compact,
+            color: p.gold,
           ),
           text: loc.statusSyncing,
           color: p.gold,
@@ -618,7 +736,9 @@ class _StatusRows extends StatelessWidget {
       rows.add(
         _StatusRow(
           icon: Icon(Icons.error_outline_rounded, size: 18, color: p.error),
-          text: loc.statusError,
+          text: controller.folderUnavailable
+              ? loc.folderUnavailable
+              : loc.statusSyncError,
           color: p.error,
         ),
       );
@@ -627,21 +747,28 @@ class _StatusRows extends StatelessWidget {
     rows.add(
       _StatusRow(
         icon: Icon(
-          last == null ? Icons.cloud_off_rounded : Icons.cloud_done_rounded,
+          controller.folderActive
+              ? (last == null
+                    ? Icons.folder_off_outlined
+                    : Icons.folder_rounded)
+              : (last == null
+                    ? Icons.cloud_off_rounded
+                    : Icons.cloud_done_rounded),
           size: 18,
           color: last == null ? p.textMuted : p.accentTeal,
         ),
         text: last == null
-            ? loc.lastBackupNever
-            : loc.lastBackupAt(_formatDateTime(context, last)),
+            ? loc.lastSyncNever
+            : loc.lastSyncAt(_formatDateTime(context, last)),
         color: p.textSecondary,
       ),
     );
-    if (controller.wifiOnly) {
+    if (controller.wifiOnly &&
+        controller.activeProviderId == 'google_drive') {
       rows.add(
         _StatusRow(
           icon: Icon(Icons.wifi_rounded, size: 18, color: p.textMuted),
-          text: loc.statusWifiOnly,
+          text: loc.wifiGoogleOnly,
           color: p.textSecondary,
         ),
       );

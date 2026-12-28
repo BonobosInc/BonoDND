@@ -3,10 +3,11 @@ import 'dart:io';
 
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:dnd/backup/cloud/cloud_backup_store.dart';
+import 'package:dnd/backup/cloud/cloud_feature_flags.dart';
 import 'package:dnd/backup/cloud/cloud_mirror_engine.dart';
 import 'package:dnd/backup/cloud/cloud_session_manager.dart';
 import 'package:dnd/backup/cloud/providers/google_drive/google_drive_provider.dart';
-import 'package:dnd/backup/cloud/providers/one_drive/one_drive_provider.dart';
+import 'package:dnd/backup/folder/folder_destination.dart';
 import 'package:dnd/backup/local/backup_settings.dart';
 import 'package:dnd/backup/local/local_backup_store.dart';
 import 'package:dnd/backup/local/snapshot_service.dart';
@@ -39,10 +40,14 @@ class BackupSnapshotItem {
 }
 
 class BackupController extends ChangeNotifier {
+  static const String folderProviderId = 'folder';
+
   final AppDataPaths paths;
   LocalBackupStore store;
   final bool _storeInjected;
   final CloudSessionManager sessions;
+  final FolderDestinationGateway folderGateway;
+  final bool cloudFeatureEnabled;
   final DateTime Function() clock;
   final Future<bool> Function() unmeteredConnection;
   final Duration automaticMinimumInterval;
@@ -53,11 +58,13 @@ class BackupController extends ChangeNotifier {
   String deviceLabel = '';
   String? activeProviderId;
   String? accountLabel;
+  FolderDestinationConfig? folderDestination;
   bool wifiOnly = true;
   bool initialized = false;
   bool refreshing = false;
   bool syncing = false;
   String? lastUploadError;
+  CloudFailure? lastFailure;
   DateTime? lastSuccessfulUpload;
   List<LocalSnapshotRecord> localSnapshots = const [];
   List<CloudSnapshot> cloudSnapshots = const [];
@@ -67,6 +74,8 @@ class BackupController extends ChangeNotifier {
     AppDataPaths? paths,
     LocalBackupStore? store,
     CloudSessionManager? sessions,
+    FolderDestinationGateway? folderGateway,
+    bool? cloudFeatureEnabled,
     DateTime Function()? clock,
     Future<bool> Function()? unmeteredConnection,
     this.automaticMinimumInterval = const Duration(minutes: 5),
@@ -74,6 +83,9 @@ class BackupController extends ChangeNotifier {
        store = store ?? _initialStore(paths),
        _storeInjected = store != null,
        sessions = sessions ?? CloudSessionManager(),
+       folderGateway = folderGateway ?? DeviceFolderDestinationGateway(),
+       cloudFeatureEnabled =
+           cloudFeatureEnabled ?? CloudFeatureFlags.enabled,
        clock = clock ?? DateTime.now,
        unmeteredConnection = unmeteredConnection ?? _defaultUnmetered;
 
@@ -91,9 +103,24 @@ class BackupController extends ChangeNotifier {
     deviceId = await BackupSettings.deviceId();
     deviceLabel = await BackupSettings.deviceLabel();
     activeProviderId = await BackupSettings.activeProvider();
+    folderDestination = await BackupSettings.folderDestination();
     accountLabel = await BackupSettings.accountLabel();
     wifiOnly = await BackupSettings.wifiOnly();
     lastSuccessfulUpload = await BackupSettings.lastSuccessfulUpload();
+    if (activeProviderId == folderProviderId) {
+      if (folderDestination == null) activeProviderId = null;
+    } else if (activeProviderId != null) {
+      final usable =
+          cloudFeatureEnabled &&
+          isProviderSupported(activeProviderId!) &&
+          await isProviderConfigured(activeProviderId!);
+      if (!usable) activeProviderId = null;
+    }
+    if (activeProviderId == null) {
+      accountLabel = null;
+    } else if (activeProviderId == folderProviderId) {
+      accountLabel = folderDestination?.label;
+    }
     snapshotService = SnapshotService(
       paths: paths,
       store: store,
@@ -128,6 +155,43 @@ class BackupController extends ChangeNotifier {
     return sessions.isConfigured(providerId);
   }
 
+  bool get folderActive => activeProviderId == folderProviderId;
+
+  bool get folderUnavailable =>
+      folderActive &&
+      lastFailure != null &&
+      (lastFailure!.kind == CloudFailureKind.notFound ||
+          lastFailure!.kind == CloudFailureKind.permissionDenied);
+
+  Future<CloudBackupStore> _storeForActive() async {
+    final active = activeProviderId;
+    if (active == null) {
+      throw const CloudFailure(
+        CloudFailureKind.authRequired,
+        'No backup destination is active.',
+      );
+    }
+    if (active == folderProviderId) {
+      final config = folderDestination;
+      if (config == null) {
+        throw const CloudFailure(
+          CloudFailureKind.notFound,
+          'The selected backup folder is unavailable.',
+        );
+      }
+      return folderGateway.storeFor(config);
+    }
+    return sessions.storeFor(active);
+  }
+
+  Future<void> _markRetainedSnapshotsForMirroring() async {
+    for (final record in localSnapshots) {
+      if (record.kind != SnapshotKind.safety) {
+        await store.markUploadIntended(record.id);
+      }
+    }
+  }
+
   Future<void> refreshLocal() async {
     localSnapshots = await store.list(includeSafety: false);
     notifyListeners();
@@ -143,17 +207,19 @@ class BackupController extends ChangeNotifier {
     refreshing = true;
     notifyListeners();
     try {
-      final store = await sessions.storeFor(provider);
+      final cloudStore = await _storeForActive();
       final engine = CloudMirrorEngine(
-        store: store,
-        tempDirectory: Directory(p.join(this.store.root.path, 'tmp')),
+        store: cloudStore,
+        tempDirectory: Directory(p.join(store.root.path, 'tmp')),
         currentDeviceId: deviceId,
         clock: clock,
       );
       cloudSnapshots = await engine.listCommitted();
       lastUploadError = null;
+      lastFailure = null;
     } catch (error) {
       lastUploadError = _describeError(error);
+      lastFailure = error is CloudFailure ? error : null;
     } finally {
       refreshing = false;
       notifyListeners();
@@ -207,11 +273,29 @@ class BackupController extends ChangeNotifier {
     }
   }
 
+  Future<void> _clearFolderDestination({required bool releaseGrant}) async {
+    final previous = folderDestination;
+    folderDestination = null;
+    await BackupSettings.setFolderDestination(null);
+    if (releaseGrant && previous != null) {
+      await folderGateway.release(previous);
+    }
+  }
+
   Future<void> connectProvider(String providerId) async {
+    if (!cloudFeatureEnabled) {
+      throw StateError('Cloud backup is disabled in this build.');
+    }
     if (!isProviderSupported(providerId)) {
       throw StateError('Unsupported provider.');
     }
+    if (!await isProviderConfigured(providerId)) {
+      throw StateError('Provider sign-in is not configured.');
+    }
     final token = await sessions.connect(providerId);
+    if (folderActive) {
+      await _clearFolderDestination(releaseGrant: true);
+    }
     await BackupSettings.setActiveProvider(
       providerId,
       accountLabel: token.accountLabel,
@@ -219,27 +303,51 @@ class BackupController extends ChangeNotifier {
     activeProviderId = providerId;
     accountLabel = token.accountLabel;
     lastUploadError = null;
+    lastFailure = null;
     notifyListeners();
 
-    // Connecting a provider makes the retained local normal snapshots
-    // candidates for mirroring, unless they are safety copies.
-    for (final record in localSnapshots) {
-      if (record.kind != SnapshotKind.safety) {
-        await store.markUploadIntended(record.id);
-      }
-    }
+    await _markRetainedSnapshotsForMirroring();
     await refreshCloud();
     await _pumpUploads(manual: true);
   }
 
+  Future<bool> chooseFolder({String dialogTitle = 'Choose a folder'}) async {
+    final config = await folderGateway.pick(dialogTitle: dialogTitle);
+    if (config == null) return false;
+    final previous = folderDestination;
+    if (previous != null && previous.location != config.location) {
+      await folderGateway.release(previous);
+    }
+    await BackupSettings.setFolderDestination(config);
+    folderDestination = config;
+    await BackupSettings.setActiveProvider(
+      folderProviderId,
+      accountLabel: config.label,
+    );
+    activeProviderId = folderProviderId;
+    accountLabel = config.label;
+    lastUploadError = null;
+    lastFailure = null;
+    notifyListeners();
+    await _markRetainedSnapshotsForMirroring();
+    await refreshCloud();
+    await _pumpUploads(manual: true);
+    return true;
+  }
+
   Future<void> disconnectProvider() async {
     final provider = activeProviderId;
-    if (provider != null) await sessions.disconnect(provider);
+    if (provider == folderProviderId) {
+      await _clearFolderDestination(releaseGrant: true);
+    } else if (provider != null) {
+      await sessions.disconnect(provider);
+    }
     await BackupSettings.setActiveProvider(null);
     activeProviderId = null;
     accountLabel = null;
     cloudSnapshots = const [];
     lastUploadError = null;
+    lastFailure = null;
     notifyListeners();
   }
 
@@ -261,7 +369,10 @@ class BackupController extends ChangeNotifier {
     if (_uploadPumpRunning) return;
     final provider = activeProviderId;
     if (provider == null) return;
-    if (!manual && wifiOnly && !await unmeteredConnection()) {
+    if (!manual &&
+        provider != folderProviderId &&
+        wifiOnly &&
+        !await unmeteredConnection()) {
       notifyListeners();
       return;
     }
@@ -269,7 +380,7 @@ class BackupController extends ChangeNotifier {
     syncing = true;
     notifyListeners();
     try {
-      final cloudStore = await sessions.storeFor(provider);
+      final cloudStore = await _storeForActive();
       final engine = CloudMirrorEngine(
         store: cloudStore,
         tempDirectory: Directory(p.join(store.root.path, 'tmp')),
@@ -293,11 +404,13 @@ class BackupController extends ChangeNotifier {
       }
       lastSuccessfulUpload = await BackupSettings.lastSuccessfulUpload();
       lastUploadError = null;
+      lastFailure = null;
       await BackupRetentionPolicy.applyLocal(store);
       await refreshLocal();
       await refreshCloud();
     } catch (error) {
       lastUploadError = _describeError(error);
+      lastFailure = error is CloudFailure ? error : null;
     } finally {
       _uploadPumpRunning = false;
       syncing = false;
@@ -323,10 +436,10 @@ class BackupController extends ChangeNotifier {
     if (provider == null) {
       throw const CloudFailure(
         CloudFailureKind.authRequired,
-        'Connect a cloud provider first.',
+        'Choose a backup destination first.',
       );
     }
-    final cloudStore = await sessions.storeFor(provider);
+    final cloudStore = await _storeForActive();
     final engine = CloudMirrorEngine(
       store: cloudStore,
       tempDirectory: Directory(p.join(store.root.path, 'tmp')),
@@ -357,7 +470,7 @@ class BackupController extends ChangeNotifier {
   Future<void> deleteCloudSnapshot(CloudSnapshot snapshot) async {
     final provider = activeProviderId;
     if (provider == null) return;
-    final cloudStore = await sessions.storeFor(provider);
+    final cloudStore = await _storeForActive();
     final engine = CloudMirrorEngine(
       store: cloudStore,
       tempDirectory: Directory(p.join(store.root.path, 'tmp')),
@@ -403,8 +516,8 @@ class BackupController extends ChangeNotifier {
     switch (providerId) {
       case GoogleDriveProvider.providerId:
         return 'Google Drive';
-      case OneDriveProvider.providerId:
-        return 'OneDrive';
+      case folderProviderId:
+        return 'Folder';
       default:
         return '';
     }

@@ -8,6 +8,7 @@ import 'package:dnd/backup/cloud/cloud_provider.dart';
 import 'package:dnd/backup/cloud/cloud_session_manager.dart';
 import 'package:dnd/backup/cloud/oauth/oauth_config.dart';
 import 'package:dnd/backup/cloud/oauth/token_vault.dart';
+import 'package:dnd/backup/folder/folder_destination.dart';
 import 'package:dnd/backup/local/backup_settings.dart';
 import 'package:dnd/data/app_data_paths.dart';
 import 'package:dnd/l10n/app_localizations.dart';
@@ -66,7 +67,11 @@ void main() {
     }
   });
 
-  BackupController makeController({bool connected = false}) {
+  BackupController makeController({
+    bool connected = false,
+    bool cloudEnabled = true,
+    FolderDestinationGateway? folderGateway,
+  }) {
     final fake = _FakeProvider();
     final controller = BackupController(
       paths: paths,
@@ -75,6 +80,8 @@ void main() {
         vault: MemoryTokenVault(),
         providers: [fake],
       ),
+      folderGateway: folderGateway,
+      cloudFeatureEnabled: cloudEnabled,
       unmeteredConnection: () async => true,
     );
     if (connected) {
@@ -96,10 +103,57 @@ void main() {
 
     expect(find.text('No backups yet'), findsOneWidget);
     expect(find.text('Connect Google Drive'), findsOneWidget);
-    expect(find.text('Connect OneDrive'), findsOneWidget);
+    expect(find.text('Connect OneDrive'), findsNothing);
+    expect(find.text('Choose folder'), findsOneWidget);
     expect(find.text('Back up now'), findsWidgets);
     expect(find.text('Restore from file'), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('cloud disabled hides Google but keeps Folder and local actions', (
+    tester,
+  ) async {
+    final controller = makeController(cloudEnabled: false);
+    await _initController(tester, controller);
+    await tester.pumpWidget(_app(controller, const BackupsPage()));
+    await tester.pump(const Duration(milliseconds: 700));
+
+    expect(find.text('Connect Google Drive'), findsNothing);
+    expect(find.text('Connect OneDrive'), findsNothing);
+    expect(find.text('Choose folder'), findsOneWidget);
+    expect(find.text('Back up now'), findsWidgets);
+    expect(find.text('Restore from file'), findsOneWidget);
+  });
+
+  testWidgets('active Folder shows managed path and no Google or Wi-Fi controls', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(430, 932);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final managed = Directory(p.join(temp.path, 'chosen', 'BonoDND', 'Backups'));
+    final config = FolderDestinationConfig(
+      kind: FolderDestinationKind.directory,
+      location: managed.path,
+      label: 'chosen',
+    );
+    final controller = makeController(
+      cloudEnabled: false,
+      folderGateway: _FakeFolderGateway(config),
+    );
+    controller.activeProviderId = BackupController.folderProviderId;
+    controller.folderDestination = config;
+    controller.accountLabel = 'chosen';
+    await tester.pumpWidget(_app(controller, const BackupsPage()));
+    await tester.pump(const Duration(milliseconds: 700));
+
+    expect(find.text('Folder'), findsOneWidget);
+    expect(find.text('BonoDND/Backups in chosen'), findsOneWidget);
+    expect(find.text('Change folder'), findsOneWidget);
+    expect(find.text('Remove folder'), findsOneWidget);
+    expect(find.byKey(const ValueKey('wifi-only-switch')), findsNothing);
+    expect(find.text('Connect Google Drive'), findsNothing);
+    expect(find.text('Back up now'), findsWidgets);
   });
 
   testWidgets('populated snapshot list exposes restore, save and delete', (
@@ -291,6 +345,25 @@ Widget _app(
     ),
     ),
   );
+}
+
+class _FakeFolderGateway implements FolderDestinationGateway {
+  final FolderDestinationConfig config;
+
+  _FakeFolderGateway(this.config);
+
+  @override
+  Future<FolderDestinationConfig?> pick({required String dialogTitle}) async {
+    return config;
+  }
+
+  @override
+  CloudBackupStore storeFor(FolderDestinationConfig config) {
+    return LocalFolderStore(Directory(config.location));
+  }
+
+  @override
+  Future<void> release(FolderDestinationConfig config) async {}
 }
 
 class _FakeProvider implements CloudProvider {

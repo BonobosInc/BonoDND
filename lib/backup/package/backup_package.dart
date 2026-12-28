@@ -221,6 +221,7 @@ class DatabaseDumpCodec {
           if (sql == null || sql.isEmpty) continue;
           await txn.execute(sql);
         }
+        final insertBatch = txn.batch();
         for (final entry in tables.entries) {
           if (entry.key == 'android_metadata') continue;
           final table = entry.value as Map;
@@ -243,11 +244,12 @@ class DatabaseDumpCodec {
                 'Database snapshot row has an unexpected shape.',
               );
             }
-            await txn.rawInsert(statement, [
+            insertBatch.rawInsert(statement, [
               for (final value in row) _decodeValue(value),
             ]);
           }
         }
+        await insertBatch.commit(noResult: true);
         if (sequences.isNotEmpty) {
           for (final entry in sequences.entries) {
             final seq = (entry.value as num?)?.toInt();

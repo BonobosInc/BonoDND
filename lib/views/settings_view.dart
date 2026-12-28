@@ -410,15 +410,15 @@ class _SettingsPageState extends State<SettingsPage> {
                   ),
                   const SizedBox(height: 26),
                   DndSectionHeader(
-                    title: localizations.cloudBackup,
-                    subtitle: localizations.cloudBackupSubtitle,
+                    title: localizations.backupsSyncSection,
+                    subtitle: localizations.backupsSyncSubtitle,
                     iconAsset: DndIcons.spellbook,
                   ),
                   const SizedBox(height: 12),
                   DndActionTile(
                     key: const ValueKey('settings-cloud-backup-row'),
                     title: localizations.backupsTitle,
-                    subtitle: localizations.autoBackupInfo,
+                    subtitle: localizations.backupsSyncSubtitle,
                     iconAsset: DndIcons.spellbook,
                     accentColor: p.accentTeal,
                     onTap: () {

@@ -4160,4 +4160,75 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get copySaveFailed => 'Could not save the backup copy';
+
+  @override
+  String get backupsSyncSection => 'Backups & sync';
+
+  @override
+  String get backupsSyncSubtitle =>
+      'Back up locally or sync with a folder or Google Drive';
+
+  @override
+  String get autoBackupInfoLong =>
+      'Automatic backups are created on this device and copied to your active destination when available.';
+
+  @override
+  String get lastSyncNever => 'No backup synced yet';
+
+  @override
+  String lastSyncAt(Object time) {
+    return 'Last synced $time';
+  }
+
+  @override
+  String get connectGoogleHint =>
+      'Sign in to keep a copy in your own Google Drive.';
+
+  @override
+  String get wifiGoogleOnly => 'Automatic Google Drive uploads wait for Wi-Fi';
+
+  @override
+  String get syncFailedGeneric =>
+      'Sync failed. Check the destination and try again.';
+
+  @override
+  String get statusSyncError => 'The last sync failed';
+
+  @override
+  String get folderDestination => 'Folder';
+
+  @override
+  String get chooseFolder => 'Choose folder';
+
+  @override
+  String get changeFolder => 'Change folder';
+
+  @override
+  String get chooseFolderTitle => 'Choose a folder for backups';
+
+  @override
+  String folderStoredIn(Object label) {
+    return 'BonoDND/Backups in $label';
+  }
+
+  @override
+  String get folderUnavailable =>
+      'The selected folder is unavailable. Choose it again.';
+
+  @override
+  String get folderPickFailed =>
+      'Could not use the selected folder. Choose another folder.';
+
+  @override
+  String get removeFolder => 'Remove folder';
+
+  @override
+  String get removeFolderTitle => 'Remove folder destination?';
+
+  @override
+  String get removeFolderBody =>
+      'Files already stored in BonoDND/Backups stay in that folder. BonoDND will stop copying new backups there.';
+
+  @override
+  String get folderSelected => 'Folder selected';
 }

@@ -4196,4 +4196,77 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get copySaveFailed => 'Backup-Kopie konnte nicht gespeichert werden';
+
+  @override
+  String get backupsSyncSection => 'Backups & Synchronisierung';
+
+  @override
+  String get backupsSyncSubtitle =>
+      'Lokal sichern oder mit einem Ordner oder Google Drive synchronisieren';
+
+  @override
+  String get autoBackupInfoLong =>
+      'Automatische Backups werden auf diesem Gerät erstellt und bei Verfügbarkeit an das aktive Ziel kopiert.';
+
+  @override
+  String get lastSyncNever => 'Noch kein Backup synchronisiert';
+
+  @override
+  String lastSyncAt(Object time) {
+    return 'Zuletzt synchronisiert: $time';
+  }
+
+  @override
+  String get connectGoogleHint =>
+      'Melde dich an, um eine Kopie in deinem eigenen Google Drive zu halten.';
+
+  @override
+  String get wifiGoogleOnly =>
+      'Automatische Google-Drive-Uploads warten auf WLAN';
+
+  @override
+  String get syncFailedGeneric =>
+      'Synchronisierung fehlgeschlagen. Prüfe das Ziel und versuche es erneut.';
+
+  @override
+  String get statusSyncError =>
+      'Die letzte Synchronisierung ist fehlgeschlagen';
+
+  @override
+  String get folderDestination => 'Ordner';
+
+  @override
+  String get chooseFolder => 'Ordner auswählen';
+
+  @override
+  String get changeFolder => 'Ordner ändern';
+
+  @override
+  String get chooseFolderTitle => 'Ordner für Backups auswählen';
+
+  @override
+  String folderStoredIn(Object label) {
+    return 'BonoDND/Backups in $label';
+  }
+
+  @override
+  String get folderUnavailable =>
+      'Der ausgewählte Ordner ist nicht verfügbar. Wähle ihn erneut aus.';
+
+  @override
+  String get folderPickFailed =>
+      'Der ausgewählte Ordner konnte nicht verwendet werden. Wähle einen anderen Ordner.';
+
+  @override
+  String get removeFolder => 'Ordner entfernen';
+
+  @override
+  String get removeFolderTitle => 'Ordnerziel entfernen?';
+
+  @override
+  String get removeFolderBody =>
+      'Bereits gespeicherte Dateien in BonoDND/Backups bleiben im Ordner. BonoDND kopiert keine neuen Backups mehr dorthin.';
+
+  @override
+  String get folderSelected => 'Ordner ausgewählt';
 }

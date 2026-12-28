@@ -7737,6 +7737,126 @@ abstract class AppLocalizations {
   /// In de, this message translates to:
   /// **'Backup-Kopie konnte nicht gespeichert werden'**
   String get copySaveFailed;
+
+  /// No description provided for @backupsSyncSection.
+  ///
+  /// In de, this message translates to:
+  /// **'Backups & Synchronisierung'**
+  String get backupsSyncSection;
+
+  /// No description provided for @backupsSyncSubtitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Lokal sichern oder mit einem Ordner oder Google Drive synchronisieren'**
+  String get backupsSyncSubtitle;
+
+  /// No description provided for @autoBackupInfoLong.
+  ///
+  /// In de, this message translates to:
+  /// **'Automatische Backups werden auf diesem Gerät erstellt und bei Verfügbarkeit an das aktive Ziel kopiert.'**
+  String get autoBackupInfoLong;
+
+  /// No description provided for @lastSyncNever.
+  ///
+  /// In de, this message translates to:
+  /// **'Noch kein Backup synchronisiert'**
+  String get lastSyncNever;
+
+  /// No description provided for @lastSyncAt.
+  ///
+  /// In de, this message translates to:
+  /// **'Zuletzt synchronisiert: {time}'**
+  String lastSyncAt(Object time);
+
+  /// No description provided for @connectGoogleHint.
+  ///
+  /// In de, this message translates to:
+  /// **'Melde dich an, um eine Kopie in deinem eigenen Google Drive zu halten.'**
+  String get connectGoogleHint;
+
+  /// No description provided for @wifiGoogleOnly.
+  ///
+  /// In de, this message translates to:
+  /// **'Automatische Google-Drive-Uploads warten auf WLAN'**
+  String get wifiGoogleOnly;
+
+  /// No description provided for @syncFailedGeneric.
+  ///
+  /// In de, this message translates to:
+  /// **'Synchronisierung fehlgeschlagen. Prüfe das Ziel und versuche es erneut.'**
+  String get syncFailedGeneric;
+
+  /// No description provided for @statusSyncError.
+  ///
+  /// In de, this message translates to:
+  /// **'Die letzte Synchronisierung ist fehlgeschlagen'**
+  String get statusSyncError;
+
+  /// No description provided for @folderDestination.
+  ///
+  /// In de, this message translates to:
+  /// **'Ordner'**
+  String get folderDestination;
+
+  /// No description provided for @chooseFolder.
+  ///
+  /// In de, this message translates to:
+  /// **'Ordner auswählen'**
+  String get chooseFolder;
+
+  /// No description provided for @changeFolder.
+  ///
+  /// In de, this message translates to:
+  /// **'Ordner ändern'**
+  String get changeFolder;
+
+  /// No description provided for @chooseFolderTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Ordner für Backups auswählen'**
+  String get chooseFolderTitle;
+
+  /// No description provided for @folderStoredIn.
+  ///
+  /// In de, this message translates to:
+  /// **'BonoDND/Backups in {label}'**
+  String folderStoredIn(Object label);
+
+  /// No description provided for @folderUnavailable.
+  ///
+  /// In de, this message translates to:
+  /// **'Der ausgewählte Ordner ist nicht verfügbar. Wähle ihn erneut aus.'**
+  String get folderUnavailable;
+
+  /// No description provided for @folderPickFailed.
+  ///
+  /// In de, this message translates to:
+  /// **'Der ausgewählte Ordner konnte nicht verwendet werden. Wähle einen anderen Ordner.'**
+  String get folderPickFailed;
+
+  /// No description provided for @removeFolder.
+  ///
+  /// In de, this message translates to:
+  /// **'Ordner entfernen'**
+  String get removeFolder;
+
+  /// No description provided for @removeFolderTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Ordnerziel entfernen?'**
+  String get removeFolderTitle;
+
+  /// No description provided for @removeFolderBody.
+  ///
+  /// In de, this message translates to:
+  /// **'Bereits gespeicherte Dateien in BonoDND/Backups bleiben im Ordner. BonoDND kopiert keine neuen Backups mehr dorthin.'**
+  String get removeFolderBody;
+
+  /// No description provided for @folderSelected.
+  ///
+  /// In de, this message translates to:
+  /// **'Ordner ausgewählt'**
+  String get folderSelected;
 }
 
 class _AppLocalizationsDelegate
