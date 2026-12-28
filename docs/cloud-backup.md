@@ -146,6 +146,10 @@ folder can still be used through Folder/SAF or a desktop synced directory.
   managed-folder creation, snapshot sync, automatic restore relaunch, Home
   restore feedback, and launching the Google account picker through
   `google_sign_in`.
-- Real Google Drive account authorization, upload and restore still require
-  signing into the emulator/physical test account and completing a real-account
-  smoke test; mocked adapter tests do not replace that verification.
+- Real Google Drive smoke testing on the Android emulator covered account
+  authorization, `drive.file` consent, manual/automatic upload, cloud-synced
+  snapshot listing, and restore from a cloud snapshot.
+- Google configuration used by the pass: Android debug OAuth client for
+  package `com.bonobo.dnd` + debug SHA-1, Web client ID as `serverClientId`,
+  test user on the External consent screen while in Testing.
+- Windows real-account and Play internal-track verification remain pending.
