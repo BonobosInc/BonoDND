@@ -4078,12 +4078,15 @@ class AppLocalizationsDe extends AppLocalizations {
   String get backupManual => 'Manuell';
 
   @override
-  String get backupSafety => 'Sicherungskopie';
+  String get backupSafety => 'Wiederherstellungskopie';
 
   @override
   String backupFromDevice(Object device) {
     return 'Von $device';
   }
+
+  @override
+  String get backupFromThisDevice => 'Von diesem Gerät';
 
   @override
   String get restoreAction => 'Wiederherstellen';
@@ -4097,8 +4100,13 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
+  String restoreReviewBodyThisDevice(Object time) {
+    return 'Dadurch werden alle BonoDND-Daten durch das Backup von diesem Gerät vom $time ersetzt.';
+  }
+
+  @override
   String get restoreWarning =>
-      'Deine aktuellen Daten werden ersetzt. Auf diesem Gerät bleibt eine Sicherungskopie erhalten.';
+      'Deine aktuellen Daten werden ersetzt. Auf diesem Gerät bleibt eine Wiederherstellungskopie erhalten.';
 
   @override
   String get restoreConfirm => 'Ersetzen und wiederherstellen';
@@ -4151,6 +4159,24 @@ class AppLocalizationsDe extends AppLocalizations {
   String get deleteBackupBody => 'Dadurch wird das Backup dauerhaft entfernt.';
 
   @override
+  String get deleteBackupLocalBody =>
+      'Dadurch wird das Backup dauerhaft von diesem Gerät entfernt.';
+
+  @override
+  String deleteBackupFolderBody(Object location) {
+    return 'Dadurch wird das Backup dauerhaft aus $location entfernt.';
+  }
+
+  @override
+  String deleteBackupLocalAndFolderBody(Object location) {
+    return 'Dadurch wird das Backup dauerhaft von diesem Gerät und aus $location entfernt.';
+  }
+
+  @override
+  String get deleteBackupFailed =>
+      'Backup konnte nicht gelöscht werden. Prüfe den Backup-Ordner und versuche es erneut.';
+
+  @override
   String get backupFileDialogTitle => 'BonoDND-Backup speichern';
 
   @override
@@ -4198,7 +4224,10 @@ class AppLocalizationsDe extends AppLocalizations {
   String get copySaveFailed => 'Backup-Kopie konnte nicht gespeichert werden';
 
   @override
-  String get backupsSyncSection => 'Backups & Synchronisierung';
+  String get backupsSyncSection => 'Sicherungen';
+
+  @override
+  String get backupsSettingsRow => 'Sichern & Wiederherstellen';
 
   @override
   String get backupsSyncSubtitle =>
@@ -4206,7 +4235,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get autoBackupInfoLong =>
-      'Automatische Backups werden auf diesem Gerät erstellt und bei Verfügbarkeit an das aktive Ziel kopiert.';
+      'Automatische Backups werden auf diesem Gerät erstellt und in deinen Backup-Ordner kopiert, wenn einer ausgewählt ist.';
 
   @override
   String get lastSyncNever => 'Noch kein Backup synchronisiert';
@@ -4226,7 +4255,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get syncFailedGeneric =>
-      'Synchronisierung fehlgeschlagen. Prüfe das Ziel und versuche es erneut.';
+      'Synchronisierung fehlgeschlagen. Prüfe den Backup-Ordner und versuche es erneut.';
 
   @override
   String get statusSyncError =>
@@ -4242,7 +4271,17 @@ class AppLocalizationsDe extends AppLocalizations {
   String get changeFolder => 'Ordner ändern';
 
   @override
+  String get chooseFolderAgain => 'Ordner erneut auswählen';
+
+  @override
   String get chooseFolderTitle => 'Ordner für Backups auswählen';
+
+  @override
+  String get folderOptionalTitle => 'Backup-Ordner (optional)';
+
+  @override
+  String get folderOptionalBody =>
+      'Kopiere Backups optional in einen Ordner deiner Wahl. BonoDND erstellt oder verwendet darin BonoDND/Backups und lässt andere Dateien unberührt.';
 
   @override
   String folderStoredIn(Object label) {
@@ -4251,11 +4290,19 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get folderUnavailable =>
-      'Der ausgewählte Ordner ist nicht verfügbar. Wähle ihn erneut aus.';
+      'Der ausgewählte Ordner ist nicht verfügbar oder die Berechtigung wurde entzogen. Wähle ihn erneut aus.';
 
   @override
   String get folderPickFailed =>
       'Der ausgewählte Ordner konnte nicht verwendet werden. Wähle einen anderen Ordner.';
+
+  @override
+  String get folderStorageFull =>
+      'Im ausgewählten Ordner ist nicht genug Speicherplatz. Gib Speicher frei und versuche es erneut.';
+
+  @override
+  String get folderConnectionFailed =>
+      'Der ausgewählte Ordner ist nicht erreichbar. Prüfe die Verbindung oder den Ordnerzugriff und versuche es erneut.';
 
   @override
   String get removeFolder => 'Ordner entfernen';
@@ -4271,6 +4318,29 @@ class AppLocalizationsDe extends AppLocalizations {
   String get folderSelected => 'Ordner ausgewählt';
 
   @override
+  String get folderBackupsFoundTitle => 'Backups in diesem Ordner gefunden';
+
+  @override
+  String folderBackupsFoundBody(Object count, Object device, Object time) {
+    return 'In diesem Ordner wurden $count Backups gefunden. Das neueste ist von $device, erstellt am $time.';
+  }
+
+  @override
+  String get restoreNewestBackup => 'Neuestes wiederherstellen';
+
+  @override
+  String get notNow => 'Nicht jetzt';
+
+  @override
+  String recoveryCopiesTitle(Object count) {
+    return 'Wiederherstellungskopien ($count)';
+  }
+
+  @override
+  String get recoveryCopiesSubtitle =>
+      'Nur lokal aufbewahrte Kopien vor einer Wiederherstellung. Die neuesten 3 bleiben auf diesem Gerät und werden nie in deinen Ordner kopiert.';
+
+  @override
   String get restoreInProgress => 'Backup wird wiederhergestellt…';
 
   @override
@@ -4279,6 +4349,12 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get restoreStartupFailedSnackbar =>
       'Wiederherstellung fehlgeschlagen. Deine aktuellen Daten sind unverändert.';
+
+  @override
+  String get dismiss => 'Ausblenden';
+
+  @override
+  String get openBackups => 'Backups öffnen';
 
   @override
   String get googleSignInReauth =>

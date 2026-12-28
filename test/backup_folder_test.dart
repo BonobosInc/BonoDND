@@ -74,6 +74,31 @@ void main() {
     },
   );
 
+  test('directory folder selection avoids nested BonoDND/Backups paths', () {
+    final documents = p.join(Directory.systemTemp.path, 'Documents');
+    final parentSelection = resolveDirectoryFolderSelection(documents);
+    expect(
+      parentSelection.managedPath,
+      p.join(documents, 'BonoDND', 'Backups'),
+    );
+    expect(parentSelection.label, 'Documents');
+
+    final bonoSelection = resolveDirectoryFolderSelection(
+      p.join(documents, 'BonoDND'),
+    );
+    expect(bonoSelection.managedPath, p.join(documents, 'BonoDND', 'Backups'));
+    expect(bonoSelection.label, 'Documents');
+
+    final backupsSelection = resolveDirectoryFolderSelection(
+      p.join(documents, 'BonoDND', 'Backups'),
+    );
+    expect(
+      backupsSelection.managedPath,
+      p.join(documents, 'BonoDND', 'Backups'),
+    );
+    expect(backupsSelection.label, 'Documents');
+  });
+
   test('folder destination reloads at startup', () async {
     final temp = await Directory.systemTemp.createTemp(
       'bonodnd-folder-reload-',

@@ -10,6 +10,7 @@ import 'package:dnd/backup/cloud/oauth/oauth_config.dart';
 import 'package:dnd/backup/cloud/oauth/token_vault.dart';
 import 'package:dnd/backup/folder/folder_destination.dart';
 import 'package:dnd/backup/local/backup_settings.dart';
+import 'package:dnd/backup/model/snapshot_manifest.dart';
 import 'package:dnd/data/app_data_paths.dart';
 import 'package:dnd/l10n/app_localizations.dart';
 import 'package:dnd/theme/dnd_theme.dart';
@@ -105,8 +106,10 @@ void main() {
     expect(find.text('Connect Google Drive'), findsNothing);
     expect(find.text('Connect OneDrive'), findsNothing);
     expect(find.textContaining('Google Drive'), findsNothing);
+    expect(find.text('Backup folder (optional)'), findsOneWidget);
+    expect(find.textContaining('BonoDND/Backups inside it'), findsOneWidget);
     expect(find.text('Choose folder'), findsOneWidget);
-    expect(find.text('Back up now'), findsWidgets);
+    expect(find.text('Back up now'), findsOneWidget);
     expect(find.text('Restore from file'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
@@ -153,7 +156,7 @@ void main() {
       expect(find.text('Remove folder'), findsOneWidget);
       expect(find.byKey(const ValueKey('wifi-only-switch')), findsNothing);
       expect(find.text('Connect Google Drive'), findsNothing);
-      expect(find.text('Back up now'), findsWidgets);
+      expect(find.text('Back up now'), findsOneWidget);
     },
   );
 
@@ -167,6 +170,7 @@ void main() {
 
     final id = controller.localSnapshots.single.id;
     expect(find.byKey(ValueKey('snapshot-$id')), findsOneWidget);
+    expect(find.text('From this device'), findsOneWidget);
     expect(find.byKey(ValueKey('restore-$id')), findsOneWidget);
     expect(find.byKey(ValueKey('save-$id')), findsOneWidget);
     expect(find.byKey(ValueKey('delete-$id')), findsOneWidget);
@@ -216,7 +220,7 @@ void main() {
       findsOneWidget,
     );
     expect(
-      find.textContaining('A safety copy is kept on this device'),
+      find.textContaining('A recovery copy is kept on this device'),
       findsOneWidget,
     );
 
@@ -240,6 +244,10 @@ void main() {
     await tester.tap(find.byKey(ValueKey('delete-$id')));
     await tester.pump(const Duration(milliseconds: 700));
     expect(find.text('Delete this backup?'), findsOneWidget);
+    expect(
+      find.text('This removes the backup from this device permanently.'),
+      findsOneWidget,
+    );
     await tester.tap(find.text('Cancel'));
     await tester.pump(const Duration(milliseconds: 700));
   });
@@ -292,6 +300,8 @@ void main() {
     );
     await tester.pump(const Duration(milliseconds: 700));
 
+    expect(find.text('Backups'), findsOneWidget);
+    expect(find.text('Backup & restore'), findsOneWidget);
     final row = find.byKey(const ValueKey('settings-cloud-backup-row'));
     await tester.ensureVisible(row);
     await tester.pump(const Duration(milliseconds: 300));
@@ -302,17 +312,166 @@ void main() {
     expect(find.text('Choose folder'), findsOneWidget);
     expect(find.textContaining('Google Drive'), findsNothing);
   });
+
+  testWidgets('safety snapshots appear under expandable recovery copies', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(430, 932);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final controller = makeController();
+    await _initController(tester, controller, withRecovery: true);
+    await tester.pumpWidget(_app(controller, const BackupsPage()));
+    await tester.pump(const Duration(milliseconds: 700));
+
+    expect(controller.recoverySnapshots, hasLength(1));
+    final id = controller.recoverySnapshots.single.id;
+    expect(
+      find.byKey(const ValueKey('recovery-copies-toggle')),
+      findsOneWidget,
+    );
+    expect(find.byKey(ValueKey('recovery-copy-$id')), findsNothing);
+
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('recovery-copies-toggle')),
+    );
+    await tester.tap(find.byKey(const ValueKey('recovery-copies-toggle')));
+    await tester.pump(const Duration(milliseconds: 400));
+
+    expect(find.byKey(ValueKey('recovery-copy-$id')), findsOneWidget);
+    expect(find.textContaining('Recovery copy'), findsOneWidget);
+    expect(find.byKey(ValueKey('recovery-restore-$id')), findsOneWidget);
+  });
+
+  testWidgets('unavailable folder shows a prominent reselect action', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(430, 932);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final missing = Directory(
+      p.join(temp.path, 'missing', 'BonoDND', 'Backups'),
+    );
+    final config = FolderDestinationConfig(
+      kind: FolderDestinationKind.directory,
+      location: missing.path,
+      label: 'missing',
+    );
+    final controller = makeController(
+      folderGateway: _FakeFolderGateway(config),
+    );
+    await tester.runAsync(() async {
+      await controller.initialize();
+      await controller.chooseFolder(dialogTitle: 'Choose folder');
+      await controller.refreshCloud();
+    });
+    expect(controller.folderUnavailable, isTrue);
+
+    await tester.pumpWidget(_app(controller, const BackupsPage()));
+    await tester.pump(const Duration(milliseconds: 700));
+
+    expect(find.byKey(const ValueKey('choose-folder-again')), findsOneWidget);
+    expect(find.text('Choose folder again'), findsOneWidget);
+    expect(find.byKey(const ValueKey('change-folder-button')), findsNothing);
+  });
+
+  testWidgets('existing folder backups prompt when local snapshots are empty', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(430, 932);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final interimPaths = AppDataPaths(
+      supportDirectoryOverride: p.join(temp.path, 'seed'),
+      charactersDatabasePathOverride: p.join(
+        temp.path,
+        'seed',
+        'characters.db',
+      ),
+      wikiDatabasePathOverride: p.join(temp.path, 'seed', 'wiki.db'),
+      mediaDirectoryOverride: p.join(temp.path, 'seed', 'note_media'),
+    );
+    final seed = BackupController(
+      paths: interimPaths,
+      sessions: CloudSessionManager(
+        client: MockClient((_) async => http.Response('{}', 200)),
+        vault: MemoryTokenVault(),
+      ),
+      unmeteredConnection: () async => true,
+    );
+    await tester.runAsync(() async {
+      await seed.initialize();
+      await seed.createSnapshot(manual: true);
+    });
+    final managed = Directory(
+      p.join(temp.path, 'chosen', 'BonoDND', 'Backups'),
+    );
+    final record = seed.localSnapshots.single;
+    await tester.runAsync(() async {
+      await managed.create(recursive: true);
+      await record.packageFile.copy(
+        p.join(managed.path, p.basename(record.packageFile.path)),
+      );
+      await record.markerFile.copy(
+        p.join(managed.path, p.basename(record.markerFile.path)),
+      );
+    });
+
+    SharedPreferences.setMockInitialValues({});
+    final config = FolderDestinationConfig(
+      kind: FolderDestinationKind.directory,
+      location: managed.path,
+      label: 'chosen',
+    );
+    final controller = makeController(
+      folderGateway: _FakeFolderGateway(config),
+    );
+    await _initController(tester, controller);
+    await tester.pumpWidget(_app(controller, const BackupsPage()));
+    await tester.pump(const Duration(milliseconds: 700));
+
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('choose-folder-button')),
+    );
+    await tester.tap(find.byKey(const ValueKey('choose-folder-button')));
+    for (
+      var i = 0;
+      i < 40 && (controller.cloudSnapshots.isEmpty || controller.syncing);
+      i++
+    ) {
+      await tester.runAsync(() async {
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+      });
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    await tester.pump(const Duration(milliseconds: 700));
+
+    expect(find.text('Backups found in this folder'), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('folder-backups-not-now')),
+      findsOneWidget,
+    );
+    await tester.tap(find.byKey(const ValueKey('folder-backups-not-now')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 700));
+    expect(find.text('Backups found in this folder'), findsNothing);
+  });
 }
 
 Future<void> _initController(
   WidgetTester tester,
   BackupController controller, {
   bool withSnapshot = false,
+  bool withRecovery = false,
 }) async {
   await tester.runAsync(() async {
     await controller.initialize();
-    if (withSnapshot) {
+    if (withSnapshot || withRecovery) {
       await controller.createSnapshot(manual: true);
+    }
+    if (withRecovery) {
+      await controller.snapshotService.create(kind: SnapshotKind.safety);
+      await controller.refreshLocal();
     }
     final provider = controller.activeProviderId;
     if (provider != null) {

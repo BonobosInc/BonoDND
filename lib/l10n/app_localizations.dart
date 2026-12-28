@@ -7537,7 +7537,7 @@ abstract class AppLocalizations {
   /// No description provided for @backupSafety.
   ///
   /// In de, this message translates to:
-  /// **'Sicherungskopie'**
+  /// **'Wiederherstellungskopie'**
   String get backupSafety;
 
   /// No description provided for @backupFromDevice.
@@ -7545,6 +7545,12 @@ abstract class AppLocalizations {
   /// In de, this message translates to:
   /// **'Von {device}'**
   String backupFromDevice(Object device);
+
+  /// No description provided for @backupFromThisDevice.
+  ///
+  /// In de, this message translates to:
+  /// **'Von diesem Gerät'**
+  String get backupFromThisDevice;
 
   /// No description provided for @restoreAction.
   ///
@@ -7564,10 +7570,16 @@ abstract class AppLocalizations {
   /// **'Dadurch werden alle BonoDND-Daten durch das Backup von {device} vom {time} ersetzt.'**
   String restoreReviewBody(Object device, Object time);
 
+  /// No description provided for @restoreReviewBodyThisDevice.
+  ///
+  /// In de, this message translates to:
+  /// **'Dadurch werden alle BonoDND-Daten durch das Backup von diesem Gerät vom {time} ersetzt.'**
+  String restoreReviewBodyThisDevice(Object time);
+
   /// No description provided for @restoreWarning.
   ///
   /// In de, this message translates to:
-  /// **'Deine aktuellen Daten werden ersetzt. Auf diesem Gerät bleibt eine Sicherungskopie erhalten.'**
+  /// **'Deine aktuellen Daten werden ersetzt. Auf diesem Gerät bleibt eine Wiederherstellungskopie erhalten.'**
   String get restoreWarning;
 
   /// No description provided for @restoreConfirm.
@@ -7653,6 +7665,30 @@ abstract class AppLocalizations {
   /// In de, this message translates to:
   /// **'Dadurch wird das Backup dauerhaft entfernt.'**
   String get deleteBackupBody;
+
+  /// No description provided for @deleteBackupLocalBody.
+  ///
+  /// In de, this message translates to:
+  /// **'Dadurch wird das Backup dauerhaft von diesem Gerät entfernt.'**
+  String get deleteBackupLocalBody;
+
+  /// No description provided for @deleteBackupFolderBody.
+  ///
+  /// In de, this message translates to:
+  /// **'Dadurch wird das Backup dauerhaft aus {location} entfernt.'**
+  String deleteBackupFolderBody(Object location);
+
+  /// No description provided for @deleteBackupLocalAndFolderBody.
+  ///
+  /// In de, this message translates to:
+  /// **'Dadurch wird das Backup dauerhaft von diesem Gerät und aus {location} entfernt.'**
+  String deleteBackupLocalAndFolderBody(Object location);
+
+  /// No description provided for @deleteBackupFailed.
+  ///
+  /// In de, this message translates to:
+  /// **'Backup konnte nicht gelöscht werden. Prüfe den Backup-Ordner und versuche es erneut.'**
+  String get deleteBackupFailed;
 
   /// No description provided for @backupFileDialogTitle.
   ///
@@ -7741,8 +7777,14 @@ abstract class AppLocalizations {
   /// No description provided for @backupsSyncSection.
   ///
   /// In de, this message translates to:
-  /// **'Backups & Synchronisierung'**
+  /// **'Sicherungen'**
   String get backupsSyncSection;
+
+  /// No description provided for @backupsSettingsRow.
+  ///
+  /// In de, this message translates to:
+  /// **'Sichern & Wiederherstellen'**
+  String get backupsSettingsRow;
 
   /// No description provided for @backupsSyncSubtitle.
   ///
@@ -7753,7 +7795,7 @@ abstract class AppLocalizations {
   /// No description provided for @autoBackupInfoLong.
   ///
   /// In de, this message translates to:
-  /// **'Automatische Backups werden auf diesem Gerät erstellt und bei Verfügbarkeit an das aktive Ziel kopiert.'**
+  /// **'Automatische Backups werden auf diesem Gerät erstellt und in deinen Backup-Ordner kopiert, wenn einer ausgewählt ist.'**
   String get autoBackupInfoLong;
 
   /// No description provided for @lastSyncNever.
@@ -7783,7 +7825,7 @@ abstract class AppLocalizations {
   /// No description provided for @syncFailedGeneric.
   ///
   /// In de, this message translates to:
-  /// **'Synchronisierung fehlgeschlagen. Prüfe das Ziel und versuche es erneut.'**
+  /// **'Synchronisierung fehlgeschlagen. Prüfe den Backup-Ordner und versuche es erneut.'**
   String get syncFailedGeneric;
 
   /// No description provided for @statusSyncError.
@@ -7810,11 +7852,29 @@ abstract class AppLocalizations {
   /// **'Ordner ändern'**
   String get changeFolder;
 
+  /// No description provided for @chooseFolderAgain.
+  ///
+  /// In de, this message translates to:
+  /// **'Ordner erneut auswählen'**
+  String get chooseFolderAgain;
+
   /// No description provided for @chooseFolderTitle.
   ///
   /// In de, this message translates to:
   /// **'Ordner für Backups auswählen'**
   String get chooseFolderTitle;
+
+  /// No description provided for @folderOptionalTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Backup-Ordner (optional)'**
+  String get folderOptionalTitle;
+
+  /// No description provided for @folderOptionalBody.
+  ///
+  /// In de, this message translates to:
+  /// **'Kopiere Backups optional in einen Ordner deiner Wahl. BonoDND erstellt oder verwendet darin BonoDND/Backups und lässt andere Dateien unberührt.'**
+  String get folderOptionalBody;
 
   /// No description provided for @folderStoredIn.
   ///
@@ -7825,7 +7885,7 @@ abstract class AppLocalizations {
   /// No description provided for @folderUnavailable.
   ///
   /// In de, this message translates to:
-  /// **'Der ausgewählte Ordner ist nicht verfügbar. Wähle ihn erneut aus.'**
+  /// **'Der ausgewählte Ordner ist nicht verfügbar oder die Berechtigung wurde entzogen. Wähle ihn erneut aus.'**
   String get folderUnavailable;
 
   /// No description provided for @folderPickFailed.
@@ -7833,6 +7893,18 @@ abstract class AppLocalizations {
   /// In de, this message translates to:
   /// **'Der ausgewählte Ordner konnte nicht verwendet werden. Wähle einen anderen Ordner.'**
   String get folderPickFailed;
+
+  /// No description provided for @folderStorageFull.
+  ///
+  /// In de, this message translates to:
+  /// **'Im ausgewählten Ordner ist nicht genug Speicherplatz. Gib Speicher frei und versuche es erneut.'**
+  String get folderStorageFull;
+
+  /// No description provided for @folderConnectionFailed.
+  ///
+  /// In de, this message translates to:
+  /// **'Der ausgewählte Ordner ist nicht erreichbar. Prüfe die Verbindung oder den Ordnerzugriff und versuche es erneut.'**
+  String get folderConnectionFailed;
 
   /// No description provided for @removeFolder.
   ///
@@ -7858,6 +7930,42 @@ abstract class AppLocalizations {
   /// **'Ordner ausgewählt'**
   String get folderSelected;
 
+  /// No description provided for @folderBackupsFoundTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Backups in diesem Ordner gefunden'**
+  String get folderBackupsFoundTitle;
+
+  /// No description provided for @folderBackupsFoundBody.
+  ///
+  /// In de, this message translates to:
+  /// **'In diesem Ordner wurden {count} Backups gefunden. Das neueste ist von {device}, erstellt am {time}.'**
+  String folderBackupsFoundBody(Object count, Object device, Object time);
+
+  /// No description provided for @restoreNewestBackup.
+  ///
+  /// In de, this message translates to:
+  /// **'Neuestes wiederherstellen'**
+  String get restoreNewestBackup;
+
+  /// No description provided for @notNow.
+  ///
+  /// In de, this message translates to:
+  /// **'Nicht jetzt'**
+  String get notNow;
+
+  /// No description provided for @recoveryCopiesTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Wiederherstellungskopien ({count})'**
+  String recoveryCopiesTitle(Object count);
+
+  /// No description provided for @recoveryCopiesSubtitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Nur lokal aufbewahrte Kopien vor einer Wiederherstellung. Die neuesten 3 bleiben auf diesem Gerät und werden nie in deinen Ordner kopiert.'**
+  String get recoveryCopiesSubtitle;
+
   /// No description provided for @restoreInProgress.
   ///
   /// In de, this message translates to:
@@ -7875,6 +7983,18 @@ abstract class AppLocalizations {
   /// In de, this message translates to:
   /// **'Wiederherstellung fehlgeschlagen. Deine aktuellen Daten sind unverändert.'**
   String get restoreStartupFailedSnackbar;
+
+  /// No description provided for @dismiss.
+  ///
+  /// In de, this message translates to:
+  /// **'Ausblenden'**
+  String get dismiss;
+
+  /// No description provided for @openBackups.
+  ///
+  /// In de, this message translates to:
+  /// **'Backups öffnen'**
+  String get openBackups;
 
   /// No description provided for @googleSignInReauth.
   ///

@@ -49,6 +49,35 @@ abstract interface class FolderDestinationGateway {
   Future<void> release(FolderDestinationConfig config);
 }
 
+/// Resolves the managed `BonoDND/Backups` folder for a directory-picker
+/// selection without nesting it when the user picked `BonoDND` or
+/// `BonoDND/Backups` itself.
+({String managedPath, String label}) resolveDirectoryFolderSelection(
+  String selectedPath,
+) {
+  final normalized = p.normalize(p.absolute(selectedPath));
+  final name = p.basename(normalized);
+  final lowerName = name.toLowerCase();
+  final parent = p.dirname(normalized);
+  final parentName = p.basename(parent);
+  if (lowerName == 'backups' && parentName.toLowerCase() == 'bonodnd') {
+    final grandParent = p.dirname(parent);
+    final label = p.basename(grandParent);
+    return (managedPath: normalized, label: label.isEmpty ? 'BonoDND' : label);
+  }
+  if (lowerName == 'bonodnd') {
+    final label = p.basename(parent);
+    return (
+      managedPath: p.join(normalized, 'Backups'),
+      label: label.isEmpty ? 'BonoDND' : label,
+    );
+  }
+  return (
+    managedPath: p.join(normalized, 'BonoDND', 'Backups'),
+    label: name.isEmpty ? 'Folder' : name,
+  );
+}
+
 /// Device implementation: SAF on Android, a normal directory on desktop.
 class DeviceFolderDestinationGateway implements FolderDestinationGateway {
   static const MethodChannel _safChannel = MethodChannel(
@@ -56,9 +85,7 @@ class DeviceFolderDestinationGateway implements FolderDestinationGateway {
   );
 
   @override
-  Future<FolderDestinationConfig?> pick({
-    required String dialogTitle,
-  }) async {
+  Future<FolderDestinationConfig?> pick({required String dialogTitle}) async {
     if (Platform.isAndroid) {
       final uri = await FilePicker.pickDirectory(
         dialogTitle: dialogTitle,
@@ -113,12 +140,13 @@ class DeviceFolderDestinationGateway implements FolderDestinationGateway {
         'The selected folder no longer exists.',
       );
     }
-    final managed = Directory(p.join(parent.path, 'BonoDND', 'Backups'));
+    final selection = resolveDirectoryFolderSelection(parent.path);
+    final managed = Directory(selection.managedPath);
     await managed.create(recursive: true);
     return FolderDestinationConfig(
       kind: FolderDestinationKind.directory,
       location: managed.path,
-      label: p.basename(parent.path),
+      label: selection.label,
     );
   }
 
@@ -159,6 +187,20 @@ class LocalFolderStore implements CloudBackupStore {
 
   CloudFailure _unavailable(Object error) {
     if (error is CloudFailure) return error;
+    if (error is FileSystemException) {
+      final code = error.osError?.errorCode;
+      final detail = '${error.osError?.message ?? ''} ${error.message}'
+          .toLowerCase();
+      if (code == 28 ||
+          code == 112 ||
+          detail.contains('no space') ||
+          detail.contains('disk full')) {
+        return const CloudFailure(
+          CloudFailureKind.quotaExceeded,
+          'The selected backup folder has no space left.',
+        );
+      }
+    }
     return CloudFailure(
       CloudFailureKind.permissionDenied,
       'The selected backup folder is not accessible.',
@@ -323,7 +365,8 @@ class AndroidSafFolderStore implements CloudBackupStore {
         default:
           throw CloudFailure(
             CloudFailureKind.network,
-            error.message ?? 'The folder provider could not complete the operation.',
+            error.message ??
+                'The folder provider could not complete the operation.',
           );
       }
     } on MissingPluginException {

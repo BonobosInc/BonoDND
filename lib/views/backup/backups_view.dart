@@ -3,7 +3,9 @@ import 'dart:io';
 
 import 'package:dnd/backup/backup_controller.dart';
 import 'package:dnd/backup/backup_scope.dart';
+import 'package:dnd/backup/cloud/cloud_backup_store.dart';
 import 'package:dnd/backup/cloud/cloud_sign_in_exception.dart';
+import 'package:dnd/backup/local/local_backup_store.dart';
 import 'package:dnd/backup/model/snapshot_manifest.dart';
 import 'package:dnd/backup/package/backup_package.dart';
 import 'package:dnd/backup/restore/restore_service.dart';
@@ -31,6 +33,7 @@ class _BackupsPageState extends State<BackupsPage> {
   final Map<String, bool> _configured = {};
   String? _connectingProvider;
   bool _working = false;
+  bool _recoveryExpanded = false;
 
   @override
   void didChangeDependencies() {
@@ -98,6 +101,7 @@ class _BackupsPageState extends State<BackupsPage> {
     final controller = _controller;
     if (controller == null || _connectingProvider != null) return;
     final loc = AppLocalizations.of(context)!;
+    final hadLocalSnapshots = controller.localSnapshots.isNotEmpty;
     setState(() => _connectingProvider = BackupController.folderProviderId);
     try {
       final selected = await controller.chooseFolder(
@@ -105,6 +109,9 @@ class _BackupsPageState extends State<BackupsPage> {
       );
       if (selected && mounted) {
         showDndSnackBar(context, loc.folderSelected);
+        if (!hadLocalSnapshots) {
+          await _promptExistingFolderBackups(controller);
+        }
       }
     } catch (_) {
       if (mounted) {
@@ -116,6 +123,53 @@ class _BackupsPageState extends State<BackupsPage> {
     } finally {
       if (mounted) setState(() => _connectingProvider = null);
     }
+  }
+
+  Future<void> _promptExistingFolderBackups(BackupController controller) async {
+    if (!mounted || controller.localSnapshots.isNotEmpty) return;
+    final snapshots = [...controller.cloudSnapshots]
+      ..sort(
+        (a, b) => b.manifest.createdAtUtc.compareTo(a.manifest.createdAtUtc),
+      );
+    if (snapshots.isEmpty) return;
+    final newest = snapshots.first;
+    final loc = AppLocalizations.of(context)!;
+    final restore = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => DndDialog(
+        title: loc.folderBackupsFoundTitle,
+        iconAsset: DndIcons.time,
+        content: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              loc.folderBackupsFoundBody(
+                snapshots.length,
+                newest.manifest.deviceLabel,
+                _formatDateTime(dialogContext, newest.manifest.createdAtUtc),
+              ),
+            ),
+            const SizedBox(height: 12),
+            Text(loc.restoreWarning),
+          ],
+        ),
+        actions: [
+          DndSecondaryButton(
+            key: const ValueKey('folder-backups-not-now'),
+            label: loc.notNow,
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+          ),
+          DndPrimaryButton(
+            key: const ValueKey('folder-backups-restore-newest'),
+            label: loc.restoreNewestBackup,
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+          ),
+        ],
+      ),
+    );
+    if (restore != true || !mounted) return;
+    await _prepareRestore(() => controller.downloadAndPrepareRestore(newest));
   }
 
   Future<void> _disconnect() async {
@@ -157,12 +211,17 @@ class _BackupsPageState extends State<BackupsPage> {
       if (!mounted) return;
       if (controller.lastUploadError != null &&
           controller.activeProviderId != null) {
-        showDndErrorSnackBar(context, loc.syncFailedGeneric);
+        showDndErrorSnackBar(context, _syncFailureMessage(context, controller));
       } else {
         showDndSnackBar(context, loc.backupCreated);
       }
-    } catch (_) {
-      if (mounted) showDndErrorSnackBar(context, loc.backupFailed);
+    } catch (error) {
+      if (mounted) {
+        showDndErrorSnackBar(
+          context,
+          _operationErrorText(context, error, fallback: loc.backupFailed),
+        );
+      }
     } finally {
       if (mounted) setState(() => _working = false);
     }
@@ -174,10 +233,7 @@ class _BackupsPageState extends State<BackupsPage> {
     await controller.syncNow();
     if (!mounted) return;
     if (controller.lastUploadError != null) {
-      showDndErrorSnackBar(
-        context,
-        AppLocalizations.of(context)!.syncFailedGeneric,
-      );
+      showDndErrorSnackBar(context, _syncFailureMessage(context, controller));
     }
   }
 
@@ -209,6 +265,36 @@ class _BackupsPageState extends State<BackupsPage> {
   Future<void> _restoreItem(BackupSnapshotItem item) async {
     final controller = _controller;
     if (controller == null) return;
+    final confirmed = await _confirmRestoreSnapshot(controller, item.manifest);
+    if (!confirmed) return;
+    await _prepareRestore(() async {
+      final local = item.local;
+      if (local != null) {
+        final bytes = await controller.exportLocalSnapshot(local);
+        return controller.prepareRestoreFromBytes(bytes, sourceLabel: 'local');
+      }
+      return controller.downloadAndPrepareRestore(item.cloud!);
+    });
+  }
+
+  Future<void> _restoreRecoveryCopy(LocalSnapshotRecord record) async {
+    final controller = _controller;
+    if (controller == null) return;
+    final confirmed = await _confirmRestoreSnapshot(
+      controller,
+      record.manifest,
+    );
+    if (!confirmed) return;
+    await _prepareRestore(() async {
+      final bytes = await controller.exportLocalSnapshot(record);
+      return controller.prepareRestoreFromBytes(bytes, sourceLabel: 'safety');
+    });
+  }
+
+  Future<bool> _confirmRestoreSnapshot(
+    BackupController controller,
+    SnapshotManifest manifest,
+  ) async {
     final loc = AppLocalizations.of(context)!;
     final confirmed = await showDialog<bool>(
       context: context,
@@ -220,10 +306,14 @@ class _BackupsPageState extends State<BackupsPage> {
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(
-              loc.restoreReviewBody(
-                item.manifest.deviceLabel,
-                _formatDateTime(dialogContext, item.manifest.createdAtUtc),
-              ),
+              _isCurrentDevice(controller, manifest)
+                  ? loc.restoreReviewBodyThisDevice(
+                      _formatDateTime(dialogContext, manifest.createdAtUtc),
+                    )
+                  : loc.restoreReviewBody(
+                      manifest.deviceLabel,
+                      _formatDateTime(dialogContext, manifest.createdAtUtc),
+                    ),
             ),
             const SizedBox(height: 12),
             Text(loc.restoreWarning),
@@ -241,15 +331,7 @@ class _BackupsPageState extends State<BackupsPage> {
         ],
       ),
     );
-    if (confirmed != true) return;
-    await _prepareRestore(() async {
-      final local = item.local;
-      if (local != null) {
-        final bytes = await controller.exportLocalSnapshot(local);
-        return controller.prepareRestoreFromBytes(bytes, sourceLabel: 'local');
-      }
-      return controller.downloadAndPrepareRestore(item.cloud!);
-    });
+    return confirmed == true;
   }
 
   Future<void> _prepareRestore(
@@ -296,7 +378,11 @@ class _BackupsPageState extends State<BackupsPage> {
         title: loc.restoreFailedTitle,
         body: error is BackupFormatException
             ? loc.invalidBackup
-            : loc.restoreFailedBody,
+            : _operationErrorText(
+                context,
+                error,
+                fallback: loc.restoreFailedBody,
+              ),
       );
     }
   }
@@ -340,7 +426,7 @@ class _BackupsPageState extends State<BackupsPage> {
       builder: (dialogContext) => DndDialog(
         title: loc.deleteBackupTitle,
         iconAsset: DndIcons.time,
-        content: Text(loc.deleteBackupBody),
+        content: Text(_deleteBackupBody(controller, item)),
         actions: [
           DndSecondaryButton(
             label: loc.cancel,
@@ -361,9 +447,39 @@ class _BackupsPageState extends State<BackupsPage> {
       if (item.local != null) {
         await controller.deleteLocalSnapshot(item.local!);
       }
-    } catch (_) {
-      if (mounted) showDndErrorSnackBar(context, loc.syncFailedGeneric);
+    } catch (error) {
+      if (mounted) {
+        showDndErrorSnackBar(
+          context,
+          _operationErrorText(context, error, fallback: loc.deleteBackupFailed),
+        );
+      }
     }
+  }
+
+  String _deleteBackupBody(
+    BackupController controller,
+    BackupSnapshotItem item,
+  ) {
+    final loc = AppLocalizations.of(context)!;
+    final folderLabel = controller.folderActive
+        ? controller.folderDestination?.label ?? controller.accountLabel
+        : null;
+    final location = folderLabel != null
+        ? loc.folderStoredIn(folderLabel)
+        : (item.cloud != null
+              ? BackupController.providerName(controller.activeProviderId)
+              : null);
+    if (item.local != null && item.cloud != null && location != null) {
+      return loc.deleteBackupLocalAndFolderBody(location);
+    }
+    if (item.local != null && item.cloud == null) {
+      return loc.deleteBackupLocalBody;
+    }
+    if (item.cloud != null && item.local == null && location != null) {
+      return loc.deleteBackupFolderBody(location);
+    }
+    return loc.deleteBackupBody;
   }
 
   Future<void> _showMessage({
@@ -430,6 +546,10 @@ class _BackupsPageState extends State<BackupsPage> {
                           _buildActions(context, controller, loc, p),
                           const SizedBox(height: 26),
                           _buildSnapshotList(context, controller, loc, p),
+                          if (controller.recoverySnapshots.isNotEmpty) ...[
+                            const SizedBox(height: 26),
+                            _buildRecoveryCopies(context, controller, loc, p),
+                          ],
                         ],
                       ),
                     ),
@@ -475,34 +595,31 @@ class _BackupsPageState extends State<BackupsPage> {
               const SizedBox(height: 10),
             ] else ...[
               Text(
-                loc.chooseFolderTitle,
-                style: DndTypography.bodyMedium.copyWith(
+                loc.folderOptionalTitle,
+                style: DndTypography.titleCompact.copyWith(
+                  color: p.textPrimary,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                loc.folderOptionalBody,
+                style: DndTypography.bodySmall.copyWith(
                   color: p.textSecondary,
+                  height: 1.4,
                 ),
               ),
               const SizedBox(height: 14),
             ],
-            if (googleAvailable)
-              DndSecondaryButton(
-                key: const ValueKey('choose-folder-button'),
-                label: loc.chooseFolder,
-                expand: true,
-                onPressed: _connectingProvider != null || _working
-                    ? null
-                    : _chooseFolder,
-              )
-            else
-              DndPrimaryButton(
-                key: const ValueKey('choose-folder-button'),
-                label: loc.chooseFolder,
-                iconAsset: DndIcons.spellbook,
-                isLoading:
-                    _connectingProvider == BackupController.folderProviderId,
-                expand: true,
-                onPressed: _connectingProvider != null || _working
-                    ? null
-                    : _chooseFolder,
-              ),
+            DndSecondaryButton(
+              key: const ValueKey('choose-folder-button'),
+              label: loc.chooseFolder,
+              iconAsset: DndIcons.spellbook,
+              expand: true,
+              onPressed: _connectingProvider != null || _working
+                  ? null
+                  : _chooseFolder,
+            ),
           ],
         ),
       );
@@ -550,17 +667,32 @@ class _BackupsPageState extends State<BackupsPage> {
               ],
             ),
             const SizedBox(height: 4),
+            if (controller.folderUnavailable) ...[
+              DndPrimaryButton(
+                key: const ValueKey('choose-folder-again'),
+                label: loc.chooseFolderAgain,
+                iconAsset: DndIcons.spellbook,
+                isLoading:
+                    _connectingProvider == BackupController.folderProviderId,
+                expand: true,
+                onPressed: controller.syncing || _working
+                    ? null
+                    : _chooseFolder,
+              ),
+              const SizedBox(height: 4),
+            ],
             Wrap(
               spacing: 8,
               runSpacing: 8,
               children: [
-                TextButton(
-                  key: const ValueKey('change-folder-button'),
-                  onPressed: controller.syncing || _working
-                      ? null
-                      : _chooseFolder,
-                  child: Text(loc.changeFolder),
-                ),
+                if (!controller.folderUnavailable)
+                  TextButton(
+                    key: const ValueKey('change-folder-button'),
+                    onPressed: controller.syncing || _working
+                        ? null
+                        : _chooseFolder,
+                    child: Text(loc.changeFolder),
+                  ),
                 TextButton(
                   key: const ValueKey('disconnect-provider'),
                   onPressed: controller.syncing ? null : _disconnect,
@@ -697,8 +829,6 @@ class _BackupsPageState extends State<BackupsPage> {
         iconAsset: DndIcons.spellbook,
         title: loc.noBackupsTitle,
         message: loc.noBackupsBody,
-        actionLabel: _working ? null : loc.backupNow,
-        onAction: _working ? null : _backupNow,
       );
     }
     return Column(
@@ -720,6 +850,71 @@ class _BackupsPageState extends State<BackupsPage> {
             onDelete: () => _deleteItem(item),
           ),
           const SizedBox(height: 10),
+        ],
+      ],
+    );
+  }
+
+  Widget _buildRecoveryCopies(
+    BuildContext context,
+    BackupController controller,
+    AppLocalizations loc,
+    DndPalette p,
+  ) {
+    final copies = controller.recoverySnapshots;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        DndCard(
+          key: const ValueKey('recovery-copies-toggle'),
+          onTap: () => setState(() => _recoveryExpanded = !_recoveryExpanded),
+          child: Row(
+            children: [
+              Icon(Icons.restore_rounded, color: p.gold, size: 24),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      loc.recoveryCopiesTitle(copies.length),
+                      style: DndTypography.titleCompact.copyWith(
+                        color: p.textPrimary,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      loc.recoveryCopiesSubtitle,
+                      style: DndTypography.bodySmall.copyWith(
+                        color: p.textSecondary,
+                        height: 1.35,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              Icon(
+                _recoveryExpanded
+                    ? Icons.expand_less_rounded
+                    : Icons.expand_more_rounded,
+                color: p.textSecondary,
+              ),
+            ],
+          ),
+        ),
+        if (_recoveryExpanded) ...[
+          const SizedBox(height: 10),
+          for (final record in copies) ...[
+            _RecoveryCopyCard(
+              key: ValueKey('recovery-copy-${record.id}'),
+              record: record,
+              restoring: _working,
+              onRestore: () => _restoreRecoveryCopy(record),
+            ),
+            const SizedBox(height: 10),
+          ],
         ],
       ],
     );
@@ -752,9 +947,7 @@ class _StatusRows extends StatelessWidget {
       rows.add(
         _StatusRow(
           icon: Icon(Icons.error_outline_rounded, size: 18, color: p.error),
-          text: controller.folderUnavailable
-              ? loc.folderUnavailable
-              : loc.statusSyncError,
+          text: _statusErrorText(context, controller),
           color: p.error,
         ),
       );
@@ -827,6 +1020,61 @@ class _StatusRow extends StatelessWidget {
   }
 }
 
+class _RecoveryCopyCard extends StatelessWidget {
+  final LocalSnapshotRecord record;
+  final bool restoring;
+  final VoidCallback onRestore;
+
+  const _RecoveryCopyCard({
+    super.key,
+    required this.record,
+    required this.restoring,
+    required this.onRestore,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final loc = AppLocalizations.of(context)!;
+    final p = DndPalette.of(context);
+    final manifest = record.manifest;
+    final fromThisDevice = _isCurrentDevice(
+      BackupScope.maybeOf(context),
+      manifest,
+    );
+    final size = _formatBytes(record.packageSize);
+    return DndCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            fromThisDevice
+                ? loc.backupFromThisDevice
+                : loc.backupFromDevice(manifest.deviceLabel),
+            style: DndTypography.titleCompact.copyWith(
+              color: p.textPrimary,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          const SizedBox(height: 3),
+          Text(
+            '${loc.backupSafety} · ${_formatDateTime(context, manifest.createdAtUtc)} · $size',
+            style: DndTypography.bodySmall.copyWith(color: p.textSecondary),
+          ),
+          const SizedBox(height: 12),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: DndSecondaryButton(
+              key: ValueKey('recovery-restore-${record.id}'),
+              label: loc.restoreAction,
+              onPressed: restoring ? null : onRestore,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _SnapshotCard extends StatelessWidget {
   final BackupSnapshotItem item;
   final bool restoring;
@@ -854,8 +1102,10 @@ class _SnapshotCard extends StatelessWidget {
       SnapshotKind.safety => loc.backupSafety,
     };
     final size = item.size == null ? '' : ' · ${_formatBytes(item.size!)}';
-    final activeProviderId = BackupScope.maybeOf(context)?.activeProviderId;
+    final controller = BackupScope.maybeOf(context);
+    final activeProviderId = controller?.activeProviderId;
     final isFolder = activeProviderId == BackupController.folderProviderId;
+    final fromThisDevice = _isCurrentDevice(controller, manifest);
     final destinationLabel = loc.cloudSnapshots(
       BackupController.providerName(activeProviderId),
     );
@@ -871,7 +1121,9 @@ class _SnapshotCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      loc.backupFromDevice(manifest.deviceLabel),
+                      fromThisDevice
+                          ? loc.backupFromThisDevice
+                          : loc.backupFromDevice(manifest.deviceLabel),
                       style: DndTypography.titleCompact.copyWith(
                         color: p.textPrimary,
                         fontWeight: FontWeight.w600,
@@ -963,4 +1215,49 @@ String _formatBytes(int bytes) {
   if (bytes < 1024) return '$bytes B';
   if (bytes < 1024 * 1024) return '${(bytes / 1024).toStringAsFixed(1)} KB';
   return '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MB';
+}
+
+bool _isCurrentDevice(BackupController? controller, SnapshotManifest manifest) {
+  return controller != null &&
+      controller.deviceId.isNotEmpty &&
+      controller.deviceId == manifest.deviceId;
+}
+
+String _statusErrorText(BuildContext context, BackupController controller) {
+  final loc = AppLocalizations.of(context)!;
+  if (controller.folderUnavailable) return loc.folderUnavailable;
+  final kind = controller.lastFailure?.kind;
+  if (kind == CloudFailureKind.quotaExceeded) return loc.folderStorageFull;
+  if (kind == CloudFailureKind.network) return loc.folderConnectionFailed;
+  return loc.statusSyncError;
+}
+
+String _syncFailureMessage(BuildContext context, BackupController controller) {
+  final loc = AppLocalizations.of(context)!;
+  if (controller.folderUnavailable) return loc.folderUnavailable;
+  final kind = controller.lastFailure?.kind;
+  if (kind == CloudFailureKind.quotaExceeded) return loc.folderStorageFull;
+  if (kind == CloudFailureKind.network) return loc.folderConnectionFailed;
+  return loc.syncFailedGeneric;
+}
+
+String _operationErrorText(
+  BuildContext context,
+  Object error, {
+  required String fallback,
+}) {
+  final loc = AppLocalizations.of(context)!;
+  if (error is CloudFailure) {
+    if (error.kind == CloudFailureKind.quotaExceeded) {
+      return loc.folderStorageFull;
+    }
+    if (error.kind == CloudFailureKind.network) {
+      return loc.folderConnectionFailed;
+    }
+    if (error.kind == CloudFailureKind.notFound ||
+        error.kind == CloudFailureKind.permissionDenied) {
+      return loc.folderUnavailable;
+    }
+  }
+  return fallback;
 }

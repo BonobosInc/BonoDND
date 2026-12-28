@@ -69,6 +69,7 @@ class BackupController extends ChangeNotifier {
   CloudFailure? lastFailure;
   DateTime? lastSuccessfulUpload;
   List<LocalSnapshotRecord> localSnapshots = const [];
+  List<LocalSnapshotRecord> recoverySnapshots = const [];
   List<CloudSnapshot> cloudSnapshots = const [];
   bool _uploadPumpRunning = false;
 
@@ -216,7 +217,13 @@ class BackupController extends ChangeNotifier {
   }
 
   Future<void> refreshLocal() async {
-    localSnapshots = await store.list(includeSafety: false);
+    final records = await store.list(includeSafety: true);
+    localSnapshots = records
+        .where((record) => record.kind != SnapshotKind.safety)
+        .toList(growable: false);
+    recoverySnapshots = records
+        .where((record) => record.kind == SnapshotKind.safety)
+        .toList(growable: false);
     notifyListeners();
   }
 

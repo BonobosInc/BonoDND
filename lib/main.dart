@@ -17,7 +17,6 @@ import 'views/profile_home_screen.dart';
 import 'configs/colours.dart';
 import 'theme/dnd_theme.dart';
 import 'widgets/dnd_components.dart';
-import 'widgets/dnd_feedback.dart';
 
 import 'package:flutter/services.dart';
 import 'package:window_size/window_size.dart';
@@ -144,20 +143,6 @@ class _DNDAppState extends State<DNDApp> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    if (widget.restoreFeedback != null) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!mounted) return;
-        final context = navigatorKey.currentContext;
-        if (context == null) return;
-        final loc = AppLocalizations.of(context);
-        if (loc == null) return;
-        if (widget.restoreFeedback!.status == RestoreFeedbackStatus.success) {
-          showDndSnackBar(context, loc.restoreCompletedSnackbar);
-        } else {
-          showDndErrorSnackBar(context, loc.restoreStartupFailedSnackbar);
-        }
-      });
-    }
   }
 
   @override
@@ -198,7 +183,10 @@ class _DNDAppState extends State<DNDApp> with WidgetsBindingObserver {
               themeMode: isDark ? ThemeMode.dark : ThemeMode.light,
               builder: (context, child) =>
                   DndBackdrop(child: child ?? const SizedBox.shrink()),
-              home: ProfileHomeScreen(wikiParser: widget.wikiParser),
+              home: ProfileHomeScreen(
+                wikiParser: widget.wikiParser,
+                restoreFeedback: widget.restoreFeedback,
+              ),
               debugShowCheckedModeBanner: false,
               localizationsDelegates: const [
                 AppLocalizations.delegate,

@@ -31,14 +31,17 @@ release. Local backups and folder sync work without any cloud account.
   folder and BonoDND creates/uses `BonoDND/Backups` inside it.
 - Windows uses a native directory picker and the same
   `BonoDND/Backups` structure.
+- Folder setup is optional and explains that BonoDND manages only
+  `BonoDND/Backups`; choosing `BonoDND` or `BonoDND/Backups` itself reuses that
+  structure instead of nesting another `BonoDND/Backups`.
 - The selected parent may be local storage, an SD card, or a cloud-backed
   provider folder exposed on Android/Windows (for example OneDrive).
 - BonoDND only manages its snapshot files inside the managed subtree and never
   deletes unrelated files.
 - Folder uploads run when the app is active/resumed and on manual **Sync now**.
-- A missing, removed or permission-revoked folder becomes unavailable; BonoDND
-  does not silently recreate it or delete local snapshots. The user can choose
-  the folder again.
+- A missing, removed or permission-revoked folder becomes unavailable; the
+  Backups screen shows a prominent **Choose folder again** action. BonoDND does
+  not silently recreate the folder or delete local snapshots.
 
 ### Google Drive (dormant for now)
 
@@ -58,7 +61,14 @@ existing backup files in Google Drive are left untouched.
 - Manual snapshots stay until deleted. Each destination keeps ten automatic
   snapshots per device; each device rotates only its own automatic copies.
 - Selecting Folder mirrors retained normal local snapshots immediately, then
-  continues mirroring future snapshots.
+  continues mirroring future snapshots. If the device has no normal local
+  snapshots and the chosen folder contains committed backups, BonoDND prompts
+  with the newest backup and **Restore newest / Not now**.
+- Local safety snapshots are shown in a collapsible **Recovery copies** section
+  below normal snapshots. They are local-only, the newest three are retained,
+  and they can be restored like other snapshots. Restore review and delete
+  dialogs name the actual local/folder copies; the current device is shown as
+  **This device**.
 - Each snapshot has a package `snap_<id>.dndbackup` and a small commit marker
   `snap_<id>.commit.json`. The marker is written/uploaded only after the package.
   Packages without a marker are ignored and retried; snapshots are never
@@ -67,11 +77,13 @@ existing backup files in Google Drive are left untouched.
   materialized in staging and checked with `PRAGMA integrity_check`, then a
   pre-restore safety snapshot is created. Replacement is journaled through
   `pending_restore` and applied before normal managers open on the next launch.
-  After staging, Android and Windows relaunch BonoDND automatically; Home then
-  shows a one-time success message. If automatic relaunch fails, the existing
-  reopen instruction is shown. A failed startup swap rolls back to the previous
-  data, discards the failed pending restore and reports the failure on Home.
-  Interrupted rolls that cannot finish keep the package staged for retry.
+  After staging, Android and Windows relaunch BonoDND automatically; Home shows
+  a persistent, dismissible success banner or, after a rollback failure, a
+  persistent error banner with an **Open Backups** action. The banner stays
+  visible until dismissed. If automatic relaunch fails, the reopen instruction
+  is shown. A failed startup swap rolls back to the previous data, discards the
+  failed pending restore and reports the failure on Home. Interrupted rolls
+  that cannot finish keep the package staged for retry.
 - All devices using the same destination folder see committed snapshots,
   labelled by device.
 
@@ -104,18 +116,22 @@ existing backup files in Google Drive are left untouched.
   uploads, commit-after-upload protocol, interrupted upload retry, download
   integrity checking and destination retention.
 - Folder tests cover local folder round-trip, unrelated-file preservation,
-  selection/mirroring/removal flows and folder-destination reload.
+  non-nested BonoDND/Backups path resolution, selection/mirroring/removal flows
+  and folder-destination reload.
 - Adapter tests cover Google Drive folder discovery, resumable upload and
   listing using mocked HTTP.
-- Widget tests cover default Folder/local visibility, dormant Google controls
-  only when explicitly enabled in a test, active Folder state, restore and
-  delete confirmation, German large-text layout, 44 px touch targets and
-  Settings navigation.
+- Widget tests cover default Folder/local visibility, optional folder helper,
+  single primary backup action, existing-folder restore prompt, expandable
+  recovery copies, destination-aware delete copy, folder-unavailable reselect
+  action, persistent Home restore banners, "This device" labels, dormant Google
+  controls only when explicitly enabled in a test, German large-text layout,
+  44 px touch targets and Settings navigation.
 - Dormant cloud tests cover startup cleanup of an old Google connection,
   hard-disabled feature flag, Google Drive folder/upload/listing adapter mocks,
   and Android Google session behavior using fake auth.
 - Android emulator checks cover Folder/SAF selection, persisted access,
-  managed-folder creation, snapshot sync, manual backup, restore and automatic
-  relaunch.
+  managed-folder creation, snapshot sync, manual backup, recovery-copy display
+  and restore, persistent Home restore banner, automatic relaunch and Settings
+  labels.
 - The default release build is built without Google defines or `.env` client
   IDs; native cloud UI and providers are not initialized.

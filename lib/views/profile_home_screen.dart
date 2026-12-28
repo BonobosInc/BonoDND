@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:dnd/backup/restore/restore_service.dart';
+import 'package:dnd/views/backup/backups_view.dart';
 import 'package:dnd/views/character_creator/character_creator.dart';
 import 'package:dnd/classes/session_manager.dart';
 import 'package:dnd/views/session/client_view.dart';
@@ -22,6 +24,7 @@ import 'character_view.dart';
 import 'package:dnd/l10n/app_localizations.dart';
 import 'package:dnd/theme/dnd_motion.dart';
 import 'package:dnd/theme/dnd_palette.dart';
+import 'package:dnd/theme/dnd_typography.dart';
 import 'package:dnd/widgets/dnd_components.dart';
 import 'package:dnd/widgets/dnd_collection_components.dart';
 import 'package:dnd/widgets/dnd_icon.dart';
@@ -48,6 +51,7 @@ Character? findProfileForClient(List<Character> profiles, String? playerName) {
 class ProfileHomeScreen extends StatefulWidget {
   final WikiParser wikiParser;
   final ProfileManager? profileManager;
+  final RestoreFeedback? restoreFeedback;
 
   /// Test hooks for Android back-button behavior.
   final bool? isAndroid;
@@ -57,6 +61,7 @@ class ProfileHomeScreen extends StatefulWidget {
     super.key,
     required this.wikiParser,
     this.profileManager,
+    this.restoreFeedback,
     this.isAndroid,
     this.onExitApp,
   });
@@ -78,15 +83,27 @@ class ProfileHomeScreenState extends State<ProfileHomeScreen> with RouteAware {
   Timer? _exitResetTimer;
   bool _exitArmed = false;
   PageRoute<dynamic>? _subscribedRoute;
+  RestoreFeedback? _restoreFeedback;
 
   bool get _isAndroid => widget.isAndroid ?? (!kIsWeb && Platform.isAndroid);
 
   @override
   void initState() {
     super.initState();
+    _restoreFeedback = widget.restoreFeedback;
     profileManager = widget.profileManager ?? ProfileManager();
     _initializeProfiles();
     _loadLastPlayed();
+  }
+
+  void _dismissRestoreFeedback() {
+    if (_restoreFeedback == null) return;
+    setState(() => _restoreFeedback = null);
+  }
+
+  void _openBackupsFromFeedback() {
+    setState(() => _restoreFeedback = null);
+    DndNavigator.push(context, (_) => const BackupsPage());
   }
 
   @override
@@ -879,6 +896,70 @@ class ProfileHomeScreenState extends State<ProfileHomeScreen> with RouteAware {
     );
   }
 
+  Widget _buildRestoreFeedbackBanner(
+    BuildContext context,
+    AppLocalizations loc,
+    DndPalette p,
+  ) {
+    final failed = _restoreFeedback!.status == RestoreFeedbackStatus.failure;
+    final color = failed ? p.error : p.success;
+    final message = failed
+        ? loc.restoreStartupFailedSnackbar
+        : loc.restoreCompletedSnackbar;
+    return DndCard(
+      key: const ValueKey('restore-feedback-banner'),
+      accentColor: color,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(top: 2),
+            child: Icon(
+              failed
+                  ? Icons.error_outline_rounded
+                  : Icons.check_circle_outline_rounded,
+              color: color,
+              size: 22,
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  message,
+                  style: DndTypography.titleCompact.copyWith(
+                    color: p.textPrimary,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Wrap(
+                  spacing: 4,
+                  runSpacing: 0,
+                  children: [
+                    if (failed)
+                      TextButton(
+                        key: const ValueKey('restore-feedback-open-backups'),
+                        onPressed: _openBackupsFromFeedback,
+                        child: Text(loc.openBackups),
+                      ),
+                    TextButton(
+                      key: const ValueKey('restore-feedback-dismiss'),
+                      onPressed: _dismissRestoreFeedback,
+                      child: Text(loc.dismiss),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildHero(
     BuildContext context,
     AppLocalizations loc,
@@ -1283,6 +1364,14 @@ class ProfileHomeScreenState extends State<ProfileHomeScreen> with RouteAware {
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
+                                  if (_restoreFeedback != null) ...[
+                                    _buildRestoreFeedbackBanner(
+                                      context,
+                                      loc,
+                                      p,
+                                    ),
+                                    const SizedBox(height: 18),
+                                  ],
                                   _buildHero(context, loc, p, isWide),
                                   const SizedBox(height: 26),
                                   Row(

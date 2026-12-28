@@ -130,10 +130,28 @@ class MainActivity : FlutterActivity() {
 			// The picker may already have persisted the grant.
 		}
 		val rootId = DocumentsContract.getTreeDocumentId(treeUri)
-		val parentLabel = displayName(treeUri, rootId) ?: "Folder"
-		val bonoId = ensureChildFolder(treeUri, rootId, "BonoDND")
-		val backupsId = ensureChildFolder(treeUri, bonoId, "Backups")
-		return mapOf("folderId" to backupsId, "parentLabel" to parentLabel)
+		val rootName = displayName(treeUri, rootId) ?: "Folder"
+		val folderId: String
+		val parentLabel: String
+		when {
+			rootName.equals("Backups", ignoreCase = true) -> {
+				// The user picked the managed folder itself; reuse it instead of
+				// creating BonoDND/Backups/BonoDND/Backups.
+				folderId = rootId
+				parentLabel = "BonoDND"
+			}
+			rootName.equals("BonoDND", ignoreCase = true) -> {
+				// The user picked the BonoDND folder; reuse/create its Backups child.
+				folderId = ensureChildFolder(treeUri, rootId, "Backups")
+				parentLabel = "BonoDND"
+			}
+			else -> {
+				val bonoId = ensureChildFolder(treeUri, rootId, "BonoDND")
+				folderId = ensureChildFolder(treeUri, bonoId, "Backups")
+				parentLabel = rootName
+			}
+		}
+		return mapOf("folderId" to folderId, "parentLabel" to parentLabel)
 	}
 
 	private fun ensureChildFolder(treeUri: Uri, parentId: String, name: String): String {
