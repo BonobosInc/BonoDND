@@ -51,6 +51,7 @@ class GoogleSignInAndroidAuth implements GoogleAndroidAuth {
   Future<OAuthToken> authorizeInteractive() async {
     try {
       await _ensureInitialized();
+      _account = null;
       final account = await GoogleSignIn.instance.authenticate();
       final authorization =
           await account.authorizationClient.authorizationForScopes(_scopes) ??
