@@ -6,8 +6,8 @@ import 'package:dnd/classes/wiki_classes.dart';
 import 'package:dnd/classes/wiki_database_schema.dart';
 import 'package:dnd/classes/wiki_import.dart';
 import 'package:dnd/classes/wiki_provenance.dart';
+import 'package:dnd/data/app_data_paths.dart';
 import 'package:path/path.dart' as p;
-import 'package:path_provider/path_provider.dart';
 import 'package:sqflite/sqflite.dart';
 
 class WikiDatabaseManager {
@@ -26,13 +26,9 @@ class WikiDatabaseManager {
   }
 
   Future<String> _getPath() async {
-    if (_databasePathOverride != null) return _databasePathOverride;
-    if (Platform.isWindows &&
-        bool.fromEnvironment('dart.vm.product') == false) {
-      return './temp/wiki.db';
-    }
-    final appSupportDir = await getApplicationSupportDirectory();
-    return p.join(appSupportDir.path, 'wiki.db');
+    return AppDataPaths(
+      wikiDatabasePathOverride: _databasePathOverride,
+    ).wikiDatabasePath();
   }
 
   Future<String> databasePath() => _getPath();

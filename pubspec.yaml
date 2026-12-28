@@ -68,6 +68,11 @@ dependencies:
   crypto: ^3.0.8
   material_3_expressive: ^1.2.5
   url_launcher: ^6.3.3
+  flutter_secure_storage: ^11.2.0
+  connectivity_plus: ^7.3.2
+  android_file_picker: 2.4.1
+  google_sign_in: ^7.2.0
+  restart_app: ^1.11.0
 
 dev_dependencies:
   flutter_test:
@@ -81,7 +86,6 @@ dev_dependencies:
   # rules and activating additional ones.
   flutter_lints: ^6.0.0
   msix: ^3.16.13
-
 msix_config:
   display_name: BonoDND
   publisher_display_name: BonoDND

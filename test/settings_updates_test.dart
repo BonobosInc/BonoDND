@@ -98,6 +98,8 @@ void main() {
     );
     await tester.pumpAndSettle();
 
+    await tester.ensureVisible(find.text('Check for Updates'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Check for Updates'));
     await tester.pump();
     expect(find.text('Checking for updates...'), findsOneWidget);
@@ -120,6 +122,8 @@ void main() {
     );
     await tester.pumpAndSettle();
 
+    await tester.ensureVisible(find.text('Check for Updates'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Check for Updates'));
     await tester.pumpAndSettle();
     expect(

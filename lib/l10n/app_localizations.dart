@@ -7371,6 +7371,648 @@ abstract class AppLocalizations {
   /// In de, this message translates to:
   /// **'{count} Merkmale'**
   String wikiLevelFeatureCount(Object count);
+
+  /// No description provided for @cloudBackup.
+  ///
+  /// In de, this message translates to:
+  /// **'Cloud-Backup'**
+  String get cloudBackup;
+
+  /// No description provided for @cloudBackupSubtitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Charaktere, Notizen und Kompendium sichern und wiederherstellen'**
+  String get cloudBackupSubtitle;
+
+  /// No description provided for @backupsTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Backups'**
+  String get backupsTitle;
+
+  /// No description provided for @backupsSubtitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Sicherungen auf diesem Gerät und in deinem Backup-Ordner'**
+  String get backupsSubtitle;
+
+  /// No description provided for @backupNow.
+  ///
+  /// In de, this message translates to:
+  /// **'Jetzt sichern'**
+  String get backupNow;
+
+  /// No description provided for @backupNowSubtitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Backup erstellen und möglichst hochladen'**
+  String get backupNowSubtitle;
+
+  /// No description provided for @restoreFromFile.
+  ///
+  /// In de, this message translates to:
+  /// **'Aus Datei wiederherstellen'**
+  String get restoreFromFile;
+
+  /// No description provided for @syncNow.
+  ///
+  /// In de, this message translates to:
+  /// **'Jetzt synchronisieren'**
+  String get syncNow;
+
+  /// No description provided for @connectProvider.
+  ///
+  /// In de, this message translates to:
+  /// **'{provider} verbinden'**
+  String connectProvider(Object provider);
+
+  /// No description provided for @connectProviderHint.
+  ///
+  /// In de, this message translates to:
+  /// **'Melde dich an, um Backups in deinem eigenen Cloud-Speicher zu halten.'**
+  String get connectProviderHint;
+
+  /// No description provided for @connectedAs.
+  ///
+  /// In de, this message translates to:
+  /// **'Verbunden als {account}'**
+  String connectedAs(Object account);
+
+  /// No description provided for @disconnect.
+  ///
+  /// In de, this message translates to:
+  /// **'Trennen'**
+  String get disconnect;
+
+  /// No description provided for @disconnectTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'{provider} trennen?'**
+  String disconnectTitle(Object provider);
+
+  /// No description provided for @disconnectBody.
+  ///
+  /// In de, this message translates to:
+  /// **'Bestehende Cloud-Backups bleiben in deinem Konto. BonoDND lädt erst wieder hoch, wenn du dich erneut verbindest.'**
+  String get disconnectBody;
+
+  /// No description provided for @lastBackupNever.
+  ///
+  /// In de, this message translates to:
+  /// **'Noch kein Backup hochgeladen'**
+  String get lastBackupNever;
+
+  /// No description provided for @lastBackupAt.
+  ///
+  /// In de, this message translates to:
+  /// **'Zuletzt hochgeladen: {time}'**
+  String lastBackupAt(Object time);
+
+  /// No description provided for @statusSyncing.
+  ///
+  /// In de, this message translates to:
+  /// **'Wird mit der Cloud synchronisiert…'**
+  String get statusSyncing;
+
+  /// No description provided for @statusPendingUploads.
+  ///
+  /// In de, this message translates to:
+  /// **'{count} warten auf den Upload'**
+  String statusPendingUploads(Object count);
+
+  /// No description provided for @statusAllProtected.
+  ///
+  /// In de, this message translates to:
+  /// **'Alle aktuellen Backups sind hochgeladen'**
+  String get statusAllProtected;
+
+  /// No description provided for @statusWifiOnly.
+  ///
+  /// In de, this message translates to:
+  /// **'Automatische Uploads warten auf WLAN'**
+  String get statusWifiOnly;
+
+  /// No description provided for @statusError.
+  ///
+  /// In de, this message translates to:
+  /// **'Die letzte Cloud-Aktion ist fehlgeschlagen'**
+  String get statusError;
+
+  /// No description provided for @localSnapshots.
+  ///
+  /// In de, this message translates to:
+  /// **'Auf diesem Gerät'**
+  String get localSnapshots;
+
+  /// No description provided for @cloudSnapshots.
+  ///
+  /// In de, this message translates to:
+  /// **'In {provider}'**
+  String cloudSnapshots(Object provider);
+
+  /// No description provided for @noBackupsTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Noch keine Backups'**
+  String get noBackupsTitle;
+
+  /// No description provided for @noBackupsBody.
+  ///
+  /// In de, this message translates to:
+  /// **'Erstelle jetzt ein Backup. BonoDND legt beim Spielen auch automatisch Backups an.'**
+  String get noBackupsBody;
+
+  /// No description provided for @backupAutomatic.
+  ///
+  /// In de, this message translates to:
+  /// **'Automatisch'**
+  String get backupAutomatic;
+
+  /// No description provided for @backupManual.
+  ///
+  /// In de, this message translates to:
+  /// **'Manuell'**
+  String get backupManual;
+
+  /// No description provided for @backupSafety.
+  ///
+  /// In de, this message translates to:
+  /// **'Wiederherstellungskopie'**
+  String get backupSafety;
+
+  /// No description provided for @backupFromDevice.
+  ///
+  /// In de, this message translates to:
+  /// **'Von {device}'**
+  String backupFromDevice(Object device);
+
+  /// No description provided for @backupFromThisDevice.
+  ///
+  /// In de, this message translates to:
+  /// **'Von diesem Gerät'**
+  String get backupFromThisDevice;
+
+  /// No description provided for @restoreAction.
+  ///
+  /// In de, this message translates to:
+  /// **'Wiederherstellen'**
+  String get restoreAction;
+
+  /// No description provided for @restoreReviewTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Dieses Backup wiederherstellen?'**
+  String get restoreReviewTitle;
+
+  /// No description provided for @restoreReviewBody.
+  ///
+  /// In de, this message translates to:
+  /// **'Dadurch werden alle BonoDND-Daten durch das Backup von {device} vom {time} ersetzt.'**
+  String restoreReviewBody(Object device, Object time);
+
+  /// No description provided for @restoreReviewBodyThisDevice.
+  ///
+  /// In de, this message translates to:
+  /// **'Dadurch werden alle BonoDND-Daten durch das Backup von diesem Gerät vom {time} ersetzt.'**
+  String restoreReviewBodyThisDevice(Object time);
+
+  /// No description provided for @restoreWarning.
+  ///
+  /// In de, this message translates to:
+  /// **'Deine aktuellen Daten werden ersetzt. Auf diesem Gerät bleibt eine Wiederherstellungskopie erhalten.'**
+  String get restoreWarning;
+
+  /// No description provided for @restoreConfirm.
+  ///
+  /// In de, this message translates to:
+  /// **'Ersetzen und wiederherstellen'**
+  String get restoreConfirm;
+
+  /// No description provided for @restorePreparing.
+  ///
+  /// In de, this message translates to:
+  /// **'Backup wird geprüft…'**
+  String get restorePreparing;
+
+  /// No description provided for @restoreReadyTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Wiederherstellung vorbereitet'**
+  String get restoreReadyTitle;
+
+  /// No description provided for @restoreReadyBody.
+  ///
+  /// In de, this message translates to:
+  /// **'Schließe BonoDND und öffne die App erneut, um die Wiederherstellung abzuschließen. Bis dahin bleiben deine aktuellen Daten unverändert.'**
+  String get restoreReadyBody;
+
+  /// No description provided for @restoreFailedTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Wiederherstellung konnte nicht vorbereitet werden'**
+  String get restoreFailedTitle;
+
+  /// No description provided for @invalidBackup.
+  ///
+  /// In de, this message translates to:
+  /// **'Diese Datei ist kein gültiges BonoDND-Backup oder sie ist beschädigt.'**
+  String get invalidBackup;
+
+  /// No description provided for @backupCreated.
+  ///
+  /// In de, this message translates to:
+  /// **'Backup erstellt'**
+  String get backupCreated;
+
+  /// No description provided for @backupFailed.
+  ///
+  /// In de, this message translates to:
+  /// **'Backup konnte nicht erstellt werden'**
+  String get backupFailed;
+
+  /// No description provided for @uploadFailed.
+  ///
+  /// In de, this message translates to:
+  /// **'Cloud-Upload fehlgeschlagen. Prüfe deine Verbindung und versuche es erneut.'**
+  String get uploadFailed;
+
+  /// No description provided for @cloudNotConfigured.
+  ///
+  /// In de, this message translates to:
+  /// **'In diesem Build ist keine {provider}-Anmeldung konfiguriert.'**
+  String cloudNotConfigured(Object provider);
+
+  /// No description provided for @cloudSignInFailed.
+  ///
+  /// In de, this message translates to:
+  /// **'{provider} konnte nicht verbunden werden.'**
+  String cloudSignInFailed(Object provider);
+
+  /// No description provided for @saveCopy.
+  ///
+  /// In de, this message translates to:
+  /// **'Kopie speichern'**
+  String get saveCopy;
+
+  /// No description provided for @deleteBackupTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Dieses Backup löschen?'**
+  String get deleteBackupTitle;
+
+  /// No description provided for @deleteBackupBody.
+  ///
+  /// In de, this message translates to:
+  /// **'Dadurch wird das Backup dauerhaft entfernt.'**
+  String get deleteBackupBody;
+
+  /// No description provided for @deleteBackupLocalBody.
+  ///
+  /// In de, this message translates to:
+  /// **'Dadurch wird das Backup dauerhaft von diesem Gerät entfernt.'**
+  String get deleteBackupLocalBody;
+
+  /// No description provided for @deleteBackupFolderBody.
+  ///
+  /// In de, this message translates to:
+  /// **'Dadurch wird das Backup dauerhaft aus {location} entfernt.'**
+  String deleteBackupFolderBody(Object location);
+
+  /// No description provided for @deleteBackupLocalAndFolderBody.
+  ///
+  /// In de, this message translates to:
+  /// **'Dadurch wird das Backup dauerhaft von diesem Gerät und aus {location} entfernt.'**
+  String deleteBackupLocalAndFolderBody(Object location);
+
+  /// No description provided for @deleteBackupFailed.
+  ///
+  /// In de, this message translates to:
+  /// **'Backup konnte nicht gelöscht werden. Prüfe den Backup-Ordner und versuche es erneut.'**
+  String get deleteBackupFailed;
+
+  /// No description provided for @backupFileDialogTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'BonoDND-Backup speichern'**
+  String get backupFileDialogTitle;
+
+  /// No description provided for @cloudFolderGoogle.
+  ///
+  /// In de, this message translates to:
+  /// **'Gespeichert in Mein Drive / BonoDND / Backups'**
+  String get cloudFolderGoogle;
+
+  /// No description provided for @cloudFolderOneDrive.
+  ///
+  /// In de, this message translates to:
+  /// **'Gespeichert in OneDrive / Apps / BonoDND / Backups'**
+  String get cloudFolderOneDrive;
+
+  /// No description provided for @wifiOnlyTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Nur über WLAN hochladen'**
+  String get wifiOnlyTitle;
+
+  /// No description provided for @wifiOnlySubtitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Manuelle Backups dürfen mobile Daten verwenden'**
+  String get wifiOnlySubtitle;
+
+  /// No description provided for @autoBackupInfo.
+  ///
+  /// In de, this message translates to:
+  /// **'Automatische Backups werden auf diesem Gerät erstellt und bei Verbindung hochgeladen.'**
+  String get autoBackupInfo;
+
+  /// No description provided for @restoreFilePickerTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'BonoDND-Backup auswählen'**
+  String get restoreFilePickerTitle;
+
+  /// No description provided for @cloudNoAccount.
+  ///
+  /// In de, this message translates to:
+  /// **'Nicht verbunden'**
+  String get cloudNoAccount;
+
+  /// No description provided for @backupUploaded.
+  ///
+  /// In de, this message translates to:
+  /// **'Hochgeladen'**
+  String get backupUploaded;
+
+  /// No description provided for @backupWaitingWifi.
+  ///
+  /// In de, this message translates to:
+  /// **'Wartet auf WLAN'**
+  String get backupWaitingWifi;
+
+  /// No description provided for @backupPending.
+  ///
+  /// In de, this message translates to:
+  /// **'Wartet auf Upload'**
+  String get backupPending;
+
+  /// No description provided for @restoreFailedBody.
+  ///
+  /// In de, this message translates to:
+  /// **'Deine aktuellen Daten wurden nicht verändert. Versuche es erneut oder wähle ein anderes Backup.'**
+  String get restoreFailedBody;
+
+  /// No description provided for @copySaved.
+  ///
+  /// In de, this message translates to:
+  /// **'Backup-Kopie gespeichert'**
+  String get copySaved;
+
+  /// No description provided for @copySaveFailed.
+  ///
+  /// In de, this message translates to:
+  /// **'Backup-Kopie konnte nicht gespeichert werden'**
+  String get copySaveFailed;
+
+  /// No description provided for @backupsSyncSection.
+  ///
+  /// In de, this message translates to:
+  /// **'Sicherungen'**
+  String get backupsSyncSection;
+
+  /// No description provided for @backupsSettingsRow.
+  ///
+  /// In de, this message translates to:
+  /// **'Sichern & Wiederherstellen'**
+  String get backupsSettingsRow;
+
+  /// No description provided for @backupsSyncSubtitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Lokal sichern oder mit einem Ordner synchronisieren'**
+  String get backupsSyncSubtitle;
+
+  /// No description provided for @autoBackupInfoLong.
+  ///
+  /// In de, this message translates to:
+  /// **'Automatische Backups werden auf diesem Gerät erstellt und in deinen Backup-Ordner kopiert, wenn einer ausgewählt ist.'**
+  String get autoBackupInfoLong;
+
+  /// No description provided for @lastSyncNever.
+  ///
+  /// In de, this message translates to:
+  /// **'Noch kein Backup synchronisiert'**
+  String get lastSyncNever;
+
+  /// No description provided for @lastSyncAt.
+  ///
+  /// In de, this message translates to:
+  /// **'Zuletzt synchronisiert: {time}'**
+  String lastSyncAt(Object time);
+
+  /// No description provided for @connectGoogleHint.
+  ///
+  /// In de, this message translates to:
+  /// **'Melde dich an, um eine Kopie in deinem eigenen Google Drive zu halten.'**
+  String get connectGoogleHint;
+
+  /// No description provided for @wifiGoogleOnly.
+  ///
+  /// In de, this message translates to:
+  /// **'Automatische Google-Drive-Uploads warten auf WLAN'**
+  String get wifiGoogleOnly;
+
+  /// No description provided for @syncFailedGeneric.
+  ///
+  /// In de, this message translates to:
+  /// **'Synchronisierung fehlgeschlagen. Prüfe den Backup-Ordner und versuche es erneut.'**
+  String get syncFailedGeneric;
+
+  /// No description provided for @statusSyncError.
+  ///
+  /// In de, this message translates to:
+  /// **'Die letzte Synchronisierung ist fehlgeschlagen'**
+  String get statusSyncError;
+
+  /// No description provided for @folderDestination.
+  ///
+  /// In de, this message translates to:
+  /// **'Ordner'**
+  String get folderDestination;
+
+  /// No description provided for @chooseFolder.
+  ///
+  /// In de, this message translates to:
+  /// **'Ordner auswählen'**
+  String get chooseFolder;
+
+  /// No description provided for @changeFolder.
+  ///
+  /// In de, this message translates to:
+  /// **'Ordner ändern'**
+  String get changeFolder;
+
+  /// No description provided for @chooseFolderAgain.
+  ///
+  /// In de, this message translates to:
+  /// **'Ordner erneut auswählen'**
+  String get chooseFolderAgain;
+
+  /// No description provided for @chooseFolderTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Ordner für Backups auswählen'**
+  String get chooseFolderTitle;
+
+  /// No description provided for @folderOptionalTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Backup-Ordner (optional)'**
+  String get folderOptionalTitle;
+
+  /// No description provided for @folderOptionalBody.
+  ///
+  /// In de, this message translates to:
+  /// **'Kopiere Backups optional in einen Ordner deiner Wahl. BonoDND erstellt oder verwendet darin BonoDND/Backups und lässt andere Dateien unberührt.'**
+  String get folderOptionalBody;
+
+  /// No description provided for @folderStoredIn.
+  ///
+  /// In de, this message translates to:
+  /// **'BonoDND/Backups in {label}'**
+  String folderStoredIn(Object label);
+
+  /// No description provided for @folderUnavailable.
+  ///
+  /// In de, this message translates to:
+  /// **'Der ausgewählte Ordner ist nicht verfügbar oder die Berechtigung wurde entzogen. Wähle ihn erneut aus.'**
+  String get folderUnavailable;
+
+  /// No description provided for @folderPickFailed.
+  ///
+  /// In de, this message translates to:
+  /// **'Der ausgewählte Ordner konnte nicht verwendet werden. Wähle einen anderen Ordner.'**
+  String get folderPickFailed;
+
+  /// No description provided for @folderStorageFull.
+  ///
+  /// In de, this message translates to:
+  /// **'Im ausgewählten Ordner ist nicht genug Speicherplatz. Gib Speicher frei und versuche es erneut.'**
+  String get folderStorageFull;
+
+  /// No description provided for @folderConnectionFailed.
+  ///
+  /// In de, this message translates to:
+  /// **'Der ausgewählte Ordner ist nicht erreichbar. Prüfe die Verbindung oder den Ordnerzugriff und versuche es erneut.'**
+  String get folderConnectionFailed;
+
+  /// No description provided for @removeFolder.
+  ///
+  /// In de, this message translates to:
+  /// **'Ordner entfernen'**
+  String get removeFolder;
+
+  /// No description provided for @removeFolderTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Ordnerziel entfernen?'**
+  String get removeFolderTitle;
+
+  /// No description provided for @removeFolderBody.
+  ///
+  /// In de, this message translates to:
+  /// **'Bereits gespeicherte Dateien in BonoDND/Backups bleiben im Ordner. BonoDND kopiert keine neuen Backups mehr dorthin.'**
+  String get removeFolderBody;
+
+  /// No description provided for @folderSelected.
+  ///
+  /// In de, this message translates to:
+  /// **'Ordner ausgewählt'**
+  String get folderSelected;
+
+  /// No description provided for @folderBackupsFoundTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Backups in diesem Ordner gefunden'**
+  String get folderBackupsFoundTitle;
+
+  /// No description provided for @folderBackupsFoundBody.
+  ///
+  /// In de, this message translates to:
+  /// **'In diesem Ordner wurden {count} Backups gefunden. Das neueste ist von {device}, erstellt am {time}.'**
+  String folderBackupsFoundBody(Object count, Object device, Object time);
+
+  /// No description provided for @restoreNewestBackup.
+  ///
+  /// In de, this message translates to:
+  /// **'Neuestes wiederherstellen'**
+  String get restoreNewestBackup;
+
+  /// No description provided for @notNow.
+  ///
+  /// In de, this message translates to:
+  /// **'Nicht jetzt'**
+  String get notNow;
+
+  /// No description provided for @recoveryCopiesTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Wiederherstellungskopien ({count})'**
+  String recoveryCopiesTitle(Object count);
+
+  /// No description provided for @recoveryCopiesSubtitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Nur lokal aufbewahrte Kopien vor einer Wiederherstellung. Die neuesten 3 bleiben auf diesem Gerät und werden nie in deinen Ordner kopiert.'**
+  String get recoveryCopiesSubtitle;
+
+  /// No description provided for @restoreInProgress.
+  ///
+  /// In de, this message translates to:
+  /// **'Backup wird wiederhergestellt…'**
+  String get restoreInProgress;
+
+  /// No description provided for @restoreCompletedSnackbar.
+  ///
+  /// In de, this message translates to:
+  /// **'Backup wiederhergestellt'**
+  String get restoreCompletedSnackbar;
+
+  /// No description provided for @restoreStartupFailedSnackbar.
+  ///
+  /// In de, this message translates to:
+  /// **'Wiederherstellung fehlgeschlagen. Deine aktuellen Daten sind unverändert.'**
+  String get restoreStartupFailedSnackbar;
+
+  /// No description provided for @dismiss.
+  ///
+  /// In de, this message translates to:
+  /// **'Ausblenden'**
+  String get dismiss;
+
+  /// No description provided for @openBackups.
+  ///
+  /// In de, this message translates to:
+  /// **'Backups öffnen'**
+  String get openBackups;
+
+  /// No description provided for @googleSignInReauth.
+  ///
+  /// In de, this message translates to:
+  /// **'Google hat die Anmeldung abgelehnt, weil dieses Konto erneut bestätigt werden muss. Melde dich in den Android-Einstellungen erneut bei diesem Konto an und versuche es dann noch einmal.'**
+  String get googleSignInReauth;
+
+  /// No description provided for @googleSignInConfiguration.
+  ///
+  /// In de, this message translates to:
+  /// **'Die Google-Anmeldung ist für diesen Build oder dieses Signaturzertifikat nicht korrekt konfiguriert.'**
+  String get googleSignInConfiguration;
+
+  /// No description provided for @googleSignInFailed.
+  ///
+  /// In de, this message translates to:
+  /// **'Google-Anmeldung fehlgeschlagen. Prüfe das ausgewählte Konto und versuche es erneut.'**
+  String get googleSignInFailed;
 }
 
 class _AppLocalizationsDelegate

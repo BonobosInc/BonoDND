@@ -3945,4 +3945,387 @@ class AppLocalizationsEn extends AppLocalizations {
   String wikiLevelFeatureCount(Object count) {
     return '$count features';
   }
+
+  @override
+  String get cloudBackup => 'Cloud backup';
+
+  @override
+  String get cloudBackupSubtitle =>
+      'Back up and restore your characters, notes and compendium';
+
+  @override
+  String get backupsTitle => 'Backups';
+
+  @override
+  String get backupsSubtitle =>
+      'Snapshots on this device and in your backup folder';
+
+  @override
+  String get backupNow => 'Back up now';
+
+  @override
+  String get backupNowSubtitle => 'Create a backup and upload it when possible';
+
+  @override
+  String get restoreFromFile => 'Restore from file';
+
+  @override
+  String get syncNow => 'Sync now';
+
+  @override
+  String connectProvider(Object provider) {
+    return 'Connect $provider';
+  }
+
+  @override
+  String get connectProviderHint =>
+      'Sign in to keep backups in your own cloud storage.';
+
+  @override
+  String connectedAs(Object account) {
+    return 'Connected as $account';
+  }
+
+  @override
+  String get disconnect => 'Disconnect';
+
+  @override
+  String disconnectTitle(Object provider) {
+    return 'Disconnect $provider?';
+  }
+
+  @override
+  String get disconnectBody =>
+      'Existing cloud backups stay in your account. BonoDND will stop uploading until you connect again.';
+
+  @override
+  String get lastBackupNever => 'No backup uploaded yet';
+
+  @override
+  String lastBackupAt(Object time) {
+    return 'Last uploaded $time';
+  }
+
+  @override
+  String get statusSyncing => 'Syncing with cloud?';
+
+  @override
+  String statusPendingUploads(Object count) {
+    return '$count waiting to upload';
+  }
+
+  @override
+  String get statusAllProtected => 'All current backups are uploaded';
+
+  @override
+  String get statusWifiOnly => 'Automatic uploads wait for Wi-Fi';
+
+  @override
+  String get statusError => 'The last cloud action failed';
+
+  @override
+  String get localSnapshots => 'On this device';
+
+  @override
+  String cloudSnapshots(Object provider) {
+    return 'In $provider';
+  }
+
+  @override
+  String get noBackupsTitle => 'No backups yet';
+
+  @override
+  String get noBackupsBody =>
+      'Create a backup now. BonoDND also creates automatic backups as you play.';
+
+  @override
+  String get backupAutomatic => 'Automatic';
+
+  @override
+  String get backupManual => 'Manual';
+
+  @override
+  String get backupSafety => 'Recovery copy';
+
+  @override
+  String backupFromDevice(Object device) {
+    return 'From $device';
+  }
+
+  @override
+  String get backupFromThisDevice => 'From this device';
+
+  @override
+  String get restoreAction => 'Restore';
+
+  @override
+  String get restoreReviewTitle => 'Restore this backup?';
+
+  @override
+  String restoreReviewBody(Object device, Object time) {
+    return 'This replaces all BonoDND data with the backup from $device, created $time.';
+  }
+
+  @override
+  String restoreReviewBodyThisDevice(Object time) {
+    return 'This replaces all BonoDND data with the backup from this device, created $time.';
+  }
+
+  @override
+  String get restoreWarning =>
+      'Your current data will be replaced. A recovery copy is kept on this device.';
+
+  @override
+  String get restoreConfirm => 'Replace and restore';
+
+  @override
+  String get restorePreparing => 'Checking backup?';
+
+  @override
+  String get restoreReadyTitle => 'Restore prepared';
+
+  @override
+  String get restoreReadyBody =>
+      'Close and reopen BonoDND to finish restoring. Your current data stays unchanged until then.';
+
+  @override
+  String get restoreFailedTitle => 'Restore could not be prepared';
+
+  @override
+  String get invalidBackup =>
+      'This file is not a valid BonoDND backup or it is damaged.';
+
+  @override
+  String get backupCreated => 'Backup created';
+
+  @override
+  String get backupFailed => 'Backup could not be created';
+
+  @override
+  String get uploadFailed =>
+      'Cloud upload failed. Check your connection and try again.';
+
+  @override
+  String cloudNotConfigured(Object provider) {
+    return 'This build has no $provider sign-in configured.';
+  }
+
+  @override
+  String cloudSignInFailed(Object provider) {
+    return 'Could not connect $provider.';
+  }
+
+  @override
+  String get saveCopy => 'Save a copy';
+
+  @override
+  String get deleteBackupTitle => 'Delete this backup?';
+
+  @override
+  String get deleteBackupBody => 'This removes the backup permanently.';
+
+  @override
+  String get deleteBackupLocalBody =>
+      'This removes the backup from this device permanently.';
+
+  @override
+  String deleteBackupFolderBody(Object location) {
+    return 'This removes the backup from $location permanently.';
+  }
+
+  @override
+  String deleteBackupLocalAndFolderBody(Object location) {
+    return 'This removes the backup from this device and from $location permanently.';
+  }
+
+  @override
+  String get deleteBackupFailed =>
+      'Could not delete the backup. Check the backup folder and try again.';
+
+  @override
+  String get backupFileDialogTitle => 'Save BonoDND backup';
+
+  @override
+  String get cloudFolderGoogle => 'Stored in My Drive / BonoDND / Backups';
+
+  @override
+  String get cloudFolderOneDrive =>
+      'Stored in OneDrive / Apps / BonoDND / Backups';
+
+  @override
+  String get wifiOnlyTitle => 'Upload only on Wi-Fi';
+
+  @override
+  String get wifiOnlySubtitle => 'Manual backups can still use mobile data';
+
+  @override
+  String get autoBackupInfo =>
+      'Automatic backups are created on this device and uploaded when connected.';
+
+  @override
+  String get restoreFilePickerTitle => 'Choose a BonoDND backup';
+
+  @override
+  String get cloudNoAccount => 'Not connected';
+
+  @override
+  String get backupUploaded => 'Uploaded';
+
+  @override
+  String get backupWaitingWifi => 'Waiting for Wi-Fi';
+
+  @override
+  String get backupPending => 'Waiting to upload';
+
+  @override
+  String get restoreFailedBody =>
+      'Your current data was not changed. Try again or choose another backup.';
+
+  @override
+  String get copySaved => 'Backup copy saved';
+
+  @override
+  String get copySaveFailed => 'Could not save the backup copy';
+
+  @override
+  String get backupsSyncSection => 'Backups';
+
+  @override
+  String get backupsSettingsRow => 'Backup & restore';
+
+  @override
+  String get backupsSyncSubtitle => 'Back up locally or sync with a folder';
+
+  @override
+  String get autoBackupInfoLong =>
+      'Automatic backups are created on this device and copied to your backup folder when one is selected.';
+
+  @override
+  String get lastSyncNever => 'No backup synced yet';
+
+  @override
+  String lastSyncAt(Object time) {
+    return 'Last synced $time';
+  }
+
+  @override
+  String get connectGoogleHint =>
+      'Sign in to keep a copy in your own Google Drive.';
+
+  @override
+  String get wifiGoogleOnly => 'Automatic Google Drive uploads wait for Wi-Fi';
+
+  @override
+  String get syncFailedGeneric =>
+      'Sync failed. Check the backup folder and try again.';
+
+  @override
+  String get statusSyncError => 'The last sync failed';
+
+  @override
+  String get folderDestination => 'Folder';
+
+  @override
+  String get chooseFolder => 'Choose folder';
+
+  @override
+  String get changeFolder => 'Change folder';
+
+  @override
+  String get chooseFolderAgain => 'Choose folder again';
+
+  @override
+  String get chooseFolderTitle => 'Choose a folder for backups';
+
+  @override
+  String get folderOptionalTitle => 'Backup folder (optional)';
+
+  @override
+  String get folderOptionalBody =>
+      'Copy backups to a folder you choose. BonoDND creates or reuses BonoDND/Backups inside it and leaves other files untouched.';
+
+  @override
+  String folderStoredIn(Object label) {
+    return 'BonoDND/Backups in $label';
+  }
+
+  @override
+  String get folderUnavailable =>
+      'The selected folder is unavailable or its permission was revoked. Choose it again.';
+
+  @override
+  String get folderPickFailed =>
+      'Could not use the selected folder. Choose another folder.';
+
+  @override
+  String get folderStorageFull =>
+      'There is not enough space in the selected folder. Free up space and try again.';
+
+  @override
+  String get folderConnectionFailed =>
+      'Could not reach the selected folder. Check the connection or folder access and try again.';
+
+  @override
+  String get removeFolder => 'Remove folder';
+
+  @override
+  String get removeFolderTitle => 'Remove folder destination?';
+
+  @override
+  String get removeFolderBody =>
+      'Files already stored in BonoDND/Backups stay in that folder. BonoDND will stop copying new backups there.';
+
+  @override
+  String get folderSelected => 'Folder selected';
+
+  @override
+  String get folderBackupsFoundTitle => 'Backups found in this folder';
+
+  @override
+  String folderBackupsFoundBody(Object count, Object device, Object time) {
+    return 'Found $count backups in this folder. The newest is from $device, created $time.';
+  }
+
+  @override
+  String get restoreNewestBackup => 'Restore newest';
+
+  @override
+  String get notNow => 'Not now';
+
+  @override
+  String recoveryCopiesTitle(Object count) {
+    return 'Recovery copies ($count)';
+  }
+
+  @override
+  String get recoveryCopiesSubtitle =>
+      'Local-only copies created before a restore. The newest 3 are kept on this device and are never copied to your folder.';
+
+  @override
+  String get restoreInProgress => 'Restoring backup…';
+
+  @override
+  String get restoreCompletedSnackbar => 'Backup restored';
+
+  @override
+  String get restoreStartupFailedSnackbar =>
+      'Restore failed. Your current data is unchanged.';
+
+  @override
+  String get dismiss => 'Dismiss';
+
+  @override
+  String get openBackups => 'Open Backups';
+
+  @override
+  String get googleSignInReauth =>
+      'Google rejected the sign-in because this account needs to be verified again. Sign in to the account again in Android settings, then retry.';
+
+  @override
+  String get googleSignInConfiguration =>
+      'Google sign-in is not configured correctly for this build or signing certificate.';
+
+  @override
+  String get googleSignInFailed =>
+      'Google sign-in failed. Check the selected account and try again.';
 }

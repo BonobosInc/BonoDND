@@ -16,10 +16,9 @@ import 'package:dnd/classes/note_media_store.dart';
 import 'package:dnd/classes/profile_archive.dart';
 import 'package:dnd/classes/wiki_classes.dart';
 import 'package:dnd/configs/version.dart';
+import 'package:dnd/data/app_data_paths.dart';
 import 'package:crypto/crypto.dart' as crypto;
 import 'package:flutter/foundation.dart';
-import 'package:path/path.dart';
-import 'package:path_provider/path_provider.dart';
 import 'package:sqflite/sqflite.dart';
 import 'package:xml/xml.dart';
 import 'package:dnd/configs/defines.dart';
@@ -84,16 +83,9 @@ class ProfileManager implements CharacterDataSource, RollStorage {
   }
 
   Future<String> _getPath() async {
-    if (databasePathOverride != null) return databasePathOverride!;
-    if (Platform.isAndroid ||
-        (Platform.isWindows &&
-            bool.fromEnvironment('dart.vm.product') == false)) {
-      final databasesPath = await getDatabasesPath();
-      return join(databasesPath, 'characters.db');
-    } else {
-      final appSupportDir = await getApplicationSupportDirectory();
-      return join(appSupportDir.path, 'characters.db');
-    }
+    return AppDataPaths(
+      charactersDatabasePathOverride: databasePathOverride,
+    ).charactersDatabasePath();
   }
 
   /// Returns whether the app database already exists without creating it.

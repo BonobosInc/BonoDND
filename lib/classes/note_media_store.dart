@@ -7,6 +7,7 @@ import 'package:crypto/crypto.dart' as crypto;
 import 'package:image/image.dart' as img;
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
+import 'package:dnd/data/snapshot_media_guard.dart';
 
 const int noteImageMaxLongEdge = 2560;
 const int noteImageJpegQuality = 85;
@@ -188,6 +189,7 @@ class NoteMediaStore {
 
   Future<void> deleteKey(String storageKey) async {
     if (!isSafeStorageKey(storageKey)) return;
+    if (SnapshotMediaGuard.isPinned(storageKey)) return;
     try {
       final file = await fileForStorageKey(storageKey);
       if (await file.exists()) await file.delete();

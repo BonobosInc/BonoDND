@@ -1,5 +1,9 @@
 import 'dart:io';
 
+import 'package:dnd/backup/backup_controller.dart';
+import 'package:dnd/backup/backup_runtime.dart';
+import 'package:dnd/backup/backup_scope.dart';
+import 'package:dnd/backup/restore/restore_service.dart';
 import 'package:dnd/classes/profile_manager.dart';
 import 'package:dnd/classes/whats_new_service.dart';
 import 'package:dnd/classes/wiki_parser.dart';
@@ -36,23 +40,46 @@ Future<void> main() async {
     setWindowMinSize(const Size(400, 700));
   }
 
+  if (!kIsWeb && (Platform.isWindows || Platform.isLinux || Platform.isMacOS)) {
+    sqfliteFfiInit();
+    databaseFactory = databaseFactoryFfi;
+  }
+
+  // Restore runs before any preference or database manager opens. Applying it
+  // here makes an interrupted replacement recoverable and keeps live database
+  // handles out of the swap.
+  RestoreFeedback? restoreFeedback;
+  try {
+    restoreFeedback = await applyPendingRestoreAtStartup();
+  } catch (error) {
+    if (kDebugMode) debugPrint('Pending restore bootstrap failed: $error');
+    restoreFeedback = RestoreFeedback(
+      status: RestoreFeedbackStatus.failure,
+      atUtc: DateTime.now().toUtc(),
+    );
+  }
+
   await AppColors.loadThemePreference();
   isDarkMode.value = AppColors.isDarkMode;
 
   await _loadSavedLocale();
   await loadUnitsPreference();
 
-  if (!kIsWeb && (Platform.isWindows || Platform.isLinux || Platform.isMacOS)) {
-    sqfliteFfiInit();
-    databaseFactory = databaseFactoryFfi;
-  }
+  final backupController = BackupController();
+  await backupController.initialize();
 
   final hasExistingInstall = await ProfileManager().hasExistingAppDatabase();
 
   WikiParser wikiParser = WikiParser();
   await wikiParser.loadXml();
 
-  runApp(DNDApp(wikiParser: wikiParser));
+  runApp(
+    DNDApp(
+      wikiParser: wikiParser,
+      backupController: backupController,
+      restoreFeedback: restoreFeedback,
+    ),
+  );
 
   WidgetsBinding.instance.addPostFrameCallback((_) async {
     final context = navigatorKey.currentContext;
@@ -95,14 +122,50 @@ String getDeviceType(BuildContext context) {
   return data.size.shortestSide < 600 ? 'phone' : 'tablet';
 }
 
-class DNDApp extends StatelessWidget {
+class DNDApp extends StatefulWidget {
   final WikiParser wikiParser;
+  final BackupController? backupController;
+  final RestoreFeedback? restoreFeedback;
 
-  const DNDApp({super.key, required this.wikiParser});
+  const DNDApp({
+    super.key,
+    required this.wikiParser,
+    this.backupController,
+    this.restoreFeedback,
+  });
+
+  @override
+  State<DNDApp> createState() => _DNDAppState();
+}
+
+class _DNDAppState extends State<DNDApp> with WidgetsBindingObserver {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    final controller = widget.backupController;
+    if (controller == null) return;
+    if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.detached) {
+      controller.onAppBackgrounded();
+    } else if (state == AppLifecycleState.resumed) {
+      controller.onAppResumed();
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
-    return ValueListenableBuilder<bool>(
+    final app = ValueListenableBuilder<bool>(
       valueListenable: isDarkMode,
       builder: (context, isDark, child) {
         AppColors.toggleTheme(isDark);
@@ -120,7 +183,10 @@ class DNDApp extends StatelessWidget {
               themeMode: isDark ? ThemeMode.dark : ThemeMode.light,
               builder: (context, child) =>
                   DndBackdrop(child: child ?? const SizedBox.shrink()),
-              home: ProfileHomeScreen(wikiParser: wikiParser),
+              home: ProfileHomeScreen(
+                wikiParser: widget.wikiParser,
+                restoreFeedback: widget.restoreFeedback,
+              ),
               debugShowCheckedModeBanner: false,
               localizationsDelegates: const [
                 AppLocalizations.delegate,
@@ -134,5 +200,8 @@ class DNDApp extends StatelessWidget {
         );
       },
     );
+    final controller = widget.backupController;
+    if (controller == null) return app;
+    return BackupScope(controller: controller, child: app);
   }
 }

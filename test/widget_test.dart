@@ -28,6 +28,7 @@ import 'package:dnd/views/character_notes_view.dart';
 import 'package:dnd/views/character_view.dart';
 import 'package:dnd/views/bag_view.dart';
 import 'package:dnd/views/spell_view.dart';
+import 'package:dnd/backup/restore/restore_service.dart';
 import 'package:dnd/views/profile_home_screen.dart';
 import 'package:dnd/views/settings_view.dart';
 import 'package:dnd/widgets/dnd_components.dart';
@@ -765,6 +766,70 @@ void main() {
   });
 
   group('Home screen', () {
+    testWidgets('restore feedback banner persists until dismissed', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _testApp(
+          ProfileHomeScreen(
+            wikiParser: _FakeWikiParser(),
+            profileManager: _FakeProfileManager(),
+            restoreFeedback: RestoreFeedback(
+              status: RestoreFeedbackStatus.success,
+              atUtc: DateTime.utc(2026, 12, 28),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(
+        find.byKey(const ValueKey('restore-feedback-banner')),
+        findsOneWidget,
+      );
+      expect(find.text('Backup restored'), findsOneWidget);
+
+      await tester.pump(const Duration(seconds: 8));
+      expect(
+        find.byKey(const ValueKey('restore-feedback-banner')),
+        findsOneWidget,
+      );
+
+      await tester.tap(find.byKey(const ValueKey('restore-feedback-dismiss')));
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey('restore-feedback-banner')),
+        findsNothing,
+      );
+    });
+
+    testWidgets('restore failure banner offers opening Backups', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _testApp(
+          ProfileHomeScreen(
+            wikiParser: _FakeWikiParser(),
+            profileManager: _FakeProfileManager(),
+            restoreFeedback: RestoreFeedback(
+              status: RestoreFeedbackStatus.failure,
+              atUtc: DateTime.utc(2026, 12, 28),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text('Restore failed. Your current data is unchanged.'),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey('restore-feedback-open-backups')),
+        findsOneWidget,
+      );
+    });
+
     testWidgets('renders the empty state and primary actions', (tester) async {
       await tester.pumpWidget(
         _testApp(
