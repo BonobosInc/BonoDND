@@ -1850,5 +1850,8 @@
     "folderSelected": "Ordner ausgewählt",
     "restoreInProgress": "Backup wird wiederhergestellt…",
     "restoreCompletedSnackbar": "Backup wiederhergestellt",
-    "restoreStartupFailedSnackbar": "Wiederherstellung fehlgeschlagen. Deine aktuellen Daten sind unverändert."
+    "restoreStartupFailedSnackbar": "Wiederherstellung fehlgeschlagen. Deine aktuellen Daten sind unverändert.",
+    "googleSignInReauth": "Google hat die Anmeldung abgelehnt, weil dieses Konto erneut bestätigt werden muss. Melde dich in den Android-Einstellungen erneut bei diesem Konto an und versuche es dann noch einmal.",
+    "googleSignInConfiguration": "Die Google-Anmeldung ist für diesen Build oder dieses Signaturzertifikat nicht korrekt konfiguriert.",
+    "googleSignInFailed": "Google-Anmeldung fehlgeschlagen. Prüfe das ausgewählte Konto und versuche es erneut."
 }

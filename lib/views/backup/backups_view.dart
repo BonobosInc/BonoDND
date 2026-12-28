@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:dnd/backup/backup_controller.dart';
 import 'package:dnd/backup/backup_scope.dart';
+import 'package:dnd/backup/cloud/cloud_sign_in_exception.dart';
 import 'package:dnd/backup/model/snapshot_manifest.dart';
 import 'package:dnd/backup/package/backup_package.dart';
 import 'package:dnd/backup/restore/restore_service.dart';
@@ -71,11 +72,21 @@ class _BackupsPageState extends State<BackupsPage> {
     setState(() => _connectingProvider = providerId);
     try {
       await controller.connectProvider(providerId);
-    } catch (_) {
-      if (mounted) {
+    } catch (error, stack) {
+      debugPrint('Cloud provider connection failed: $error\n$stack');
+      if (!mounted) return;
+      if (error is CloudSignInException) {
+        if (error.failure == CloudSignInFailure.canceled) return;
+        final body = switch (error.failure) {
+          CloudSignInFailure.reauthRequired => loc.googleSignInReauth,
+          CloudSignInFailure.configuration => loc.googleSignInConfiguration,
+          _ => loc.googleSignInFailed,
+        };
+        await _showMessage(title: loc.cloudSignInFailed(name), body: body);
+      } else {
         await _showMessage(
           title: loc.cloudSignInFailed(name),
-          body: loc.connectGoogleHint,
+          body: loc.googleSignInFailed,
         );
       }
     } finally {

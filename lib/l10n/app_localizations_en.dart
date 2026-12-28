@@ -4241,4 +4241,16 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get restoreStartupFailedSnackbar =>
       'Restore failed. Your current data is unchanged.';
+
+  @override
+  String get googleSignInReauth =>
+      'Google rejected the sign-in because this account needs to be verified again. Sign in to the account again in Android settings, then retry.';
+
+  @override
+  String get googleSignInConfiguration =>
+      'Google sign-in is not configured correctly for this build or signing certificate.';
+
+  @override
+  String get googleSignInFailed =>
+      'Google sign-in failed. Check the selected account and try again.';
 }

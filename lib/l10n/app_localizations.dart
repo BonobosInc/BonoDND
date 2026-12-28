@@ -7875,6 +7875,24 @@ abstract class AppLocalizations {
   /// In de, this message translates to:
   /// **'Wiederherstellung fehlgeschlagen. Deine aktuellen Daten sind unverändert.'**
   String get restoreStartupFailedSnackbar;
+
+  /// No description provided for @googleSignInReauth.
+  ///
+  /// In de, this message translates to:
+  /// **'Google hat die Anmeldung abgelehnt, weil dieses Konto erneut bestätigt werden muss. Melde dich in den Android-Einstellungen erneut bei diesem Konto an und versuche es dann noch einmal.'**
+  String get googleSignInReauth;
+
+  /// No description provided for @googleSignInConfiguration.
+  ///
+  /// In de, this message translates to:
+  /// **'Die Google-Anmeldung ist für diesen Build oder dieses Signaturzertifikat nicht korrekt konfiguriert.'**
+  String get googleSignInConfiguration;
+
+  /// No description provided for @googleSignInFailed.
+  ///
+  /// In de, this message translates to:
+  /// **'Google-Anmeldung fehlgeschlagen. Prüfe das ausgewählte Konto und versuche es erneut.'**
+  String get googleSignInFailed;
 }
 
 class _AppLocalizationsDelegate

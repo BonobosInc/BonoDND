@@ -4279,4 +4279,16 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get restoreStartupFailedSnackbar =>
       'Wiederherstellung fehlgeschlagen. Deine aktuellen Daten sind unverändert.';
+
+  @override
+  String get googleSignInReauth =>
+      'Google hat die Anmeldung abgelehnt, weil dieses Konto erneut bestätigt werden muss. Melde dich in den Android-Einstellungen erneut bei diesem Konto an und versuche es dann noch einmal.';
+
+  @override
+  String get googleSignInConfiguration =>
+      'Die Google-Anmeldung ist für diesen Build oder dieses Signaturzertifikat nicht korrekt konfiguriert.';
+
+  @override
+  String get googleSignInFailed =>
+      'Google-Anmeldung fehlgeschlagen. Prüfe das ausgewählte Konto und versuche es erneut.';
 }

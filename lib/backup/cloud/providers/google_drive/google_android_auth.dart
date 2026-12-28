@@ -1,3 +1,4 @@
+import 'package:dnd/backup/cloud/cloud_sign_in_exception.dart';
 import 'package:dnd/backup/cloud/oauth/oauth_config.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 
@@ -48,13 +49,48 @@ class GoogleSignInAndroidAuth implements GoogleAndroidAuth {
 
   @override
   Future<OAuthToken> authorizeInteractive() async {
-    await _ensureInitialized();
-    final account = await GoogleSignIn.instance.authenticate();
-    final authorization =
-        await account.authorizationClient.authorizationForScopes(_scopes) ??
-        await account.authorizationClient.authorizeScopes(_scopes);
-    _account = account;
-    return _tokenFor(account, authorization.accessToken);
+    try {
+      await _ensureInitialized();
+      final account = await GoogleSignIn.instance.authenticate();
+      final authorization =
+          await account.authorizationClient.authorizationForScopes(_scopes) ??
+          await account.authorizationClient.authorizeScopes(_scopes);
+      _account = account;
+      return _tokenFor(account, authorization.accessToken);
+    } on GoogleSignInException catch (error) {
+      final description = error.description ?? '';
+      if (error.code == GoogleSignInExceptionCode.canceled ||
+          error.code == GoogleSignInExceptionCode.interrupted) {
+        throw CloudSignInException(
+          CloudSignInFailure.canceled,
+          details: description,
+        );
+      }
+      if (description.toLowerCase().contains('reauth') ||
+          description.contains('[16]')) {
+        throw CloudSignInException(
+          CloudSignInFailure.reauthRequired,
+          details: description,
+        );
+      }
+      if (error.code == GoogleSignInExceptionCode.clientConfigurationError ||
+          error.code == GoogleSignInExceptionCode.providerConfigurationError) {
+        throw CloudSignInException(
+          CloudSignInFailure.configuration,
+          details: description,
+        );
+      }
+      throw CloudSignInException(
+        CloudSignInFailure.failed,
+        details: description,
+      );
+    } catch (error) {
+      if (error is CloudSignInException) rethrow;
+      throw CloudSignInException(
+        CloudSignInFailure.failed,
+        details: '$error',
+      );
+    }
   }
 
   @override

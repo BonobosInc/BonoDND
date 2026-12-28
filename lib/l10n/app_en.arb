@@ -1810,5 +1810,8 @@
     "folderSelected": "Folder selected",
     "restoreInProgress": "Restoring backup…",
     "restoreCompletedSnackbar": "Backup restored",
-    "restoreStartupFailedSnackbar": "Restore failed. Your current data is unchanged."
+    "restoreStartupFailedSnackbar": "Restore failed. Your current data is unchanged.",
+    "googleSignInReauth": "Google rejected the sign-in because this account needs to be verified again. Sign in to the account again in Android settings, then retry.",
+    "googleSignInConfiguration": "Google sign-in is not configured correctly for this build or signing certificate.",
+    "googleSignInFailed": "Google sign-in failed. Check the selected account and try again."
 }
