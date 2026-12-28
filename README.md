@@ -88,6 +88,13 @@ flutter build ios --release
 ```
 
 #### Linux
+Install the build prerequisites on Ubuntu/Debian:
+```bash
+sudo apt-get update
+sudo apt-get install -y ninja-build libgtk-3-dev libsecret-1-dev libsqlite3-0 liblzma-dev libglu1-mesa curl wget zip cmake clang lld pkg-config file
+```
+
+Then build:
 ```bash
 flutter build linux --release
 ```
