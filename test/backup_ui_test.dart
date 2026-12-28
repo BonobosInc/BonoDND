@@ -69,7 +69,7 @@ void main() {
 
   BackupController makeController({
     bool connected = false,
-    bool cloudEnabled = true,
+    bool cloudEnabled = false,
     FolderDestinationGateway? folderGateway,
   }) {
     final fake = _FakeProvider();
@@ -93,7 +93,7 @@ void main() {
     return controller;
   }
 
-  testWidgets('empty backups screen explains the state and offers actions', (
+  testWidgets('empty backups screen shows only Folder and local actions', (
     tester,
   ) async {
     final controller = makeController();
@@ -102,59 +102,60 @@ void main() {
     await tester.pump(const Duration(milliseconds: 700));
 
     expect(find.text('No backups yet'), findsOneWidget);
-    expect(find.text('Connect Google Drive'), findsOneWidget);
+    expect(find.text('Connect Google Drive'), findsNothing);
     expect(find.text('Connect OneDrive'), findsNothing);
+    expect(find.textContaining('Google Drive'), findsNothing);
     expect(find.text('Choose folder'), findsOneWidget);
     expect(find.text('Back up now'), findsWidgets);
     expect(find.text('Restore from file'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('cloud disabled hides Google but keeps Folder and local actions', (
+  testWidgets('dormant Google controls render only when explicitly enabled', (
     tester,
   ) async {
-    final controller = makeController(cloudEnabled: false);
+    final controller = makeController(cloudEnabled: true);
     await _initController(tester, controller);
     await tester.pumpWidget(_app(controller, const BackupsPage()));
     await tester.pump(const Duration(milliseconds: 700));
 
-    expect(find.text('Connect Google Drive'), findsNothing);
-    expect(find.text('Connect OneDrive'), findsNothing);
+    expect(find.text('Connect Google Drive'), findsOneWidget);
     expect(find.text('Choose folder'), findsOneWidget);
-    expect(find.text('Back up now'), findsWidgets);
-    expect(find.text('Restore from file'), findsOneWidget);
   });
 
-  testWidgets('active Folder shows managed path and no Google or Wi-Fi controls', (
-    tester,
-  ) async {
-    tester.view.physicalSize = const Size(430, 932);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
-    final managed = Directory(p.join(temp.path, 'chosen', 'BonoDND', 'Backups'));
-    final config = FolderDestinationConfig(
-      kind: FolderDestinationKind.directory,
-      location: managed.path,
-      label: 'chosen',
-    );
-    final controller = makeController(
-      cloudEnabled: false,
-      folderGateway: _FakeFolderGateway(config),
-    );
-    controller.activeProviderId = BackupController.folderProviderId;
-    controller.folderDestination = config;
-    controller.accountLabel = 'chosen';
-    await tester.pumpWidget(_app(controller, const BackupsPage()));
-    await tester.pump(const Duration(milliseconds: 700));
+  testWidgets(
+    'active Folder shows managed path and no Google or Wi-Fi controls',
+    (tester) async {
+      tester.view.physicalSize = const Size(430, 932);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final managed = Directory(
+        p.join(temp.path, 'chosen', 'BonoDND', 'Backups'),
+      );
+      final config = FolderDestinationConfig(
+        kind: FolderDestinationKind.directory,
+        location: managed.path,
+        label: 'chosen',
+      );
+      final controller = makeController(
+        cloudEnabled: false,
+        folderGateway: _FakeFolderGateway(config),
+      );
+      controller.activeProviderId = BackupController.folderProviderId;
+      controller.folderDestination = config;
+      controller.accountLabel = 'chosen';
+      await tester.pumpWidget(_app(controller, const BackupsPage()));
+      await tester.pump(const Duration(milliseconds: 700));
 
-    expect(find.text('Folder'), findsOneWidget);
-    expect(find.text('BonoDND/Backups in chosen'), findsOneWidget);
-    expect(find.text('Change folder'), findsOneWidget);
-    expect(find.text('Remove folder'), findsOneWidget);
-    expect(find.byKey(const ValueKey('wifi-only-switch')), findsNothing);
-    expect(find.text('Connect Google Drive'), findsNothing);
-    expect(find.text('Back up now'), findsWidgets);
-  });
+      expect(find.text('Folder'), findsOneWidget);
+      expect(find.text('BonoDND/Backups in chosen'), findsOneWidget);
+      expect(find.text('Change folder'), findsOneWidget);
+      expect(find.text('Remove folder'), findsOneWidget);
+      expect(find.byKey(const ValueKey('wifi-only-switch')), findsNothing);
+      expect(find.text('Connect Google Drive'), findsNothing);
+      expect(find.text('Back up now'), findsWidgets);
+    },
+  );
 
   testWidgets('populated snapshot list exposes restore, save and delete', (
     tester,
@@ -171,25 +172,26 @@ void main() {
     expect(find.byKey(ValueKey('delete-$id')), findsOneWidget);
   });
 
-  testWidgets('connected state shows provider, account, folder and Wi-Fi policy', (
-    tester,
-  ) async {
-    final controller = makeController(connected: true);
-    await _initController(tester, controller);
-    await tester.pumpWidget(_app(controller, const BackupsPage()));
-    await tester.pump(const Duration(milliseconds: 700));
+  testWidgets(
+    'connected state shows provider, account, folder and Wi-Fi policy',
+    (tester) async {
+      final controller = makeController(connected: true, cloudEnabled: true);
+      await _initController(tester, controller);
+      await tester.pumpWidget(_app(controller, const BackupsPage()));
+      await tester.pump(const Duration(milliseconds: 700));
 
-    expect(find.text('Connected as player@example.com'), findsOneWidget);
-    expect(
-      find.text('Stored in My Drive / BonoDND / Backups'),
-      findsOneWidget,
-    );
-    expect(find.byKey(const ValueKey('wifi-only-switch')), findsOneWidget);
+      expect(find.text('Connected as player@example.com'), findsOneWidget);
+      expect(
+        find.text('Stored in My Drive / BonoDND / Backups'),
+        findsOneWidget,
+      );
+      expect(find.byKey(const ValueKey('wifi-only-switch')), findsOneWidget);
 
-    await tester.tap(find.byKey(const ValueKey('wifi-only-switch')));
-    await tester.pump(const Duration(milliseconds: 700));
-    expect(controller.wifiOnly, isFalse);
-  });
+      await tester.tap(find.byKey(const ValueKey('wifi-only-switch')));
+      await tester.pump(const Duration(milliseconds: 700));
+      expect(controller.wifiOnly, isFalse);
+    },
+  );
 
   testWidgets('restore requires confirmation and explains the replacement', (
     tester,
@@ -249,7 +251,7 @@ void main() {
     tester.platformDispatcher.textScaleFactorTestValue = 1.8;
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
 
-    final controller = makeController(connected: true);
+    final controller = makeController(connected: true, cloudEnabled: true);
     await _initController(tester, controller, withSnapshot: true);
     await tester.pumpWidget(
       _app(controller, const BackupsPage(), locale: const Locale('de')),
@@ -260,7 +262,9 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('snapshot actions meet minimum touch target size', (tester) async {
+  testWidgets('snapshot actions meet minimum touch target size', (
+    tester,
+  ) async {
     final controller = makeController();
     await _initController(tester, controller, withSnapshot: true);
     await tester.pumpWidget(_app(controller, const BackupsPage()));
@@ -295,9 +299,9 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('No backups yet'), findsOneWidget);
-    expect(find.text('Connect Google Drive'), findsOneWidget);
+    expect(find.text('Choose folder'), findsOneWidget);
+    expect(find.textContaining('Google Drive'), findsNothing);
   });
-
 }
 
 Future<void> _initController(
@@ -332,17 +336,17 @@ Widget _app(
     child: RepaintBoundary(
       key: const ValueKey('capture-root'),
       child: MaterialApp(
-      locale: locale,
-      theme: DndTheme.dark(),
-      localizationsDelegates: const [
-        AppLocalizations.delegate,
-        GlobalMaterialLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
-      ],
-      supportedLocales: const [Locale('de'), Locale('en')],
-      home: home,
-    ),
+        locale: locale,
+        theme: DndTheme.dark(),
+        localizationsDelegates: const [
+          AppLocalizations.delegate,
+          GlobalMaterialLocalizations.delegate,
+          GlobalWidgetsLocalizations.delegate,
+          GlobalCupertinoLocalizations.delegate,
+        ],
+        supportedLocales: const [Locale('de'), Locale('en')],
+        home: home,
+      ),
     ),
   );
 }
@@ -382,8 +386,10 @@ class _FakeProvider implements CloudProvider {
   );
 
   @override
-  Future<String> fetchAccountLabel(String accessToken, http.Client client) async =>
-      'player@example.com';
+  Future<String> fetchAccountLabel(
+    String accessToken,
+    http.Client client,
+  ) async => 'player@example.com';
 
   @override
   CloudBackupStore createStore({

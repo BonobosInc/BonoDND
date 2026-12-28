@@ -22,10 +22,10 @@ archives and compendium XML keep their own existing formats.
 
 ## Destinations
 
-There is one active external destination at a time. Switching leaves snapshots
-with the previous destination untouched.
+The Folder destination is the only external destination available in this
+release. Local backups and folder sync work without any cloud account.
 
-### Folder (always available)
+### Folder / SAF
 
 - Android uses the Storage Access Framework (SAF): the user picks a parent
   folder and BonoDND creates/uses `BonoDND/Backups` inside it.
@@ -36,27 +36,18 @@ with the previous destination untouched.
 - BonoDND only manages its snapshot files inside the managed subtree and never
   deletes unrelated files.
 - Folder uploads run when the app is active/resumed and on manual **Sync now**.
-  They are not gated by the Wi-Fi-only setting (which is for Google Drive).
 - A missing, removed or permission-revoked folder becomes unavailable; BonoDND
   does not silently recreate it or delete local snapshots. The user can choose
   the folder again.
 
-### Google Drive (native provider)
+### Google Drive (dormant for now)
 
-- Visible app-created folder: `My Drive/BonoDND/Backups`.
-- Narrow `drive.file` OAuth scope.
-- Uploads wait for Wi-Fi/Ethernet by default, with a setting to allow mobile
-  data; manual "Back up now" uses the current connection.
-- Native cloud providers are disabled by default at build time. Enable them
-  only in configured release builds:
-
-  ```text
-  --dart-define=CLOUD_BACKUP_ENABLED=true
-  ```
-
-  Each provider is shown only when the switch is enabled and its public client
-  ID is configured. Without it, the Backups screen still provides local
-  backup/restore and the Folder destination.
+The native Google Drive provider code and adapter tests remain in the codebase
+for a future release, but native cloud providers are hard-disabled in the
+current product. No build flag exposes Google Drive, and the Backups screen
+shows only local backups and the Folder destination. If an older install has a
+saved Google connection, startup clears the saved destination and stored token;
+existing backup files in Google Drive are left untouched.
 
 ## Snapshots, retention and restore
 
@@ -66,8 +57,8 @@ with the previous destination untouched.
   kept. A pending destination upload is never pruned.
 - Manual snapshots stay until deleted. Each destination keeps ten automatic
   snapshots per device; each device rotates only its own automatic copies.
-- Selecting Folder or connecting Google Drive mirrors retained normal local
-  snapshots immediately, then continues mirroring future snapshots.
+- Selecting Folder mirrors retained normal local snapshots immediately, then
+  continues mirroring future snapshots.
 - Each snapshot has a package `snap_<id>.dndbackup` and a small commit marker
   `snap_<id>.commit.json`. The marker is written/uploaded only after the package.
   Packages without a marker are ignored and retried; snapshots are never
@@ -81,50 +72,27 @@ with the previous destination untouched.
   reopen instruction is shown. A failed startup swap rolls back to the previous
   data, discards the failed pending restore and reports the failure on Home.
   Interrupted rolls that cannot finish keep the package staged for retry.
-- All devices using the same destination folder or Google account see committed
-  snapshots, labelled by device.
+- All devices using the same destination folder see committed snapshots,
+  labelled by device.
 
-## Google OAuth configuration for release maintainers
+## Dormant cloud architecture
 
-Users never enter OAuth client IDs. Release builds are configured by the app
-maintainer/CI with public client IDs:
-
-```bash
-flutter build appbundle --release --flavor play \
-  --dart-define-from-file=.env \
-  --dart-define=CLOUD_BACKUP_ENABLED=true
-```
-
-The `.env` file used locally is excluded from git and bundled nowhere; release
-CI should pass the same values through `--dart-define` or a generated define
-file. It contains public IDs only:
-
-```text
-GOOGLE_OAUTH_CLIENT_ID=<Desktop OAuth client ID>  # Windows loopback
-GOOGLE_WEB_CLIENT_ID=<Web application client ID>  # Android serverClientId
-```
-
-- Google Cloud: enable Google Drive API, configure an External OAuth consent
-  screen and publish it for release. The app requests `drive.file`; account
-  email is used for display.
-- Windows: Desktop OAuth client with loopback redirect
-  (`http://localhost:<ephemeral port>/callback`).
-- Android: `google_sign_in` with native Google authorization and the Web
-  client ID as `serverClientId`. The Android OAuth client is matched by package
-  `com.bonobo.dnd` and signing SHA-1. Register the Play App Signing SHA-1 for
-  Play builds and the debug SHA-1 for `flutter run`/emulator testing.
-- No client secret is stored in the app. Client IDs are public identifiers;
-  Android authorization uses Google Sign-In, Windows uses PKCE.
-
-OneDrive/Microsoft OAuth is intentionally not part of this version. A OneDrive
-folder can still be used through Folder/SAF or a desktop synced directory.
+- Native cloud provider implementations (Google Drive), OAuth code and their
+  unit tests are retained for future work, but dormant. `CloudFeatureFlags` is
+  hard-disabled, so no release build or `.env` value can expose them.
+- OneDrive/Microsoft OAuth is intentionally not part of this version. A
+  OneDrive folder can still be used through Folder/SAF or a desktop synced
+  directory.
 
 ## Current scope limits
 
 - Android uploads run while the app is active and on resume/start. A background
   WorkManager worker is not included.
+- Google Drive, Microsoft OneDrive and other native cloud providers are not
+  offered in this release. Keep internal setup notes in
+  `temp/CLOUD_BACKUP_OAUTH_SETUP.md` for future work.
 - Windows automatic relaunch and real Google Drive account/API operations still
-  require smoke verification with configured credentials.
+  require smoke verification if native cloud is re-enabled later.
 - Live multi-device merging and app-managed end-to-end encryption are not part
   of this version.
 
@@ -139,17 +107,15 @@ folder can still be used through Folder/SAF or a desktop synced directory.
   selection/mirroring/removal flows and folder-destination reload.
 - Adapter tests cover Google Drive folder discovery, resumable upload and
   listing using mocked HTTP.
-- Widget tests cover local-only/cloud-disabled visibility, active Folder and
-  Google Drive states, restore and delete confirmation, German large-text
-  layout, 44 px touch targets and Settings navigation.
+- Widget tests cover default Folder/local visibility, dormant Google controls
+  only when explicitly enabled in a test, active Folder state, restore and
+  delete confirmation, German large-text layout, 44 px touch targets and
+  Settings navigation.
+- Dormant cloud tests cover startup cleanup of an old Google connection,
+  hard-disabled feature flag, Google Drive folder/upload/listing adapter mocks,
+  and Android Google session behavior using fake auth.
 - Android emulator checks cover Folder/SAF selection, persisted access,
-  managed-folder creation, snapshot sync, automatic restore relaunch, Home
-  restore feedback, and launching the Google account picker through
-  `google_sign_in`.
-- Real Google Drive smoke testing on the Android emulator covered account
-  authorization, `drive.file` consent, manual/automatic upload, cloud-synced
-  snapshot listing, and restore from a cloud snapshot.
-- Google configuration used by the pass: Android debug OAuth client for
-  package `com.bonobo.dnd` + debug SHA-1, Web client ID as `serverClientId`,
-  test user on the External consent screen while in Testing.
-- Windows real-account and Play internal-track verification remain pending.
+  managed-folder creation, snapshot sync, manual backup, restore and automatic
+  relaunch.
+- The default release build is built without Google defines or `.env` client
+  IDs; native cloud UI and providers are not initialized.

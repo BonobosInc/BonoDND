@@ -7393,7 +7393,7 @@ abstract class AppLocalizations {
   /// No description provided for @backupsSubtitle.
   ///
   /// In de, this message translates to:
-  /// **'Sicherungen auf diesem Gerät und in deinem Cloud-Konto'**
+  /// **'Sicherungen auf diesem Gerät und in deinem Backup-Ordner'**
   String get backupsSubtitle;
 
   /// No description provided for @backupNow.
@@ -7747,7 +7747,7 @@ abstract class AppLocalizations {
   /// No description provided for @backupsSyncSubtitle.
   ///
   /// In de, this message translates to:
-  /// **'Lokal sichern oder mit einem Ordner oder Google Drive synchronisieren'**
+  /// **'Lokal sichern oder mit einem Ordner synchronisieren'**
   String get backupsSyncSubtitle;
 
   /// No description provided for @autoBackupInfoLong.

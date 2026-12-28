@@ -3958,7 +3958,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get backupsSubtitle =>
-      'Snapshots on this device and in your cloud account';
+      'Snapshots on this device and in your backup folder';
 
   @override
   String get backupNow => 'Back up now';
@@ -4165,8 +4165,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get backupsSyncSection => 'Backups & sync';
 
   @override
-  String get backupsSyncSubtitle =>
-      'Back up locally or sync with a folder or Google Drive';
+  String get backupsSyncSubtitle => 'Back up locally or sync with a folder';
 
   @override
   String get autoBackupInfoLong =>

@@ -3991,7 +3991,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get backupsSubtitle =>
-      'Sicherungen auf diesem Gerät und in deinem Cloud-Konto';
+      'Sicherungen auf diesem Gerät und in deinem Backup-Ordner';
 
   @override
   String get backupNow => 'Jetzt sichern';
@@ -4202,7 +4202,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get backupsSyncSubtitle =>
-      'Lokal sichern oder mit einem Ordner oder Google Drive synchronisieren';
+      'Lokal sichern oder mit einem Ordner synchronisieren';
 
   @override
   String get autoBackupInfoLong =>

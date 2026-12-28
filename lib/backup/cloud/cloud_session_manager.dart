@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:dnd/backup/cloud/cloud_backup_store.dart';
+import 'package:dnd/backup/cloud/cloud_feature_flags.dart';
 import 'package:dnd/backup/cloud/cloud_provider.dart';
 import 'package:dnd/backup/cloud/oauth/oauth_config.dart';
 import 'package:dnd/backup/cloud/oauth/oauth_service.dart';
@@ -29,17 +30,19 @@ class CloudSessionManager {
   }) : client = client ?? http.Client(),
        oauth = oauth ?? OAuthService(client: client),
        vault = vault ?? SecureTokenVault(),
-       useAndroidGoogleAuth =
-           useAndroidGoogleAuth ?? Platform.isAndroid,
-       googleWebClientId =
-           googleWebClientId ?? GoogleDriveProvider.webClientId,
+       useAndroidGoogleAuth = useAndroidGoogleAuth ?? Platform.isAndroid,
+       googleWebClientId = googleWebClientId ?? GoogleDriveProvider.webClientId,
        androidAuth = androidAuth,
        providers = {
          for (final provider
-             in providers ?? [GoogleDriveProvider()])
+             in providers ??
+                 (CloudFeatureFlags.enabled
+                     ? <CloudProvider>[GoogleDriveProvider()]
+                     : <CloudProvider>[]))
            provider.id: provider,
        } {
-    if (this.useAndroidGoogleAuth) {
+    if (this.useAndroidGoogleAuth &&
+        (CloudFeatureFlags.enabled || androidAuth != null)) {
       this.androidAuth =
           androidAuth ??
           GoogleSignInAndroidAuth(serverClientId: this.googleWebClientId);

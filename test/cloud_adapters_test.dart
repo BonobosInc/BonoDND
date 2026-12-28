@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:dnd/backup/cloud/cloud_feature_flags.dart';
 import 'package:dnd/backup/cloud/cloud_session_manager.dart';
 import 'package:dnd/backup/cloud/oauth/oauth_config.dart';
 import 'package:dnd/backup/cloud/oauth/token_vault.dart';
@@ -20,65 +21,86 @@ void main() {
     await temp.delete(recursive: true);
   });
 
-  test('Google Drive creates the visible folder, uploads and lists files', () async {
-    final requests = <String>[];
-    final client = MockClient((request) async {
-      requests.add('${request.method} ${request.url}');
-      final url = request.url.toString();
-      if (request.method == 'GET' && url.contains('/drive/v3/files?')) {
-        final q = request.url.queryParameters['q'] ?? '';
-        if (q.contains("name='BonoDND'")) {
-          return http.Response(jsonEncode({'files': []}), 200);
-        }
-        if (q.contains("name='Backups'")) {
-          return http.Response(jsonEncode({'files': []}), 200);
-        }
-        return http.Response(
-          jsonEncode({
-            'files': [
-              {'id': 'f1', 'name': 'snap.dndbackup', 'size': '12'},
-              {'id': 'f2', 'name': 'snap.commit.json', 'size': '4'},
-            ],
-          }),
-          200,
-        );
-      }
-      if (request.method == 'POST' && url.contains('/drive/v3/files?fields=id,name')) {
-        final name = (jsonDecode(request.body) as Map)['name'];
-        return http.Response(
-          jsonEncode({'id': name == 'BonoDND' ? 'root-folder' : 'backups-folder'}),
-          200,
-        );
-      }
-      if (request.method == 'POST' && url.contains('upload/drive/v3/files')) {
-        return http.Response('', 200, headers: {'location': 'https://upload.test/session'});
-      }
-      if (request.method == 'PUT' && url == 'https://upload.test/session') {
-        return http.Response(
-          jsonEncode({'id': 'uploaded', 'name': 'snap.dndbackup', 'size': '12'}),
-          200,
-        );
-      }
-      if (request.method == 'DELETE') return http.Response('', 204);
-      return http.Response('unexpected ${request.method} $url', 500);
-    });
-    final store = GoogleDriveStore(
-      client: client,
-      accessToken: () async => 'token',
-    );
-    await store.ensureBackupFolder();
-    final source = File(p.join(temp.path, 'snap.dndbackup'));
-    await source.writeAsString('hello backup');
-    final uploaded = await store.uploadFile(
-      name: 'snap.dndbackup',
-      source: source,
-    );
-    expect(uploaded.id, 'uploaded');
-    final entries = await store.listFolder();
-    expect(entries.map((e) => e.name), contains('snap.commit.json'));
-    await store.deleteFile(entries.first);
-    expect(requests.any((line) => line.startsWith('POST ')), isTrue);
+  test('native cloud providers are dormant by default', () {
+    expect(CloudFeatureFlags.enabled, isFalse);
+    final manager = CloudSessionManager(vault: MemoryTokenVault());
+    expect(manager.providers, isEmpty);
+    expect(manager.androidAuth, isNull);
   });
+
+  test(
+    'Google Drive creates the visible folder, uploads and lists files',
+    () async {
+      final requests = <String>[];
+      final client = MockClient((request) async {
+        requests.add('${request.method} ${request.url}');
+        final url = request.url.toString();
+        if (request.method == 'GET' && url.contains('/drive/v3/files?')) {
+          final q = request.url.queryParameters['q'] ?? '';
+          if (q.contains("name='BonoDND'")) {
+            return http.Response(jsonEncode({'files': []}), 200);
+          }
+          if (q.contains("name='Backups'")) {
+            return http.Response(jsonEncode({'files': []}), 200);
+          }
+          return http.Response(
+            jsonEncode({
+              'files': [
+                {'id': 'f1', 'name': 'snap.dndbackup', 'size': '12'},
+                {'id': 'f2', 'name': 'snap.commit.json', 'size': '4'},
+              ],
+            }),
+            200,
+          );
+        }
+        if (request.method == 'POST' &&
+            url.contains('/drive/v3/files?fields=id,name')) {
+          final name = (jsonDecode(request.body) as Map)['name'];
+          return http.Response(
+            jsonEncode({
+              'id': name == 'BonoDND' ? 'root-folder' : 'backups-folder',
+            }),
+            200,
+          );
+        }
+        if (request.method == 'POST' && url.contains('upload/drive/v3/files')) {
+          return http.Response(
+            '',
+            200,
+            headers: {'location': 'https://upload.test/session'},
+          );
+        }
+        if (request.method == 'PUT' && url == 'https://upload.test/session') {
+          return http.Response(
+            jsonEncode({
+              'id': 'uploaded',
+              'name': 'snap.dndbackup',
+              'size': '12',
+            }),
+            200,
+          );
+        }
+        if (request.method == 'DELETE') return http.Response('', 204);
+        return http.Response('unexpected ${request.method} $url', 500);
+      });
+      final store = GoogleDriveStore(
+        client: client,
+        accessToken: () async => 'token',
+      );
+      await store.ensureBackupFolder();
+      final source = File(p.join(temp.path, 'snap.dndbackup'));
+      await source.writeAsString('hello backup');
+      final uploaded = await store.uploadFile(
+        name: 'snap.dndbackup',
+        source: source,
+      );
+      expect(uploaded.id, 'uploaded');
+      final entries = await store.listFolder();
+      expect(entries.map((e) => e.name), contains('snap.commit.json'));
+      await store.deleteFile(entries.first);
+      expect(requests.any((line) => line.startsWith('POST ')), isTrue);
+    },
+  );
   test('Android Google session uses interactive connect, silent refresh and disconnect', () async {
     final fake = _FakeAndroidGoogleAuth();
     final manager = CloudSessionManager(
@@ -92,7 +114,10 @@ void main() {
     final connected = await manager.connect('google_drive');
     expect(connected.accessToken, 'interactive-token');
     expect(fake.interactiveCalls, 1);
-    expect((await manager.readToken('google_drive'))?.accessToken, 'interactive-token');
+    expect(
+      (await manager.readToken('google_drive'))?.accessToken,
+      'interactive-token',
+    );
     expect(fake.silentCalls, 0);
 
     await manager.connect('google_drive');
@@ -109,7 +134,9 @@ void main() {
       OAuthToken(
         accessToken: 'expired',
         refreshToken: null,
-        expiresAtUtc: DateTime.now().toUtc().subtract(const Duration(minutes: 1)),
+        expiresAtUtc: DateTime.now().toUtc().subtract(
+          const Duration(minutes: 1),
+        ),
         accountLabel: 'user@example.com',
       ),
     );
@@ -129,7 +156,6 @@ void main() {
     expect(await unconfigured.isConfigured('google_drive'), isFalse);
     await expectLater(unconfigured.connect('google_drive'), throwsStateError);
   });
-
 }
 
 class _FakeAndroidGoogleAuth implements GoogleAndroidAuth {

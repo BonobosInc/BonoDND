@@ -88,8 +88,7 @@ class BackupController extends ChangeNotifier {
        sessions = sessions ?? CloudSessionManager(),
        folderGateway = folderGateway ?? DeviceFolderDestinationGateway(),
        appRelauncher = appRelauncher ?? PlatformAppRelauncher(),
-       cloudFeatureEnabled =
-           cloudFeatureEnabled ?? CloudFeatureFlags.enabled,
+       cloudFeatureEnabled = cloudFeatureEnabled ?? CloudFeatureFlags.enabled,
        clock = clock ?? DateTime.now,
        unmeteredConnection = unmeteredConnection ?? _defaultUnmetered;
 
@@ -111,14 +110,26 @@ class BackupController extends ChangeNotifier {
     accountLabel = await BackupSettings.accountLabel();
     wifiOnly = await BackupSettings.wifiOnly();
     lastSuccessfulUpload = await BackupSettings.lastSuccessfulUpload();
+    if (!cloudFeatureEnabled) {
+      await _clearDormantCloudSessions();
+    }
     if (activeProviderId == folderProviderId) {
       if (folderDestination == null) activeProviderId = null;
     } else if (activeProviderId != null) {
+      final providerId = activeProviderId!;
       final usable =
           cloudFeatureEnabled &&
-          isProviderSupported(activeProviderId!) &&
-          await isProviderConfigured(activeProviderId!);
-      if (!usable) activeProviderId = null;
+          isProviderSupported(providerId) &&
+          await isProviderConfigured(providerId);
+      if (!usable) {
+        if (cloudFeatureEnabled) {
+          try {
+            await sessions.disconnect(providerId);
+          } catch (_) {}
+        }
+        await BackupSettings.setActiveProvider(null);
+        activeProviderId = null;
+      }
     }
     if (activeProviderId == null) {
       accountLabel = null;
@@ -140,6 +151,14 @@ class BackupController extends ChangeNotifier {
     if (activeProviderId != null) {
       unawaited(refreshCloud());
       unawaited(_pumpUploads(manual: false));
+    }
+  }
+
+  Future<void> _clearDormantCloudSessions() async {
+    for (final providerId in const ['google_drive', 'onedrive']) {
+      try {
+        await sessions.disconnect(providerId);
+      } catch (_) {}
     }
   }
 

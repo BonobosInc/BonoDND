@@ -267,9 +267,7 @@ class _BackupsPageState extends State<BackupsPage> {
           content: const Padding(
             padding: EdgeInsets.symmetric(vertical: 18),
             child: Center(
-              child: DndCircularProgressIndicator(
-                size: DndSpinnerSize.large,
-              ),
+              child: DndCircularProgressIndicator(size: DndSpinnerSize.large),
             ),
           ),
         ),
@@ -450,8 +448,7 @@ class _BackupsPageState extends State<BackupsPage> {
   ) {
     final active = controller.activeProviderId;
     final googleAvailable =
-        controller.cloudFeatureEnabled &&
-        _configured['google_drive'] == true;
+        controller.cloudFeatureEnabled && _configured['google_drive'] == true;
     if (active == null) {
       return DndCard(
         child: Column(
@@ -499,7 +496,8 @@ class _BackupsPageState extends State<BackupsPage> {
                 key: const ValueKey('choose-folder-button'),
                 label: loc.chooseFolder,
                 iconAsset: DndIcons.spellbook,
-                isLoading: _connectingProvider == BackupController.folderProviderId,
+                isLoading:
+                    _connectingProvider == BackupController.folderProviderId,
                 expand: true,
                 onPressed: _connectingProvider != null || _working
                     ? null
@@ -781,8 +779,7 @@ class _StatusRows extends StatelessWidget {
         color: p.textSecondary,
       ),
     );
-    if (controller.wifiOnly &&
-        controller.activeProviderId == 'google_drive') {
+    if (controller.wifiOnly && controller.activeProviderId == 'google_drive') {
       rows.add(
         _StatusRow(
           icon: Icon(Icons.wifi_rounded, size: 18, color: p.textMuted),
@@ -795,10 +792,7 @@ class _StatusRows extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         for (final row in rows)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 6),
-            child: row,
-          ),
+          Padding(padding: const EdgeInsets.only(bottom: 6), child: row),
       ],
     );
   }
@@ -860,6 +854,11 @@ class _SnapshotCard extends StatelessWidget {
       SnapshotKind.safety => loc.backupSafety,
     };
     final size = item.size == null ? '' : ' · ${_formatBytes(item.size!)}';
+    final activeProviderId = BackupScope.maybeOf(context)?.activeProviderId;
+    final isFolder = activeProviderId == BackupController.folderProviderId;
+    final destinationLabel = loc.cloudSnapshots(
+      BackupController.providerName(activeProviderId),
+    );
     return DndCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -903,22 +902,16 @@ class _SnapshotCard extends StatelessWidget {
                 ),
               if (item.isCloud)
                 Tooltip(
-                  message: loc.cloudSnapshots(
-                    BackupController.providerName(
-                      BackupScope.maybeOf(context)?.activeProviderId,
-                    ),
-                  ),
+                  message: destinationLabel,
                   child: Padding(
                     padding: const EdgeInsets.all(4),
                     child: Icon(
-                      Icons.cloud_done_rounded,
+                      isFolder
+                          ? Icons.folder_rounded
+                          : Icons.cloud_done_rounded,
                       size: 20,
                       color: p.accentTeal,
-                      semanticLabel: loc.cloudSnapshots(
-                        BackupController.providerName(
-                          BackupScope.maybeOf(context)?.activeProviderId,
-                        ),
-                      ),
+                      semanticLabel: destinationLabel,
                     ),
                   ),
                 ),
