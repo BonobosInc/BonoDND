@@ -251,7 +251,7 @@ class _BackupsPageState extends State<BackupsPage> {
         context: context,
         barrierDismissible: false,
         builder: (_) => DndDialog(
-          title: loc.restorePreparing,
+          title: loc.restoreInProgress,
           showCloseButton: false,
           content: const Padding(
             padding: EdgeInsets.symmetric(vertical: 18),
@@ -267,11 +267,18 @@ class _BackupsPageState extends State<BackupsPage> {
     try {
       await operation();
       if (!mounted) return;
+      final controller = _controller;
+      final relaunched = controller != null
+          ? await controller.relaunchForRestore()
+          : false;
+      if (!mounted) return;
       Navigator.of(context, rootNavigator: true).pop();
-      await _showMessage(
-        title: loc.restoreReadyTitle,
-        body: loc.restoreReadyBody,
-      );
+      if (!relaunched) {
+        await _showMessage(
+          title: loc.restoreReadyTitle,
+          body: loc.restoreReadyBody,
+        );
+      }
     } catch (error, stack) {
       debugPrint('Restore preparation failed: $error\n$stack');
       if (!mounted) return;

@@ -11,13 +11,13 @@ import 'package:path/path.dart' as p;
 
 /// Runs before any database manager or screen is created. If a restore was
 /// staged in the previous session it is applied here with rollback protection.
-Future<RestoreBootstrapResult> applyPendingRestoreAtStartup({
+Future<RestoreFeedback?> applyPendingRestoreAtStartup({
   AppDataPaths paths = const AppDataPaths(),
 }) async {
   final support = await paths.supportDirectory();
   final store = LocalBackupStore(Directory(p.join(support.path, 'backups')));
   if (!await store.pendingRestoreExists()) {
-    return const RestoreBootstrapResult(applied: false);
+    return consumeRestoreFeedback(store);
   }
   final snapshotService = SnapshotService(
     paths: paths,
@@ -34,7 +34,8 @@ Future<RestoreBootstrapResult> applyPendingRestoreAtStartup({
       store: store,
     ),
   );
-  return bootstrap.applyIfPending();
+  await bootstrap.applyIfPending();
+  return consumeRestoreFeedback(store);
 }
 
 class _ServiceSafetyFactory implements SnapshotSafetyFactory {

@@ -13,6 +13,7 @@ import 'package:dnd/backup/local/local_backup_store.dart';
 import 'package:dnd/backup/local/snapshot_service.dart';
 import 'package:dnd/backup/model/snapshot_manifest.dart';
 import 'package:dnd/backup/package/backup_package.dart';
+import 'package:dnd/backup/restore/app_relauncher.dart';
 import 'package:dnd/backup/restore/restore_service.dart';
 import 'package:dnd/configs/version.dart';
 import 'package:dnd/data/app_data_paths.dart';
@@ -47,6 +48,7 @@ class BackupController extends ChangeNotifier {
   final bool _storeInjected;
   final CloudSessionManager sessions;
   final FolderDestinationGateway folderGateway;
+  final AppRelauncher appRelauncher;
   final bool cloudFeatureEnabled;
   final DateTime Function() clock;
   final Future<bool> Function() unmeteredConnection;
@@ -75,6 +77,7 @@ class BackupController extends ChangeNotifier {
     LocalBackupStore? store,
     CloudSessionManager? sessions,
     FolderDestinationGateway? folderGateway,
+    AppRelauncher? appRelauncher,
     bool? cloudFeatureEnabled,
     DateTime Function()? clock,
     Future<bool> Function()? unmeteredConnection,
@@ -84,6 +87,7 @@ class BackupController extends ChangeNotifier {
        _storeInjected = store != null,
        sessions = sessions ?? CloudSessionManager(),
        folderGateway = folderGateway ?? DeviceFolderDestinationGateway(),
+       appRelauncher = appRelauncher ?? PlatformAppRelauncher(),
        cloudFeatureEnabled =
            cloudFeatureEnabled ?? CloudFeatureFlags.enabled,
        clock = clock ?? DateTime.now,
@@ -428,6 +432,8 @@ class BackupController extends ChangeNotifier {
   }) {
     return restoreService.prepareFromPackage(bytes, sourceLabel: sourceLabel);
   }
+
+  Future<bool> relaunchForRestore() => appRelauncher.relaunch();
 
   Future<PreparedRestore> downloadAndPrepareRestore(
     CloudSnapshot snapshot,

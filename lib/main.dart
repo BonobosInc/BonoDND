@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:dnd/backup/backup_controller.dart';
 import 'package:dnd/backup/backup_runtime.dart';
 import 'package:dnd/backup/backup_scope.dart';
+import 'package:dnd/backup/restore/restore_service.dart';
 import 'package:dnd/classes/profile_manager.dart';
 import 'package:dnd/classes/whats_new_service.dart';
 import 'package:dnd/classes/wiki_parser.dart';
@@ -16,6 +17,7 @@ import 'views/profile_home_screen.dart';
 import 'configs/colours.dart';
 import 'theme/dnd_theme.dart';
 import 'widgets/dnd_components.dart';
+import 'widgets/dnd_feedback.dart';
 
 import 'package:flutter/services.dart';
 import 'package:window_size/window_size.dart';
@@ -47,13 +49,15 @@ Future<void> main() async {
   // Restore runs before any preference or database manager opens. Applying it
   // here makes an interrupted replacement recoverable and keeps live database
   // handles out of the swap.
+  RestoreFeedback? restoreFeedback;
   try {
-    final restoreResult = await applyPendingRestoreAtStartup();
-    if (restoreResult.error != null && kDebugMode) {
-      debugPrint('Pending restore was not applied: ${restoreResult.error}');
-    }
+    restoreFeedback = await applyPendingRestoreAtStartup();
   } catch (error) {
     if (kDebugMode) debugPrint('Pending restore bootstrap failed: $error');
+    restoreFeedback = RestoreFeedback(
+      status: RestoreFeedbackStatus.failure,
+      atUtc: DateTime.now().toUtc(),
+    );
   }
 
   await AppColors.loadThemePreference();
@@ -71,7 +75,11 @@ Future<void> main() async {
   await wikiParser.loadXml();
 
   runApp(
-    DNDApp(wikiParser: wikiParser, backupController: backupController),
+    DNDApp(
+      wikiParser: wikiParser,
+      backupController: backupController,
+      restoreFeedback: restoreFeedback,
+    ),
   );
 
   WidgetsBinding.instance.addPostFrameCallback((_) async {
@@ -118,11 +126,13 @@ String getDeviceType(BuildContext context) {
 class DNDApp extends StatefulWidget {
   final WikiParser wikiParser;
   final BackupController? backupController;
+  final RestoreFeedback? restoreFeedback;
 
   const DNDApp({
     super.key,
     required this.wikiParser,
     this.backupController,
+    this.restoreFeedback,
   });
 
   @override
@@ -134,6 +144,20 @@ class _DNDAppState extends State<DNDApp> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    if (widget.restoreFeedback != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        final context = navigatorKey.currentContext;
+        if (context == null) return;
+        final loc = AppLocalizations.of(context);
+        if (loc == null) return;
+        if (widget.restoreFeedback!.status == RestoreFeedbackStatus.success) {
+          showDndSnackBar(context, loc.restoreCompletedSnackbar);
+        } else {
+          showDndErrorSnackBar(context, loc.restoreStartupFailedSnackbar);
+        }
+      });
+    }
   }
 
   @override

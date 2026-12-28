@@ -7857,6 +7857,24 @@ abstract class AppLocalizations {
   /// In de, this message translates to:
   /// **'Ordner ausgewählt'**
   String get folderSelected;
+
+  /// No description provided for @restoreInProgress.
+  ///
+  /// In de, this message translates to:
+  /// **'Backup wird wiederhergestellt…'**
+  String get restoreInProgress;
+
+  /// No description provided for @restoreCompletedSnackbar.
+  ///
+  /// In de, this message translates to:
+  /// **'Backup wiederhergestellt'**
+  String get restoreCompletedSnackbar;
+
+  /// No description provided for @restoreStartupFailedSnackbar.
+  ///
+  /// In de, this message translates to:
+  /// **'Wiederherstellung fehlgeschlagen. Deine aktuellen Daten sind unverändert.'**
+  String get restoreStartupFailedSnackbar;
 }
 
 class _AppLocalizationsDelegate

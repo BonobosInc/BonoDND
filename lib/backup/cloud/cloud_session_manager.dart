@@ -1,8 +1,11 @@
+import 'dart:io';
+
 import 'package:dnd/backup/cloud/cloud_backup_store.dart';
 import 'package:dnd/backup/cloud/cloud_provider.dart';
 import 'package:dnd/backup/cloud/oauth/oauth_config.dart';
 import 'package:dnd/backup/cloud/oauth/oauth_service.dart';
 import 'package:dnd/backup/cloud/oauth/token_vault.dart';
+import 'package:dnd/backup/cloud/providers/google_drive/google_android_auth.dart';
 import 'package:dnd/backup/cloud/providers/google_drive/google_drive_provider.dart';
 import 'package:http/http.dart' as http;
 
@@ -11,20 +14,40 @@ class CloudSessionManager {
   final OAuthService oauth;
   final TokenVault vault;
   final Map<String, CloudProvider> providers;
+  final bool useAndroidGoogleAuth;
+  final String googleWebClientId;
+  GoogleAndroidAuth? androidAuth;
 
   CloudSessionManager({
     http.Client? client,
     OAuthService? oauth,
     TokenVault? vault,
     List<CloudProvider>? providers,
+    bool? useAndroidGoogleAuth,
+    String? googleWebClientId,
+    GoogleAndroidAuth? androidAuth,
   }) : client = client ?? http.Client(),
        oauth = oauth ?? OAuthService(client: client),
        vault = vault ?? SecureTokenVault(),
+       useAndroidGoogleAuth =
+           useAndroidGoogleAuth ?? Platform.isAndroid,
+       googleWebClientId =
+           googleWebClientId ?? GoogleDriveProvider.webClientId,
+       androidAuth = androidAuth,
        providers = {
          for (final provider
              in providers ?? [GoogleDriveProvider()])
            provider.id: provider,
-       };
+       } {
+    if (this.useAndroidGoogleAuth) {
+      this.androidAuth =
+          androidAuth ??
+          GoogleSignInAndroidAuth(serverClientId: this.googleWebClientId);
+    }
+  }
+
+  bool _usesAndroidGoogle(String providerId) =>
+      useAndroidGoogleAuth && providerId == GoogleDriveProvider.providerId;
 
   CloudProvider provider(String id) {
     final provider = providers[id];
@@ -40,10 +63,21 @@ class CloudSessionManager {
   }
 
   Future<bool> isConfigured(String providerId) async {
+    if (_usesAndroidGoogle(providerId)) {
+      return googleWebClientId.trim().isNotEmpty;
+    }
     return provider(providerId).oauthConfig.isConfigured;
   }
 
   Future<OAuthToken> connect(String providerId) async {
+    if (_usesAndroidGoogle(providerId)) {
+      if (googleWebClientId.trim().isEmpty) {
+        throw StateError('This build has no Google Web client configured.');
+      }
+      final token = await androidAuth!.authorizeInteractive();
+      await vault.write(providerId, token);
+      return token;
+    }
     final definition = provider(providerId);
     final config = definition.oauthConfig;
     if (!config.isConfigured) {
@@ -62,8 +96,23 @@ class CloudSessionManager {
     bool refresh = true,
   }) async {
     var token = await vault.read(providerId);
+    if (!refresh) return token;
+    if (_usesAndroidGoogle(providerId)) {
+      if (token != null && !token.isExpired) return token;
+      try {
+        final refreshed = await androidAuth!.refreshSilently();
+        if (refreshed != null) {
+          await vault.write(providerId, refreshed);
+          return refreshed;
+        }
+      } catch (_) {
+        // Fall through to requiring an explicit reconnect.
+      }
+      await vault.delete(providerId);
+      return null;
+    }
     if (token == null) return null;
-    if (refresh && token.isExpired) {
+    if (token.isExpired) {
       try {
         token = await oauth.refresh(
           config: provider(providerId).oauthConfig,
@@ -101,6 +150,11 @@ class CloudSessionManager {
   }
 
   Future<void> disconnect(String providerId) async {
+    if (_usesAndroidGoogle(providerId)) {
+      try {
+        await androidAuth?.disconnect();
+      } catch (_) {}
+    }
     await vault.delete(providerId);
   }
 }

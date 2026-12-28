@@ -177,6 +177,10 @@ void main() {
     );
     final result = await bootstrap.applyIfPending();
     expect(result.applied, isTrue, reason: result.error);
+    expect(
+      (await consumeRestoreFeedback(localStore))?.status,
+      RestoreFeedbackStatus.success,
+    );
 
     final restored = await openDatabase(charactersPath);
     expect(
@@ -210,6 +214,44 @@ void main() {
       'Changed',
     );
     await undone.close();
+  });
+
+  test('failed startup swap rolls back and reports failure once', () async {
+    final original = (await snapshots.create(kind: SnapshotKind.manual))!;
+    final bytes = await original.packageFile.readAsBytes();
+    final live = await openDatabase(charactersPath);
+    await live.update('info', {'name': 'Still current'}, where: 'charId = 1');
+    await live.close();
+
+    final blocker = File(p.join(temp.path, 'blocked-parent'));
+    await blocker.writeAsString('not a directory');
+    final failingPaths = AppDataPaths(
+      supportDirectoryOverride: temp.path,
+      charactersDatabasePathOverride: charactersPath,
+      wikiDatabasePathOverride: p.join(blocker.path, 'wiki.db'),
+      mediaDirectoryOverride: mediaDir.path,
+    );
+    final restore = RestoreService(paths: paths, store: localStore);
+    await restore.prepareFromPackage(bytes, sourceLabel: 'test');
+    final result = await RestoreBootstrap(
+      paths: failingPaths,
+      store: localStore,
+      safetyFactory: _TestSafetyFactory(snapshots, localStore),
+    ).applyIfPending();
+
+    expect(result.applied, isFalse);
+    expect(await localStore.pendingRestoreExists(), isFalse);
+    expect(
+      (await consumeRestoreFeedback(localStore))?.status,
+      RestoreFeedbackStatus.failure,
+    );
+    expect(await consumeRestoreFeedback(localStore), isNull);
+    final current = await openDatabase(charactersPath);
+    expect(
+      (await current.query('info', where: 'charId = 1')).first['name'],
+      'Still current',
+    );
+    await current.close();
   });
 
   test('local retention protects pending uploads and keeps newest three automatic', () async {

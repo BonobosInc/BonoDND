@@ -1847,5 +1847,8 @@
     "removeFolder": "Ordner entfernen",
     "removeFolderTitle": "Ordnerziel entfernen?",
     "removeFolderBody": "Bereits gespeicherte Dateien in BonoDND/Backups bleiben im Ordner. BonoDND kopiert keine neuen Backups mehr dorthin.",
-    "folderSelected": "Ordner ausgewählt"
+    "folderSelected": "Ordner ausgewählt",
+    "restoreInProgress": "Backup wird wiederhergestellt…",
+    "restoreCompletedSnackbar": "Backup wiederhergestellt",
+    "restoreStartupFailedSnackbar": "Wiederherstellung fehlgeschlagen. Deine aktuellen Daten sind unverändert."
 }

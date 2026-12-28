@@ -11,6 +11,9 @@ class GoogleDriveProvider implements CloudProvider {
   static const String _clientId = String.fromEnvironment(
     'GOOGLE_OAUTH_CLIENT_ID',
   );
+  static const String webClientId = String.fromEnvironment(
+    'GOOGLE_WEB_CLIENT_ID',
+  );
 
   @override
   String get id => providerId;

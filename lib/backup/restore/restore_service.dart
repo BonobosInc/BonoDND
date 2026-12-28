@@ -28,6 +28,63 @@ class RestoreBootstrapResult {
   const RestoreBootstrapResult({required this.applied, this.error});
 }
 
+enum RestoreFeedbackStatus { success, failure }
+
+class RestoreFeedback {
+  final RestoreFeedbackStatus status;
+  final DateTime atUtc;
+
+  const RestoreFeedback({required this.status, required this.atUtc});
+
+  Map<String, Object?> toJson() => {
+    'status': status.name,
+    'atUtc': atUtc.toUtc().toIso8601String(),
+  };
+
+  factory RestoreFeedback.fromJson(Map<String, dynamic> json) {
+    return RestoreFeedback(
+      status: json['status'] == RestoreFeedbackStatus.failure.name
+          ? RestoreFeedbackStatus.failure
+          : RestoreFeedbackStatus.success,
+      atUtc:
+          DateTime.tryParse('${json['atUtc']}')?.toUtc() ??
+          DateTime.now().toUtc(),
+    );
+  }
+}
+
+File _feedbackFile(LocalBackupStore store) =>
+    File(p.join(store.root.path, 'restore_feedback.json'));
+
+Future<void> writeRestoreFeedback(
+  LocalBackupStore store,
+  RestoreFeedback feedback,
+) async {
+  await store.root.create(recursive: true);
+  final file = _feedbackFile(store);
+  final temp = File('${file.path}.tmp');
+  await temp.writeAsString(jsonEncode(feedback.toJson()), flush: true);
+  if (await file.exists()) await file.delete();
+  await temp.rename(file.path);
+}
+
+Future<RestoreFeedback?> consumeRestoreFeedback(LocalBackupStore store) async {
+  final file = _feedbackFile(store);
+  if (!await file.exists()) return null;
+  try {
+    final decoded = jsonDecode(await file.readAsString());
+    return RestoreFeedback.fromJson(
+      Map<String, dynamic>.from(decoded as Map),
+    );
+  } catch (_) {
+    return null;
+  } finally {
+    try {
+      await file.delete();
+    } catch (_) {}
+  }
+}
+
 class RestoreService {
   final AppDataPaths paths;
   final LocalBackupStore store;
@@ -133,6 +190,11 @@ class RestoreBootstrap {
       return const RestoreBootstrapResult(applied: false);
     }
 
+    String? charactersTarget;
+    String? wikiTarget;
+    String? mediaTarget;
+    var preservePendingForRetry = false;
+
     try {
       final meta = Map<String, dynamic>.from(
         jsonDecode(await metadataFile.readAsString()) as Map,
@@ -141,19 +203,26 @@ class RestoreBootstrap {
       final manifest = SnapshotManifest.fromJson(
         Map<String, dynamic>.from(meta['manifest'] as Map),
       );
-      final charactersTarget = await paths.charactersDatabasePath();
-      final wikiTarget = await paths.wikiDatabasePath();
-      final mediaTarget = await paths.mediaDirectory();
+      charactersTarget = await paths.charactersDatabasePath();
+      wikiTarget = await paths.wikiDatabasePath();
+      mediaTarget = (await paths.mediaDirectory()).path;
       final charactersStage = File(p.join(pending.path, 'characters.db'));
       final wikiStage = File(p.join(pending.path, 'wiki.db'));
       final mediaStage = Directory(p.join(pending.path, 'media'));
 
       if (state == 'complete') {
+        await writeRestoreFeedback(
+          store,
+          RestoreFeedback(
+            status: RestoreFeedbackStatus.success,
+            atUtc: DateTime.now().toUtc(),
+          ),
+        );
         await _cleanupCompleted(
           pending,
           charactersTarget,
           wikiTarget,
-          mediaTarget.path,
+          mediaTarget,
         );
         return const RestoreBootstrapResult(applied: true);
       }
@@ -169,32 +238,106 @@ class RestoreBootstrap {
         try {
           await _swapFile(charactersStage.path, charactersTarget);
           await _swapFile(wikiStage.path, wikiTarget);
-          await _swapDirectory(mediaStage.path, mediaTarget.path);
+          await _swapDirectory(mediaStage.path, mediaTarget);
           await BackupPreferences.apply(manifest.preferences);
           meta['state'] = 'complete';
           await metadataFile.writeAsString(jsonEncode(meta), flush: true);
+          await writeRestoreFeedback(
+            store,
+            RestoreFeedback(
+              status: RestoreFeedbackStatus.success,
+              atUtc: DateTime.now().toUtc(),
+            ),
+          );
           await _cleanupCompleted(
             pending,
             charactersTarget,
             wikiTarget,
-            mediaTarget.path,
+            mediaTarget,
           );
-        } catch (_) {
-          // Put every already-replaced target back. The prepared package stays
-          // in place so the next startup can retry from a consistent state.
-          await _rollbackFile(charactersTarget);
-          await _rollbackFile(wikiTarget);
-          await _rollbackDirectory(mediaTarget.path);
-          rethrow;
+        } catch (error) {
+          // Put every already-replaced target back. If rollback succeeds the
+          // failed restore is discarded and the user is informed on Home;
+          // otherwise keep it staged for a retry on the next launch.
+          try {
+            await _rollbackFile(charactersTarget);
+            await _rollbackFile(wikiTarget);
+            await _rollbackDirectory(mediaTarget);
+          } catch (_) {
+            preservePendingForRetry = true;
+            rethrow;
+          }
+          await _discardPending(
+            pending,
+            charactersTarget,
+            wikiTarget,
+            mediaTarget,
+          );
+          await writeRestoreFeedback(
+            store,
+            RestoreFeedback(
+              status: RestoreFeedbackStatus.failure,
+              atUtc: DateTime.now().toUtc(),
+            ),
+          );
+          return RestoreBootstrapResult(
+            applied: false,
+            error: '$error',
+          );
         }
       }
       return const RestoreBootstrapResult(applied: true);
     } catch (error) {
+      if (!preservePendingForRetry) {
+        if (charactersTarget != null &&
+            wikiTarget != null &&
+            mediaTarget != null) {
+          try {
+            await _rollbackFile(charactersTarget);
+            await _rollbackFile(wikiTarget);
+            await _rollbackDirectory(mediaTarget);
+            await _discardPending(
+              pending,
+              charactersTarget,
+              wikiTarget,
+              mediaTarget,
+            );
+          } catch (_) {
+            preservePendingForRetry = true;
+          }
+        }
+        if (!preservePendingForRetry) {
+          try {
+            await writeRestoreFeedback(
+              store,
+              RestoreFeedback(
+                status: RestoreFeedbackStatus.failure,
+                atUtc: DateTime.now().toUtc(),
+              ),
+            );
+          } catch (_) {}
+        }
+      }
       return RestoreBootstrapResult(
         applied: false,
         error: '$error',
       );
     }
+  }
+
+  Future<void> _discardPending(
+    Directory pending,
+    String charactersTarget,
+    String wikiTarget,
+    String mediaTarget,
+  ) async {
+    await _deleteIfExists('$charactersTarget.restore-new');
+    await _deleteIfExists('$wikiTarget.restore-new');
+    await _deleteRecursiveIfExists('$mediaTarget.restore-new');
+    await _deleteRecursiveIfExists('$mediaTarget.restore-old');
+    try {
+      if (await pending.exists()) await pending.delete(recursive: true);
+    } catch (_) {}
   }
 
   Future<void> _rollbackFile(String targetPath) async {

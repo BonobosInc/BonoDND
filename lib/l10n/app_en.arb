@@ -1807,5 +1807,8 @@
     "removeFolder": "Remove folder",
     "removeFolderTitle": "Remove folder destination?",
     "removeFolderBody": "Files already stored in BonoDND/Backups stay in that folder. BonoDND will stop copying new backups there.",
-    "folderSelected": "Folder selected"
+    "folderSelected": "Folder selected",
+    "restoreInProgress": "Restoring backup…",
+    "restoreCompletedSnackbar": "Backup restored",
+    "restoreStartupFailedSnackbar": "Restore failed. Your current data is unchanged."
 }

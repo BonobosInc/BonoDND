@@ -4269,4 +4269,14 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get folderSelected => 'Ordner ausgewählt';
+
+  @override
+  String get restoreInProgress => 'Backup wird wiederhergestellt…';
+
+  @override
+  String get restoreCompletedSnackbar => 'Backup wiederhergestellt';
+
+  @override
+  String get restoreStartupFailedSnackbar =>
+      'Wiederherstellung fehlgeschlagen. Deine aktuellen Daten sind unverändert.';
 }

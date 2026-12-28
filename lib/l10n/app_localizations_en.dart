@@ -4231,4 +4231,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get folderSelected => 'Folder selected';
+
+  @override
+  String get restoreInProgress => 'Restoring backup…';
+
+  @override
+  String get restoreCompletedSnackbar => 'Backup restored';
+
+  @override
+  String get restoreStartupFailedSnackbar =>
+      'Restore failed. Your current data is unchanged.';
 }

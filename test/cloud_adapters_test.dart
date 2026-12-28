@@ -1,6 +1,10 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:dnd/backup/cloud/cloud_session_manager.dart';
+import 'package:dnd/backup/cloud/oauth/oauth_config.dart';
+import 'package:dnd/backup/cloud/oauth/token_vault.dart';
+import 'package:dnd/backup/cloud/providers/google_drive/google_android_auth.dart';
 import 'package:dnd/backup/cloud/providers/google_drive/google_drive_store.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -75,4 +79,88 @@ void main() {
     await store.deleteFile(entries.first);
     expect(requests.any((line) => line.startsWith('POST ')), isTrue);
   });
+  test('Android Google session uses interactive connect, silent refresh and disconnect', () async {
+    final fake = _FakeAndroidGoogleAuth();
+    final manager = CloudSessionManager(
+      useAndroidGoogleAuth: true,
+      googleWebClientId: 'web-client-id',
+      androidAuth: fake,
+      vault: MemoryTokenVault(),
+    );
+    expect(await manager.isConfigured('google_drive'), isTrue);
+
+    final connected = await manager.connect('google_drive');
+    expect(connected.accessToken, 'interactive-token');
+    expect(fake.interactiveCalls, 1);
+    expect((await manager.readToken('google_drive'))?.accessToken, 'interactive-token');
+    expect(fake.silentCalls, 0);
+
+    await manager.connect('google_drive');
+    final vault = MemoryTokenVault();
+    final expiredManager = CloudSessionManager(
+      useAndroidGoogleAuth: true,
+      googleWebClientId: 'web-client-id',
+      androidAuth: fake,
+      vault: vault,
+    );
+    fake.interactiveCalls = 0;
+    await vault.write(
+      'google_drive',
+      OAuthToken(
+        accessToken: 'expired',
+        refreshToken: null,
+        expiresAtUtc: DateTime.now().toUtc().subtract(const Duration(minutes: 1)),
+        accountLabel: 'user@example.com',
+      ),
+    );
+    final refreshed = await expiredManager.readToken('google_drive');
+    expect(refreshed?.accessToken, 'silent-token');
+    expect(fake.silentCalls, 1);
+
+    await expiredManager.disconnect('google_drive');
+    expect(fake.disconnectCalls, 1);
+    expect(await vault.read('google_drive'), isNull);
+
+    final unconfigured = CloudSessionManager(
+      useAndroidGoogleAuth: true,
+      googleWebClientId: '',
+      androidAuth: fake,
+    );
+    expect(await unconfigured.isConfigured('google_drive'), isFalse);
+    await expectLater(unconfigured.connect('google_drive'), throwsStateError);
+  });
+
+}
+
+class _FakeAndroidGoogleAuth implements GoogleAndroidAuth {
+  int interactiveCalls = 0;
+  int silentCalls = 0;
+  int disconnectCalls = 0;
+
+  @override
+  Future<OAuthToken> authorizeInteractive() async {
+    interactiveCalls += 1;
+    return OAuthToken(
+      accessToken: 'interactive-token',
+      refreshToken: null,
+      expiresAtUtc: DateTime.now().toUtc().add(const Duration(hours: 1)),
+      accountLabel: 'user@example.com',
+    );
+  }
+
+  @override
+  Future<OAuthToken?> refreshSilently() async {
+    silentCalls += 1;
+    return OAuthToken(
+      accessToken: 'silent-token',
+      refreshToken: null,
+      expiresAtUtc: DateTime.now().toUtc().add(const Duration(hours: 1)),
+      accountLabel: 'user@example.com',
+    );
+  }
+
+  @override
+  Future<void> disconnect() async {
+    disconnectCalls += 1;
+  }
 }

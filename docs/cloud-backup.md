@@ -76,7 +76,11 @@ with the previous destination untouched.
   materialized in staging and checked with `PRAGMA integrity_check`, then a
   pre-restore safety snapshot is created. Replacement is journaled through
   `pending_restore` and applied before normal managers open on the next launch.
-  Interrupted steps can be retried or rolled back from the safety snapshot.
+  After staging, Android and Windows relaunch BonoDND automatically; Home then
+  shows a one-time success message. If automatic relaunch fails, the existing
+  reopen instruction is shown. A failed startup swap rolls back to the previous
+  data, discards the failed pending restore and reports the failure on Home.
+  Interrupted rolls that cannot finish keep the package staged for retry.
 - All devices using the same destination folder or Google account see committed
   snapshots, labelled by device.
 
@@ -86,35 +90,41 @@ Users never enter OAuth client IDs. Release builds are configured by the app
 maintainer/CI with public client IDs:
 
 ```bash
-flutter run -d windows \
-  --dart-define=CLOUD_BACKUP_ENABLED=true \
-  --dart-define=GOOGLE_OAUTH_CLIENT_ID=<desktop-client-id>
+flutter build appbundle --release --flavor play \
+  --dart-define-from-file=.env \
+  --dart-define=CLOUD_BACKUP_ENABLED=true
+```
+
+The `.env` file used locally is excluded from git and bundled nowhere; release
+CI should pass the same values through `--dart-define` or a generated define
+file. It contains public IDs only:
+
+```text
+GOOGLE_OAUTH_CLIENT_ID=<Desktop OAuth client ID>  # Windows loopback
+GOOGLE_WEB_CLIENT_ID=<Web application client ID>  # Android serverClientId
 ```
 
 - Google Cloud: enable Google Drive API, configure an External OAuth consent
-  screen and publish it for release. The app requests `drive.file`, `openid`
-  and `email`.
+  screen and publish it for release. The app requests `drive.file`; account
+  email is used for display.
 - Windows: Desktop OAuth client with loopback redirect
   (`http://localhost:<ephemeral port>/callback`).
-- Play Android: the planned Android-native Google flow needs an Android OAuth
-  client bound to package `com.bonobo.dnd` and the Play App Signing SHA-1, plus
-  a Web client ID as `serverClientId`. The current loopback implementation is
-  for Windows/local testing and is not yet the final Play sign-in path.
+- Android: `google_sign_in` with native Google authorization and the Web
+  client ID as `serverClientId`. The Android OAuth client is matched by package
+  `com.bonobo.dnd` and signing SHA-1. Register the Play App Signing SHA-1 for
+  Play builds and the debug SHA-1 for `flutter run`/emulator testing.
 - No client secret is stored in the app. Client IDs are public identifiers;
-  the app uses PKCE.
+  Android authorization uses Google Sign-In, Windows uses PKCE.
 
 OneDrive/Microsoft OAuth is intentionally not part of this version. A OneDrive
 folder can still be used through Folder/SAF or a desktop synced directory.
 
 ## Current scope limits
 
-- Restore preparation asks the user to close and reopen BonoDND so the
-  replacement happens at a clean startup boundary. The UI does not kill the
-  process automatically.
 - Android uploads run while the app is active and on resume/start. A background
   WorkManager worker is not included.
-- Android-native Google authorization and the Play release guard are pending.
-  Android builds without them should be treated as local/Folder-only.
+- Windows automatic relaunch and real Google Drive account/API operations still
+  require smoke verification with configured credentials.
 - Live multi-device merging and app-managed end-to-end encryption are not part
   of this version.
 
@@ -132,7 +142,10 @@ folder can still be used through Folder/SAF or a desktop synced directory.
 - Widget tests cover local-only/cloud-disabled visibility, active Folder and
   Google Drive states, restore and delete confirmation, German large-text
   layout, 44 px touch targets and Settings navigation.
-- Android emulator/device checks cover Folder/SAF selection, persisted access,
-  managed-folder creation, snapshot sync and restore.
-- Real Google sign-in and upload still require the OAuth client IDs described
-  above; mocked adapter tests do not replace a real-account smoke test.
+- Android emulator checks cover Folder/SAF selection, persisted access,
+  managed-folder creation, snapshot sync, automatic restore relaunch, Home
+  restore feedback, and launching the Google account picker through
+  `google_sign_in`.
+- Real Google Drive account authorization, upload and restore still require
+  signing into the emulator/physical test account and completing a real-account
+  smoke test; mocked adapter tests do not replace that verification.
