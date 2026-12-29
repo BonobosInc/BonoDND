@@ -236,10 +236,10 @@ Future<UpdateCheckResult> checkForUpdateResult(
   await prefs.setInt(lastUpdateCheckKey, now);
 
   final createClient = clientFactory ?? http.Client.new;
-  var result = await _checkCustomSource(createClient);
+  var result = await _checkGitHubSource(createClient);
   if (result.status != UpdateCheckStatus.updateAvailable &&
       result.status != UpdateCheckStatus.upToDate) {
-    result = await _checkGitHubSource(createClient);
+    result = await _checkCustomSource(createClient);
   }
 
   final latestVersion = result.latestVersion;
@@ -309,7 +309,7 @@ Future<UpdateCheckResult> _checkGitHubSource(
     return parseGitHubReleaseCheck(decoded, appVersion);
   } catch (e) {
     if (kDebugMode) {
-      print('GitHub update fallback check failed: $e');
+      print('GitHub update check failed: $e');
     }
     return const UpdateCheckResult.failed();
   } finally {

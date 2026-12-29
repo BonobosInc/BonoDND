@@ -34,6 +34,16 @@ class ChangelogRelease {
 /// [ChangelogRelease] entry here with short DE/EN items per category.
 const List<ChangelogRelease> changelogReleases = [
   ChangelogRelease(
+    version: '4.16.1',
+    entries: [
+      ChangelogEntry(
+        category: ChangelogCategory.fixes,
+        de: 'Update-Prüfungen laden Veröffentlichungen jetzt zuerst von GitHub und weichen nur dann auf dnd.bonodnd.de aus, wenn GitHub nicht erreichbar ist oder keine installierbare Version bereitstellt.',
+        en: 'Update checks now fetch releases from GitHub first and fall back to dnd.bonodnd.de only when GitHub is unavailable or has no installable release.',
+      ),
+    ],
+  ),
+  ChangelogRelease(
     version: '4.16.0',
     entries: [
       ChangelogEntry(

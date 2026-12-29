@@ -69,7 +69,7 @@ void main() {
     });
   });
 
-  test('GitHub update fallback points at the public BonoDND repository', () {
+  test('GitHub update source points at the public BonoDND repository', () {
     expect(repoOwner, 'BonobosInc');
     expect(repoName, 'BonoDND');
   });
@@ -225,7 +225,7 @@ void main() {
       expect(noApk, isNull);
     });
 
-    test('GitHub fallback requires the published checksum asset', () {
+    test('GitHub source requires the published checksum asset', () {
       final withSums = parseGitHubReleaseCheck({
         'tag_name': 'v9.0.0',
         'assets': [
@@ -299,17 +299,15 @@ void main() {
         forceCheck: true,
         supportCheck: () async => true,
         clientFactory: () => MockClient(
-          (_) async => http.Response(
-            jsonEncode({
-              'releases': [
-                {
-                  'version': appVersion,
-                  'artifacts': {'android_apk': '$appVersion/app.apk'},
-                },
-              ],
-            }),
-            200,
-          ),
+          (request) async => request.url.host == 'api.github.com'
+              ? http.Response(
+                  jsonEncode({
+                    'tag_name': 'v$appVersion',
+                    'assets': <Map<String, String>>[],
+                  }),
+                  200,
+                )
+              : http.Response('unexpected request', 500),
         ),
       );
       expect(upToDate.status, UpdateCheckStatus.upToDate);
@@ -330,17 +328,24 @@ void main() {
         ctx,
         supportCheck: () async => true,
         clientFactory: () => MockClient(
-          (_) async => http.Response(
-            jsonEncode({
-              'releases': [
-                {
-                  'version': '9.0.0',
-                  'artifacts': {'android_apk': '9.0.0/app.apk'},
-                },
-              ],
-            }),
-            200,
-          ),
+          (request) async => request.url.host == 'api.github.com'
+              ? http.Response(
+                  jsonEncode({
+                    'tag_name': 'v9.0.0',
+                    'assets': [
+                      {
+                        'name': 'BonoDND-9.0.0.apk',
+                        'browser_download_url': 'https://x/9.0.0/a.apk',
+                      },
+                      {
+                        'name': 'SHA256SUMS',
+                        'browser_download_url': 'https://x/9.0.0/SHA256SUMS',
+                      },
+                    ],
+                  }),
+                  200,
+                )
+              : http.Response('unexpected request', 500),
         ),
       );
       expect(skipped.status, UpdateCheckStatus.skipped);
@@ -353,6 +358,85 @@ void main() {
         await isUpdateVersionSkipped('9.0.0', preferences: prefs),
         isFalse,
       );
+    });
+
+    testWidgets('uses GitHub first and falls back to custom site on failure', (
+      tester,
+    ) async {
+      late BuildContext ctx;
+      await tester.pumpWidget(
+        MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(
+            body: Builder(
+              builder: (context) {
+                ctx = context;
+                return const SizedBox.shrink();
+              },
+            ),
+          ),
+        ),
+      );
+
+      final githubHosts = <String>[];
+      SharedPreferences.setMockInitialValues({});
+      final primary = await checkForUpdateResult(
+        ctx,
+        forceCheck: true,
+        supportCheck: () async => true,
+        clientFactory: () => MockClient((request) async {
+          githubHosts.add(request.url.host);
+          return http.Response(
+            jsonEncode({
+              'tag_name': 'v9.0.0',
+              'assets': [
+                {
+                  'name': 'BonoDND-9.0.0.apk',
+                  'browser_download_url': 'https://github.com/dl/a.apk',
+                },
+                {
+                  'name': 'SHA256SUMS',
+                  'browser_download_url': 'https://github.com/dl/SHA256SUMS',
+                },
+              ],
+            }),
+            200,
+          );
+        }),
+      );
+      expect(primary.status, UpdateCheckStatus.updateAvailable);
+      expect(primary.apkUrl, 'https://github.com/dl/a.apk');
+      expect(githubHosts, ['api.github.com']);
+
+      SharedPreferences.setMockInitialValues({});
+      final fallbackHosts = <String>[];
+      final fallback = await checkForUpdateResult(
+        ctx,
+        forceCheck: true,
+        supportCheck: () async => true,
+        clientFactory: () => MockClient((request) async {
+          fallbackHosts.add(request.url.host);
+          if (request.url.host == 'api.github.com') {
+            return http.Response('offline', 503);
+          }
+          return http.Response(
+            jsonEncode({
+              'releases': [
+                {
+                  'version': '9.0.0',
+                  'artifacts': {'android_apk': '9.0.0/app.apk'},
+                },
+              ],
+            }),
+            200,
+          );
+        }),
+      );
+      expect(fallback.status, UpdateCheckStatus.updateAvailable);
+      expect(fallback.latestVersion, '9.0.0');
+      expect(fallback.apkUrl, '$customBaseUrl/9.0.0/app.apk');
+      expect(fallbackHosts, ['api.github.com', 'dnd.bonodnd.de']);
     });
 
     testWidgets('unsupported platform returns unsupported without network', (

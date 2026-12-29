@@ -66,10 +66,8 @@ void main() {
     test('contains localized entries for the current release', () {
       final release = changelogForVersion(appVersion);
       expect(release, isNotNull);
-      expect(release!.version, '4.16.0');
+      expect(release!.version, '4.16.1');
       expect(release.entries, isNotEmpty);
-      expect(release.entriesFor(ChangelogCategory.features), isNotEmpty);
-      expect(release.entriesFor(ChangelogCategory.improvements), isNotEmpty);
       expect(release.entriesFor(ChangelogCategory.fixes), isNotEmpty);
       for (final entry in release.entries) {
         expect(entry.de.trim(), isNotEmpty);
@@ -102,6 +100,7 @@ void main() {
       expect(
         versions,
         containsAll([
+          '4.16.1',
           '4.16.0',
           '4.15.0',
           '4.14.1',
@@ -432,12 +431,18 @@ void main() {
 
         expect(find.text('Version History'), findsOneWidget);
         expect(find.text('Current'), findsOneWidget);
-        expect(find.text('v4.16.0'), findsOneWidget);
+        expect(find.text('v4.16.1'), findsOneWidget);
+        expect(
+          find.text(
+            'Update checks now fetch releases from GitHub first and fall back to dnd.bonodnd.de only when GitHub is unavailable or has no installable release.',
+          ),
+          findsOneWidget,
+        );
         expect(
           find.text(
             'Backups now show your phone or computer name instead of random labels such as “Android 4869”; you can set a custom device name in Settings, and the new name is also displayed for older backups from that device on other devices.',
           ),
-          findsOneWidget,
+          findsNothing,
         );
         expect(
           find.text(
