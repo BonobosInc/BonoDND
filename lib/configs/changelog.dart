@@ -34,6 +34,36 @@ class ChangelogRelease {
 /// [ChangelogRelease] entry here with short DE/EN items per category.
 const List<ChangelogRelease> changelogReleases = [
   ChangelogRelease(
+    version: '4.16.0',
+    entries: [
+      ChangelogEntry(
+        category: ChangelogCategory.features,
+        de: 'Backups zeigen jetzt den Gerätenamen deines Handys oder PCs statt zufälliger Bezeichnungen wie „Android 4869“; in den Einstellungen lässt sich ein eigener Gerätename vergeben, und der neue Name wird auch für ältere Backups dieses Geräts auf anderen Geräten angezeigt.',
+        en: 'Backups now show your phone or computer name instead of random labels such as “Android 4869”; you can set a custom device name in Settings, and the new name is also displayed for older backups from that device on other devices.',
+      ),
+      ChangelogEntry(
+        category: ChangelogCategory.features,
+        de: 'Manuelle Backups können jetzt mit einer optionalen Notiz versehen werden; jede neue Sicherung zeigt außerdem automatisch eine Übersicht über Charaktere, Kompendium-Einträge und Mediendateien.',
+        en: 'Manual backups can now include an optional note, and every new backup automatically displays a summary of characters, compendium entries and media files.',
+      ),
+      ChangelogEntry(
+        category: ChangelogCategory.features,
+        de: 'Backups lassen sich jetzt überall löschen: Wird eine synchronisierte Sicherung auf einem Gerät entfernt, entfernen andere Geräte mit demselben Backup-Ordner ihre Kopie beim nächsten Aktualisieren und laden sie nicht erneut hoch.',
+        en: 'Backups can now be deleted everywhere: when a synced backup is removed on one device, other devices using the same backup folder remove their copy on the next refresh and do not upload it again.',
+      ),
+      ChangelogEntry(
+        category: ChangelogCategory.improvements,
+        de: 'Auf einem anderen Gerät gelöschte Sicherungen werden auf dem Backups-Bildschirm mit einem ausblendbaren Hinweis gemeldet. Alte „Android ABCD“-Bezeichnungen werden automatisch in den Gerätenamen umgewandelt.',
+        en: 'Backups removed on another device are reported on the Backups screen with a dismissible notice. Old “Android ABCD” labels are migrated automatically to the device name.',
+      ),
+      ChangelogEntry(
+        category: ChangelogCategory.fixes,
+        de: 'Behoben: Eine auf einem anderen Gerät gelöschte Sicherung konnte durch einen weiteren Sync wieder in den Backup-Ordner hochgeladen werden; Tombstones verhindern jetzt die Wiederherstellung und räumen liegengebliebene Dateien auf. Fehlerhafte oder fehlende Gerätenamen und interne Metadatendateien werden sicher ignoriert.',
+        en: 'Fixed a backup deleted on another device being re-uploaded to the folder by a later sync; tombstones now prevent resurrection and clean up leftover files, while malformed or missing device-name metadata and internal metadata files are safely ignored.',
+      ),
+    ],
+  ),
+  ChangelogRelease(
     version: '4.15.0',
     entries: [
       ChangelogEntry(

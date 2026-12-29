@@ -1569,7 +1569,7 @@ void main() {
       expect(find.byType(NavigationBar), findsOneWidget);
       expect(find.text('App Status'), findsNothing);
       expect(find.text('Share BonoDND'), findsOneWidget);
-      expect(find.text('v4.15.0'), findsOneWidget);
+      expect(find.text('v4.16.0'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
 
