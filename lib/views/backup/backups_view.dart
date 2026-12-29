@@ -146,9 +146,15 @@ class _BackupsPageState extends State<BackupsPage> {
             Text(
               loc.folderBackupsFoundBody(
                 snapshots.length,
-                newest.manifest.deviceLabel,
+                controller.displayDeviceName(newest.manifest),
                 _formatDateTime(dialogContext, newest.manifest.createdAtUtc),
               ),
+            ),
+            _buildManifestDetails(
+              dialogContext,
+              loc,
+              newest.manifest,
+              includeTopSpacing: true,
             ),
             const SizedBox(height: 12),
             Text(loc.restoreWarning),
@@ -204,10 +210,12 @@ class _BackupsPageState extends State<BackupsPage> {
   Future<void> _backupNow() async {
     final controller = _controller;
     if (controller == null || _working) return;
+    final note = await _promptBackupNote();
+    if (note == null || !mounted) return;
     final loc = AppLocalizations.of(context)!;
     setState(() => _working = true);
     try {
-      await controller.backupNow();
+      await controller.backupNow(note: note);
       if (!mounted) return;
       if (controller.lastUploadError != null &&
           controller.activeProviderId != null) {
@@ -225,6 +233,14 @@ class _BackupsPageState extends State<BackupsPage> {
     } finally {
       if (mounted) setState(() => _working = false);
     }
+  }
+
+  Future<String?> _promptBackupNote() async {
+    if (!mounted) return null;
+    return showDialog<String>(
+      context: context,
+      builder: (_) => const _BackupNoteDialog(),
+    );
   }
 
   Future<void> _syncNow() async {
@@ -306,14 +322,20 @@ class _BackupsPageState extends State<BackupsPage> {
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(
-              _isCurrentDevice(controller, manifest)
+              controller.isCurrentDevice(manifest)
                   ? loc.restoreReviewBodyThisDevice(
                       _formatDateTime(dialogContext, manifest.createdAtUtc),
                     )
                   : loc.restoreReviewBody(
-                      manifest.deviceLabel,
+                      controller.displayDeviceName(manifest),
                       _formatDateTime(dialogContext, manifest.createdAtUtc),
                     ),
+            ),
+            _buildManifestDetails(
+              dialogContext,
+              loc,
+              manifest,
+              includeTopSpacing: true,
             ),
             const SizedBox(height: 12),
             Text(loc.restoreWarning),
@@ -421,10 +443,11 @@ class _BackupsPageState extends State<BackupsPage> {
     final controller = _controller;
     if (controller == null) return;
     final loc = AppLocalizations.of(context)!;
+    final remote = item.cloud != null;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => DndDialog(
-        title: loc.deleteBackupTitle,
+        title: remote ? loc.deleteEverywhereTitle : loc.deleteBackupTitle,
         iconAsset: DndIcons.time,
         content: Text(_deleteBackupBody(controller, item)),
         actions: [
@@ -433,7 +456,7 @@ class _BackupsPageState extends State<BackupsPage> {
             onPressed: () => Navigator.of(dialogContext).pop(false),
           ),
           DndPrimaryButton(
-            label: loc.delete,
+            label: remote ? loc.deleteEverywhere : loc.delete,
             onPressed: () => Navigator.of(dialogContext).pop(true),
           ),
         ],
@@ -471,13 +494,16 @@ class _BackupsPageState extends State<BackupsPage> {
               ? BackupController.providerName(controller.activeProviderId)
               : null);
     if (item.local != null && item.cloud != null && location != null) {
-      return loc.deleteBackupLocalAndFolderBody(location);
+      return loc.deleteBackupEverywhereLocalAndFolderBody(location);
     }
     if (item.local != null && item.cloud == null) {
       return loc.deleteBackupLocalBody;
     }
     if (item.cloud != null && item.local == null && location != null) {
-      return loc.deleteBackupFolderBody(location);
+      return loc.deleteBackupEverywhereFolderBody(location);
+    }
+    if (item.cloud != null) {
+      return loc.deleteBackupEverywhereCloudBody;
     }
     return loc.deleteBackupBody;
   }
@@ -541,6 +567,15 @@ class _BackupsPageState extends State<BackupsPage> {
                       builder: (context, _) => Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
+                          if (controller.remoteDeletionNotice > 0) ...[
+                            _buildRemoteDeletionNotice(
+                              context,
+                              controller,
+                              loc,
+                              p,
+                            ),
+                            const SizedBox(height: 16),
+                          ],
                           _buildCloudSection(context, controller, loc, p),
                           const SizedBox(height: 16),
                           _buildActions(context, controller, loc, p),
@@ -556,6 +591,43 @@ class _BackupsPageState extends State<BackupsPage> {
             ),
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _buildRemoteDeletionNotice(
+    BuildContext context,
+    BackupController controller,
+    AppLocalizations loc,
+    DndPalette p,
+  ) {
+    return DndCard(
+      key: const ValueKey('remote-deletion-notice'),
+      accentColor: p.gold,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(top: 2),
+            child: Icon(Icons.delete_sweep_outlined, color: p.gold, size: 22),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(
+              loc.remoteBackupRemovedNotice(controller.remoteDeletionNotice),
+              style: DndTypography.bodySmall.copyWith(
+                color: p.textPrimary,
+                height: 1.4,
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+          TextButton(
+            key: const ValueKey('remote-deletion-notice-dismiss'),
+            onPressed: controller.acknowledgeRemoteDeletionNotice,
+            child: Text(loc.dismiss),
+          ),
+        ],
       ),
     );
   }
@@ -1037,10 +1109,10 @@ class _RecoveryCopyCard extends StatelessWidget {
     final loc = AppLocalizations.of(context)!;
     final p = DndPalette.of(context);
     final manifest = record.manifest;
-    final fromThisDevice = _isCurrentDevice(
-      BackupScope.maybeOf(context),
-      manifest,
-    );
+    final controller = BackupScope.maybeOf(context);
+    final fromThisDevice = controller?.isCurrentDevice(manifest) ?? false;
+    final deviceName =
+        controller?.displayDeviceName(manifest) ?? manifest.deviceLabel;
     final size = _formatBytes(record.packageSize);
     return DndCard(
       child: Column(
@@ -1049,7 +1121,7 @@ class _RecoveryCopyCard extends StatelessWidget {
           Text(
             fromThisDevice
                 ? loc.backupFromThisDevice
-                : loc.backupFromDevice(manifest.deviceLabel),
+                : loc.backupFromDevice(deviceName),
             style: DndTypography.titleCompact.copyWith(
               color: p.textPrimary,
               fontWeight: FontWeight.w600,
@@ -1059,6 +1131,13 @@ class _RecoveryCopyCard extends StatelessWidget {
           Text(
             '${loc.backupSafety} · ${_formatDateTime(context, manifest.createdAtUtc)} · $size',
             style: DndTypography.bodySmall.copyWith(color: p.textSecondary),
+          ),
+          _buildManifestDetails(
+            context,
+            loc,
+            manifest,
+            includeTopSpacing: true,
+            maxNoteLines: 2,
           ),
           const SizedBox(height: 12),
           Align(
@@ -1071,6 +1150,72 @@ class _RecoveryCopyCard extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+class _BackupNoteDialog extends StatefulWidget {
+  const _BackupNoteDialog();
+
+  @override
+  State<_BackupNoteDialog> createState() => _BackupNoteDialogState();
+}
+
+class _BackupNoteDialogState extends State<_BackupNoteDialog> {
+  final TextEditingController _noteController = TextEditingController();
+
+  @override
+  void dispose() {
+    _noteController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final loc = AppLocalizations.of(context)!;
+    final p = DndPalette.of(context);
+    return DndDialog(
+      title: loc.backupNow,
+      iconAsset: DndIcons.spellbook,
+      content: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          TextField(
+            key: const ValueKey('backup-note-field'),
+            controller: _noteController,
+            maxLength: SnapshotManifest.maxNoteLength,
+            textCapitalization: TextCapitalization.sentences,
+            maxLines: 2,
+            minLines: 1,
+            decoration: InputDecoration(
+              labelText: loc.backupNoteLabel,
+              hintText: loc.backupNoteHint,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            loc.backupSummaryIncludedHint,
+            style: DndTypography.bodySmall.copyWith(
+              color: p.textSecondary,
+              height: 1.35,
+            ),
+          ),
+        ],
+      ),
+      actions: [
+        DndSecondaryButton(
+          key: const ValueKey('backup-note-cancel'),
+          label: loc.cancel,
+          onPressed: () => Navigator.of(context).pop(),
+        ),
+        DndPrimaryButton(
+          key: const ValueKey('backup-note-confirm'),
+          label: loc.backupNow,
+          onPressed: () =>
+              Navigator.of(context).pop(_noteController.text.trim()),
+        ),
+      ],
     );
   }
 }
@@ -1105,7 +1250,9 @@ class _SnapshotCard extends StatelessWidget {
     final controller = BackupScope.maybeOf(context);
     final activeProviderId = controller?.activeProviderId;
     final isFolder = activeProviderId == BackupController.folderProviderId;
-    final fromThisDevice = _isCurrentDevice(controller, manifest);
+    final fromThisDevice = controller?.isCurrentDevice(manifest) ?? false;
+    final deviceName =
+        controller?.displayDeviceName(manifest) ?? manifest.deviceLabel;
     final destinationLabel = loc.cloudSnapshots(
       BackupController.providerName(activeProviderId),
     );
@@ -1123,7 +1270,7 @@ class _SnapshotCard extends StatelessWidget {
                     Text(
                       fromThisDevice
                           ? loc.backupFromThisDevice
-                          : loc.backupFromDevice(manifest.deviceLabel),
+                          : loc.backupFromDevice(deviceName),
                       style: DndTypography.titleCompact.copyWith(
                         color: p.textPrimary,
                         fontWeight: FontWeight.w600,
@@ -1135,6 +1282,13 @@ class _SnapshotCard extends StatelessWidget {
                       style: DndTypography.bodySmall.copyWith(
                         color: p.textSecondary,
                       ),
+                    ),
+                    _buildManifestDetails(
+                      context,
+                      loc,
+                      manifest,
+                      includeTopSpacing: true,
+                      maxNoteLines: 2,
                     ),
                   ],
                 ),
@@ -1217,10 +1371,57 @@ String _formatBytes(int bytes) {
   return '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MB';
 }
 
-bool _isCurrentDevice(BackupController? controller, SnapshotManifest manifest) {
-  return controller != null &&
-      controller.deviceId.isNotEmpty &&
-      controller.deviceId == manifest.deviceId;
+Widget _buildManifestDetails(
+  BuildContext context,
+  AppLocalizations loc,
+  SnapshotManifest manifest, {
+  bool includeTopSpacing = false,
+  int? maxNoteLines,
+}) {
+  final summary = manifest.summary;
+  final note = manifest.note;
+  if (summary == null && (note == null || note.trim().isEmpty)) {
+    return const SizedBox.shrink();
+  }
+  final p = DndPalette.of(context);
+  final children = <Widget>[];
+  if (summary != null) {
+    children.add(
+      Text(
+        loc.backupContentsSummary(
+          summary.characters,
+          summary.compendiumEntries,
+          summary.mediaFiles,
+        ),
+        style: DndTypography.bodySmall.copyWith(
+          color: p.textSecondary,
+          height: 1.35,
+        ),
+      ),
+    );
+  }
+  if (note != null && note.trim().isNotEmpty) {
+    if (children.isNotEmpty) children.add(const SizedBox(height: 4));
+    children.add(
+      Text(
+        loc.backupNote(note.trim()),
+        maxLines: maxNoteLines,
+        overflow: maxNoteLines == null ? null : TextOverflow.ellipsis,
+        style: DndTypography.bodySmall.copyWith(
+          color: p.textPrimary,
+          height: 1.35,
+        ),
+      ),
+    );
+  }
+  return Padding(
+    padding: EdgeInsets.only(top: includeTopSpacing ? 7 : 0),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: children,
+    ),
+  );
 }
 
 String _statusErrorText(BuildContext context, BackupController controller) {

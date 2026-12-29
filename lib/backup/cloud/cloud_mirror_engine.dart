@@ -22,6 +22,18 @@ class CloudSnapshot {
   String get id => marker.snapshotId;
 }
 
+class CloudFolderState {
+  final List<CloudSnapshot> snapshots;
+  final Set<String> deletedSnapshotIds;
+  final Map<String, String> deviceNames;
+
+  const CloudFolderState({
+    required this.snapshots,
+    required this.deletedSnapshotIds,
+    required this.deviceNames,
+  });
+}
+
 /// Provider-neutral upload/list/download/delete orchestration.
 ///
 /// A snapshot is committed only after its package upload succeeds and its
@@ -29,6 +41,9 @@ class CloudSnapshot {
 class CloudMirrorEngine {
   static const String markerSuffix = '.commit.json';
   static const String packageSuffix = '.dndbackup';
+  static const String tombstoneSuffix = '.deleted.json';
+  static const String _deviceNameKind = 'bonodnd.device.name';
+  static const String _tombstoneKind = 'bonodnd.snapshot.deleted';
 
   final CloudBackupStore store;
   final Directory tempDirectory;
@@ -45,6 +60,17 @@ class CloudMirrorEngine {
   static String packageFileName(String snapshotId) =>
       '$snapshotId$packageSuffix';
   static String markerFileName(String snapshotId) => '$snapshotId$markerSuffix';
+  static String tombstoneFileName(String snapshotId) =>
+      '.$snapshotId$tombstoneSuffix';
+  static String deviceFileName(String deviceId) => '.device_$deviceId.json';
+
+  static final RegExp _tombstonePattern = RegExp(
+    r'^\.(snap_[A-Za-z0-9_-]+)\.deleted\.json$',
+  );
+  static final RegExp _deviceFilePattern = RegExp(
+    r'^\.device_([A-Za-z0-9_-]+)\.json$',
+  );
+  static final RegExp _safeDeviceIdPattern = RegExp(r'^[A-Za-z0-9_-]{4,80}$');
 
   Future<void> publish(
     LocalSnapshotRecord record, {
@@ -60,6 +86,12 @@ class CloudMirrorEngine {
     final existing = await store.listFolder();
     final expectedMarkerName = markerFileName(record.id);
     final expectedPackageName = packageFileName(record.id);
+    if (existing.any((entry) => entry.name == tombstoneFileName(record.id))) {
+      throw const CloudFailure(
+        CloudFailureKind.conflict,
+        'This snapshot was deleted on another device.',
+      );
+    }
     final existingMarkers = existing
         .where((entry) => entry.name == expectedMarkerName)
         .toList();
@@ -113,10 +145,7 @@ class CloudMirrorEngine {
       flush: true,
     );
     try {
-      await store.uploadFile(
-        name: expectedMarkerName,
-        source: markerTemp,
-      );
+      await store.uploadFile(name: expectedMarkerName, source: markerTemp);
     } finally {
       try {
         if (await markerTemp.exists()) await markerTemp.delete();
@@ -126,17 +155,32 @@ class CloudMirrorEngine {
     if (applyRetention) await applyCloudRetention();
   }
 
-  Future<List<CloudSnapshot>> listCommitted() async {
+  Future<List<CloudSnapshot>> listCommitted() async =>
+      (await listState()).snapshots;
+
+  Future<CloudFolderState> listState() async {
     await store.ensureBackupFolder();
     final entries = await store.listFolder();
     final byName = <String, RemoteEntry>{
       for (final entry in entries) entry.name: entry,
     };
+    final deletedIds = <String>{};
+    for (final entry in entries) {
+      final match = _tombstonePattern.firstMatch(entry.name);
+      if (match != null) deletedIds.add(match.group(1)!);
+    }
+    final deviceNames = await _readDeviceNames(entries);
     final result = <CloudSnapshot>[];
     for (final entry in entries) {
       if (!entry.name.endsWith(markerSuffix)) continue;
+      final markerSnapshotId = entry.name.substring(
+        0,
+        entry.name.length - markerSuffix.length,
+      );
+      if (deletedIds.contains(markerSnapshotId)) continue;
       final snapshot = await _readMarker(entry, entries);
       if (snapshot == null) continue;
+      if (deletedIds.contains(snapshot.id)) continue;
       final packageEntry = byName[snapshot.marker.packageFile];
       if (packageEntry == null) continue;
       result.add(
@@ -147,8 +191,86 @@ class CloudMirrorEngine {
         ),
       );
     }
-    result.sort((a, b) => b.manifest.createdAtUtc.compareTo(a.manifest.createdAtUtc));
+    result.sort(
+      (a, b) => b.manifest.createdAtUtc.compareTo(a.manifest.createdAtUtc),
+    );
+    return CloudFolderState(
+      snapshots: result,
+      deletedSnapshotIds: deletedIds,
+      deviceNames: deviceNames,
+    );
+  }
+
+  Future<Map<String, String>> _readDeviceNames(
+    List<RemoteEntry> entries,
+  ) async {
+    final result = <String, String>{};
+    for (final entry in entries) {
+      final match = _deviceFilePattern.firstMatch(entry.name);
+      if (match == null) continue;
+      try {
+        final bytes = await store.downloadBytes(entry, maxBytes: 64 * 1024);
+        final decoded = jsonDecode(utf8.decode(bytes, allowMalformed: false));
+        if (decoded is! Map) continue;
+        if (decoded['kind'] != _deviceNameKind) continue;
+        final deviceId = '${decoded['deviceId']}';
+        final name = '${decoded['deviceName']}'.trim();
+        if (deviceId != match.group(1) ||
+            !_safeDeviceIdPattern.hasMatch(deviceId) ||
+            name.isEmpty) {
+          continue;
+        }
+        result[deviceId] = name;
+      } catch (_) {
+        // Ignore damaged or unreadable device-name metadata.
+      }
+    }
     return result;
+  }
+
+  Future<void> publishDeviceName(String deviceId, String deviceName) async {
+    if (!_safeDeviceIdPattern.hasMatch(deviceId)) return;
+    final normalized = deviceName.trim();
+    if (normalized.isEmpty) return;
+    await store.ensureBackupFolder();
+    final entries = await store.listFolder();
+    final fileName = deviceFileName(deviceId);
+    final existing = entries.where((entry) => entry.name == fileName).toList();
+    if (existing.isNotEmpty) {
+      try {
+        final bytes = await store.downloadBytes(
+          existing.first,
+          maxBytes: 64 * 1024,
+        );
+        final decoded = jsonDecode(utf8.decode(bytes, allowMalformed: false));
+        if (decoded is Map &&
+            decoded['deviceId'] == deviceId &&
+            decoded['deviceName'] == normalized) {
+          return;
+        }
+      } catch (_) {
+        // Rewrite missing or damaged metadata below.
+      }
+    }
+    final temp = File(p.join(tempDirectory.path, '$deviceId.device-name.tmp'));
+    await temp.parent.create(recursive: true);
+    await temp.writeAsString(
+      jsonEncode({
+        'kind': _deviceNameKind,
+        'formatVersion': 1,
+        'deviceId': deviceId,
+        'deviceName': normalized,
+        'updatedAtUtc': clock().toUtc().toIso8601String(),
+      }),
+      flush: true,
+    );
+    try {
+      await store.uploadFile(name: fileName, source: temp);
+    } finally {
+      try {
+        if (await temp.exists()) await temp.delete();
+      } catch (_) {}
+    }
   }
 
   Future<CloudSnapshot?> _readMarker(
@@ -188,9 +310,7 @@ class CloudMirrorEngine {
     Directory destination,
   ) async {
     await destination.create(recursive: true);
-    final target = File(
-      p.join(destination.path, packageFileName(snapshot.id)),
-    );
+    final target = File(p.join(destination.path, packageFileName(snapshot.id)));
     final temp = File('${target.path}.part');
     try {
       await store.downloadFile(entry: snapshot.packageEntry, destination: temp);
@@ -211,6 +331,57 @@ class CloudMirrorEngine {
     }
   }
 
+  Future<void> deleteEverywhere(
+    CloudSnapshot snapshot, {
+    required String deletedByDeviceId,
+  }) async {
+    await store.ensureBackupFolder();
+    final temp = File(
+      p.join(tempDirectory.path, '${snapshot.id}.tombstone.tmp'),
+    );
+    await temp.parent.create(recursive: true);
+    await temp.writeAsString(
+      jsonEncode({
+        'kind': _tombstoneKind,
+        'formatVersion': 1,
+        'snapshotId': snapshot.id,
+        'deletedAtUtc': clock().toUtc().toIso8601String(),
+        'deletedByDeviceId': deletedByDeviceId,
+      }),
+      flush: true,
+    );
+    try {
+      await store.uploadFile(
+        name: tombstoneFileName(snapshot.id),
+        source: temp,
+      );
+    } finally {
+      try {
+        if (await temp.exists()) await temp.delete();
+      } catch (_) {}
+    }
+    await deleteSnapshot(snapshot);
+  }
+
+  Future<void> cleanupTombstonedSnapshotFiles(Set<String> snapshotIds) async {
+    if (snapshotIds.isEmpty) return;
+    await store.ensureBackupFolder();
+    final entries = await store.listFolder();
+    for (final entry in entries) {
+      for (final id in snapshotIds) {
+        if (entry.name == packageFileName(id) ||
+            entry.name == markerFileName(id)) {
+          try {
+            await store.deleteFile(entry);
+          } catch (_) {
+            // Leave the tombstone in place so later syncs can retry cleanup.
+          }
+          break;
+        }
+      }
+    }
+  }
+
   Future<void> deleteSnapshot(CloudSnapshot snapshot) async {
     // Remove the marker first: if deletion is interrupted, the leftover
     // package is an ignored orphan rather than a half-valid snapshot.
@@ -228,7 +399,11 @@ class CloudMirrorEngine {
         )
         .toList();
     // Never remove the newest snapshot, even if configuration changes later.
-    for (var i = BackupRetentionPolicyCloud.limit; i < ownAutomatic.length; i++) {
+    for (
+      var i = BackupRetentionPolicyCloud.limit;
+      i < ownAutomatic.length;
+      i++
+    ) {
       await deleteSnapshot(ownAutomatic[i]);
     }
   }

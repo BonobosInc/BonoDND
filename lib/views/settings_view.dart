@@ -6,14 +6,98 @@ import 'package:dnd/configs/app_links.dart';
 import 'package:dnd/configs/changelog.dart';
 import 'package:dnd/configs/version.dart';
 import 'package:dnd/configs/auto_updater.dart';
+import 'package:dnd/backup/backup_controller.dart';
+import 'package:dnd/backup/backup_scope.dart';
+import 'package:dnd/backup/local/backup_settings.dart';
 import 'package:dnd/configs/units.dart';
 import 'package:dnd/theme/dnd_motion.dart';
 import 'package:dnd/theme/dnd_palette.dart';
+import 'package:dnd/theme/dnd_typography.dart';
 import 'package:dnd/views/whats_new_page.dart';
 import 'package:dnd/views/backup/backups_view.dart';
 import 'package:dnd/widgets/dnd_components.dart';
 import 'package:dnd/widgets/dnd_feedback.dart';
 import 'package:dnd/widgets/dnd_icon.dart';
+
+class _DeviceNameDialog extends StatefulWidget {
+  final String initialName;
+
+  const _DeviceNameDialog({required this.initialName});
+
+  @override
+  State<_DeviceNameDialog> createState() => _DeviceNameDialogState();
+}
+
+class _DeviceNameDialogState extends State<_DeviceNameDialog> {
+  late final TextEditingController _controller;
+  late bool _valid;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = TextEditingController(text: widget.initialName);
+    _valid = BackupSettings.normalizeDeviceLabel(widget.initialName).isNotEmpty;
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final loc = AppLocalizations.of(context)!;
+    final p = DndPalette.of(context);
+    return DndDialog(
+      title: loc.deviceNameTitle,
+      iconAsset: DndIcons.person,
+      content: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          TextField(
+            key: const ValueKey('device-name-field'),
+            controller: _controller,
+            maxLength: BackupSettings.maxDeviceLabelLength,
+            textCapitalization: TextCapitalization.words,
+            decoration: InputDecoration(
+              labelText: loc.deviceNameLabel,
+              hintText: loc.deviceNameHint,
+            ),
+            onChanged: (value) {
+              final next = BackupSettings.normalizeDeviceLabel(value)
+                  .isNotEmpty;
+              if (next != _valid) setState(() => _valid = next);
+            },
+          ),
+          const SizedBox(height: 4),
+          Text(
+            loc.deviceNameHelper,
+            style: DndTypography.bodySmall.copyWith(
+              color: p.textSecondary,
+              height: 1.35,
+            ),
+          ),
+        ],
+      ),
+      actions: [
+        DndSecondaryButton(
+          key: const ValueKey('device-name-cancel'),
+          label: loc.cancel,
+          onPressed: () => Navigator.of(context).pop(),
+        ),
+        DndPrimaryButton(
+          key: const ValueKey('device-name-save'),
+          label: loc.save,
+          onPressed: _valid
+              ? () => Navigator.of(context).pop(_controller.text)
+              : null,
+        ),
+      ],
+    );
+  }
+}
 
 class SettingsPage extends StatefulWidget {
   /// Explicit override for tests. When null, support is detected at runtime.
@@ -95,6 +179,16 @@ class _SettingsPageState extends State<SettingsPage> {
     }
   }
 
+  Future<void> _editDeviceName(BackupController controller) async {
+    final result = await showDialog<String>(
+      context: context,
+      builder: (_) => _DeviceNameDialog(initialName: controller.deviceLabel),
+    );
+    if (result != null && mounted) {
+      await controller.renameDevice(result);
+    }
+  }
+
   Future<void> _runUpdateCheck() async {
     if (_checkingUpdate) return;
     setState(() => _checkingUpdate = true);
@@ -161,6 +255,7 @@ class _SettingsPageState extends State<SettingsPage> {
   Widget build(BuildContext context) {
     final localizations = AppLocalizations.of(context)!;
     final p = DndPalette.of(context);
+    final backupController = BackupScope.maybeOf(context);
 
     return Scaffold(
       appBar: DndAppBar(
@@ -423,6 +518,30 @@ class _SettingsPageState extends State<SettingsPage> {
                     accentColor: p.accentTeal,
                     onTap: () {
                       DndNavigator.push(context, (_) => const BackupsPage());
+                    },
+                  ),
+                  const SizedBox(height: 10),
+                  AnimatedBuilder(
+                    animation:
+                        backupController ??
+                        const AlwaysStoppedAnimation<double>(0),
+                    builder: (context, _) {
+                      if (backupController == null) {
+                        return const SizedBox.shrink();
+                      }
+                      return DndActionTile(
+                        key: const ValueKey('settings-device-name-row'),
+                        title: localizations.deviceNameTitle,
+                        subtitle: backupController.deviceLabel,
+                        iconAsset: DndIcons.person,
+                        accentColor: p.accentCyan,
+                        trailing: Icon(
+                          Icons.edit_outlined,
+                          color: p.textSecondary,
+                          size: 22,
+                        ),
+                        onTap: () => _editDeviceName(backupController),
+                      );
                     },
                   ),
                   const SizedBox(height: 26),

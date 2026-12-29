@@ -45,8 +45,35 @@ class SnapshotFileEntry {
   }
 }
 
+class SnapshotSummary {
+  final int characters;
+  final int compendiumEntries;
+  final int mediaFiles;
+
+  const SnapshotSummary({
+    required this.characters,
+    required this.compendiumEntries,
+    required this.mediaFiles,
+  });
+
+  Map<String, Object?> toJson() => {
+    'characters': characters,
+    'compendiumEntries': compendiumEntries,
+    'mediaFiles': mediaFiles,
+  };
+
+  factory SnapshotSummary.fromJson(Map<String, dynamic> json) {
+    return SnapshotSummary(
+      characters: (json['characters'] as num?)?.toInt() ?? 0,
+      compendiumEntries: (json['compendiumEntries'] as num?)?.toInt() ?? 0,
+      mediaFiles: (json['mediaFiles'] as num?)?.toInt() ?? 0,
+    );
+  }
+}
+
 class SnapshotManifest {
   static const int currentFormatVersion = 1;
+  static const int maxNoteLength = 200;
   static const String packageKind = 'bonodnd.snapshot';
 
   final int formatVersion;
@@ -59,6 +86,8 @@ class SnapshotManifest {
   final String? parentSnapshotId;
   final String? restoredFromSnapshotId;
   final String? contentFingerprint;
+  final String? note;
+  final SnapshotSummary? summary;
   final Map<String, Object?> preferences;
   final List<SnapshotFileEntry> entries;
 
@@ -74,6 +103,8 @@ class SnapshotManifest {
     this.parentSnapshotId,
     this.restoredFromSnapshotId,
     this.contentFingerprint,
+    this.note,
+    this.summary,
     this.preferences = const {},
   });
 
@@ -89,6 +120,8 @@ class SnapshotManifest {
     'parentSnapshotId': parentSnapshotId,
     'restoredFromSnapshotId': restoredFromSnapshotId,
     'contentFingerprint': contentFingerprint,
+    'note': note,
+    'summary': summary?.toJson(),
     'preferences': preferences,
     'entries': entries.map((entry) => entry.toJson()).toList(),
   };
@@ -105,10 +138,26 @@ class SnapshotManifest {
         )
         .toList();
     final createdAt = DateTime.tryParse('${json['createdAtUtc']}');
+    SnapshotSummary? summary;
+    final rawSummary = json['summary'];
+    if (rawSummary is Map) {
+      try {
+        summary = SnapshotSummary.fromJson(
+          Map<String, dynamic>.from(rawSummary),
+        );
+      } catch (_) {
+        summary = null;
+      }
+    }
+    final rawNote = json['note'];
+    final note = rawNote is String && rawNote.trim().isNotEmpty
+        ? rawNote.trim()
+        : null;
     return SnapshotManifest(
       formatVersion: (json['formatVersion'] as num?)?.toInt() ?? 0,
       snapshotId: '${json['snapshotId']}',
-      createdAtUtc: (createdAt ?? DateTime.fromMillisecondsSinceEpoch(0)).toUtc(),
+      createdAtUtc: (createdAt ?? DateTime.fromMillisecondsSinceEpoch(0))
+          .toUtc(),
       deviceId: '${json['deviceId']}',
       deviceLabel: '${json['deviceLabel']}',
       appVersion: '${json['appVersion']}',
@@ -116,6 +165,8 @@ class SnapshotManifest {
       parentSnapshotId: json['parentSnapshotId'] as String?,
       restoredFromSnapshotId: json['restoredFromSnapshotId'] as String?,
       contentFingerprint: json['contentFingerprint'] as String?,
+      note: note,
+      summary: summary,
       preferences: Map<String, Object?>.from(
         json['preferences'] as Map? ?? const {},
       ),

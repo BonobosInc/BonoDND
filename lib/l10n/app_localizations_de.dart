@@ -4081,6 +4081,30 @@ class AppLocalizationsDe extends AppLocalizations {
   String get backupSafety => 'Wiederherstellungskopie';
 
   @override
+  String backupContentsSummary(
+    Object characters,
+    Object compendium,
+    Object media,
+  ) {
+    return 'Charaktere: $characters · Kompendium: $compendium · Medien: $media';
+  }
+
+  @override
+  String backupNote(Object note) {
+    return 'Notiz: $note';
+  }
+
+  @override
+  String get backupNoteLabel => 'Notiz (optional)';
+
+  @override
+  String get backupNoteHint => 'z. B. Vor Stufe 5';
+
+  @override
+  String get backupSummaryIncludedHint =>
+      'Eine Übersicht über Charaktere, Kompendium-Einträge und Medien wird automatisch hinzugefügt.';
+
+  @override
   String backupFromDevice(Object device) {
     return 'Von $device';
   }
@@ -4156,6 +4180,12 @@ class AppLocalizationsDe extends AppLocalizations {
   String get deleteBackupTitle => 'Dieses Backup löschen?';
 
   @override
+  String get deleteEverywhereTitle => 'Backup überall löschen?';
+
+  @override
+  String get deleteEverywhere => 'Überall löschen';
+
+  @override
   String get deleteBackupBody => 'Dadurch wird das Backup dauerhaft entfernt.';
 
   @override
@@ -4173,8 +4203,27 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
+  String deleteBackupEverywhereLocalAndFolderBody(Object location) {
+    return 'Dadurch wird das Backup von diesem Gerät, aus $location und von anderen mit diesem Ordner synchronisierten Geräten entfernt. Dies kann nicht rückgängig gemacht werden.';
+  }
+
+  @override
+  String deleteBackupEverywhereFolderBody(Object location) {
+    return 'Dadurch wird das Backup aus $location und von anderen mit diesem Ordner synchronisierten Geräten entfernt. Dies kann nicht rückgängig gemacht werden.';
+  }
+
+  @override
+  String get deleteBackupEverywhereCloudBody =>
+      'Dadurch wird das Backup vom Ziel und von anderen synchronisierten Geräten entfernt. Dies kann nicht rückgängig gemacht werden.';
+
+  @override
   String get deleteBackupFailed =>
       'Backup konnte nicht gelöscht werden. Prüfe den Backup-Ordner und versuche es erneut.';
+
+  @override
+  String remoteBackupRemovedNotice(Object count) {
+    return 'Auf einem anderen Gerät gelöscht: $count lokale Backup-Kopien entfernt.';
+  }
 
   @override
   String get backupFileDialogTitle => 'BonoDND-Backup speichern';
@@ -4232,6 +4281,19 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get backupsSyncSubtitle =>
       'Lokal sichern oder mit einem Ordner synchronisieren';
+
+  @override
+  String get deviceNameTitle => 'Gerätename';
+
+  @override
+  String get deviceNameLabel => 'Gerätename';
+
+  @override
+  String get deviceNameHint => 'z. B. Henriks Handy';
+
+  @override
+  String get deviceNameHelper =>
+      'Wird auf Backups dieses Geräts und für Geräte mit demselben Backup-Ordner angezeigt.';
 
   @override
   String get autoBackupInfoLong =>

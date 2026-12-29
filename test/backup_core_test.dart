@@ -90,54 +90,73 @@ void main() {
     await temp.delete(recursive: true);
   });
 
-  test('package round-trip preserves databases, media, sequence and preferences', () async {
-    final record = (
-      await snapshots.create(kind: SnapshotKind.manual)
-    )!;
-    final bytes = await record.packageFile.readAsBytes();
-    final parsed = BackupPackageCodec.parse(
-      bytes,
-      currentFormatVersion: SnapshotManifest.currentFormatVersion,
-    );
-    expect(parsed.manifest.snapshotId, record.id);
-    expect(parsed.mediaFiles, hasLength(1));
-    expect(
-      utf8.decode(parsed.charactersDatabaseDump),
-      isNot(contains('android_metadata')),
-    );
-    expect(parsed.manifest.preferences['unit_system'], 'metric');
-    expect(
-      parsed.manifest.preferences.containsKey(
-        'backup_provider_token_should_not_travel',
-      ),
-      isFalse,
-    );
+  test(
+    'package round-trip preserves databases, media, sequence and preferences',
+    () async {
+      final record = (await snapshots.create(
+        kind: SnapshotKind.manual,
+        note: '  Before level 5  ',
+      ))!;
+      final bytes = await record.packageFile.readAsBytes();
+      final parsed = BackupPackageCodec.parse(
+        bytes,
+        currentFormatVersion: SnapshotManifest.currentFormatVersion,
+      );
+      expect(parsed.manifest.snapshotId, record.id);
+      expect(parsed.manifest.note, 'Before level 5');
+      expect(parsed.manifest.summary?.characters, 1);
+      expect(parsed.manifest.summary?.compendiumEntries, 1);
+      expect(parsed.manifest.summary?.mediaFiles, 1);
+      expect(parsed.mediaFiles, hasLength(1));
+      expect(
+        utf8.decode(parsed.charactersDatabaseDump),
+        isNot(contains('android_metadata')),
+      );
+      expect(parsed.manifest.preferences['unit_system'], 'metric');
+      expect(
+        parsed.manifest.preferences.containsKey(
+          'backup_provider_token_should_not_travel',
+        ),
+        isFalse,
+      );
 
-    final stage = p.join(temp.path, 'materialized');
-    final dbPath = p.join(stage, 'characters.db');
-    await Directory(stage).create(recursive: true);
-    await DatabaseDumpCodec.materialize(
-      parsed.charactersDatabaseDump,
-      dbPath,
-    );
-    final restored = await openDatabase(dbPath);
-    final rows = await restored.query('info', orderBy: 'charId');
-    expect(rows, hasLength(1));
-    expect(rows.first['name'], 'Aria');
-    expect(rows.first['sheet'], Uint8List.fromList([1, 2, 3, 4]));
-    await restored.insert('info', {'name': 'New hero'});
-    expect(
-      (await restored.query('info', orderBy: 'charId DESC', limit: 1))
-          .first['charId'],
-      6,
-    );
-    await restored.close();
+      final stage = p.join(temp.path, 'materialized');
+      final dbPath = p.join(stage, 'characters.db');
+      await Directory(stage).create(recursive: true);
+      await DatabaseDumpCodec.materialize(
+        parsed.charactersDatabaseDump,
+        dbPath,
+      );
+      final restored = await openDatabase(dbPath);
+      final rows = await restored.query('info', orderBy: 'charId');
+      expect(rows, hasLength(1));
+      expect(rows.first['name'], 'Aria');
+      expect(rows.first['sheet'], Uint8List.fromList([1, 2, 3, 4]));
+      await restored.insert('info', {'name': 'New hero'});
+      expect(
+        (await restored.query(
+          'info',
+          orderBy: 'charId DESC',
+          limit: 1,
+        )).first['charId'],
+        6,
+      );
+      await restored.close();
+    },
+  );
+
+  test('legacy manifests without note and summary remain readable', () async {
+    final record = (await snapshots.create(kind: SnapshotKind.manual))!;
+    final json = Map<String, dynamic>.from(record.manifest.toJson());
+    json.remove('note');
+    json.remove('summary');
+    final legacy = SnapshotManifest.fromJson(json);
+    expect(legacy.note, isNull);
+    expect(legacy.summary, isNull);
   });
 
   test('tampered archive is rejected', () async {
-    final record = (
-      await snapshots.create(kind: SnapshotKind.manual)
-    )!;
+    final record = (await snapshots.create(kind: SnapshotKind.manual))!;
     final bytes = Uint8List.fromList(await record.packageFile.readAsBytes());
     bytes[bytes.length ~/ 2] ^= 0xff;
     expect(
@@ -150,9 +169,7 @@ void main() {
   });
 
   test('staged restore replaces data, media and preferences and keeps a safety copy', () async {
-    final original = (
-      await snapshots.create(kind: SnapshotKind.manual)
-    )!;
+    final original = (await snapshots.create(kind: SnapshotKind.manual))!;
     final packageBytes = await original.packageFile.readAsBytes();
 
     // Mutate live data after the snapshot was created.
@@ -190,11 +207,19 @@ void main() {
     await restored.close();
 
     expect(
-      await File(p.join(mediaDir.path, 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.jpg')).exists(),
+      await File(
+        p.join(
+          mediaDir.path,
+          'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.jpg',
+        ),
+      ).exists(),
       isFalse,
     );
     final safety = await localStore.list(includeSafety: true);
-    expect(safety.where((item) => item.kind == SnapshotKind.safety), hasLength(1));
+    expect(
+      safety.where((item) => item.kind == SnapshotKind.safety),
+      hasLength(1),
+    );
     expect((await SharedPreferences.getInstance()).getString('locale'), 'en');
     expect(await bootstrap.hasPendingRestore(), isFalse);
 
@@ -254,30 +279,33 @@ void main() {
     await current.close();
   });
 
-  test('local retention protects pending uploads and keeps newest three automatic', () async {
-    for (var i = 0; i < 6; i++) {
-      now = now.add(const Duration(minutes: 1));
-      final record = (await snapshots.create(kind: SnapshotKind.automatic))!;
-      if (i == 0) {
-        await localStore.markUploadIntended(record.id);
-        // Intended but never uploaded: must survive rotation.
+  test(
+    'local retention protects pending uploads and keeps newest three automatic',
+    () async {
+      for (var i = 0; i < 6; i++) {
+        now = now.add(const Duration(minutes: 1));
+        final record = (await snapshots.create(kind: SnapshotKind.automatic))!;
+        if (i == 0) {
+          await localStore.markUploadIntended(record.id);
+          // Intended but never uploaded: must survive rotation.
+        }
       }
-    }
-    await BackupRetentionPolicy.applyLocal(localStore);
-    var auto = (await localStore.list())
-        .where((item) => item.kind == SnapshotKind.automatic)
-        .toList();
-    expect(auto, hasLength(4));
+      await BackupRetentionPolicy.applyLocal(localStore);
+      var auto = (await localStore.list())
+          .where((item) => item.kind == SnapshotKind.automatic)
+          .toList();
+      expect(auto, hasLength(4));
 
-    final firstId = auto.last.id;
-    await localStore.markUploaded(firstId);
-    await BackupRetentionPolicy.applyLocal(localStore);
-    auto = (await localStore.list())
-        .where((item) => item.kind == SnapshotKind.automatic)
-        .toList();
-    expect(auto, hasLength(3));
-    expect(auto.any((item) => item.id == firstId), isFalse);
-  });
+      final firstId = auto.last.id;
+      await localStore.markUploaded(firstId);
+      await BackupRetentionPolicy.applyLocal(localStore);
+      auto = (await localStore.list())
+          .where((item) => item.kind == SnapshotKind.automatic)
+          .toList();
+      expect(auto, hasLength(3));
+      expect(auto.any((item) => item.id == firstId), isFalse);
+    },
+  );
 
   test('cloud mirror commits marker after package, retries partial uploads and verifies downloads', () async {
     final fake = _InMemoryCloudStore();
@@ -305,7 +333,10 @@ void main() {
       committed.single,
       Directory(p.join(temp.path, 'downloads')),
     );
-    expect(sha256Hex(await downloaded.readAsBytes()), first.marker.packageSha256);
+    expect(
+      sha256Hex(await downloaded.readAsBytes()),
+      first.marker.packageSha256,
+    );
 
     // Tamper with the remote package and ensure the download is rejected.
     fake.files['${first.id}.dndbackup']!.bytes[10] ^= 0xff;
@@ -318,35 +349,84 @@ void main() {
     );
   });
 
-  test('cloud retention rotates only current device automatic snapshots', () async {
+  test('cloud metadata publishes device names and tombstone deletes block resurrection', () async {
     final fake = _InMemoryCloudStore();
     final engine = CloudMirrorEngine(
       store: fake,
       tempDirectory: Directory(p.join(temp.path, 'tmp')),
       currentDeviceId: 'device-test',
     );
-    for (var i = 0; i < 12; i++) {
-      now = now.add(const Duration(minutes: 1));
-      final record = (await snapshots.create(kind: SnapshotKind.automatic))!;
-      await engine.publish(record);
-    }
-    now = now.add(const Duration(minutes: 1));
-    final manual = (await snapshots.create(kind: SnapshotKind.manual))!;
-    await engine.publish(manual);
+    final first = (await snapshots.create(kind: SnapshotKind.manual))!;
+    await engine.publish(first);
+    await engine.publishDeviceName('device-test', 'Henrik Phone');
 
-    final committed = await engine.listCommitted();
-    expect(
-      committed
-          .where(
-            (item) =>
-                item.manifest.kind == SnapshotKind.automatic &&
-                item.manifest.deviceId == 'device-test',
-          )
-          .length,
-      10,
+    var state = await engine.listState();
+    expect(state.deviceNames['device-test'], 'Henrik Phone');
+    expect(state.snapshots, hasLength(1));
+
+    final markerBytes = fake.files['${first.id}.commit.json']!.bytes;
+    final packageBytes = fake.files['${first.id}.dndbackup']!.bytes;
+    await engine.deleteEverywhere(
+      state.snapshots.single,
+      deletedByDeviceId: 'other-device',
     );
-    expect(committed.any((item) => item.id == manual.id), isTrue);
+    state = await engine.listState();
+    expect(state.snapshots, isEmpty);
+    expect(state.deletedSnapshotIds, contains(first.id));
+    expect(
+      fake.files.containsKey(CloudMirrorEngine.tombstoneFileName(first.id)),
+      isTrue,
+    );
+    expect(fake.files.containsKey('${first.id}.commit.json'), isFalse);
+    expect(fake.files.containsKey('${first.id}.dndbackup'), isFalse);
+    await expectLater(engine.publish(first), throwsA(isA<CloudFailure>()));
+
+    // A later sync cleans up any leftover files for a tombstoned snapshot.
+    fake.files['${first.id}.commit.json'] = _FakeFile(
+      '${first.id}.commit.json',
+      markerBytes,
+    );
+    fake.files['${first.id}.dndbackup'] = _FakeFile(
+      '${first.id}.dndbackup',
+      packageBytes,
+    );
+    await engine.cleanupTombstonedSnapshotFiles({first.id});
+    expect(fake.files.containsKey('${first.id}.commit.json'), isFalse);
+    expect(fake.files.containsKey('${first.id}.dndbackup'), isFalse);
   });
+
+  test(
+    'cloud retention rotates only current device automatic snapshots',
+    () async {
+      final fake = _InMemoryCloudStore();
+      final engine = CloudMirrorEngine(
+        store: fake,
+        tempDirectory: Directory(p.join(temp.path, 'tmp')),
+        currentDeviceId: 'device-test',
+      );
+      for (var i = 0; i < 12; i++) {
+        now = now.add(const Duration(minutes: 1));
+        final record = (await snapshots.create(kind: SnapshotKind.automatic))!;
+        await engine.publish(record);
+      }
+      now = now.add(const Duration(minutes: 1));
+      final manual = (await snapshots.create(kind: SnapshotKind.manual))!;
+      await engine.publish(manual);
+
+      final committed = await engine.listCommitted();
+      expect(
+        committed
+            .where(
+              (item) =>
+                  item.manifest.kind == SnapshotKind.automatic &&
+                  item.manifest.deviceId == 'device-test',
+            )
+            .length,
+        10,
+      );
+      expect(committed.any((item) => item.id == manual.id), isTrue);
+    },
+  );
 }
 
 class _TestSafetyFactory implements SnapshotSafetyFactory {

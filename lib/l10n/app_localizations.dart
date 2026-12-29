@@ -7540,6 +7540,40 @@ abstract class AppLocalizations {
   /// **'Wiederherstellungskopie'**
   String get backupSafety;
 
+  /// No description provided for @backupContentsSummary.
+  ///
+  /// In de, this message translates to:
+  /// **'Charaktere: {characters} · Kompendium: {compendium} · Medien: {media}'**
+  String backupContentsSummary(
+    Object characters,
+    Object compendium,
+    Object media,
+  );
+
+  /// No description provided for @backupNote.
+  ///
+  /// In de, this message translates to:
+  /// **'Notiz: {note}'**
+  String backupNote(Object note);
+
+  /// No description provided for @backupNoteLabel.
+  ///
+  /// In de, this message translates to:
+  /// **'Notiz (optional)'**
+  String get backupNoteLabel;
+
+  /// No description provided for @backupNoteHint.
+  ///
+  /// In de, this message translates to:
+  /// **'z. B. Vor Stufe 5'**
+  String get backupNoteHint;
+
+  /// No description provided for @backupSummaryIncludedHint.
+  ///
+  /// In de, this message translates to:
+  /// **'Eine Übersicht über Charaktere, Kompendium-Einträge und Medien wird automatisch hinzugefügt.'**
+  String get backupSummaryIncludedHint;
+
   /// No description provided for @backupFromDevice.
   ///
   /// In de, this message translates to:
@@ -7660,6 +7694,18 @@ abstract class AppLocalizations {
   /// **'Dieses Backup löschen?'**
   String get deleteBackupTitle;
 
+  /// No description provided for @deleteEverywhereTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Backup überall löschen?'**
+  String get deleteEverywhereTitle;
+
+  /// No description provided for @deleteEverywhere.
+  ///
+  /// In de, this message translates to:
+  /// **'Überall löschen'**
+  String get deleteEverywhere;
+
   /// No description provided for @deleteBackupBody.
   ///
   /// In de, this message translates to:
@@ -7684,11 +7730,35 @@ abstract class AppLocalizations {
   /// **'Dadurch wird das Backup dauerhaft von diesem Gerät und aus {location} entfernt.'**
   String deleteBackupLocalAndFolderBody(Object location);
 
+  /// No description provided for @deleteBackupEverywhereLocalAndFolderBody.
+  ///
+  /// In de, this message translates to:
+  /// **'Dadurch wird das Backup von diesem Gerät, aus {location} und von anderen mit diesem Ordner synchronisierten Geräten entfernt. Dies kann nicht rückgängig gemacht werden.'**
+  String deleteBackupEverywhereLocalAndFolderBody(Object location);
+
+  /// No description provided for @deleteBackupEverywhereFolderBody.
+  ///
+  /// In de, this message translates to:
+  /// **'Dadurch wird das Backup aus {location} und von anderen mit diesem Ordner synchronisierten Geräten entfernt. Dies kann nicht rückgängig gemacht werden.'**
+  String deleteBackupEverywhereFolderBody(Object location);
+
+  /// No description provided for @deleteBackupEverywhereCloudBody.
+  ///
+  /// In de, this message translates to:
+  /// **'Dadurch wird das Backup vom Ziel und von anderen synchronisierten Geräten entfernt. Dies kann nicht rückgängig gemacht werden.'**
+  String get deleteBackupEverywhereCloudBody;
+
   /// No description provided for @deleteBackupFailed.
   ///
   /// In de, this message translates to:
   /// **'Backup konnte nicht gelöscht werden. Prüfe den Backup-Ordner und versuche es erneut.'**
   String get deleteBackupFailed;
+
+  /// No description provided for @remoteBackupRemovedNotice.
+  ///
+  /// In de, this message translates to:
+  /// **'Auf einem anderen Gerät gelöscht: {count} lokale Backup-Kopien entfernt.'**
+  String remoteBackupRemovedNotice(Object count);
 
   /// No description provided for @backupFileDialogTitle.
   ///
@@ -7791,6 +7861,30 @@ abstract class AppLocalizations {
   /// In de, this message translates to:
   /// **'Lokal sichern oder mit einem Ordner synchronisieren'**
   String get backupsSyncSubtitle;
+
+  /// No description provided for @deviceNameTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Gerätename'**
+  String get deviceNameTitle;
+
+  /// No description provided for @deviceNameLabel.
+  ///
+  /// In de, this message translates to:
+  /// **'Gerätename'**
+  String get deviceNameLabel;
+
+  /// No description provided for @deviceNameHint.
+  ///
+  /// In de, this message translates to:
+  /// **'z. B. Henriks Handy'**
+  String get deviceNameHint;
+
+  /// No description provided for @deviceNameHelper.
+  ///
+  /// In de, this message translates to:
+  /// **'Wird auf Backups dieses Geräts und für Geräte mit demselben Backup-Ordner angezeigt.'**
+  String get deviceNameHelper;
 
   /// No description provided for @autoBackupInfoLong.
   ///

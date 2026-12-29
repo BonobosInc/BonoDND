@@ -69,6 +69,20 @@ existing backup files in Google Drive are left untouched.
   and they can be restored like other snapshots. Restore review and delete
   dialogs name the actual local/folder copies; the current device is shown as
   **This device**.
+- Device names default to the phone's user-visible name or manufacturer/model
+  (computer hostname on desktop) instead of a random `Android ABCD` label and
+  can be changed in Settings → Backups. A small per-device metadata file in
+  the folder updates the displayed name for that device's existing snapshots
+  on other devices without modifying immutable backup packages.
+- Manual backups accept an optional note. Every new snapshot records an
+  automatic contents summary (characters, compendium entries and media files)
+  shown on the snapshot card and in the restore review; legacy snapshots
+  without these fields remain readable.
+- Deleting a synced snapshot writes a tombstone in the managed folder before
+  removing the remote files. Other devices remove their matching local copy
+  and upload state on the next sync, show a dismissible notice, and never
+  re-upload the deleted snapshot. Internal device-name and tombstone metadata
+  files are excluded from snapshots, retention and restore flows.
 - Each snapshot has a package `snap_<id>.dndbackup` and a small commit marker
   `snap_<id>.commit.json`. The marker is written/uploaded only after the package.
   Packages without a marker are ignored and retried; snapshots are never
@@ -111,27 +125,33 @@ existing backup files in Google Drive are left untouched.
 ## Verification
 
 - `flutter analyze` is clean.
-- Core tests cover package round-trip, BLOB/sequence preservation, archive
-  tampering, staged restore with safety-copy undo, local retention with pending
-  uploads, commit-after-upload protocol, interrupted upload retry, download
-  integrity checking and destination retention.
+- Full suite: 485 tests passed.
+- Core tests cover package round-trip with notes/summary, legacy manifest
+  compatibility, BLOB/sequence preservation, archive tampering, staged restore
+  with safety-copy undo, local retention with pending uploads,
+  commit-after-upload protocol, interrupted upload retry, download integrity
+  checking, destination retention, device-name metadata publishing and
+  tombstone deletion/cleanup.
 - Folder tests cover local folder round-trip, unrelated-file preservation,
-  non-nested BonoDND/Backups path resolution, selection/mirroring/removal flows
-  and folder-destination reload.
+  non-nested BonoDND/Backups path resolution, selection/mirroring/removal flows,
+  folder-destination reload, device-label migration/rename sidecar updates and
+  cross-device tombstone local cleanup without resurrection.
 - Adapter tests cover Google Drive folder discovery, resumable upload and
   listing using mocked HTTP.
 - Widget tests cover default Folder/local visibility, optional folder helper,
-  single primary backup action, existing-folder restore prompt, expandable
-  recovery copies, destination-aware delete copy, folder-unavailable reselect
-  action, persistent Home restore banners, "This device" labels, dormant Google
-  controls only when explicitly enabled in a test, German large-text layout,
-  44 px touch targets and Settings navigation.
+  single primary backup action, backup note dialog, summary/note on cards and
+  restore review, existing-folder restore prompt, expandable recovery copies,
+  delete-everywhere wording, remote-deletion notice, folder-unavailable reselect
+  action, persistent Home restore banners, device-name settings editing,
+  "This device" labels, dormant Google controls only when explicitly enabled in
+  a test, German large-text layout, 44 px touch targets and Settings
+  navigation.
 - Dormant cloud tests cover startup cleanup of an old Google connection,
   hard-disabled feature flag, Google Drive folder/upload/listing adapter mocks,
   and Android Google session behavior using fake auth.
 - Android emulator checks cover Folder/SAF selection, persisted access,
   managed-folder creation, snapshot sync, manual backup, recovery-copy display
-  and restore, persistent Home restore banner, automatic relaunch and Settings
-  labels.
+  and restore, persistent Home restore banner, automatic relaunch, Settings
+  labels and Android device-name detection/migration.
 - The default release build is built without Google defines or `.env` client
   IDs; native cloud UI and providers are not initialized.

@@ -4048,6 +4048,30 @@ class AppLocalizationsEn extends AppLocalizations {
   String get backupSafety => 'Recovery copy';
 
   @override
+  String backupContentsSummary(
+    Object characters,
+    Object compendium,
+    Object media,
+  ) {
+    return 'Characters: $characters · Compendium: $compendium · Media: $media';
+  }
+
+  @override
+  String backupNote(Object note) {
+    return 'Note: $note';
+  }
+
+  @override
+  String get backupNoteLabel => 'Note (optional)';
+
+  @override
+  String get backupNoteHint => 'e.g. Before level 5';
+
+  @override
+  String get backupSummaryIncludedHint =>
+      'A summary of characters, compendium entries and media is added automatically.';
+
+  @override
   String backupFromDevice(Object device) {
     return 'From $device';
   }
@@ -4122,6 +4146,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get deleteBackupTitle => 'Delete this backup?';
 
   @override
+  String get deleteEverywhereTitle => 'Delete backup everywhere?';
+
+  @override
+  String get deleteEverywhere => 'Delete everywhere';
+
+  @override
   String get deleteBackupBody => 'This removes the backup permanently.';
 
   @override
@@ -4139,8 +4169,27 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String deleteBackupEverywhereLocalAndFolderBody(Object location) {
+    return 'This removes the backup from this device, from $location, and from other devices synced to that folder. This cannot be undone.';
+  }
+
+  @override
+  String deleteBackupEverywhereFolderBody(Object location) {
+    return 'This removes the backup from $location and from other devices synced to that folder. This cannot be undone.';
+  }
+
+  @override
+  String get deleteBackupEverywhereCloudBody =>
+      'This removes the backup from the destination and from other synced devices. This cannot be undone.';
+
+  @override
   String get deleteBackupFailed =>
       'Could not delete the backup. Check the backup folder and try again.';
+
+  @override
+  String remoteBackupRemovedNotice(Object count) {
+    return 'Deleted on another device: $count local backup copies removed.';
+  }
 
   @override
   String get backupFileDialogTitle => 'Save BonoDND backup';
@@ -4195,6 +4244,19 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get backupsSyncSubtitle => 'Back up locally or sync with a folder';
+
+  @override
+  String get deviceNameTitle => 'Device name';
+
+  @override
+  String get deviceNameLabel => 'Device name';
+
+  @override
+  String get deviceNameHint => 'e.g. Henrik\'s Phone';
+
+  @override
+  String get deviceNameHelper =>
+      'Shown on backups from this device and to other devices using the same backup folder.';
 
   @override
   String get autoBackupInfoLong =>

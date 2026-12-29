@@ -71,6 +71,9 @@ class BackupController extends ChangeNotifier {
   List<LocalSnapshotRecord> localSnapshots = const [];
   List<LocalSnapshotRecord> recoverySnapshots = const [];
   List<CloudSnapshot> cloudSnapshots = const [];
+  Map<String, String> remoteDeviceNames = const {};
+  int remoteDeletionNotice = 0;
+  final Set<String> _locallyDeletedSnapshotIds = {};
   bool _uploadPumpRunning = false;
 
   BackupController({
@@ -181,6 +184,24 @@ class BackupController extends ChangeNotifier {
 
   bool get folderActive => activeProviderId == folderProviderId;
 
+  bool isCurrentDevice(SnapshotManifest manifest) =>
+      manifest.deviceId.isNotEmpty && manifest.deviceId == deviceId;
+
+  String displayDeviceName(SnapshotManifest manifest) {
+    if (isCurrentDevice(manifest)) return deviceLabel;
+    final remoteName = remoteDeviceNames[manifest.deviceId];
+    if (remoteName != null && remoteName.trim().isNotEmpty) {
+      return remoteName.trim();
+    }
+    return manifest.deviceLabel;
+  }
+
+  void acknowledgeRemoteDeletionNotice() {
+    if (remoteDeletionNotice == 0) return;
+    remoteDeletionNotice = 0;
+    notifyListeners();
+  }
+
   bool get folderUnavailable =>
       folderActive &&
       lastFailure != null &&
@@ -231,6 +252,7 @@ class BackupController extends ChangeNotifier {
     final provider = activeProviderId;
     if (provider == null) {
       cloudSnapshots = const [];
+      remoteDeviceNames = const {};
       notifyListeners();
       return;
     }
@@ -244,7 +266,10 @@ class BackupController extends ChangeNotifier {
         currentDeviceId: deviceId,
         clock: clock,
       );
-      cloudSnapshots = await engine.listCommitted();
+      final state = await engine.listState();
+      await _reconcileRemoteDeletions(engine, state);
+      cloudSnapshots = state.snapshots;
+      remoteDeviceNames = state.deviceNames;
       lastUploadError = null;
       lastFailure = null;
     } catch (error) {
@@ -253,6 +278,65 @@ class BackupController extends ChangeNotifier {
     } finally {
       refreshing = false;
       notifyListeners();
+    }
+  }
+
+  Future<void> _reconcileRemoteDeletions(
+    CloudMirrorEngine engine,
+    CloudFolderState state,
+  ) async {
+    final deletedIds = state.deletedSnapshotIds;
+    if (deletedIds.isEmpty) return;
+    await engine.cleanupTombstonedSnapshotFiles(deletedIds);
+    var removed = 0;
+    var noticed = 0;
+    for (final record in [...localSnapshots]) {
+      if (!deletedIds.contains(record.id)) continue;
+      if (!await record.packageFile.exists() &&
+          !await record.markerFile.exists()) {
+        continue;
+      }
+      final localInitiated = _locallyDeletedSnapshotIds.contains(record.id);
+      await store.delete(record);
+      removed++;
+      if (!localInitiated) noticed++;
+    }
+    if (removed > 0) {
+      remoteDeletionNotice += noticed;
+      await refreshLocal();
+    }
+  }
+
+  Future<void> renameDevice(String value) async {
+    final label = BackupSettings.normalizeDeviceLabel(value);
+    if (label.isEmpty) {
+      throw ArgumentError.value(value, 'value', 'Device name is required.');
+    }
+    deviceLabel = label;
+    await BackupSettings.setDeviceLabel(label);
+    snapshotService = SnapshotService(
+      paths: paths,
+      store: store,
+      appVersion: appVersion,
+      deviceId: deviceId,
+      deviceLabel: deviceLabel,
+      clock: clock,
+    );
+    remoteDeviceNames = {...remoteDeviceNames, deviceId: label};
+    notifyListeners();
+    if (activeProviderId != null) {
+      try {
+        final cloudStore = await _storeForActive();
+        final engine = CloudMirrorEngine(
+          store: cloudStore,
+          tempDirectory: Directory(p.join(store.root.path, 'tmp')),
+          currentDeviceId: deviceId,
+          clock: clock,
+        );
+        await engine.publishDeviceName(deviceId, deviceLabel);
+      } catch (_) {
+        // The name is saved locally and will be published on the next sync.
+      }
     }
   }
 
@@ -265,10 +349,12 @@ class BackupController extends ChangeNotifier {
   Future<LocalSnapshotRecord?> createSnapshot({
     bool manual = false,
     bool uploadNow = false,
+    String? note,
   }) async {
     final kind = manual ? SnapshotKind.manual : SnapshotKind.automatic;
     final record = await snapshotService.create(
       kind: kind,
+      note: note,
       skipIfUnchanged: !manual,
     );
     if (kind == SnapshotKind.automatic) {
@@ -376,6 +462,7 @@ class BackupController extends ChangeNotifier {
     activeProviderId = null;
     accountLabel = null;
     cloudSnapshots = const [];
+    remoteDeviceNames = const {};
     lastUploadError = null;
     lastFailure = null;
     notifyListeners();
@@ -387,8 +474,8 @@ class BackupController extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> backupNow() async {
-    await createSnapshot(manual: true, uploadNow: true);
+  Future<void> backupNow({String? note}) async {
+    await createSnapshot(manual: true, uploadNow: true, note: note);
   }
 
   Future<void> syncNow() async {
@@ -417,12 +504,21 @@ class BackupController extends ChangeNotifier {
         currentDeviceId: deviceId,
         clock: clock,
       );
-      final committed = await engine.listCommitted();
-      cloudSnapshots = committed;
-      final committedIds = {for (final item in committed) item.id};
+      try {
+        await engine.publishDeviceName(deviceId, deviceLabel);
+      } catch (_) {
+        // Device-name metadata is retried without blocking backup sync.
+      }
+      final state = await engine.listState();
+      await _reconcileRemoteDeletions(engine, state);
+      cloudSnapshots = state.snapshots;
+      remoteDeviceNames = state.deviceNames;
+      final deletedIds = state.deletedSnapshotIds;
+      final committedIds = {for (final item in state.snapshots) item.id};
 
       for (final record in localSnapshots) {
         if (record.kind == SnapshotKind.safety) continue;
+        if (deletedIds.contains(record.id)) continue;
         if (!await store.isUploadIntended(record.id)) continue;
         if (committedIds.contains(record.id)) {
           await store.markUploaded(record.id);
@@ -509,7 +605,8 @@ class BackupController extends ChangeNotifier {
       currentDeviceId: deviceId,
       clock: clock,
     );
-    await engine.deleteSnapshot(snapshot);
+    _locallyDeletedSnapshotIds.add(snapshot.id);
+    await engine.deleteEverywhere(snapshot, deletedByDeviceId: deviceId);
     await refreshCloud();
   }
 

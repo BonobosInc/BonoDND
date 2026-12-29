@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -32,6 +33,7 @@ class SnapshotService {
     Map<String, Object?>? preferences,
     String? parentSnapshotId,
     String? restoredFromSnapshotId,
+    String? note,
     bool skipIfUnchanged = false,
   }) async {
     final mediaDirectory = await paths.mediaDirectory();
@@ -66,6 +68,20 @@ class SnapshotService {
 
       final snapshotId =
           'snap_${const Uuid().v4().replaceAll('-', '').substring(0, 24)}';
+      final normalizedNote = _normalizeNote(note);
+      final summary = SnapshotSummary(
+        characters: _countDumpRows(charactersDump, const {'info'}),
+        compendiumEntries: _countDumpRows(wikiDump, const {
+          'wiki_classes',
+          'wiki_races',
+          'wiki_backgrounds',
+          'wiki_feats',
+          'wiki_spells',
+          'wiki_creatures',
+          'wiki_items',
+        }),
+        mediaFiles: mediaFiles.length,
+      );
       final built = BackupPackageCodec.build(
         snapshotId: snapshotId,
         createdAtUtc: clock().toUtc(),
@@ -79,6 +95,8 @@ class SnapshotService {
         preferences: preferences ?? await BackupPreferences.capture(),
         parentSnapshotId: parentSnapshotId,
         restoredFromSnapshotId: restoredFromSnapshotId,
+        note: normalizedNote,
+        summary: summary,
       );
       final saved = await store.savePackage(
         package: built,
@@ -105,6 +123,32 @@ class SnapshotService {
     }
   }
 
+  static String? _normalizeNote(String? note) {
+    final trimmed = note?.trim();
+    if (trimmed == null || trimmed.isEmpty) return null;
+    if (trimmed.length <= SnapshotManifest.maxNoteLength) return trimmed;
+    return trimmed.substring(0, SnapshotManifest.maxNoteLength).trim();
+  }
+
+  static int _countDumpRows(Uint8List dump, Set<String> tables) {
+    try {
+      final decoded = jsonDecode(utf8.decode(dump));
+      if (decoded is! Map || decoded['exists'] != true) return 0;
+      final tableMap = decoded['tables'];
+      if (tableMap is! Map) return 0;
+      var total = 0;
+      for (final tableName in tables) {
+        final entry = tableMap[tableName];
+        if (entry is! Map) continue;
+        final rows = entry['rows'];
+        if (rows is List) total += rows.length;
+      }
+      return total;
+    } catch (_) {
+      return 0;
+    }
+  }
+
   Future<List<String>> _listMediaKeys(Directory directory) async {
     if (!await directory.exists()) return const [];
     final keys = <String>[];
@@ -127,9 +171,7 @@ class BackupRetentionPolicy {
   /// Deletes only local records that the policy is allowed to rotate.
   /// Pending cloud uploads, manual snapshots and the newest safety copies are
   /// never removed here.
-  static Future<void> applyLocal(
-    LocalBackupStore store,
-  ) async {
+  static Future<void> applyLocal(LocalBackupStore store) async {
     final records = await store.list(includeSafety: true);
 
     var safetySeen = 0;

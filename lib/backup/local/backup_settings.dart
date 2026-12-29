@@ -2,14 +2,22 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:dnd/backup/folder/folder_destination.dart';
+import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:uuid/uuid.dart';
 
 class BackupSettings {
   BackupSettings._();
 
+  static const int maxDeviceLabelLength = 40;
   static const String _deviceIdKey = 'backup_device_id';
   static const String _deviceLabelKey = 'backup_device_label';
+  static const MethodChannel _deviceInfoChannel = MethodChannel(
+    'com.bonobo.dnd/device_info',
+  );
+  static final RegExp _legacyAutoLabel = RegExp(
+    r'^(Android|iPhone|Windows|Mac|Linux|Device) [0-9A-F]{4}$',
+  );
   static const String activeProviderKey = 'backup_active_provider';
   static const String accountLabelKey = 'backup_account_label';
   static const String wifiOnlyKey = 'backup_wifi_only';
@@ -52,8 +60,54 @@ class BackupSettings {
 
   static Future<String> deviceLabel() async {
     final prefs = await SharedPreferences.getInstance();
-    final existing = prefs.getString(_deviceLabelKey);
-    if (existing != null && existing.trim().isNotEmpty) return existing;
+    final existing = prefs.getString(_deviceLabelKey)?.trim();
+    if (existing != null &&
+        existing.isNotEmpty &&
+        !_legacyAutoLabel.hasMatch(existing)) {
+      return existing;
+    }
+    final detected = await _detectDeviceLabel();
+    final label = normalizeDeviceLabel(detected);
+    await prefs.setString(_deviceLabelKey, label);
+    return label;
+  }
+
+  static Future<void> setDeviceLabel(String value) async {
+    final label = normalizeDeviceLabel(value);
+    if (label.isEmpty) {
+      throw ArgumentError.value(value, 'value', 'Device name is required.');
+    }
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_deviceLabelKey, label);
+  }
+
+  static String normalizeDeviceLabel(String value) {
+    final compact = value.trim().replaceAll(RegExp(r'\s+'), ' ');
+    if (compact.length <= maxDeviceLabelLength) return compact;
+    return compact.substring(0, maxDeviceLabelLength).trim();
+  }
+
+  static Future<String> _detectDeviceLabel() async {
+    if (Platform.isAndroid) {
+      try {
+        final name = await _deviceInfoChannel.invokeMethod<String>(
+          'getDeviceName',
+        );
+        if (name != null && name.trim().isNotEmpty) return name;
+      } catch (_) {
+        // Fall through to the generic hostname fallback below.
+      }
+    }
+    try {
+      final hostname = Platform.localHostname.trim();
+      if (hostname.isNotEmpty &&
+          hostname.toLowerCase() != 'localhost' &&
+          hostname.toLowerCase() != '(none)') {
+        return hostname;
+      }
+    } catch (_) {
+      // Fall through to the legacy generated label.
+    }
     final id = await deviceId();
     final platform = Platform.isAndroid
         ? 'Android'
@@ -66,9 +120,7 @@ class BackupSettings {
         : Platform.isLinux
         ? 'Linux'
         : 'Device';
-    final label = '$platform ${id.substring(0, 4).toUpperCase()}';
-    await prefs.setString(_deviceLabelKey, label);
-    return label;
+    return '$platform ${id.substring(0, 4).toUpperCase()}';
   }
 
   static Future<String?> activeProvider() async {

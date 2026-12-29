@@ -73,10 +73,7 @@ class DatabaseDumpCodec {
     if (!exists) {
       return Uint8List.fromList(
         utf8.encode(
-          jsonEncode({
-            'formatVersion': formatVersion,
-            'exists': false,
-          }),
+          jsonEncode({'formatVersion': formatVersion, 'exists': false}),
         ),
       );
     }
@@ -122,20 +119,17 @@ class DatabaseDumpCodec {
             'SELECT $quotedColumns FROM "${_quoteIdentifier(tableName)}"',
           );
           for (final row in queried) {
-            rows.add([
-              for (final column in columns) _encodeValue(row[column]),
-            ]);
+            rows.add([for (final column in columns) _encodeValue(row[column])]);
           }
-          tables[tableName] = {
-            'columns': columns,
-            'rows': rows,
-          };
+          tables[tableName] = {'columns': columns, 'rows': rows};
         }
 
         final sequences = <String, int>{};
         final hasSequence = await _tableExists(txn, 'sqlite_sequence');
         if (hasSequence) {
-          final rows = await txn.rawQuery('SELECT name, seq FROM sqlite_sequence');
+          final rows = await txn.rawQuery(
+            'SELECT name, seq FROM sqlite_sequence',
+          );
           for (final row in rows) {
             final name = row['name'];
             final seq = (row['seq'] as num?)?.toInt();
@@ -258,9 +252,7 @@ class DatabaseDumpCodec {
               'UPDATE sqlite_sequence SET seq = ? WHERE name = ?',
               [seq, entry.key],
             );
-            final changed = await txn.rawQuery(
-              'SELECT changes() AS count',
-            );
+            final changed = await txn.rawQuery('SELECT changes() AS count');
             final count = (changed.first['count'] as num?)?.toInt() ?? 0;
             if (count == 0) {
               await txn.rawInsert(
@@ -353,11 +345,14 @@ class BackupPackageCodec {
     required Map<String, Object?> preferences,
     String? parentSnapshotId,
     String? restoredFromSnapshotId,
+    String? note,
+    SnapshotSummary? summary,
   }) {
     final payloads = <String, Uint8List>{
       charactersDumpName: charactersDatabaseDump,
       wikiDumpName: wikiDatabaseDump,
-      for (final entry in mediaFiles.entries) '$mediaPrefix${entry.key}': entry.value,
+      for (final entry in mediaFiles.entries)
+        '$mediaPrefix${entry.key}': entry.value,
     };
     final keys = payloads.keys.toList()..sort();
     final entries = <SnapshotFileEntry>[];
@@ -391,11 +386,11 @@ class BackupPackageCodec {
       kind: kind,
       parentSnapshotId: parentSnapshotId,
       restoredFromSnapshotId: restoredFromSnapshotId,
+      note: note,
+      summary: summary,
       contentFingerprint: sha256Hex(
         utf8.encode(
-          entries
-              .map((entry) => '${entry.path}:${entry.sha256}')
-              .join('|'),
+          entries.map((entry) => '${entry.path}:${entry.sha256}').join('|'),
         ),
       ),
       preferences: preferences,
@@ -482,7 +477,9 @@ class BackupPackageCodec {
     try {
       manifest = SnapshotManifest.decode(manifestBytes);
     } on FormatException catch (error) {
-      throw BackupFormatException('Invalid snapshot manifest: ${error.message}');
+      throw BackupFormatException(
+        'Invalid snapshot manifest: ${error.message}',
+      );
     } catch (error) {
       throw const BackupFormatException('Invalid snapshot manifest.');
     }
@@ -530,9 +527,7 @@ class BackupPackageCodec {
         continue;
       }
       if (!entry.key.startsWith(mediaPrefix)) {
-        throw BackupFormatException(
-          'Unexpected snapshot entry: ${entry.key}',
-        );
+        throw BackupFormatException('Unexpected snapshot entry: ${entry.key}');
       }
       final key = entry.key.substring(mediaPrefix.length);
       if (!_safeMediaKey.hasMatch(key)) {
@@ -550,9 +545,7 @@ class BackupPackageCodec {
     );
   }
 
-  static final RegExp _safeMediaKey = RegExp(
-    r'^[a-f0-9]{64}\.(jpg|png|webp)$',
-  );
+  static final RegExp _safeMediaKey = RegExp(r'^[a-f0-9]{64}\.(jpg|png|webp)$');
   static final RegExp _safeId = RegExp(r'^[A-Za-z0-9_-]{8,80}$');
 
   static bool _isSafeId(String value) => _safeId.hasMatch(value);

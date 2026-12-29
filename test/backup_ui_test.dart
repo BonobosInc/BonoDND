@@ -313,6 +313,166 @@ void main() {
     expect(find.textContaining('Google Drive'), findsNothing);
   });
 
+  testWidgets('backup summary and note appear on cards and restore review', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(430, 932);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final controller = makeController();
+    await _initController(
+      tester,
+      controller,
+      withSnapshot: true,
+      note: 'Before level 5',
+    );
+    await tester.pumpWidget(_app(controller, const BackupsPage()));
+    await tester.pump(const Duration(milliseconds: 700));
+
+    expect(
+      find.text('Characters: 0 · Compendium: 0 · Media: 0'),
+      findsOneWidget,
+    );
+    expect(find.text('Note: Before level 5'), findsOneWidget);
+
+    final id = controller.localSnapshots.single.id;
+    await tester.ensureVisible(find.byKey(ValueKey('restore-$id')));
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.tap(find.byKey(ValueKey('restore-$id')));
+    await tester.pump(const Duration(milliseconds: 700));
+
+    expect(find.text('Restore this backup?'), findsOneWidget);
+    expect(find.text('Characters: 0 · Compendium: 0 · Media: 0'), findsWidgets);
+    expect(find.text('Note: Before level 5'), findsWidgets);
+    await tester.tap(find.text('Cancel'));
+    await tester.pump(const Duration(milliseconds: 700));
+  });
+
+  testWidgets('backup now asks for an optional note', (tester) async {
+    tester.view.physicalSize = const Size(430, 932);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final controller = makeController();
+    await _initController(tester, controller);
+    await tester.pumpWidget(_app(controller, const BackupsPage()));
+    await tester.pump(const Duration(milliseconds: 700));
+
+    await tester.tap(find.byKey(const ValueKey('backup-now-button')));
+    await tester.pump(const Duration(milliseconds: 700));
+    expect(find.text('Note (optional)'), findsOneWidget);
+    expect(find.byKey(const ValueKey('backup-note-field')), findsOneWidget);
+    expect(
+      find.textContaining('summary of characters, compendium entries'),
+      findsOneWidget,
+    );
+    final field = tester.widget<TextField>(
+      find.byKey(const ValueKey('backup-note-field')),
+    );
+    expect(field.maxLength, SnapshotManifest.maxNoteLength);
+    await tester.tap(find.byKey(const ValueKey('backup-note-cancel')));
+    await tester.pump(const Duration(milliseconds: 700));
+    expect(find.byKey(const ValueKey('backup-note-field')), findsNothing);
+  });
+
+  testWidgets('remote deletion notice can be dismissed', (tester) async {
+    final controller = makeController();
+    await _initController(tester, controller);
+    controller.remoteDeletionNotice = 1;
+    await tester.pumpWidget(_app(controller, const BackupsPage()));
+    await tester.pump(const Duration(milliseconds: 700));
+
+    expect(
+      find.byKey(const ValueKey('remote-deletion-notice')),
+      findsOneWidget,
+    );
+    expect(
+      find.text('Deleted on another device: 1 local backup copies removed.'),
+      findsOneWidget,
+    );
+    await tester.tap(
+      find.byKey(const ValueKey('remote-deletion-notice-dismiss')),
+    );
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.byKey(const ValueKey('remote-deletion-notice')), findsNothing);
+    expect(controller.remoteDeletionNotice, 0);
+  });
+
+  testWidgets('synced snapshot offers delete everywhere wording', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(430, 932);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final managed = Directory(
+      p.join(temp.path, 'chosen', 'BonoDND', 'Backups'),
+    );
+    await tester.runAsync(() => managed.create(recursive: true));
+    final config = FolderDestinationConfig(
+      kind: FolderDestinationKind.directory,
+      location: managed.path,
+      label: 'chosen',
+    );
+    final controller = makeController(
+      folderGateway: _FakeFolderGateway(config),
+    );
+    await tester.runAsync(() async {
+      await controller.initialize();
+      await controller.chooseFolder(dialogTitle: 'Choose folder');
+      await controller.createSnapshot(manual: true, uploadNow: true);
+    });
+    expect(controller.cloudSnapshots, hasLength(1));
+    await tester.pumpWidget(_app(controller, const BackupsPage()));
+    await tester.pump(const Duration(milliseconds: 700));
+
+    final id = controller.localSnapshots.single.id;
+    await tester.ensureVisible(find.byKey(ValueKey('delete-$id')));
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.tap(find.byKey(ValueKey('delete-$id')));
+    await tester.pump(const Duration(milliseconds: 700));
+
+    expect(find.text('Delete backup everywhere?'), findsOneWidget);
+    expect(
+      find.textContaining('other devices synced to that folder'),
+      findsOneWidget,
+    );
+    expect(find.text('Delete everywhere'), findsOneWidget);
+    await tester.tap(find.text('Cancel'));
+    await tester.pump(const Duration(milliseconds: 700));
+  });
+
+  testWidgets('settings allows editing the device name', (tester) async {
+    tester.view.physicalSize = const Size(430, 932);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final controller = makeController();
+    await _initController(tester, controller);
+    await tester.pumpWidget(
+      _app(
+        controller,
+        const SettingsPage(showUpdateChecks: false, isAndroid: false),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 700));
+
+    final row = find.byKey(const ValueKey('settings-device-name-row'));
+    await tester.ensureVisible(row);
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('Device name'), findsOneWidget);
+    await tester.tap(row);
+    await tester.pump(const Duration(milliseconds: 700));
+
+    await tester.enterText(
+      find.byKey(const ValueKey('device-name-field')),
+      'Henrik Phone',
+    );
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.tap(find.byKey(const ValueKey('device-name-save')));
+    await tester.pumpAndSettle();
+
+    expect(controller.deviceLabel, 'Henrik Phone');
+    expect(find.text('Henrik Phone'), findsOneWidget);
+  });
+
   testWidgets('safety snapshots appear under expandable recovery copies', (
     tester,
   ) async {
@@ -436,7 +596,7 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('choose-folder-button')));
     for (
       var i = 0;
-      i < 40 && (controller.cloudSnapshots.isEmpty || controller.syncing);
+      i < 200 && find.text('Backups found in this folder').evaluate().isEmpty;
       i++
     ) {
       await tester.runAsync(() async {
@@ -463,11 +623,12 @@ Future<void> _initController(
   BackupController controller, {
   bool withSnapshot = false,
   bool withRecovery = false,
+  String? note,
 }) async {
   await tester.runAsync(() async {
     await controller.initialize();
     if (withSnapshot || withRecovery) {
-      await controller.createSnapshot(manual: true);
+      await controller.createSnapshot(manual: true, note: note);
     }
     if (withRecovery) {
       await controller.snapshotService.create(kind: SnapshotKind.safety);
